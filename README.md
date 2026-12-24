@@ -8,6 +8,7 @@ Invite-only nail art studio site for [leiselrose.com](https://leiselrose.com). P
 - Payload CMS 3 with `@payloadcms/db-postgres` (Neon Postgres via `DATABASE_URL`)
 - `@payloadcms/storage-vercel-blob` when `BLOB_READ_WRITE_TOKEN` is set; local `/media` fallback otherwise
 - Twilio SMS with dry-run logging when Twilio env vars are unset
+- Resend email for 6-digit sign-in codes when `RESEND_API_KEY` is set
 
 ## Local setup
 
@@ -23,7 +24,7 @@ pnpm dev
 Open:
 
 - `/` and `/lookbook` — public lookbook (no client PII)
-- `/login` — everyone uses a 6-digit SMS code; admins land in `/studio`. Backup password sign-in stays available for admins.
+- `/login` — everyone uses a 6-digit code by phone (default) or email; admins land in `/studio`. Backup password sign-in stays available for admins.
 - `/studio/admins` — add or promote studio admins
 - `/invite/[token]` — redirects to `/login`
 - `/my-nails` — client history
@@ -56,6 +57,7 @@ See `.env.example`.
 | `NEXT_PUBLIC_APP_URL` | Public site URL used in SMS links |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob; omit for local filesystem media |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | Live SMS; omit for dry-run |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Email 6-digit codes; SMS login still works if unset |
 | `SEED_*` | CLI bootstrap only |
 
 ## Scripts

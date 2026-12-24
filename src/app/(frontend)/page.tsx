@@ -1,6 +1,7 @@
 import Link from 'next/link'
+import { EmptyState } from '@/components/EmptyState'
+import { LeiselRoseLogo } from '@/components/Logo'
 import { SetCard } from '@/components/SetCard'
-import { RoseMark } from '@/components/Logo'
 import { getLeiselsPicks, getPublicLookbook } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
@@ -27,9 +28,9 @@ export default async function HomePage() {
             </Link>
           </div>
         </div>
-        <div className="panel" style={{ display: 'grid', placeItems: 'center', minHeight: 240 }}>
-          <RoseMark className="logo-mark" />
-          <p className="meta" style={{ textAlign: 'center', marginTop: 12 }}>
+        <div className="panel hero-emblem">
+          <LeiselRoseLogo size="hero" />
+          <p className="meta" style={{ textAlign: 'center', marginTop: 16 }}>
             A single-line rose for a small studio with a big imagination.
           </p>
         </div>
@@ -49,7 +50,10 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <p className="meta">Featured sets will appear here once they are marked as Leisel&apos;s Picks.</p>
+          <EmptyState
+            title="Picks coming soon"
+            body="Featured sets will appear here once they are marked as Leisel's Picks."
+          />
         )}
       </section>
 
@@ -57,11 +61,18 @@ export default async function HomePage() {
         <div className="section-head">
           <h2>Fresh from the studio</h2>
         </div>
-        <div className="card-grid">
-          {lookbook.slice(0, 6).map((set) => (
-            <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
-          ))}
-        </div>
+        {lookbook.length ? (
+          <div className="card-grid">
+            {lookbook.slice(0, 6).map((set) => (
+              <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title="The lookbook is waiting"
+            body="Finished sets will land here as soon as photos are uploaded from the studio."
+          />
+        )}
       </section>
     </>
   )

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { EmptyState } from '@/components/EmptyState'
 import { SetCard } from '@/components/SetCard'
 import { LENGTHS, SHAPES, TECHNIQUES } from '@/lib/constants'
 import { getPublicLookbook, lookbookTags } from '@/lib/queries'
@@ -26,7 +27,7 @@ export default async function LookbookPage({
   return (
     <>
       <p className="kicker">Public lookbook</p>
-      <h1>Finished sets</h1>
+      <h1 className="page-title">Finished sets</h1>
       <p className="lede">Search by shape, length, technique, color, or vibe. Client names stay private.</p>
 
       <form className="filters" method="get">
@@ -82,12 +83,22 @@ export default async function LookbookPage({
         </div>
       </form>
 
-      <div className="card-grid">
-        {sets.map((set) => (
-          <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
-        ))}
-      </div>
-      {!sets.length ? <p className="meta">No sets match those filters yet.</p> : null}
+      {sets.length ? (
+        <div className="card-grid">
+          {sets.map((set) => (
+            <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title={all.length ? 'No sets match those filters' : 'Lookbook photos coming soon'}
+          body={
+            all.length
+              ? 'Try another shape, length, technique, or color.'
+              : 'Finished sets will appear here once studio photos are uploaded.'
+          }
+        />
+      )}
     </>
   )
 }

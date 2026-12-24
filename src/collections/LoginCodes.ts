@@ -17,8 +17,19 @@ export const LoginCodes: CollectionConfig = {
     update: () => false,
     delete: ({ req }) => isStaff(req.user),
   },
+  hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (!data?.phone && !data?.email) {
+          throw new Error('A login code needs a phone number or email address.')
+        }
+        return data
+      },
+    ],
+  },
   fields: [
-    { name: 'phone', type: 'text', required: true, index: true },
+    { name: 'phone', type: 'text', index: true },
+    { name: 'email', type: 'text', index: true },
     {
       name: 'client',
       type: 'relationship',

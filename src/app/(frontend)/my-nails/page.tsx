@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { EmptyState } from '@/components/EmptyState'
 import { formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
@@ -26,7 +27,7 @@ export default async function MyNailsPage() {
   return (
     <>
       <p className="kicker">Client portal</p>
-      <h1>My nails</h1>
+      <h1 className="page-title">My nails</h1>
       <p className="lede">Your finished sets, notes, and photo-card receipts live here.</p>
       <div className="timeline">
         {result.docs.map((doc) => {
@@ -55,7 +56,12 @@ export default async function MyNailsPage() {
           )
         })}
       </div>
-      {!result.docs.length ? <p className="meta">No sets yet. After your appointment, they will appear here.</p> : null}
+      {!result.docs.length ? (
+        <EmptyState
+          title="No sets yet"
+          body="After your appointment, finished sets and photo-card receipts will appear here."
+        />
+      ) : null}
     </>
   )
 }

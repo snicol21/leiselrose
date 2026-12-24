@@ -13,9 +13,11 @@ export default async function NewSetPage() {
 
   return (
     <>
-      <h1>Log a finished set</h1>
+      <h1 className="page-title">Log a finished set</h1>
       <p className="lede">Upload photos, timing, and price. You can feature the set in the public lookbook.</p>
-      <LogSetForm clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))} />
+      <div className="panel">
+        <LogSetForm clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))} />
+      </div>
     </>
   )
 }

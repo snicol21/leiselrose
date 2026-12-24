@@ -60,12 +60,13 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
           <label htmlFor="displayName">Name</label>
           <input id="displayName" name="displayName" required />
         </div>
+        <p className="meta">Add a phone number, an email address, or both.</p>
         <div className="field">
           <label htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" required />
+          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" />
         </div>
         <div className="field">
-          <label htmlFor="email">Email (optional)</label>
+          <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" />
         </div>
         <button className="btn btn-primary" type="submit">

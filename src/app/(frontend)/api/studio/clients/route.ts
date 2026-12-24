@@ -1,9 +1,10 @@
+import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { sendWelcomeText } from '@/lib/client-invites'
+import { normalizeEmail } from '@/lib/email'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
-import { sendWelcomeText } from '@/lib/client-invites'
-import { randomBytes } from 'node:crypto'
 
 export async function GET() {
   const auth = await requireStaffRequest()
@@ -35,18 +36,33 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error
   const body = await request.json().catch(() => ({}))
   const displayName = String(body.displayName || '').trim()
-  const phone = normalizePhoneToE164(String(body.phone || ''))
-  const emailInput = String(body.email || '').trim().toLowerCase()
-  if (!displayName || !phone) return jsonError('Name and phone number are required.')
+  const phoneInput = String(body.phone || '').trim()
+  const phone = phoneInput ? normalizePhoneToE164(phoneInput) : null
+  const email = normalizeEmail(body.email)
+  if (!displayName || (!phone && !email)) {
+    return jsonError('Name and a phone number or email address are required.')
+  }
+  if (phoneInput && !phone) return jsonError('Enter a valid phone number.')
 
   const payload = await getPayloadClient()
-  const duplicate = await payload.find({
-    collection: 'users',
-    overrideAccess: true,
-    limit: 1,
-    where: { phone: { equals: phone } },
-  })
-  if (duplicate.totalDocs > 0) return jsonError('That phone number is already on file.')
+  if (phone) {
+    const duplicatePhone = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 1,
+      where: { phone: { equals: phone } },
+    })
+    if (duplicatePhone.totalDocs > 0) return jsonError('That phone number is already on file.')
+  }
+  if (email) {
+    const duplicateEmail = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 1,
+      where: { email: { equals: email } },
+    })
+    if (duplicateEmail.totalDocs > 0) return jsonError('That email address is already on file.')
+  }
 
   try {
     const created = await payload.create({
@@ -54,18 +70,18 @@ export async function POST(request: Request) {
       overrideAccess: true,
       data: {
         displayName,
-        email: emailInput || placeholderEmailForPhone(phone),
+        email: email || placeholderEmailForPhone(phone!),
         password: randomBytes(18).toString('base64url'),
         role: 'client',
-        phone,
-        smsOptIn: body.smsOptIn !== false,
+        phone: phone || undefined,
+        smsOptIn: Boolean(phone) && body.smsOptIn !== false,
       },
     })
 
     const welcome = await sendWelcomeText({
       payload,
       client: created,
-      sendSms: Boolean(body.sendSms),
+      sendSms: Boolean(phone) && Boolean(body.sendSms),
     })
 
     return NextResponse.json({

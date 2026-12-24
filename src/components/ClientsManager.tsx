@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { EmptyState } from './EmptyState'
 import { formatDate } from '@/lib/analytics'
 import { formatPhoneDisplay } from '@/lib/phone'
 
@@ -19,6 +20,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   const [loginUrl, setLoginUrl] = useState('')
   const [message, setMessage] = useState('')
   const [history, setHistory] = useState<string>('')
+  const [editingId, setEditingId] = useState<number | null>(null)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -80,13 +82,14 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           <label htmlFor="displayName">Name</label>
           <input id="displayName" name="displayName" required />
         </div>
+        <p className="meta">Add a phone number, an email address, or both.</p>
         <div className="field">
           <label htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" required />
+          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" />
         </div>
         <div className="field">
-          <label htmlFor="email">Email (optional)</label>
-          <input id="email" name="email" type="email" />
+          <label htmlFor="email">Email address</label>
+          <input id="email" name="email" type="email" placeholder="client@example.com" />
         </div>
         <label>
           <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in
@@ -111,6 +114,9 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
         </div>
       ) : null}
 
+      {!clients.length ? (
+        <EmptyState title="No clients yet" body="Add a client with a phone number or email address to send the first invite." />
+      ) : null}
       <div className="stack">
         {clients.map((client) => (
           <article className="panel stack" key={client.id}>
@@ -121,8 +127,78 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               {` · SMS ${client.smsOptIn ? 'opted in' : 'off'}`}
             </p>
             <p className="meta">{client.inviteAcceptedAt ? 'Signed in before' : 'Not signed in yet'}</p>
+            {editingId === client.id ? (
+              <form
+                className="stack"
+                onSubmit={async (event) => {
+                  event.preventDefault()
+                  const form = new FormData(event.currentTarget)
+                  const response = await fetch(`/api/studio/clients/${client.id}`, {
+                    method: 'PATCH',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      displayName: form.get('displayName'),
+                      phone: form.get('phone'),
+                      email: form.get('email'),
+                      smsOptIn: form.get('smsOptIn') === 'on',
+                    }),
+                  })
+                  const data = await response.json()
+                  if (!response.ok) {
+                    setMessage(data.error || 'Could not update client.')
+                    return
+                  }
+                  setEditingId(null)
+                  setMessage('Client updated.')
+                  router.refresh()
+                }}
+              >
+                <div className="field">
+                  <label htmlFor={`edit-name-${client.id}`}>Name</label>
+                  <input id={`edit-name-${client.id}`} name="displayName" defaultValue={client.displayName} required />
+                </div>
+                <div className="field">
+                  <label htmlFor={`edit-phone-${client.id}`}>Phone number</label>
+                  <input
+                    id={`edit-phone-${client.id}`}
+                    name="phone"
+                    type="tel"
+                    defaultValue={client.phone || ''}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`edit-email-${client.id}`}>Email address</label>
+                  <input
+                    id={`edit-email-${client.id}`}
+                    name="email"
+                    type="email"
+                    defaultValue={client.email || ''}
+                  />
+                </div>
+                <label>
+                  <input type="checkbox" name="smsOptIn" defaultChecked={Boolean(client.smsOptIn)} /> SMS opt-in
+                </label>
+                <div className="chip-row">
+                  <button className="btn btn-primary" type="submit">
+                    Save changes
+                  </button>
+                  <button className="btn btn-ghost" type="button" onClick={() => setEditingId(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            ) : null}
             <div className="chip-row">
-              <button className="btn btn-primary" type="button" onClick={() => sendWelcome(client.id, true)}>
+              <button className="btn btn-ghost" type="button" onClick={() => setEditingId(client.id)}>
+                Edit client
+              </button>
+              <button
+                className="btn btn-primary"
+                type="button"
+                onClick={() => sendWelcome(client.id, Boolean(client.phone))}
+                disabled={!client.phone}
+              >
                 Send Welcome Text
               </button>
               <button className="btn btn-ghost" type="button" onClick={() => sendWelcome(client.id, false)}>

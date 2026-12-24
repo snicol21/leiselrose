@@ -1,7 +1,8 @@
 import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { isStaff } from './access'
-import { normalizePhoneToE164, placeholderEmailForPhone } from './phone'
+import { normalizeEmail } from './email'
+import { isPlaceholderEmail, normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from './phone'
 import { randomBytes } from 'node:crypto'
 
 export async function countStaff(payload: Payload): Promise<number> {
@@ -18,33 +19,39 @@ export async function createStudioAdmin(
   input: { displayName: string; phone: string; email?: string | null; password?: string | null },
 ): Promise<User> {
   const displayName = input.displayName.trim()
-  const phone = normalizePhoneToE164(input.phone)
-  if (!displayName || !phone) {
-    throw new Error('Name and phone number are required.')
+  const phone = input.phone ? normalizePhoneToE164(input.phone) : null
+  const emailInput = normalizeEmail(input.email)
+  if (!displayName || (!phone && !emailInput)) {
+    throw new Error('Name and a phone number or email address are required.')
+  }
+  if (input.phone && !phone) {
+    throw new Error('Enter a valid phone number.')
   }
 
-  const duplicate = await payload.find({
-    collection: 'users',
-    overrideAccess: true,
-    limit: 1,
-    where: { phone: { equals: phone } },
-  })
-  if (duplicate.totalDocs > 0) {
-    throw new Error('That phone number is already on file.')
+  if (phone) {
+    const duplicate = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 1,
+      where: { phone: { equals: phone } },
+    })
+    if (duplicate.totalDocs > 0) {
+      throw new Error('That phone number is already on file.')
+    }
   }
 
-  const email = input.email?.trim().toLowerCase() || placeholderEmailForPhone(phone)
+  const email = emailInput || placeholderEmailForPhone(phone!)
   return payload.create({
     collection: 'users',
     overrideAccess: true,
     context: { seed: true },
     data: {
       displayName,
-      phone,
+      phone: phone || undefined,
       email,
       password: input.password?.trim() || randomBytes(18).toString('base64url'),
       role: 'admin',
-      smsOptIn: true,
+      smsOptIn: Boolean(phone),
     },
   })
 }
@@ -70,8 +77,11 @@ export async function changeStudioRole(
     }
   }
 
-  if (nextRole === 'admin' && !target.phone) {
-    throw new Error('Add a phone number before promoting this user to admin.')
+  if (nextRole === 'admin' && !target.phone && !visibleEmail(target.email) && !isPlaceholderEmail(target.email)) {
+    throw new Error('Add a phone number or email address before promoting this user to admin.')
+  }
+  if (nextRole === 'admin' && !target.phone && isPlaceholderEmail(target.email)) {
+    throw new Error('Add a phone number or email address before promoting this user to admin.')
   }
 
   return payload.update({

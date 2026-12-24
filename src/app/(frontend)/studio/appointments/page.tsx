@@ -23,7 +23,7 @@ export default async function StudioAppointmentsPage() {
 
   return (
     <>
-      <h1>Appointments</h1>
+      <h1 className="page-title">Appointments</h1>
       <p className="lede">Schedule sets and send Twilio reminder texts. Dry-run mode logs messages when Twilio is unset.</p>
       <AppointmentsManager
         clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))}

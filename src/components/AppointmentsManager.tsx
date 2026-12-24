@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { EmptyState } from './EmptyState'
 import { formatDateTime } from '@/lib/analytics'
 
 export type ClientOption = { id: number; displayName: string }
@@ -93,6 +94,9 @@ export function AppointmentsManager({
         </button>
       </form>
       {message ? <p className="notice">{message}</p> : null}
+      {!appointments.length ? (
+        <EmptyState title="No appointments yet" body="Schedule a set to start sending reminder texts." />
+      ) : null}
       {appointments.map((appointment) => (
         <article className="panel stack" key={appointment.id}>
           <h3>

@@ -270,7 +270,8 @@ export interface SmsMessage {
  */
 export interface LoginCode {
   id: number;
-  phone: string;
+  phone?: string | null;
+  email?: string | null;
   client?: (number | null) | User;
   codeHash: string;
   expiresAt: string;
@@ -513,6 +514,7 @@ export interface SmsMessagesSelect<T extends boolean = true> {
  */
 export interface LoginCodesSelect<T extends boolean = true> {
   phone?: T;
+  email?: T;
   client?: T;
   codeHash?: T;
   expiresAt?: T;

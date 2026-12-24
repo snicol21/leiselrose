@@ -28,7 +28,7 @@ export default async function StudioHomePage() {
 
   return (
     <>
-      <h1>Business tracker</h1>
+      <h1 className="page-title">Business tracker</h1>
       <div className="stat-grid section">
         <div className="panel">
           <p className="meta">All-time revenue</p>
