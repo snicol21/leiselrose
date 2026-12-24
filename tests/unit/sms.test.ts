@@ -23,7 +23,7 @@ describe('sms templates and invite-only helpers', () => {
     expect(isStopMessage('STOP')).toBe(true)
     expect(isStopMessage('stopall')).toBe(true)
     expect(isStopMessage('hello')).toBe(false)
-    expect(inviteSmsBody('https://leiselrose.com/invite/abc')).toContain('single-use')
+    expect(inviteSmsBody('https://leiselrose.com/login')).toContain('/login')
     expect(reminderSmsBody('2026-12-26T18:00:00.000Z', 'Gel-X')).toContain('reminder')
     expect(receiptSmsBody('tok_123', 'Peach set')).toContain('/receipt/tok_123')
   })

@@ -18,6 +18,12 @@ export const SMS_RATE_LIMIT_PER_CLIENT = 3
 export const SMS_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000
 export const SMS_DAILY_STUDIO_LIMIT = 80
 
+export const OTP_TTL_MS = 10 * 60 * 1000
+export const OTP_MAX_ATTEMPTS = 5
+export const OTP_MAX_SENDS_PER_HOUR = 5
+export const OTP_RESEND_COOLDOWN_MS = 30 * 1000
+export const SESSION_MAX_AGE_SECONDS = 90 * 24 * 60 * 60
+
 export const AFTERCARE_TIPS = [
   'Wear gloves for dishes and cleaning for the first 48 hours so the gloss stays glassy.',
   'Cuticle oil twice a day keeps the set flexible and the shine looking fresh.',

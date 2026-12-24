@@ -33,6 +33,7 @@ export const SmsMessages: CollectionConfig = {
         { label: 'Reminder', value: 'reminder' },
         { label: 'Receipt', value: 'receipt' },
         { label: 'Invite', value: 'invite' },
+        { label: 'Login code', value: 'login' },
       ],
     },
     { name: 'body', type: 'textarea', required: true },

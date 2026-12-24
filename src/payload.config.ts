@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
 import { Appointments } from './collections/Appointments'
+import { LoginCodes } from './collections/LoginCodes'
 import { Media } from './collections/Media'
 import { NailSets } from './collections/NailSets'
 import { SmsMessages } from './collections/SmsMessages'
@@ -27,7 +28,7 @@ export default buildConfig({
       titleSuffix: ' · Leisel Rose Studio',
     },
   },
-  collections: [Users, Media, NailSets, Appointments, SmsMessages],
+  collections: [Users, Media, NailSets, Appointments, SmsMessages, LoginCodes],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

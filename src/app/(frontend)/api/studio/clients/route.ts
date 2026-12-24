@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
-import { issueClientInvite } from '@/lib/client-invites'
+import { sendWelcomeText } from '@/lib/client-invites'
 import { randomBytes } from 'node:crypto'
 
 export async function GET() {
@@ -62,16 +62,16 @@ export async function POST(request: Request) {
       },
     })
 
-    const invite = await issueClientInvite({
+    const welcome = await sendWelcomeText({
       payload,
       client: created,
-      sendSms: body.sendSms !== false,
+      sendSms: Boolean(body.sendSms),
     })
 
     return NextResponse.json({
       id: created.id,
-      inviteUrl: invite.inviteUrl,
-      smsStatus: invite.smsStatus,
+      inviteUrl: welcome.inviteUrl,
+      smsStatus: welcome.smsStatus,
     })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not add client.'

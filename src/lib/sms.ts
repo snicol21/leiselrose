@@ -4,7 +4,7 @@ import type { User } from '@/payload-types'
 import { SMS_DAILY_STUDIO_LIMIT, SMS_RATE_LIMIT_PER_CLIENT, SMS_RATE_LIMIT_WINDOW_MS } from './constants'
 import { normalizePhoneToE164 } from './phone'
 
-export type SmsKind = 'reminder' | 'receipt' | 'invite'
+export type SmsKind = 'reminder' | 'receipt' | 'invite' | 'login'
 export type SmsStatus = 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out'
 
 export type SendStudioSmsInput = {
@@ -12,6 +12,7 @@ export type SendStudioSmsInput = {
   client: Pick<User, 'id' | 'phone' | 'smsOptIn' | 'smsOptedOutAt'>
   kind: SmsKind
   body: string
+  skipStudioRateLimit?: boolean
 }
 
 export function isSmsConfigured(): boolean {
@@ -106,7 +107,10 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
     and: [{ sentAt: { greater_than: dayStart } }, { status: { in: ['sent', 'dry_run'] } }],
   })
 
-  if (perClient >= SMS_RATE_LIMIT_PER_CLIENT || studioDay >= SMS_DAILY_STUDIO_LIMIT) {
+  if (
+    !input.skipStudioRateLimit &&
+    (perClient >= SMS_RATE_LIMIT_PER_CLIENT || studioDay >= SMS_DAILY_STUDIO_LIMIT)
+  ) {
     const logged = await logSms(input.payload, {
       client: input.client.id,
       toPhone,

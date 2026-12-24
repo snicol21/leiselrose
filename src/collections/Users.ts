@@ -14,7 +14,7 @@ export const Users: CollectionConfig = {
     group: 'Studio',
   },
   auth: {
-    tokenExpiration: 60 * 60 * 24 * 14,
+    tokenExpiration: 60 * 60 * 24 * 90,
     maxLoginAttempts: 8,
     lockTime: 10 * 60 * 1000,
   },
@@ -57,8 +57,8 @@ export const Users: CollectionConfig = {
           }
           data.phone = normalized
         }
-        if (operation === 'create' && data?.role === 'client' && !data.phone) {
-          throw new Error('Clients need a phone number.')
+        if (operation === 'create' && !data?.phone) {
+          throw new Error('A phone number is required.')
         }
         if (operation === 'create' && !data?.email && data?.phone) {
           data.email = placeholderEmailForPhone(String(data.phone))

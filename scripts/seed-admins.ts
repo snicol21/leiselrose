@@ -7,6 +7,7 @@ async function upsertStaff(opts: {
   password: string
   displayName: string
   role: 'admin' | 'co_admin'
+  phone?: string
 }) {
   const payload = await getPayload({ config })
   const existing = await payload.find({
@@ -26,6 +27,7 @@ async function upsertStaff(opts: {
         displayName: opts.displayName,
         role: opts.role,
         password: opts.password,
+        phone: opts.phone,
       },
     })
     return
@@ -40,6 +42,7 @@ async function upsertStaff(opts: {
       password: opts.password,
       displayName: opts.displayName,
       role: opts.role,
+      phone: opts.phone,
     },
   })
 }
@@ -61,12 +64,14 @@ async function main() {
     password: adminPassword,
     displayName: process.env.SEED_ADMIN_NAME || 'Leisel',
     role: 'admin',
+    phone: process.env.SEED_ADMIN_PHONE,
   })
   await upsertStaff({
     email: coadminEmail,
     password: coadminPassword,
     displayName: process.env.SEED_COADMIN_NAME || 'Spencer',
     role: 'co_admin',
+    phone: process.env.SEED_COADMIN_PHONE,
   })
 
   console.log('Seeded studio admin and co-admin from environment variables.')

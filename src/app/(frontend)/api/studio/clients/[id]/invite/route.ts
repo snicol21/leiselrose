@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
-import { issueClientInvite } from '@/lib/client-invites'
+import { sendWelcomeText } from '@/lib/client-invites'
 import { getPayloadClient } from '@/lib/payload'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -18,11 +18,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (client.role !== 'client') return jsonError('Client not found.', 404)
 
-  const invite = await issueClientInvite({
+  const welcome = await sendWelcomeText({
     payload,
     client,
     sendSms: Boolean(body.sendSms),
   })
 
-  return NextResponse.json(invite)
+  return NextResponse.json(welcome)
 }

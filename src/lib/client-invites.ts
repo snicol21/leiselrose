@@ -1,27 +1,15 @@
 import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
-import { appUrl, createInviteToken, hashInviteToken, inviteExpiryDate } from './invites'
+import { welcomeLoginUrl } from './otp'
 import { sendStudioSms } from './sms'
 import { inviteSmsBody } from './sms-templates'
 
-export async function issueClientInvite(opts: {
+export async function sendWelcomeText(opts: {
   payload: Payload
   client: User
   sendSms: boolean
 }): Promise<{ inviteUrl: string; smsStatus: string | null }> {
-  const token = createInviteToken()
-  await opts.payload.update({
-    collection: 'users',
-    id: opts.client.id,
-    overrideAccess: true,
-    data: {
-      inviteTokenHash: hashInviteToken(token),
-      inviteExpiresAt: inviteExpiryDate().toISOString(),
-      inviteAcceptedAt: null,
-    },
-  })
-
-  const inviteUrl = appUrl(`/invite/${token}`)
+  const inviteUrl = welcomeLoginUrl()
   let smsStatus: string | null = null
   if (opts.sendSms) {
     const sms = await sendStudioSms({
@@ -32,6 +20,5 @@ export async function issueClientInvite(opts: {
     })
     smsStatus = sms.status
   }
-
   return { inviteUrl, smsStatus }
 }

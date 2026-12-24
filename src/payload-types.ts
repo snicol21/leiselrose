@@ -72,6 +72,7 @@ export interface Config {
     'nail-sets': NailSet;
     appointments: Appointment;
     'sms-messages': SmsMessage;
+    'login-codes': LoginCode;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +85,7 @@ export interface Config {
     'nail-sets': NailSetsSelect<false> | NailSetsSelect<true>;
     appointments: AppointmentsSelect<false> | AppointmentsSelect<true>;
     'sms-messages': SmsMessagesSelect<false> | SmsMessagesSelect<true>;
+    'login-codes': LoginCodesSelect<false> | LoginCodesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -253,12 +255,27 @@ export interface SmsMessage {
   id: number;
   client?: (number | null) | User;
   toPhone: string;
-  kind: 'reminder' | 'receipt' | 'invite';
+  kind: 'reminder' | 'receipt' | 'invite' | 'login';
   body: string;
   status: 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out';
   providerSid?: string | null;
   errorMessage?: string | null;
   sentAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "login-codes".
+ */
+export interface LoginCode {
+  id: number;
+  phone: string;
+  client?: (number | null) | User;
+  codeHash: string;
+  expiresAt: string;
+  attempts: number;
+  consumedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -305,6 +322,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'sms-messages';
         value: number | SmsMessage;
+      } | null)
+    | ({
+        relationTo: 'login-codes';
+        value: number | LoginCode;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -483,6 +504,20 @@ export interface SmsMessagesSelect<T extends boolean = true> {
   providerSid?: T;
   errorMessage?: T;
   sentAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "login-codes_select".
+ */
+export interface LoginCodesSelect<T extends boolean = true> {
+  phone?: T;
+  client?: T;
+  codeHash?: T;
+  expiresAt?: T;
+  attempts?: T;
+  consumedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

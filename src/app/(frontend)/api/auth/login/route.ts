@@ -1,18 +1,20 @@
 import { NextResponse } from 'next/server'
 import { findUserForLogin } from '@/lib/login'
 import { getPayloadClient } from '@/lib/payload'
+import { sessionCookieOptions } from '@/lib/session'
+import { isStaff } from '@/lib/access'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
-  const identifier = String(body.identifier || body.phone || body.email || '').trim()
+  const email = String(body.email || body.identifier || '').trim().toLowerCase()
   const password = String(body.password || '')
-  if (!identifier || !password) {
-    return NextResponse.json({ error: 'Phone number and password are required.' }, { status: 400 })
+  if (!email || !password) {
+    return NextResponse.json({ error: 'Email and password are required.' }, { status: 400 })
   }
 
   const payload = await getPayloadClient()
-  const user = await findUserForLogin(payload, identifier)
-  if (!user) {
+  const user = await findUserForLogin(payload, email)
+  if (!user || !isStaff(user)) {
     return NextResponse.json({ error: 'Could not sign in.' }, { status: 401 })
   }
 
@@ -24,17 +26,12 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       user: {
         id: login.user?.id,
-        role: login.user && 'role' in login.user ? login.user.role : user.role,
-        displayName: login.user && 'displayName' in login.user ? login.user.displayName : user.displayName,
+        role: user.role,
+        displayName: user.displayName,
       },
     })
     if (login.token) {
-      response.cookies.set('payload-token', login.token, {
-        path: '/',
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-      })
+      response.cookies.set('payload-token', login.token, sessionCookieOptions())
     }
     return response
   } catch {

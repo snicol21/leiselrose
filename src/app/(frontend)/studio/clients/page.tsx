@@ -15,7 +15,7 @@ export default async function StudioClientsPage() {
   return (
     <>
       <h1>Clients & invites</h1>
-      <p className="lede">Add a client with name and phone. We text the invite first, with a copy-link fallback.</p>
+      <p className="lede">Add a client with name and phone. Send a welcome text to the login page, with a copy-link fallback.</p>
       <ClientsManager
         clients={result.docs.map((client) => ({
           id: client.id,

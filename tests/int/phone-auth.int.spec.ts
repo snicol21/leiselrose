@@ -2,12 +2,18 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config'
 import { findUserForLogin } from '../../src/lib/login'
-import { createInviteToken, hashInviteToken, inviteExpiryDate } from '../../src/lib/invites'
 import { placeholderEmailForPhone } from '../../src/lib/phone'
+import {
+  getDryRunLoginCode,
+  requestLoginCode,
+  verifyLoginCode,
+} from '../../src/lib/otp'
+import { issueUserSession } from '../../src/lib/session'
+import { SESSION_MAX_AGE_SECONDS } from '../../src/lib/constants'
 
 const hasDb = Boolean(process.env.DATABASE_URL && process.env.PAYLOAD_SECRET)
 
-describe.skipIf(!hasDb)('phone-first client auth', () => {
+describe.skipIf(!hasDb)('passwordless client auth', () => {
   let payload: Payload
 
   beforeAll(async () => {
@@ -18,13 +24,11 @@ describe.skipIf(!hasDb)('phone-first client auth', () => {
     await payload.db.destroy?.()
   })
 
-  it('creates a phone-only client, activates the invite, and signs in with formatted phones', async () => {
+  it('creates a phone-only client and texts a code only for invited numbers', async () => {
     const stamp = Date.now()
     const suffix = String(stamp).slice(-7)
-    const local = `801${suffix}`
     const formatted = `(801) ${suffix.slice(0, 3)}-${suffix.slice(3)}`
-    const dashed = `801-${suffix.slice(0, 3)}-${suffix.slice(3)}`
-    const e164 = `+1${local}`
+    const e164 = `+1801${suffix}`
 
     const client = await payload.create({
       collection: 'users',
@@ -32,7 +36,7 @@ describe.skipIf(!hasDb)('phone-first client auth', () => {
       data: {
         displayName: 'Phone Only Client',
         phone: formatted,
-        password: `temp-password-${stamp}`,
+        password: `unused-${stamp}`,
         role: 'client',
         smsOptIn: true,
       } as never,
@@ -41,52 +45,125 @@ describe.skipIf(!hasDb)('phone-first client auth', () => {
     expect(client.phone).toBe(e164)
     expect(client.email).toBe(placeholderEmailForPhone(e164))
 
-    const token = createInviteToken()
-    await payload.update({
-      collection: 'users',
-      id: client.id,
-      overrideAccess: true,
-      data: {
-        inviteTokenHash: hashInviteToken(token),
-        inviteExpiresAt: inviteExpiryDate().toISOString(),
-      },
-    })
+    const unknown = await requestLoginCode(payload, '(801) 555-0000')
+    expect(unknown.sent).toBe(false)
+    expect(getDryRunLoginCode('+18015550000')).toBeNull()
 
-    const found = await payload.find({
-      collection: 'users',
-      overrideAccess: true,
-      limit: 1,
-      where: { inviteTokenHash: { equals: hashInviteToken(token) } },
-    })
-    expect(found.docs[0]?.id).toBe(client.id)
+    const invited = await requestLoginCode(payload, formatted)
+    expect(invited.sent).toBe(true)
+    const code = getDryRunLoginCode(e164)
+    expect(code).toMatch(/^\d{6}$/)
 
-    const password = `activated-password-${stamp}`
-    await payload.update({
-      collection: 'users',
-      id: client.id,
-      overrideAccess: true,
-      data: {
-        password,
-        inviteAcceptedAt: new Date().toISOString(),
-        inviteTokenHash: null,
-        inviteExpiresAt: null,
-      },
-    })
-
-    for (const identifier of [formatted, dashed, local, e164]) {
-      const user = await findUserForLogin(payload, identifier)
-      expect(user?.id).toBe(client.id)
-      const login = await payload.login({
-        collection: 'users',
-        data: { email: user!.email, password },
-      })
-      expect(login.user?.id).toBe(client.id)
-    }
+    const cooldown = await requestLoginCode(payload, e164)
+    expect(cooldown.sent).toBe(false)
+    expect(cooldown.rateLimited).toBe(true)
   })
 
-  it('lets staff sign in with email or phone', async () => {
+  it('verifies a valid code, rejects wrong or expired codes, and issues a 90-day session', async () => {
+    const stamp = Date.now() + 17
+    const suffix = String(stamp).slice(-7)
+    const phone = `+1802${suffix}`
+    const client = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        displayName: 'OTP Client',
+        phone,
+        password: `unused-${stamp}`,
+        role: 'client',
+        smsOptIn: true,
+      } as never,
+    })
+
+    await requestLoginCode(payload, phone)
+    const code = getDryRunLoginCode(phone)
+    expect(code).toBeTruthy()
+
+    const wrong = await verifyLoginCode(payload, phone, '000000')
+    expect(wrong.ok).toBe(false)
+
+    const verified = await verifyLoginCode(payload, phone, String(code))
+    expect(verified.ok).toBe(true)
+
+    const session = await issueUserSession(payload, client)
+    expect(session.maxAge).toBe(SESSION_MAX_AGE_SECONDS)
+    const headers = new Headers({ cookie: `payload-token=${session.token}` })
+    const auth = await payload.auth({ headers })
+    expect(auth.user?.id).toBe(client.id)
+
+    const previous = await payload.find({
+      collection: 'login-codes',
+      overrideAccess: true,
+      limit: 10,
+      where: { phone: { equals: phone } },
+    })
+    for (const row of previous.docs) {
+      await payload.update({
+        collection: 'login-codes',
+        id: row.id,
+        overrideAccess: true,
+        data: { createdAt: new Date(Date.now() - 31_000).toISOString() } as never,
+      })
+    }
+    await requestLoginCode(payload, phone)
+    const latest = await payload.find({
+      collection: 'login-codes',
+      overrideAccess: true,
+      limit: 1,
+      sort: '-createdAt',
+      where: { phone: { equals: phone } },
+    })
+    await payload.update({
+      collection: 'login-codes',
+      id: latest.docs[0].id,
+      overrideAccess: true,
+      data: { expiresAt: new Date(Date.now() - 1000).toISOString() },
+    })
+    const expired = await verifyLoginCode(payload, phone, getDryRunLoginCode(phone) || '123456')
+    expect(expired.ok).toBe(false)
+  })
+
+  it('lets admins sign in with email and password', async () => {
     const adminEmail = process.env.SEED_ADMIN_EMAIL || 'leisel@example.com'
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'local-dev-admin-password'
     const admin = await findUserForLogin(payload, adminEmail)
     expect(admin?.role).toBe('admin')
+    const login = await payload.login({
+      collection: 'users',
+      data: { email: adminEmail, password: adminPassword },
+    })
+    expect(login.user?.id).toBe(admin?.id)
+  })
+
+  it('lets an admin sign in with SMS OTP and receive a studio session', async () => {
+    const stamp = Date.now() + 41
+    const phone = `+1803${String(stamp).slice(-7)}`
+    const admin = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      context: { seed: true },
+      data: {
+        displayName: 'OTP Admin',
+        email: `otp-admin-${stamp}@example.com`,
+        phone,
+        password: `unused-${stamp}`,
+        role: 'admin',
+        smsOptIn: true,
+      },
+    })
+
+    const requested = await requestLoginCode(payload, phone)
+    expect(requested.sent).toBe(true)
+    const verified = await verifyLoginCode(payload, phone, getDryRunLoginCode(phone) || '')
+    expect(verified.ok).toBe(true)
+    if (verified.ok) {
+      expect(verified.user.role).toBe('admin')
+      const session = await issueUserSession(payload, admin)
+      const auth = await payload.auth({
+        headers: new Headers({ cookie: `payload-token=${session.token}` }),
+      })
+      expect(auth.user?.id).toBe(admin.id)
+      expect(auth.user && 'role' in auth.user ? auth.user.role : null).toBe('admin')
+    }
   })
 })

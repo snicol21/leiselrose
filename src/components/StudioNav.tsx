@@ -7,6 +7,7 @@ const LINKS = [
   { href: '/studio', label: 'Home' },
   { href: '/studio/sets/new', label: 'Log set' },
   { href: '/studio/clients', label: 'Clients' },
+  { href: '/studio/admins', label: 'Admins' },
   { href: '/studio/appointments', label: 'Appts' },
   { href: '/studio/sms', label: 'SMS' },
 ]

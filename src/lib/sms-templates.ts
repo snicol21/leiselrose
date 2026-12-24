@@ -3,7 +3,11 @@ import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
 
 export function inviteSmsBody(inviteUrl: string): string {
-  return `${STUDIO_NAME}: you're invited to your private nail studio portal. Open this single-use link to set your password: ${inviteUrl} Reply STOP to opt out.`
+  return `${STUDIO_NAME}: you're invited. Sign in with your phone number at ${inviteUrl} Reply STOP to opt out.`
+}
+
+export function loginCodeSmsBody(code: string): string {
+  return `Your ${STUDIO_NAME} sign-in code is ${code}. It expires in 10 minutes.\n\n@${'leiselrose.com'} #${code}`
 }
 
 export function reminderSmsBody(when: string | Date, plannedStyle?: string | null): string {

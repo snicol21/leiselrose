@@ -6,7 +6,7 @@ export default function LoginPage() {
     <div className="auth-card panel">
       <p className="kicker">Invite-only</p>
       <h1>Sign in</h1>
-      <p className="lede">Sign in with your phone number and password. There is no public sign-up.</p>
+      <p className="lede">Enter your phone number and we will text a 6-digit sign-in code. There is no public sign-up.</p>
       <Suspense>
         <LoginForm />
       </Suspense>

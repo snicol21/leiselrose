@@ -16,7 +16,7 @@ export type ClientRow = {
 
 export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   const router = useRouter()
-  const [inviteUrl, setInviteUrl] = useState('')
+  const [loginUrl, setLoginUrl] = useState('')
   const [message, setMessage] = useState('')
   const [history, setHistory] = useState<string>('')
 
@@ -32,7 +32,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
         phone: form.get('phone'),
         email: form.get('email'),
         smsOptIn: form.get('smsOptIn') === 'on',
-        sendSms: form.get('smsOptIn') === 'on',
+        sendSms: false,
       }),
     })
     const data = await response.json()
@@ -40,17 +40,13 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       setMessage(data.error || 'Could not add client.')
       return
     }
-    setInviteUrl(data.inviteUrl || '')
-    setMessage(
-      data.smsStatus
-        ? `Client added. Invite SMS status: ${data.smsStatus}. Copy the link if you need a fallback.`
-        : 'Client added. Copy the invite link to send it yourself.',
-    )
+    setLoginUrl(data.inviteUrl || '')
+    setMessage('Client added. Send a welcome text, or copy the login link.')
     event.currentTarget.reset()
     router.refresh()
   }
 
-  async function makeInvite(id: number, sendSms: boolean) {
+  async function sendWelcome(id: number, sendSms: boolean) {
     const response = await fetch(`/api/studio/clients/${id}/invite`, {
       method: 'POST',
       credentials: 'include',
@@ -59,11 +55,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     })
     const data = await response.json()
     if (!response.ok) {
-      setMessage(data.error || 'Could not create invite.')
+      setMessage(data.error || 'Could not send the welcome text.')
       return
     }
-    setInviteUrl(data.inviteUrl)
-    setMessage(sendSms ? `Invite created. SMS status: ${data.smsStatus}` : 'Invite link ready to copy.')
+    setLoginUrl(data.inviteUrl)
+    setMessage(sendSms ? `Welcome text ${data.smsStatus}.` : 'Login link ready to copy.')
   }
 
   async function viewHistory(id: number) {
@@ -93,24 +89,24 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           <input id="email" name="email" type="email" />
         </div>
         <label>
-          <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in and text the invite
+          <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in
         </label>
         <button className="btn btn-primary" type="submit">
-          Save client and send invite
+          Save client
         </button>
       </form>
 
       {message ? <p className="notice">{message}</p> : null}
-      {inviteUrl ? (
+      {loginUrl ? (
         <div className="panel stack">
-          <p className="meta">Invite link fallback</p>
-          <input readOnly value={inviteUrl} aria-label="Invite link" />
+          <p className="meta">Login link fallback</p>
+          <input readOnly value={loginUrl} aria-label="Login link" />
           <button
             className="btn btn-ghost"
             type="button"
-            onClick={() => navigator.clipboard.writeText(inviteUrl)}
+            onClick={() => navigator.clipboard.writeText(loginUrl)}
           >
-            Copy invite link
+            Copy login link
           </button>
         </div>
       ) : null}
@@ -124,13 +120,13 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               {client.email ? ` · ${client.email}` : ''}
               {` · SMS ${client.smsOptIn ? 'opted in' : 'off'}`}
             </p>
-            <p className="meta">{client.inviteAcceptedAt ? 'Invite accepted' : 'Invite pending'}</p>
+            <p className="meta">{client.inviteAcceptedAt ? 'Signed in before' : 'Not signed in yet'}</p>
             <div className="chip-row">
-              <button className="btn btn-primary" type="button" onClick={() => makeInvite(client.id, true)}>
-                Text invite
+              <button className="btn btn-primary" type="button" onClick={() => sendWelcome(client.id, true)}>
+                Send Welcome Text
               </button>
-              <button className="btn btn-ghost" type="button" onClick={() => makeInvite(client.id, false)}>
-                Copy invite link
+              <button className="btn btn-ghost" type="button" onClick={() => sendWelcome(client.id, false)}>
+                Copy login link
               </button>
               <button className="btn btn-ghost" type="button" onClick={() => viewHistory(client.id)}>
                 View history
