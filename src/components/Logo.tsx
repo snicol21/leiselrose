@@ -37,51 +37,6 @@ export function RoseMark({ className }: { className?: string }) {
   )
 }
 
-export function RoseFlourish({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 280 28"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M10 16c32 8 74-6 118 2 26 5 50 0 70-3"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M92 16c-6-8-16-9-21-2 6 4 14 5 21 2"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M198 13c6-8 21-10 31-3 5 3 4 8-2 10-10 3-23-1-29-7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M210 10c6-1 13 1 18 4"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M10 16c-5-2-6-7-1-10"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
 export function LeiselRoseLogo({
   size = 'nav',
   className,
@@ -91,8 +46,13 @@ export function LeiselRoseLogo({
 }) {
   return (
     <span className={`lr-logo lr-logo-${size} ${className || ''}`.trim()}>
-      <span className="lr-logo-word">Leisel Rose</span>
-      <RoseFlourish className="lr-logo-flourish" />
+      <img
+        src="/brand/leisel-rose-wordmark.png"
+        alt="Leisel Rose"
+        className="lr-logo-img"
+        width={708}
+        height={275}
+      />
     </span>
   )
 }
