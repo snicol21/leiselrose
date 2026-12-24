@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { assertNoPii, findPiiLeaks, looksLikeStreetAddress, toPublicLookbookSet, toPublicReceipt } from '../../src/lib/privacy'
+
+const sample = {
+  id: 12,
+  title: 'Peach Glass Almonds',
+  shape: 'Almond',
+  length: 'Medium',
+  technique: 'Gel-X',
+  colorTags: [{ tag: 'peachy' }],
+  vibeTags: [{ tag: 'glossy' }],
+  durationMinutes: 90,
+  completedAt: '2026-12-20T00:00:00.000Z',
+  leiselsPick: true,
+  featuredInLookbook: true,
+  priceCents: 6500,
+  receiptShareToken: 'share-token-value-123456',
+  notes: 'Private studio note',
+  client: {
+    displayName: 'Avery Lane',
+    email: 'avery@example.com',
+    phone: '+15555550101',
+  },
+  photos: [{ url: '/api/media/file/demo.png', alt: 'Peach set' }],
+}
+
+describe('public privacy sanitizers', () => {
+  it('strips client PII from lookbook payloads', () => {
+    const publicSet = toPublicLookbookSet(sample)
+    expect(publicSet.title).toBe('Peach Glass Almonds')
+    expect(findPiiLeaks(publicSet)).toEqual([])
+    expect(JSON.stringify(publicSet)).not.toContain('avery@example.com')
+    expect(JSON.stringify(publicSet)).not.toContain('+15555550101')
+    expect(JSON.stringify(publicSet)).not.toContain('Avery Lane')
+  })
+
+  it('keeps receipt cards free of phone, email, and address fields', () => {
+    const receipt = toPublicReceipt(sample, 'Oil your cuticles.')
+    assertNoPii(receipt, 'receipt')
+    expect(receipt.priceCents).toBe(6500)
+    expect(JSON.stringify(receipt)).not.toContain('example.com')
+  })
+
+  it('flags street-address-like copy', () => {
+    expect(looksLikeStreetAddress('123 Rose Street')).toBe(true)
+    expect(looksLikeStreetAddress('Leisel Rose studio')).toBe(false)
+  })
+})

@@ -1,2 +1,78 @@
-# leiselrose
-Leisel Rose — Nail Art Studio (leiselrose.com)
+# Leisel Rose
+
+Invite-only nail art studio site for [leiselrose.com](https://leiselrose.com). Phase 1 includes the public Gloss Noir lookbook, client portal, photo-card receipts, and a mobile studio dashboard for Leisel (`admin`) and Spencer (`co_admin`).
+
+## Stack
+
+- Next.js App Router + TypeScript
+- Payload CMS 3 with `@payloadcms/db-postgres` (Neon Postgres via `DATABASE_URL`)
+- `@payloadcms/storage-vercel-blob` when `BLOB_READ_WRITE_TOKEN` is set; local `/media` fallback otherwise
+- Twilio SMS with dry-run logging when Twilio env vars are unset
+
+## Local setup
+
+```bash
+cp .env.example .env
+# set DATABASE_URL and PAYLOAD_SECRET
+pnpm install
+pnpm seed:admins
+SEED_DEMO=true pnpm seed:demo
+pnpm dev
+```
+
+Open:
+
+- `/` and `/lookbook` — public lookbook (no client PII)
+- `/login` — sign in (no public registration)
+- `/invite/[token]` — single-use client invite
+- `/my-nails` — client history
+- `/receipt/[shareToken]` — shareable photo-card receipt
+- `/studio` — Leisel & Spencer dashboard
+- `/admin` — Payload admin
+
+## Admin bootstrap
+
+Never commit production credentials. Seed staff from environment variables:
+
+```bash
+SEED_ADMIN_EMAIL=...
+SEED_ADMIN_PASSWORD=...
+SEED_COADMIN_EMAIL=...
+SEED_COADMIN_PASSWORD=...
+pnpm seed:admins
+```
+
+Payload first-user creation is allowed only when the `users` collection is empty, and that first user is forced to `admin`. After that, client accounts are created only by studio staff.
+
+## Environment variables
+
+See `.env.example`.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Neon / Postgres connection string |
+| `PAYLOAD_SECRET` | Payload auth secret |
+| `NEXT_PUBLIC_APP_URL` | Public site URL used in SMS links |
+| `BLOB_READ_WRITE_TOKEN` | Vercel Blob; omit for local filesystem media |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | Live SMS; omit for dry-run |
+| `SEED_*` | CLI bootstrap only |
+
+## Scripts
+
+- `pnpm lint`
+- `pnpm typecheck`
+- `pnpm build`
+- `pnpm test`
+- `pnpm test:e2e`
+
+## Privacy & safety
+
+- No public sign-up
+- Public lookbook and receipts never include client names, emails, phones, or addresses
+- No home street address is collected or displayed
+- SMS opt-in is tracked per client; `STOP` on `/api/twilio/inbound` opts the matching phone out
+- Co-admin can see clients, sets, and the SMS activity log
+
+## Phase 3 note
+
+`src/types/phase3-pricing-guide.ts` reserves a future `PricingGuide` type. It is not part of the Phase 1 UI.

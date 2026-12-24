@@ -1,0 +1,45 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { formatDate, formatDuration } from '@/lib/analytics'
+import { getPublicLookbookSet } from '@/lib/queries'
+
+export const dynamic = 'force-dynamic'
+
+export default async function LookbookDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>
+}) {
+  const { id } = await params
+  const set = await getPublicLookbookSet(id)
+  if (!set) notFound()
+
+  return (
+    <article>
+      <p className="kicker">Lookbook set</p>
+      <h1>{set.title}</h1>
+      <p className="lede">
+        {set.shape} · {set.length} · {set.technique} · {formatDuration(set.durationMinutes)}
+      </p>
+      <p className="meta">{formatDate(set.completedAt)}</p>
+      <div className="card-grid" style={{ marginTop: 18 }}>
+        {set.photos.map((photo) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={photo.url} className="detail-photo card" src={photo.url} alt={photo.alt} />
+        ))}
+      </div>
+      <div className="tag-row">
+        {[...set.colorTags, ...set.vibeTags].map((tag) => (
+          <span className="tag" key={tag}>
+            {tag}
+          </span>
+        ))}
+      </div>
+      <div className="hero-actions">
+        <Link className="btn btn-ghost" href="/lookbook">
+          Back to lookbook
+        </Link>
+      </div>
+    </article>
+  )
+}

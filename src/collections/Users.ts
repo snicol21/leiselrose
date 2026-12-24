@@ -1,0 +1,130 @@
+import type { CollectionConfig } from 'payload'
+import { isStaff } from '../lib/access'
+
+export const Users: CollectionConfig = {
+  slug: 'users',
+  labels: {
+    singular: 'User',
+    plural: 'Users',
+  },
+  admin: {
+    useAsTitle: 'displayName',
+    defaultColumns: ['displayName', 'email', 'role', 'smsOptIn'],
+    group: 'Studio',
+  },
+  auth: {
+    tokenExpiration: 60 * 60 * 24 * 14,
+    maxLoginAttempts: 8,
+    lockTime: 10 * 60 * 1000,
+  },
+  access: {
+    admin: ({ req }) => isStaff(req.user),
+    create: async ({ req }) => {
+      if (isStaff(req.user)) return true
+      const existing = await req.payload.count({ collection: 'users', overrideAccess: true })
+      return existing.totalDocs === 0
+    },
+    read: ({ req }) => {
+      if (isStaff(req.user)) return true
+      if (req.user) return { id: { equals: req.user.id } }
+      return false
+    },
+    update: ({ req }) => {
+      if (isStaff(req.user)) return true
+      if (req.user) return { id: { equals: req.user.id } }
+      return false
+    },
+    delete: ({ req }) => isStaff(req.user),
+  },
+  hooks: {
+    beforeValidate: [
+      async ({ data, operation, req }) => {
+        if (operation === 'create') {
+          const existing = await req.payload.count({ collection: 'users', overrideAccess: true })
+          if (existing.totalDocs === 0) {
+            return { ...data, role: 'admin' }
+          }
+          const seeding = Boolean(req.context && (req.context as { seed?: boolean }).seed)
+          if (!seeding && !isStaff(req.user) && data?.role && data.role !== 'client') {
+            throw new Error('Only studio admins can assign staff roles.')
+          }
+        }
+        return data
+      },
+    ],
+    beforeChange: [
+      ({ data, req, operation }) => {
+        const seeding = Boolean(req.context && (req.context as { seed?: boolean }).seed)
+        if (!seeding && req.user && !isStaff(req.user) && operation === 'update') {
+          const next = { ...data }
+          if ('role' in next) delete next.role
+          if ('inviteTokenHash' in next) delete next.inviteTokenHash
+          if ('inviteExpiresAt' in next) delete next.inviteExpiresAt
+          if ('smsOptIn' in next) delete next.smsOptIn
+          if ('smsOptedOutAt' in next) delete next.smsOptedOutAt
+          return next
+        }
+        return data
+      },
+    ],
+  },
+  fields: [
+    {
+      name: 'displayName',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'role',
+      type: 'select',
+      required: true,
+      defaultValue: 'client',
+      options: [
+        { label: 'Admin (Leisel)', value: 'admin' },
+        { label: 'Co-admin (Spencer)', value: 'co_admin' },
+        { label: 'Client', value: 'client' },
+      ],
+    },
+    {
+      name: 'phone',
+      type: 'text',
+      access: {
+        read: ({ req }) => isStaff(req.user) || Boolean(req.user),
+      },
+    },
+    {
+      name: 'smsOptIn',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'SMS opt-in',
+    },
+    {
+      name: 'smsOptedOutAt',
+      type: 'date',
+      admin: { readOnly: true },
+    },
+    {
+      name: 'inviteTokenHash',
+      type: 'text',
+      admin: { hidden: true },
+      access: {
+        read: () => false,
+        update: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'inviteExpiresAt',
+      type: 'date',
+      access: {
+        read: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'inviteAcceptedAt',
+      type: 'date',
+      access: {
+        read: ({ req }) => isStaff(req.user),
+      },
+    },
+  ],
+}

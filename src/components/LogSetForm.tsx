@@ -1,0 +1,121 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { LENGTHS, SHAPES, TECHNIQUES } from '@/lib/constants'
+
+type ClientOption = { id: number; displayName: string }
+
+export function LogSetForm({ clients }: { clients: ClientOption[] }) {
+  const router = useRouter()
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setPending(true)
+    setError('')
+    const form = event.currentTarget
+    const data = new FormData(form)
+    const response = await fetch('/api/studio/sets', {
+      method: 'POST',
+      credentials: 'include',
+      body: data,
+    })
+    const payload = await response.json().catch(() => ({}))
+    setPending(false)
+    if (!response.ok) {
+      setError(payload.error || 'Could not save this set.')
+      return
+    }
+    router.push('/studio')
+    router.refresh()
+  }
+
+  return (
+    <form className="stack" onSubmit={onSubmit}>
+      <div className="field">
+        <label htmlFor="clientId">Client</label>
+        <select id="clientId" name="clientId" required>
+          <option value="">Select a client</option>
+          {clients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {client.displayName}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label htmlFor="photos">Photos</label>
+        <input id="photos" name="photos" type="file" accept="image/*" multiple required />
+      </div>
+      <div className="field">
+        <label htmlFor="title">Set title</label>
+        <input id="title" name="title" required />
+      </div>
+      <div className="field">
+        <label htmlFor="completedAt">Date</label>
+        <input id="completedAt" name="completedAt" type="date" required />
+      </div>
+      <div className="filter-row">
+        <div className="field">
+          <label htmlFor="shape">Shape</label>
+          <select id="shape" name="shape" required>
+            {SHAPES.map((shape) => (
+              <option key={shape}>{shape}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="length">Length</label>
+          <select id="length" name="length" required>
+            {LENGTHS.map((length) => (
+              <option key={length}>{length}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="technique">Technique</label>
+          <select id="technique" name="technique" required>
+            {TECHNIQUES.map((technique) => (
+              <option key={technique}>{technique}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="durationMinutes">Duration (minutes)</label>
+          <input id="durationMinutes" name="durationMinutes" type="number" min={1} required />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="price">Price charged (USD)</label>
+        <input id="price" name="price" type="number" min={0} step="0.01" required />
+      </div>
+      <div className="field">
+        <label htmlFor="colorTags">Color tags (comma separated)</label>
+        <input id="colorTags" name="colorTags" placeholder="peachy, chrome, cherry" />
+      </div>
+      <div className="field">
+        <label htmlFor="vibeTags">Vibe tags (comma separated)</label>
+        <input id="vibeTags" name="vibeTags" placeholder="glossy, soft glam" />
+      </div>
+      <div className="field">
+        <label htmlFor="notes">Leisel&apos;s notes</label>
+        <textarea id="notes" name="notes" rows={3} />
+      </div>
+      <label>
+        <input type="checkbox" name="featuredInLookbook" /> Feature in Lookbook
+      </label>
+      <label>
+        <input type="checkbox" name="leiselsPick" /> Leisel&apos;s Pick
+      </label>
+      <label>
+        <input type="checkbox" name="sendReceiptSms" defaultChecked /> Send receipt SMS
+      </label>
+      {error ? <p className="error">{error}</p> : null}
+      <button className="btn btn-primary" type="submit" disabled={pending}>
+        {pending ? 'Saving…' : 'Save finished set'}
+      </button>
+    </form>
+  )
+}

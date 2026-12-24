@@ -1,0 +1,54 @@
+import { notFound } from 'next/navigation'
+import { Logo } from '@/components/Logo'
+import { ReceiptActions } from '@/components/ReceiptActions'
+import { formatDate, formatDuration, formatMoney } from '@/lib/analytics'
+import { getPublicReceipt } from '@/lib/queries'
+
+export const dynamic = 'force-dynamic'
+
+export const metadata = {
+  robots: { index: false, follow: false },
+}
+
+export default async function ReceiptPage({
+  params,
+}: {
+  params: Promise<{ shareToken: string }>
+}) {
+  const { shareToken } = await params
+  const receipt = await getPublicReceipt(shareToken)
+  if (!receipt) notFound()
+
+  return (
+    <div className="receipt-wrap">
+      <article className="receipt-card">
+        <Logo />
+        {receipt.photo ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="receipt-photo" src={receipt.photo.url} alt={receipt.photo.alt} />
+        ) : null}
+        <p className="kicker" style={{ marginTop: 16 }}>
+          Photo-card receipt
+        </p>
+        <h1>{receipt.title}</h1>
+        <p className="meta">
+          {receipt.technique} · {receipt.shape} · {receipt.length}
+        </p>
+        <p className="meta">{formatDate(receipt.completedAt)}</p>
+        <p className="meta">Duration {formatDuration(receipt.durationMinutes)}</p>
+        <p className="display" style={{ fontSize: '2rem', margin: '12px 0' }}>
+          {formatMoney(receipt.priceCents)}
+        </p>
+        <p>{receipt.aftercareTip}</p>
+        <div className="tag-row">
+          {[...receipt.colorTags, ...receipt.vibeTags].map((tag) => (
+            <span className="tag" key={tag}>
+              {tag}
+            </span>
+          ))}
+        </div>
+        <ReceiptActions title={receipt.title} />
+      </article>
+    </div>
+  )
+}

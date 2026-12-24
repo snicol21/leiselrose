@@ -1,0 +1,194 @@
+import type { Payload, Where } from 'payload'
+import twilio from 'twilio'
+import type { User } from '@/payload-types'
+import { SMS_DAILY_STUDIO_LIMIT, SMS_RATE_LIMIT_PER_CLIENT, SMS_RATE_LIMIT_WINDOW_MS } from './constants'
+import { normalizePhoneToE164 } from './phone'
+
+export type SmsKind = 'reminder' | 'receipt' | 'invite'
+export type SmsStatus = 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out'
+
+export type SendStudioSmsInput = {
+  payload: Payload
+  client: Pick<User, 'id' | 'phone' | 'smsOptIn' | 'smsOptedOutAt'>
+  kind: SmsKind
+  body: string
+}
+
+export function isSmsConfigured(): boolean {
+  return Boolean(
+    process.env.TWILIO_ACCOUNT_SID?.trim() &&
+      process.env.TWILIO_AUTH_TOKEN?.trim() &&
+      process.env.TWILIO_FROM_NUMBER?.trim(),
+  )
+}
+
+async function logSms(
+  payload: Payload,
+  data: {
+    client?: string | number | null
+    toPhone: string
+    kind: SmsKind
+    body: string
+    status: SmsStatus
+    providerSid?: string | null
+    errorMessage?: string | null
+  },
+) {
+  return payload.create({
+    collection: 'sms-messages',
+    overrideAccess: true,
+    data: {
+      client: data.client ? Number(data.client) : undefined,
+      toPhone: data.toPhone,
+      kind: data.kind,
+      body: data.body,
+      status: data.status,
+      providerSid: data.providerSid || undefined,
+      errorMessage: data.errorMessage || undefined,
+      sentAt: new Date().toISOString(),
+    },
+  })
+}
+
+async function recentCount(
+  payload: Payload,
+  where: Where,
+): Promise<number> {
+  const result = await payload.count({
+    collection: 'sms-messages',
+    overrideAccess: true,
+    where,
+  })
+  return result.totalDocs
+}
+
+export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
+  status: SmsStatus
+  id?: string | number
+  error?: string
+}> {
+  const toPhone = normalizePhoneToE164(input.client.phone) || input.client.phone || 'unknown'
+
+  if (!input.client.smsOptIn || input.client.smsOptedOutAt) {
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'skipped_opt_out',
+      errorMessage: 'Client has not opted in to SMS or has replied STOP.',
+    })
+    return { status: 'skipped_opt_out', id: logged.id }
+  }
+
+  if (!normalizePhoneToE164(input.client.phone)) {
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'failed',
+      errorMessage: 'Client phone number is missing or invalid.',
+    })
+    return { status: 'failed', id: logged.id, error: 'Invalid phone number' }
+  }
+
+  const windowStart = new Date(Date.now() - SMS_RATE_LIMIT_WINDOW_MS).toISOString()
+  const dayStart = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const perClient = await recentCount(input.payload, {
+    and: [
+      { client: { equals: input.client.id } },
+      { sentAt: { greater_than: windowStart } },
+      { status: { in: ['sent', 'dry_run'] } },
+    ],
+  })
+  const studioDay = await recentCount(input.payload, {
+    and: [{ sentAt: { greater_than: dayStart } }, { status: { in: ['sent', 'dry_run'] } }],
+  })
+
+  if (perClient >= SMS_RATE_LIMIT_PER_CLIENT || studioDay >= SMS_DAILY_STUDIO_LIMIT) {
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'failed',
+      errorMessage: 'SMS rate limit reached. Try again later.',
+    })
+    return { status: 'failed', id: logged.id, error: 'Rate limited' }
+  }
+
+  if (!isSmsConfigured()) {
+    console.info('[sms:dry-run]', { kind: input.kind, toPhone, body: input.body })
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'dry_run',
+    })
+    return { status: 'dry_run', id: logged.id }
+  }
+
+  try {
+    const client = twilio(
+      process.env.TWILIO_ACCOUNT_SID!.trim(),
+      process.env.TWILIO_AUTH_TOKEN!.trim(),
+    )
+    const response = await client.messages.create({
+      body: input.body,
+      from: process.env.TWILIO_FROM_NUMBER!.trim(),
+      to: toPhone,
+    })
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'sent',
+      providerSid: response.sid ?? null,
+    })
+    return { status: 'sent', id: logged.id }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknown SMS error.'
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'failed',
+      errorMessage: message,
+    })
+    return { status: 'failed', id: logged.id, error: message }
+  }
+}
+
+export async function optOutPhone(payload: Payload, fromPhone: string): Promise<number> {
+  const normalized = normalizePhoneToE164(fromPhone)
+  if (!normalized) return 0
+
+  const users = await payload.find({
+    collection: 'users',
+    overrideAccess: true,
+    limit: 50,
+    where: {
+      phone: { in: [normalized, fromPhone] },
+    },
+  })
+
+  let updated = 0
+  for (const user of users.docs) {
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      overrideAccess: true,
+      context: { seed: true },
+      data: {
+        smsOptIn: false,
+        smsOptedOutAt: new Date().toISOString(),
+      },
+    })
+    updated += 1
+  }
+  return updated
+}
