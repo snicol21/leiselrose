@@ -1,0 +1,31 @@
+import { ClientsManager } from '@/components/ClientsManager'
+import { getPayloadClient } from '@/lib/payload'
+import { visibleEmail } from '@/lib/phone'
+
+export default async function StudioClientsPage() {
+  const payload = await getPayloadClient()
+  const result = await payload.find({
+    collection: 'users',
+    overrideAccess: true,
+    limit: 200,
+    sort: 'displayName',
+    where: { role: { equals: 'client' } },
+  })
+
+  return (
+    <>
+      <h1>Clients & invites</h1>
+      <p className="lede">Add a client with name and phone. Send a welcome text to the login page, with a copy-link fallback.</p>
+      <ClientsManager
+        clients={result.docs.map((client) => ({
+          id: client.id,
+          displayName: client.displayName,
+          email: visibleEmail(client.email),
+          phone: client.phone,
+          smsOptIn: client.smsOptIn,
+          inviteAcceptedAt: client.inviteAcceptedAt,
+        }))}
+      />
+    </>
+  )
+}

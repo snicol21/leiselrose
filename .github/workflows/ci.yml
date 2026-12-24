@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: leiselrose
+          POSTGRES_PASSWORD: leiselrose_ci
+          POSTGRES_DB: leiselrose
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U leiselrose -d leiselrose"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://leiselrose:leiselrose_ci@localhost:5432/leiselrose
+      PAYLOAD_SECRET: ci-payload-secret-not-for-production-use
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      SEED_DEMO: "true"
+      SEED_ADMIN_EMAIL: leisel@example.com
+      SEED_ADMIN_PASSWORD: ci-admin-password-not-for-production
+      SEED_ADMIN_NAME: Leisel
+      SEED_ADMIN_PHONE: "+15555550100"
+      SEED_COADMIN_EMAIL: spencer@example.com
+      SEED_COADMIN_PASSWORD: ci-coadmin-password-not-for-production
+      SEED_COADMIN_NAME: Spencer
+      SEED_COADMIN_PHONE: "+15555550199"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm generate:types
+      - run: pnpm typecheck
+      - run: pnpm seed:admins
+      - run: pnpm seed:demo
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm start &
+      - run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server did not start"
+          exit 1
+      - run: pnpm test:e2e

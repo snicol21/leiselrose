@@ -1,0 +1,24 @@
+import type { Payload } from 'payload'
+import type { User } from '@/payload-types'
+import { welcomeLoginUrl } from './otp'
+import { sendStudioSms } from './sms'
+import { inviteSmsBody } from './sms-templates'
+
+export async function sendWelcomeText(opts: {
+  payload: Payload
+  client: User
+  sendSms: boolean
+}): Promise<{ inviteUrl: string; smsStatus: string | null }> {
+  const inviteUrl = welcomeLoginUrl()
+  let smsStatus: string | null = null
+  if (opts.sendSms) {
+    const sms = await sendStudioSms({
+      payload: opts.payload,
+      client: opts.client,
+      kind: 'invite',
+      body: inviteSmsBody(inviteUrl),
+    })
+    smsStatus = sms.status
+  }
+  return { inviteUrl, smsStatus }
+}

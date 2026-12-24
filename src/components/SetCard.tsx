@@ -1,0 +1,41 @@
+import Link from 'next/link'
+import type { PublicLookbookSet } from '@/lib/privacy'
+import { formatDuration } from '@/lib/analytics'
+
+export function SetCard({ set, href }: { set: PublicLookbookSet; href?: string }) {
+  const photo = set.photos[0]
+  const content = (
+    <>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="card-photo" src={photo.url} alt={photo.alt} />
+      ) : (
+        <div className="card-photo" />
+      )}
+      <div className="card-body">
+        <h3>{set.title}</h3>
+        <p className="meta">
+          {set.shape} · {set.length} · {set.technique}
+        </p>
+        <p className="meta">{formatDuration(set.durationMinutes)}</p>
+        <div className="tag-row">
+          {[...set.colorTags, ...set.vibeTags].slice(0, 4).map((tag) => (
+            <span className="tag" key={tag}>
+              {tag}
+            </span>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+
+  if (href) {
+    return (
+      <Link className="card" href={href}>
+        {content}
+      </Link>
+    )
+  }
+
+  return <article className="card">{content}</article>
+}

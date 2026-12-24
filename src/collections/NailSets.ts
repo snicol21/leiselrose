@@ -1,0 +1,135 @@
+import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
+import { isStaff } from '../lib/access'
+import { LENGTHS, SHAPES, TECHNIQUES } from '../lib/constants'
+import { createShareToken } from '../lib/invites'
+
+const staffOrOwnerRead: FieldAccess = ({ req, doc }) => {
+  if (isStaff(req.user)) return true
+  if (req.user?.role === 'client') {
+    const clientId = typeof doc?.client === 'object' ? doc.client?.id : doc?.client
+    return clientId === req.user.id
+  }
+  return false
+}
+
+const readNailSets: Access = ({ req }): boolean | Where => {
+  if (isStaff(req.user)) return true
+  if (req.user?.role === 'client' && req.user.id) {
+    return { client: { equals: req.user.id } }
+  }
+  return { featuredInLookbook: { equals: true } }
+}
+
+export const NailSets: CollectionConfig = {
+  slug: 'nail-sets',
+  labels: {
+    singular: 'Nail Set',
+    plural: 'Nail Sets',
+  },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'client', 'technique', 'completedAt', 'featuredInLookbook'],
+    group: 'Studio',
+  },
+  access: {
+    read: readNailSets,
+    create: ({ req }) => isStaff(req.user),
+    update: ({ req }) => isStaff(req.user),
+    delete: ({ req }) => isStaff(req.user),
+  },
+  hooks: {
+    beforeChange: [
+      ({ data, originalDoc }) => {
+        if (!data.receiptShareToken && !originalDoc?.receiptShareToken) {
+          data.receiptShareToken = createShareToken()
+        }
+        return data
+      },
+    ],
+  },
+  fields: [
+    { name: 'title', type: 'text', required: true },
+    {
+      name: 'client',
+      type: 'relationship',
+      relationTo: 'users',
+      required: true,
+      access: { read: staffOrOwnerRead },
+    },
+    {
+      name: 'photos',
+      type: 'upload',
+      relationTo: 'media',
+      hasMany: true,
+      required: true,
+    },
+    { name: 'completedAt', type: 'date', required: true },
+    {
+      name: 'priceCents',
+      type: 'number',
+      required: true,
+      min: 0,
+      access: { read: staffOrOwnerRead },
+    },
+    { name: 'durationMinutes', type: 'number', required: true, min: 1 },
+    {
+      name: 'shape',
+      type: 'select',
+      required: true,
+      options: SHAPES.map((value) => ({ label: value, value })),
+    },
+    {
+      name: 'length',
+      type: 'select',
+      required: true,
+      options: LENGTHS.map((value) => ({ label: value, value })),
+    },
+    {
+      name: 'technique',
+      type: 'select',
+      required: true,
+      options: TECHNIQUES.map((value) => ({ label: value, value })),
+    },
+    {
+      name: 'colorTags',
+      type: 'array',
+      fields: [{ name: 'tag', type: 'text', required: true }],
+    },
+    {
+      name: 'vibeTags',
+      type: 'array',
+      fields: [{ name: 'tag', type: 'text', required: true }],
+    },
+    {
+      name: 'featuredInLookbook',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Feature in Lookbook',
+    },
+    {
+      name: 'leiselsPick',
+      type: 'checkbox',
+      defaultValue: false,
+      label: "Leisel's Pick",
+    },
+    {
+      name: 'notes',
+      type: 'textarea',
+      access: { read: staffOrOwnerRead },
+    },
+    {
+      name: 'aftercareTip',
+      type: 'textarea',
+    },
+    {
+      name: 'receiptShareToken',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { readOnly: true },
+      access: {
+        read: ({ req }) => isStaff(req.user) || req.user?.role === 'client',
+      },
+    },
+  ],
+}
