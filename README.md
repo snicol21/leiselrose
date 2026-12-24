@@ -23,8 +23,8 @@ pnpm dev
 Open:
 
 - `/` and `/lookbook` — public lookbook (no client PII)
-- `/login` — sign in (no public registration)
-- `/invite/[token]` — single-use client invite
+- `/login` — phone + password sign in (admins may also use email; no public registration)
+- `/invite/[token]` — single-use client invite; clients set a password only
 - `/my-nails` — client history
 - `/receipt/[shareToken]` — shareable photo-card receipt
 - `/studio` — Leisel & Spencer dashboard
@@ -68,6 +68,8 @@ See `.env.example`.
 ## Privacy & safety
 
 - No public sign-up
+- Clients are created with name + phone; email is optional and placeholder emails stay hidden
+- Clients sign in with phone number + password
 - Public lookbook and receipts never include client names, emails, phones, or addresses
 - No home street address is collected or displayed
 - SMS opt-in is tracked per client; `STOP` on `/api/twilio/inbound` opts the matching phone out

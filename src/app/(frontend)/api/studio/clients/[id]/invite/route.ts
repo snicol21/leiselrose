@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
-import { appUrl, createInviteToken, hashInviteToken, inviteExpiryDate } from '@/lib/invites'
+import { issueClientInvite } from '@/lib/client-invites'
 import { getPayloadClient } from '@/lib/payload'
-import { sendStudioSms } from '@/lib/sms'
-import { inviteSmsBody } from '@/lib/sms-templates'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireStaffRequest()
@@ -20,29 +18,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
   if (client.role !== 'client') return jsonError('Client not found.', 404)
 
-  const token = createInviteToken()
-  await payload.update({
-    collection: 'users',
-    id: client.id,
-    overrideAccess: true,
-    data: {
-      inviteTokenHash: hashInviteToken(token),
-      inviteExpiresAt: inviteExpiryDate().toISOString(),
-      inviteAcceptedAt: null,
-    },
+  const invite = await issueClientInvite({
+    payload,
+    client,
+    sendSms: Boolean(body.sendSms),
   })
 
-  const inviteUrl = appUrl(`/invite/${token}`)
-  let smsStatus: string | null = null
-  if (body.sendSms) {
-    const sms = await sendStudioSms({
-      payload,
-      client,
-      kind: 'invite',
-      body: inviteSmsBody(inviteUrl),
-    })
-    smsStatus = sms.status
-  }
-
-  return NextResponse.json({ inviteUrl, smsStatus })
+  return NextResponse.json(invite)
 }

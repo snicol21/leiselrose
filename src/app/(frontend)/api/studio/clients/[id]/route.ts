@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
+import { visibleEmail } from '@/lib/phone'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireStaffRequest()
@@ -25,7 +26,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       client: {
         id: client.id,
         displayName: client.displayName,
-        email: client.email,
+        email: visibleEmail(client.email),
         phone: client.phone,
         smsOptIn: client.smsOptIn,
       },

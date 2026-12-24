@@ -61,7 +61,7 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
         email: `sms-test-${stamp}@example.com`,
         password: `sms-test-password-${stamp}`,
         role: 'client',
-        phone: '+15555550999',
+        phone: `+1555${String(stamp).slice(-7)}`,
         smsOptIn: true,
       },
     })
@@ -89,7 +89,7 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
     expect(skipped.status).toBe('skipped_opt_out')
 
     expect(isStopMessage('STOP')).toBe(true)
-    const updated = await optOutPhone(payload, client.phone || '+15555550999')
+    const updated = await optOutPhone(payload, client.phone || '')
     expect(updated).toBeGreaterThan(0)
 
     const logs = await payload.find({

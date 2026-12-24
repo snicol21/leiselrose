@@ -1,5 +1,6 @@
 import { ClientsManager } from '@/components/ClientsManager'
 import { getPayloadClient } from '@/lib/payload'
+import { visibleEmail } from '@/lib/phone'
 
 export default async function StudioClientsPage() {
   const payload = await getPayloadClient()
@@ -14,12 +15,12 @@ export default async function StudioClientsPage() {
   return (
     <>
       <h1>Clients & invites</h1>
-      <p className="lede">Add a client, then copy or text a single-use invite. There is no public signup.</p>
+      <p className="lede">Add a client with name and phone. We text the invite first, with a copy-link fallback.</p>
       <ClientsManager
         clients={result.docs.map((client) => ({
           id: client.id,
           displayName: client.displayName,
-          email: client.email,
+          email: visibleEmail(client.email),
           phone: client.phone,
           smsOptIn: client.smsOptIn,
           inviteAcceptedAt: client.inviteAcceptedAt,

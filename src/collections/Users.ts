@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isStaff } from '../lib/access'
+import { normalizePhoneToE164, placeholderEmailForPhone } from '../lib/phone'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -9,7 +10,7 @@ export const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'displayName',
-    defaultColumns: ['displayName', 'email', 'role', 'smsOptIn'],
+    defaultColumns: ['displayName', 'phone', 'role', 'smsOptIn'],
     group: 'Studio',
   },
   auth: {
@@ -48,6 +49,19 @@ export const Users: CollectionConfig = {
           if (!seeding && !isStaff(req.user) && data?.role && data.role !== 'client') {
             throw new Error('Only studio admins can assign staff roles.')
           }
+        }
+        if (data?.phone) {
+          const normalized = normalizePhoneToE164(String(data.phone))
+          if (!normalized) {
+            throw new Error('Enter a valid phone number.')
+          }
+          data.phone = normalized
+        }
+        if (operation === 'create' && data?.role === 'client' && !data.phone) {
+          throw new Error('Clients need a phone number.')
+        }
+        if (operation === 'create' && !data?.email && data?.phone) {
+          data.email = placeholderEmailForPhone(String(data.phone))
         }
         return data
       },
@@ -88,6 +102,8 @@ export const Users: CollectionConfig = {
     {
       name: 'phone',
       type: 'text',
+      unique: true,
+      index: true,
       access: {
         read: ({ req }) => isStaff(req.user) || Boolean(req.user),
       },

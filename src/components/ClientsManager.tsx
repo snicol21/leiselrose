@@ -3,11 +3,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatDate } from '@/lib/analytics'
+import { formatPhoneDisplay } from '@/lib/phone'
 
 export type ClientRow = {
   id: number
   displayName: string
-  email: string
+  email?: string | null
   phone?: string | null
   smsOptIn?: boolean | null
   inviteAcceptedAt?: string | null
@@ -28,17 +29,25 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         displayName: form.get('displayName'),
-        email: form.get('email'),
         phone: form.get('phone'),
+        email: form.get('email'),
         smsOptIn: form.get('smsOptIn') === 'on',
+        sendSms: form.get('smsOptIn') === 'on',
       }),
     })
     const data = await response.json()
-    setMessage(response.ok ? 'Client added.' : data.error || 'Could not add client.')
-    if (response.ok) {
-      event.currentTarget.reset()
-      router.refresh()
+    if (!response.ok) {
+      setMessage(data.error || 'Could not add client.')
+      return
     }
+    setInviteUrl(data.inviteUrl || '')
+    setMessage(
+      data.smsStatus
+        ? `Client added. Invite SMS status: ${data.smsStatus}. Copy the link if you need a fallback.`
+        : 'Client added. Copy the invite link to send it yourself.',
+    )
+    event.currentTarget.reset()
+    router.refresh()
   }
 
   async function makeInvite(id: number, sendSms: boolean) {
@@ -76,25 +85,25 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           <input id="displayName" name="displayName" required />
         </div>
         <div className="field">
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" required />
+          <label htmlFor="phone">Phone number</label>
+          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" required />
         </div>
         <div className="field">
-          <label htmlFor="phone">Phone</label>
-          <input id="phone" name="phone" type="tel" />
+          <label htmlFor="email">Email (optional)</label>
+          <input id="email" name="email" type="email" />
         </div>
         <label>
-          <input type="checkbox" name="smsOptIn" /> SMS opt-in
+          <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in and text the invite
         </label>
         <button className="btn btn-primary" type="submit">
-          Save client
+          Save client and send invite
         </button>
       </form>
 
       {message ? <p className="notice">{message}</p> : null}
       {inviteUrl ? (
         <div className="panel stack">
-          <p className="meta">Invite link</p>
+          <p className="meta">Invite link fallback</p>
           <input readOnly value={inviteUrl} aria-label="Invite link" />
           <button
             className="btn btn-ghost"
@@ -111,15 +120,17 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           <article className="panel stack" key={client.id}>
             <h3>{client.displayName}</h3>
             <p className="meta">
-              {client.email} · {client.phone || 'No phone'} · SMS {client.smsOptIn ? 'opted in' : 'off'}
+              {formatPhoneDisplay(client.phone) || 'No phone'}
+              {client.email ? ` · ${client.email}` : ''}
+              {` · SMS ${client.smsOptIn ? 'opted in' : 'off'}`}
             </p>
             <p className="meta">{client.inviteAcceptedAt ? 'Invite accepted' : 'Invite pending'}</p>
             <div className="chip-row">
-              <button className="btn btn-ghost" type="button" onClick={() => makeInvite(client.id, false)}>
-                Generate invite
-              </button>
               <button className="btn btn-primary" type="button" onClick={() => makeInvite(client.id, true)}>
                 Text invite
+              </button>
+              <button className="btn btn-ghost" type="button" onClick={() => makeInvite(client.id, false)}>
+                Copy invite link
               </button>
               <button className="btn btn-ghost" type="button" onClick={() => viewHistory(client.id)}>
                 View history

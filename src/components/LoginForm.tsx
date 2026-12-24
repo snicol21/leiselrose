@@ -14,19 +14,19 @@ export function LoginForm() {
     setPending(true)
     setError('')
     const form = new FormData(event.currentTarget)
-    const response = await fetch('/api/users/login', {
+    const response = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({
-        email: form.get('email'),
+        identifier: form.get('identifier'),
         password: form.get('password'),
       }),
     })
     const data = await response.json().catch(() => ({}))
     setPending(false)
     if (!response.ok) {
-      setError(data?.errors?.[0]?.message || 'Could not sign in.')
+      setError(data?.error || 'Could not sign in.')
       return
     }
     const role = data?.user?.role
@@ -40,8 +40,17 @@ export function LoginForm() {
   return (
     <form className="stack" onSubmit={onSubmit}>
       <div className="field">
-        <label htmlFor="email">Email</label>
-        <input id="email" name="email" type="email" autoComplete="email" required />
+        <label htmlFor="identifier">Phone number</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="(801) 555-1234"
+          required
+        />
+        <p className="meta">Studio admins can also sign in with email.</p>
       </div>
       <div className="field">
         <label htmlFor="password">Password</label>
