@@ -1795,7 +1795,8 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .hero-actions .btn + .btn {
   margin-top: 0;
 }
-.activity-filters {
+.activity-filters,
+.studio-set-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -1803,7 +1804,8 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   margin: -4px -10px 4px;
   overflow: visible;
 }
-.activity-filters .chip.is-active {
+.activity-filters .chip.is-active,
+.studio-set-filters .chip.is-active {
   box-shadow: 0 0 18px rgba(244, 178, 161, 0.42);
 }
 .activity-list {

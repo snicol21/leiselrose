@@ -24,6 +24,23 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
 
   const record = toStudioSetRecord(set)
   const clients = await listStudioClients({ includeIds: [record.clientId] })
+  const allSets = await payload.find({
+    collection: 'nail-sets',
+    overrideAccess: true,
+    limit: 1000,
+    depth: 1,
+    sort: '-completedAt',
+  })
+  const mergeSets = allSets.docs.map((doc) => toStudioSetRecord(doc as NailSet))
+  const editorKey = [
+    record.id,
+    record.title,
+    record.clientId ?? 'none',
+    record.priceCents,
+    record.completedAt,
+    record.photos.map((photo) => photo.id).join('-'),
+    record.tags.join('-'),
+  ].join(':')
 
   return (
     <>
@@ -41,7 +58,7 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
           </Link>
         ) : null}
       </div>
-      <EditSetForm set={record} clients={clients} />
+      <EditSetForm key={editorKey} set={record} clients={clients} mergeSets={mergeSets} />
     </>
   )
 }

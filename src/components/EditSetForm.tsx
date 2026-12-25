@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
+import { MergeSetSheet } from './MergeSetSheet'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
 import { StickySaveBar } from './StickySaveBar'
 import { TagToggleChips } from './TagToggleChips'
@@ -45,9 +46,11 @@ function detailsSnapshot(values: {
 export function EditSetForm({
   set,
   clients,
+  mergeSets = [],
 }: {
   set: StudioSetRecord
   clients: ClientOption[]
+  mergeSets?: StudioSetRecord[]
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -407,6 +410,8 @@ export function EditSetForm({
           />
         </div>
       </section>
+
+      <MergeSetSheet set={set} sets={mergeSets} />
 
       <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>
         <h2>Set details</h2>
