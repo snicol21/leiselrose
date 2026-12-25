@@ -11,7 +11,7 @@ export function ViewerCloseButton({
 }) {
   return (
     <button ref={buttonRef} className="viewer-close" type="button" aria-label={label} onClick={onClick}>
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+      <svg className="viewer-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
         <path
           d="M6 6l12 12M18 6 6 18"
           fill="none"

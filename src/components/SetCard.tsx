@@ -73,7 +73,6 @@ export function SetCard({
       )}
       {active != null ? (
         <PhotoViewer
-          key={set.photos[active]?.url || active}
           photos={set.photos}
           index={active}
           share={
