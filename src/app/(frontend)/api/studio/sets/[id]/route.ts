@@ -92,6 +92,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       length: parsed.data.length,
       technique: parsed.data.technique,
       tags: parsed.data.tags,
+      ...(Object.prototype.hasOwnProperty.call(body, 'colorTags') ? { colorTags: parsed.data.colorTags } : {}),
+      ...(Object.prototype.hasOwnProperty.call(body, 'vibeTags') ? { vibeTags: parsed.data.vibeTags } : {}),
       featuredInLookbook: parsed.data.featuredInLookbook,
       leiselsPick: parsed.data.leiselsPick,
       client: parsed.data.clientId,

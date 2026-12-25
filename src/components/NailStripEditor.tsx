@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { detectBestNailStrip } from '@/lib/nail-strip-detect'
 import { canvasToPngBlob, renderNailStrip } from '@/lib/nail-strip-render'
 import { includedTiles, nextNudge, type NailTile } from '@/lib/nail-strip'
+import styles from './StudioSetUx.module.css'
 
 export type NailStripDraft = {
   blob: Blob | null
@@ -32,6 +33,7 @@ export function NailStripEditor({
   const [status, setStatus] = useState<'idle' | 'working' | 'ready' | 'missing'>('idle')
   const [generatedPreview, setGeneratedPreview] = useState('')
   const [removedExisting, setRemovedExisting] = useState(false)
+  const [confirmRemove, setConfirmRemove] = useState(false)
   const sourceKey = useMemo(
     () =>
       sources
@@ -72,6 +74,7 @@ export function NailStripEditor({
         setTiles(detected.tiles)
         setInclude(detected.clean)
         setRemovedExisting(false)
+        setConfirmRemove(false)
         setStatus('ready')
       } catch {
         if (cancelled) return
@@ -138,10 +141,21 @@ export function NailStripEditor({
       setTiles(detected.tiles)
       setInclude(detected.clean)
       setRemovedExisting(false)
+      setConfirmRemove(false)
       setStatus('ready')
     } catch {
       setStatus('missing')
     }
+  }
+
+  function clearStrip() {
+    setTiles([])
+    setInclude(false)
+    setGeneratedPreview('')
+    setRemovedExisting(true)
+    setConfirmRemove(false)
+    onDraftChange({ blob: null, include: false })
+    onRemoveExisting?.()
   }
 
   function updateTile(finger: NailTile['finger'], patch: Partial<NailTile>) {
@@ -230,21 +244,25 @@ export function NailStripEditor({
         <button className="btn btn-ghost" type="button" disabled={disabled || !sources.length || status === 'working'} onClick={() => void regenerate()}>
           Regenerate
         </button>
-        <button
-          className="btn btn-ghost"
-          type="button"
-          disabled={disabled || (!tiles.length && !existingUrl)}
-          onClick={() => {
-            setTiles([])
-            setInclude(false)
-            setGeneratedPreview('')
-            setRemovedExisting(true)
-            onDraftChange({ blob: null, include: false })
-            onRemoveExisting?.()
-          }}
-        >
-          Remove
-        </button>
+        {confirmRemove ? (
+          <>
+            <button className={`btn ${styles.danger}`} type="button" disabled={disabled} onClick={clearStrip}>
+              Confirm remove
+            </button>
+            <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => setConfirmRemove(false)}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={disabled || (!tiles.length && !existingUrl)}
+            onClick={() => setConfirmRemove(true)}
+          >
+            Remove
+          </button>
+        )}
       </div>
     </section>
   )

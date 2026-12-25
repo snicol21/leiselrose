@@ -1,28 +1,64 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { StickySaveBar } from './StickySaveBar'
 import { persistToast } from './ToastProvider'
 import { TagToggleChips } from './TagToggleChips'
+import { useUnsavedChanges } from './useUnsavedChanges'
+import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
+import { receiptSmsBlockReason, type StudioClientOption } from '@/lib/receipt-sms'
+import { todayLocalDateInputValue } from '@/lib/studio-sets'
 
-type ClientOption = { id: number; displayName: string }
+function subscribeNoop() {
+  return () => undefined
+}
+
+function useLocalToday() {
+  return useSyncExternalStore(subscribeNoop, todayLocalDateInputValue, () => '')
+}
 
 export function LogSetForm({
   clients,
   defaultClientId,
 }: {
-  clients: ClientOption[]
+  clients: StudioClientOption[]
   defaultClientId?: string
 }) {
   const router = useRouter()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const [tags, setTags] = useState<NailSetTag[]>([])
   const [photos, setPhotos] = useState<File[]>([])
+  const [clientId, setClientId] = useState(defaultClientId || '')
+  const localToday = useLocalToday()
+  const [completedAtOverride, setCompletedAtOverride] = useState<string | null>(null)
+  const completedAt = completedAtOverride ?? localToday
+  const [sendReceiptSms, setSendReceiptSms] = useState(false)
   const [stripDraft, setStripDraft] = useState<NailStripDraft>({ blob: null, include: false })
   const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
+  useUnsavedChanges(dirty && !pending)
+
+  const selectedClient = clients.find((client) => String(client.id) === clientId)
+  const smsBlockReason = receiptSmsBlockReason(selectedClient)
+  const receiptSmsChecked = Boolean(sendReceiptSms && !smsBlockReason)
+  const photoPreviews = useMemo(
+    () => photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
+    [photos],
+  )
+
+  useEffect(() => {
+    return () => {
+      for (const preview of photoPreviews) URL.revokeObjectURL(preview.url)
+    }
+  }, [photoPreviews])
+
+  function markDirty() {
+    setDirty(true)
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -30,6 +66,9 @@ export function LogSetForm({
     setError('')
     const form = event.currentTarget
     const data = new FormData(form)
+    data.delete('photos')
+    for (const file of photos) data.append('photos', file)
+    if (!receiptSmsChecked) data.delete('sendReceiptSms')
     if (stripDraft.include && stripDraft.blob) {
       data.set('detailStrip', stripDraft.blob, 'nail-strip.png')
     }
@@ -45,16 +84,25 @@ export function LogSetForm({
       setError(payload.error || 'Could not save this set.')
       return
     }
+    setDirty(false)
     persistToast(`Set saved · ${title}`)
-    router.push('/studio')
+    router.push(`/studio/sets/${payload.id}`)
     router.refresh()
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit}>
+    <form className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
       <div className="field">
         <label htmlFor="clientId">Client</label>
-        <select id="clientId" name="clientId" defaultValue={defaultClientId || ''}>
+        <select
+          id="clientId"
+          name="clientId"
+          value={clientId}
+          onChange={(event) => {
+            setClientId(event.target.value)
+            markDirty()
+          }}
+        >
           <option value="">Unassigned</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
@@ -67,13 +115,39 @@ export function LogSetForm({
         <label htmlFor="photos">Photos</label>
         <input
           id="photos"
-          name="photos"
           type="file"
           accept="image/*"
           multiple
-          onChange={(event) => setPhotos([...(event.target.files || [])])}
+          onChange={(event) => {
+            const next = [...(event.target.files || [])]
+            if (next.length) {
+              setPhotos((current) => [...current, ...next])
+              markDirty()
+            }
+            event.currentTarget.value = ''
+          }}
         />
       </div>
+      {photoPreviews.length ? (
+        <div className={styles.previewGrid}>
+          {photoPreviews.map((preview, index) => (
+            <article className={styles.previewCard} key={`${preview.file.name}-${preview.file.size}-${preview.file.lastModified}-${index}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={styles.previewThumb} src={preview.url} alt={`Selected photo ${index + 1}`} />
+              <button
+                className="btn btn-ghost"
+                type="button"
+                onClick={() => {
+                  setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))
+                  markDirty()
+                }}
+              >
+                Remove
+              </button>
+            </article>
+          ))}
+        </div>
+      ) : null}
       {photos.length ? (
         <NailStripEditor sources={photos} disabled={pending} onDraftChange={onStripDraft} />
       ) : null}
@@ -83,7 +157,18 @@ export function LogSetForm({
       </div>
       <div className="field date-field">
         <label htmlFor="completedAt">Date</label>
-        <input id="completedAt" className="native-date-input" name="completedAt" type="date" required />
+        <input
+          id="completedAt"
+          className="native-date-input"
+          name="completedAt"
+          type="date"
+          value={completedAt}
+          onChange={(event) => {
+            setCompletedAtOverride(event.target.value)
+            markDirty()
+          }}
+          required
+        />
       </div>
       <div className="filter-row">
         <div className="field">
@@ -120,11 +205,18 @@ export function LogSetForm({
       </div>
       <div className="field">
         <label htmlFor="price">Price charged (USD)</label>
-        <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={0} enterKeyHint="next" />
+        <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="$0.00" enterKeyHint="next" />
       </div>
       <div className="field">
         <span className="meta">Studio tags</span>
-        <TagToggleChips value={tags} onChange={setTags} name="tags" />
+        <TagToggleChips
+          value={tags}
+          onChange={(next) => {
+            setTags(next)
+            markDirty()
+          }}
+          name="tags"
+        />
       </div>
       <div className="field">
         <label htmlFor="colorTags">Color tags (comma separated)</label>
@@ -145,12 +237,28 @@ export function LogSetForm({
         <input type="checkbox" name="leiselsPick" /> Leisel&apos;s Pick
       </label>
       <label>
-        <input type="checkbox" name="sendReceiptSms" /> Send receipt SMS
+        <input
+          type="checkbox"
+          name="sendReceiptSms"
+          checked={receiptSmsChecked}
+          disabled={Boolean(smsBlockReason)}
+          onChange={(event) => {
+            setSendReceiptSms(event.target.checked)
+            markDirty()
+          }}
+        />{' '}
+        Send receipt SMS
       </label>
-      {error ? <p className="error">{error}</p> : null}
+      {smsBlockReason ? <p className={`meta ${styles.smsNote}`}>{smsBlockReason}</p> : null}
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <button className="btn btn-primary" type="submit" disabled={pending}>
-        {pending ? 'Saving…' : 'Save finished set'}
+        {pending ? 'Saving...' : 'Save finished set'}
       </button>
+      <StickySaveBar dirty={dirty} pending={pending} label="Save finished set" />
     </form>
   )
 }
