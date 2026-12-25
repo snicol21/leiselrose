@@ -19,13 +19,17 @@ export function ClientWelcomeActions({
   const { showToast } = useToast()
   const [message, setMessage] = useState('')
   const [welcomeMessage, setWelcomeMessage] = useState('')
+  const [pending, setPending] = useState(false)
 
   async function sendWelcomeInvite() {
+    if (pending) return
+    setPending(true)
     const response = await fetch(`/api/studio/clients/${clientId}/welcome`, {
       method: 'POST',
       credentials: 'include',
     })
     const data = await response.json()
+    setPending(false)
     if (!response.ok) {
       setMessage(data.error || 'Could not send the welcome invite.')
       return
@@ -44,8 +48,8 @@ export function ClientWelcomeActions({
 
   return (
     <div className="stack">
-      <button className="btn btn-primary" type="button" onClick={() => void sendWelcomeInvite()}>
-        {accountEnabled || welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
+      <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void sendWelcomeInvite()}>
+        {pending ? 'Sending...' : accountEnabled || welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
       </button>
       {message ? <p className="notice">{message}</p> : null}
       {welcomeMessage ? (

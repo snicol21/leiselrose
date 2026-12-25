@@ -371,6 +371,7 @@ export function EditSetForm({
               id="durationMinutes"
               type="number"
               min={0}
+              inputMode="numeric"
               value={durationMinutes}
               onChange={(event) => setDurationMinutes(event.target.value)}
             />
@@ -396,6 +397,7 @@ export function EditSetForm({
           <input
             id="price"
             type="number"
+            inputMode="decimal"
             min={0}
             step="0.01"
             value={price}

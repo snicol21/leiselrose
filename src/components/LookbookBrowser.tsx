@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from './EmptyState'
 import { SetCard } from './SetCard'
@@ -58,6 +59,8 @@ export function LookbookBrowser({
           placeholder="Search almond, chrome, cherry..."
           value={filters.q || ''}
           aria-label="Search lookbook"
+          enterKeyHint="search"
+          autoComplete="off"
           onChange={(event) => update({ ...filters, q: event.target.value })}
         />
         {options.tags.length ? (
@@ -172,6 +175,17 @@ export function LookbookBrowser({
             sets.length
               ? 'Try another shape, length, technique, tag, or color.'
               : 'Finished sets will appear here once studio photos are uploaded.'
+          }
+          action={
+            sets.length ? (
+              <button className="btn btn-primary" type="button" onClick={() => update({})}>
+                Clear filters
+              </button>
+            ) : (
+              <Link className="btn btn-ghost" href="/">
+                Back to home
+              </Link>
+            )
           }
         />
       )}

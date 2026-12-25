@@ -14,7 +14,7 @@ export function TagToggleChips({
   const selected = new Set(value)
 
   return (
-    <div className="tag-scroll" role="group" aria-label="Studio tags">
+    <div className="tag-picker" role="group" aria-label="Studio tags">
       {NAIL_SET_TAGS.map((tag) => {
         const active = selected.has(tag)
         return (

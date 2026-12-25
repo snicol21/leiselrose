@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { shouldCloseMenuOnScroll } from '@/lib/menu'
-import { observeScrollMarker, subscribeScrollThreshold } from '@/lib/scroll-threshold'
+import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
+import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { ActionIcon } from './ActionIcon'
 import { LeiselRoseLogo } from './Logo'
 
@@ -26,14 +27,12 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
   const studioActive = pathname === '/studio' || pathname.startsWith('/studio/')
 
   useEffect(() => {
-    const marker = document.querySelector('[data-scroll-marker="header"]')
-    if (marker) return observeScrollMarker(marker, setScrolled)
     return subscribeScrollThreshold(12, setScrolled)
   }, [])
 
   useEffect(() => {
     if (!menuOpen) return
-    menuScrollStart.current = window.scrollY
+    menuScrollStart.current = getScrollTop()
     let ticking = false
 
     const onScroll = () => {
@@ -41,7 +40,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
       ticking = true
       window.requestAnimationFrame(() => {
         ticking = false
-        if (shouldCloseMenuOnScroll(menuScrollStart.current, window.scrollY)) {
+        if (shouldCloseMenuOnScroll(menuScrollStart.current, getScrollTop())) {
           setOpenForPath(null)
         }
       })
@@ -53,11 +52,11 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
       if (!headerRef.current?.contains(event.target as Node)) setOpenForPath(null)
     }
 
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const unsubscribeScroll = subscribeActiveScroll(onScroll)
     window.addEventListener('keydown', onKey)
     window.addEventListener('pointerdown', onPointerDown)
     return () => {
-      window.removeEventListener('scroll', onScroll)
+      unsubscribeScroll()
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointerdown', onPointerDown)
     }

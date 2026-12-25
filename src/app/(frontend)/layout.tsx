@@ -5,6 +5,7 @@ import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { FloatingBackButton } from '@/components/FloatingBackButton'
 import { RouteProgress } from '@/components/RouteProgress'
+import { ScrollRootReset } from '@/components/ScrollRootReset'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -96,16 +97,19 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
         </Suspense>
         <ToastProvider>
           <div className="site-shell">
-            <div className="scroll-markers" aria-hidden="true">
-              <div data-scroll-marker="header" />
-              <div data-scroll-marker="top" />
-            </div>
             <SiteHeader />
-            <main className="site-main wrap">{children}</main>
+            <div className="site-scroll" data-scroll-root="">
+              <div className="scroll-markers" aria-hidden="true">
+                <div data-scroll-marker="header" />
+                <div data-scroll-marker="top" />
+              </div>
+              <main className="site-main wrap">{children}</main>
+              <SiteFooter />
+            </div>
             <StudioNav />
-            <SiteFooter />
             <BackToTop />
             <FloatingBackButton />
+            <ScrollRootReset />
           </div>
         </ToastProvider>
         <FixedChromeSync />

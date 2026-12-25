@@ -16,9 +16,12 @@ export type TeamRow = {
 export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; currentUserId: number }) {
   const router = useRouter()
   const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
+    setPending(true)
     const form = new FormData(event.currentTarget)
     const response = await fetch('/api/studio/admins', {
       method: 'POST',
@@ -31,6 +34,7 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
       }),
     })
     const data = await response.json()
+    setPending(false)
     setMessage(response.ok ? 'Admin added. They can sign in with a texted code.' : data.error || 'Could not add admin.')
     if (response.ok) {
       event.currentTarget.reset()
@@ -46,19 +50,19 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
         <h2>Add admin</h2>
         <div className="field">
           <label htmlFor="displayName">Name</label>
-          <input id="displayName" name="displayName" required />
+          <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
         </div>
         <p className="meta">Add a phone number, an email address, or both.</p>
         <div className="field">
           <label htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" />
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="(801) 555-1234" />
         </div>
         <div className="field">
           <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" />
+          <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" />
         </div>
-        <button className="btn btn-primary" type="submit">
-          Save admin
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          {pending ? 'Saving...' : 'Save admin'}
         </button>
       </form>
       {message ? <p className="notice">{message}</p> : null}

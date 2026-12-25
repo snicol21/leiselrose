@@ -25,14 +25,17 @@ export function ShareNailsSheet({
 }) {
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
+  const previousFocus = useRef<HTMLElement | null>(null)
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState<ShareCardKind | 'share' | null>(null)
   const [preview, setPreview] = useState<{ kind: ShareCardKind; url: string } | null>(null)
   const [error, setError] = useState('')
+  const [manualCopy, setManualCopy] = useState(false)
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   useEffect(() => {
     if (!open) return
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
@@ -43,6 +46,7 @@ export function ShareNailsSheet({
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
+      previousFocus.current?.focus()
     }
   }, [open, onClose])
 
@@ -82,7 +86,8 @@ export function ShareNailsSheet({
       setCopied(true)
       window.setTimeout(() => setCopied(false), 2200)
     } catch {
-      window.prompt('Copy this set link', shareUrl)
+      setManualCopy(true)
+      setError('Could not copy automatically. Select the link below and copy it.')
     }
   }
 
@@ -165,6 +170,12 @@ export function ShareNailsSheet({
           </figure>
         ) : null}
 
+        {manualCopy ? (
+          <div className="field">
+            <label htmlFor="share-sheet-link">Set link</label>
+            <input id="share-sheet-link" readOnly value={shareUrl} />
+          </div>
+        ) : null}
         {error ? <p className="error">{error}</p> : null}
 
         <div className="share-sheet-help">

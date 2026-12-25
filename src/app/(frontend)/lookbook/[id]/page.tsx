@@ -53,7 +53,7 @@ export default async function LookbookDetailPage({
   return (
     <article>
       <p className="kicker">Lookbook set</p>
-      <h1>{set.title}</h1>
+      <h1 className="page-title">{set.title}</h1>
       <p className="lede">
         {[set.shape, set.length, set.technique, set.durationMinutes ? formatDuration(set.durationMinutes) : '']
           .filter(Boolean)

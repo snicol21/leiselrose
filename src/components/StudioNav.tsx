@@ -2,8 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useState } from 'react'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
 
 const LINKS = [
@@ -16,35 +15,9 @@ const LINKS = [
   { href: '/studio/sms', label: 'SMS' },
 ]
 
-const MOBILE_STUDIO_NAV = '(max-width: 759px)'
-
-function subscribeNoop() {
-  return () => undefined
-}
-
-function subscribeMobileNav(onStoreChange: () => void) {
-  const media = window.matchMedia(MOBILE_STUDIO_NAV)
-  media.addEventListener('change', onStoreChange)
-  return () => media.removeEventListener('change', onStoreChange)
-}
-
-function useIsClient() {
-  return useSyncExternalStore(subscribeNoop, () => true, () => false)
-}
-
-function useMobileStudioNav() {
-  return useSyncExternalStore(
-    subscribeMobileNav,
-    () => window.matchMedia(MOBILE_STUDIO_NAV).matches,
-    () => false,
-  )
-}
-
 export function StudioNav() {
   const pathname = usePathname()
   const [unreadCount, setUnreadCount] = useState(0)
-  const isClient = useIsClient()
-  const mobile = useMobileStudioNav()
   const onStudio = pathname.startsWith('/studio')
 
   useEffect(() => {
@@ -85,13 +58,18 @@ export function StudioNav() {
 
   if (!onStudio) return null
 
-  const nav = (
+  return (
     <nav className="studio-nav" aria-label="Studio">
       {LINKS.map((link) => {
         const active = link.href === '/studio' ? pathname === '/studio' : pathname.startsWith(link.href)
         const showBadge = link.href === '/studio/activity' && unreadCount > 0
         return (
-          <Link key={link.href} href={link.href} className={`studio-nav-link${active ? ' is-active' : ''}`}>
+          <Link
+            key={link.href}
+            href={link.href}
+            className={`studio-nav-link${active ? ' is-active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+          >
             <span className="studio-nav-label">
               {link.label}
               {showBadge ? (
@@ -103,6 +81,4 @@ export function StudioNav() {
       })}
     </nav>
   )
-
-  return isClient && mobile ? createPortal(nav, document.body) : nav
 }

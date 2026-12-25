@@ -45,6 +45,8 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
           type="search"
           placeholder="Title, client, tag, shape..."
           value={query}
+          enterKeyHint="search"
+          autoComplete="off"
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>

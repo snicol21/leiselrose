@@ -3,9 +3,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { nailSliceStyle, nailStripSlices, type NailStripSlice } from '@/lib/nail-strip-slice'
-import { isViewerDismissSwipe, pointInRect } from '@/lib/viewer-dismiss'
+import {
+  dismissVisuals,
+  isViewerDismissSwipe,
+  pointInRect,
+  shouldDismissViewer,
+  VIEWER_GESTURE_LOCK_PX,
+} from '@/lib/viewer-dismiss'
 import { ViewerCloseButton } from './ViewerCloseButton'
 import { ViewerIcon } from './ViewerIcons'
+import { useDialogFocus } from './useDialogFocus'
 
 export function NailSlice({
   src,
@@ -39,24 +46,58 @@ export function NailStripViewer({
   onClose: () => void
   onIndexChange: (index: number) => void
 }) {
+  const viewerRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
   const swipeDelta = useRef({ dx: 0, dy: 0 })
   const swipeFromThumbs = useRef(false)
+  const gestureLock = useRef<'dismiss' | 'other' | null>(null)
+  const lastMove = useRef<{ y: number; t: number } | null>(null)
+  const velocityY = useRef(0)
+
+  function reducedMotion() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+
+  function applyDismissVisuals(dy: number, settling: boolean) {
+    const viewer = viewerRef.current
+    const frame = frameRef.current
+    const visuals = reducedMotion()
+      ? { offsetY: 0, scale: 1, backdropOpacity: 1 }
+      : dismissVisuals(dy, window.innerHeight)
+    if (viewer) {
+      viewer.style.setProperty('--viewer-backdrop', String(visuals.backdropOpacity))
+      viewer.classList.toggle('is-dismissing', !settling && visuals.offsetY > 0)
+      viewer.classList.toggle('is-dismiss-settling', settling)
+    }
+    if (frame) {
+      frame.style.transform = `translateY(${visuals.offsetY}px) scale(${visuals.scale})`
+    }
+  }
 
   function finishSwipe(clientX: number, clientY: number, target: EventTarget | null, preferDelta = false) {
     const start = swipeStart.current
     const fromThumbs = swipeFromThumbs.current
+    const lockedDismiss = gestureLock.current === 'dismiss'
     swipeStart.current = null
     swipeFromThumbs.current = false
+    gestureLock.current = null
     const moved = swipeDelta.current.dx !== 0 || swipeDelta.current.dy !== 0
     const dx = preferDelta || moved ? swipeDelta.current.dx : start ? clientX - start.x : 0
     const dy = preferDelta || moved ? swipeDelta.current.dy : start ? clientY - start.y : 0
     swipeDelta.current = { dx: 0, dy: 0 }
     if (!start && dx === 0 && dy === 0) return
-    if (isViewerDismissSwipe(dx, dy)) {
+    if (
+      !fromThumbs &&
+      lockedDismiss &&
+      (shouldDismissViewer(dy, velocityY.current, dx) || (reducedMotion() && isViewerDismissSwipe(dx, dy)))
+    ) {
       onClose()
+      return
+    }
+    if (lockedDismiss) {
+      applyDismissVisuals(0, !reducedMotion())
       return
     }
     if (!fromThumbs && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
@@ -81,13 +122,24 @@ export function NailStripViewer({
   }, [src])
 
   useEffect(() => {
+    const viewer = viewerRef.current
+    const frame = frameRef.current
+    if (viewer) {
+      viewer.style.setProperty('--viewer-backdrop', '1')
+      viewer.classList.remove('is-dismissing', 'is-dismiss-settling')
+    }
+    if (frame) frame.style.transform = ''
+  }, [index])
+
+  useEffect(() => {
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    closeRef.current?.focus()
     return () => {
       document.body.style.overflow = previous
     }
   }, [])
+
+  useDialogFocus(true, closeRef)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -103,6 +155,7 @@ export function NailStripViewer({
 
   return createPortal(
     <div
+      ref={viewerRef}
       className="nail-zoom"
       role="dialog"
       aria-modal="true"
@@ -110,13 +163,34 @@ export function NailStripViewer({
       onPointerDown={(event) => {
         swipeStart.current = { x: event.clientX, y: event.clientY }
         swipeDelta.current = { dx: 0, dy: 0 }
+        gestureLock.current = null
+        lastMove.current = { y: event.clientY, t: performance.now() }
+        velocityY.current = 0
         swipeFromThumbs.current =
           event.target instanceof Element && Boolean(event.target.closest('.nail-zoom-thumbs'))
       }}
       onPointerMove={(event) => {
         const start = swipeStart.current
         if (!start) return
-        swipeDelta.current = { dx: event.clientX - start.x, dy: event.clientY - start.y }
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        swipeDelta.current = { dx, dy }
+        if (swipeFromThumbs.current) return
+        if (
+          !gestureLock.current &&
+          (Math.abs(dx) > VIEWER_GESTURE_LOCK_PX || Math.abs(dy) > VIEWER_GESTURE_LOCK_PX)
+        ) {
+          gestureLock.current = dy > VIEWER_GESTURE_LOCK_PX && dy > Math.abs(dx) ? 'dismiss' : 'other'
+        }
+        if (gestureLock.current === 'dismiss') {
+          const now = performance.now()
+          if (lastMove.current) {
+            const dt = now - lastMove.current.t
+            if (dt > 0) velocityY.current = (event.clientY - lastMove.current.y) / dt
+          }
+          lastMove.current = { y: event.clientY, t: now }
+          applyDismissVisuals(dy, false)
+        }
       }}
       onPointerUp={(event) => {
         finishSwipe(event.clientX, event.clientY, event.target)

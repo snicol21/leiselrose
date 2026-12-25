@@ -1,3 +1,5 @@
+import { getScrollRootElement, getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
+
 export function subscribeScrollThreshold(
   threshold: number,
   onChange: (passed: boolean) => void,
@@ -7,7 +9,7 @@ export function subscribeScrollThreshold(
 
   const update = () => {
     ticking = false
-    const next = window.scrollY > threshold
+    const next = getScrollTop() > threshold
     if (next === last) return
     last = next
     onChange(next)
@@ -20,8 +22,12 @@ export function subscribeScrollThreshold(
   }
 
   update()
-  window.addEventListener('scroll', onScroll, { passive: true })
-  return () => window.removeEventListener('scroll', onScroll)
+  const unsubscribe = subscribeActiveScroll(onScroll)
+  window.addEventListener('resize', onScroll)
+  return () => {
+    unsubscribe()
+    window.removeEventListener('resize', onScroll)
+  }
 }
 
 export function observeScrollMarker(
@@ -35,7 +41,7 @@ export function observeScrollMarker(
     ([entry]) => {
       onChange(!entry.isIntersecting)
     },
-    { threshold: 0 },
+    { threshold: 0, root: getScrollRootElement() },
   )
   observer.observe(marker)
   return () => observer.disconnect()

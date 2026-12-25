@@ -2,13 +2,13 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
 import {
-  canGoBackInApp,
   parentRouteForPath,
   readNavStack,
   recordNavPop,
   recordNavPush,
+  resolveBackTarget,
+  sanitizeNavStack,
   shouldShowFloatingBack,
   writeNavStack,
 } from '@/lib/floating-back'
@@ -31,9 +31,11 @@ export function FloatingBackButton() {
   const stackRef = useRef<string[]>([])
   const skipPushRef = useRef(false)
   const pendingPopRef = useRef(false)
+  const navigatingRef = useRef(false)
+  const unlockTimer = useRef(0)
 
   useEffect(() => {
-    stackRef.current = readNavStack(window.sessionStorage)
+    stackRef.current = sanitizeNavStack(readNavStack(window.sessionStorage), pathRef.current)
   }, [])
 
   useEffect(() => {
@@ -46,13 +48,20 @@ export function FloatingBackButton() {
 
   useEffect(() => {
     const previous = pathRef.current
-    if (previous === pathname) return
+    navigatingRef.current = false
+    window.clearTimeout(unlockTimer.current)
+    if (previous === pathname) {
+      stackRef.current = sanitizeNavStack(stackRef.current, pathname)
+      writeNavStack(window.sessionStorage, stackRef.current)
+      return
+    }
 
     if (pendingPopRef.current) {
       pendingPopRef.current = false
       stackRef.current = recordNavPop(stackRef.current, pathname)
     } else if (skipPushRef.current) {
       skipPushRef.current = false
+      stackRef.current = sanitizeNavStack(stackRef.current, pathname)
     } else {
       stackRef.current = recordNavPush(stackRef.current, previous)
     }
@@ -61,19 +70,36 @@ export function FloatingBackButton() {
     writeNavStack(window.sessionStorage, stackRef.current)
   }, [pathname])
 
+  useEffect(() => {
+    return () => window.clearTimeout(unlockTimer.current)
+  }, [])
+
   function goBack() {
+    if (navigatingRef.current) return
+    navigatingRef.current = true
     requestRouteProgress()
-    if (canGoBackInApp(stackRef.current) || canGoBackInApp(readNavStack(window.sessionStorage))) {
-      router.back()
-      return
-    }
+
+    const stack = sanitizeNavStack(
+      stackRef.current.length ? stackRef.current : readNavStack(window.sessionStorage),
+      pathname,
+    )
+    const target = resolveBackTarget(stack, pathname)
+    const fallback = parentRouteForPath(pathname)
+    const nextPath = target === pathname ? fallback : target
+
     skipPushRef.current = true
-    router.replace(parentRouteForPath(pathname))
+    stackRef.current = sanitizeNavStack(stack, nextPath)
+    writeNavStack(window.sessionStorage, stackRef.current)
+    router.replace(nextPath)
+
+    unlockTimer.current = window.setTimeout(() => {
+      navigatingRef.current = false
+    }, 1200)
   }
 
   if (!visible || !isClient) return null
 
-  const button = (
+  return (
     <button
       className="floating-back is-visible"
       type="button"
@@ -92,6 +118,4 @@ export function FloatingBackButton() {
       </svg>
     </button>
   )
-
-  return createPortal(button, document.body)
 }

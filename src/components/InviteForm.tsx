@@ -44,11 +44,11 @@ export function InviteForm({ token }: { token: string }) {
     <form className="stack" onSubmit={onSubmit}>
       <div className="field">
         <label htmlFor="password">Create a password</label>
-        <input id="password" name="password" type="password" minLength={8} required />
+        <input id="password" name="password" type="password" autoComplete="new-password" enterKeyHint="next" minLength={8} required />
       </div>
       <div className="field">
         <label htmlFor="confirm">Confirm password</label>
-        <input id="confirm" name="confirm" type="password" minLength={8} required />
+        <input id="confirm" name="confirm" type="password" autoComplete="new-password" enterKeyHint="done" minLength={8} required />
       </div>
       {error ? <p className="error">{error}</p> : null}
       <button className="btn btn-primary" type="submit" disabled={pending}>

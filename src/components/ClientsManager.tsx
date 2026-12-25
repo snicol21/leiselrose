@@ -29,14 +29,20 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   const [message, setMessage] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [emailOpen, setEmailOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [savingId, setSavingId] = useState<number | null>(null)
+  const [busyId, setBusyId] = useState<number | null>(null)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (creating) return
+    setCreating(true)
     const form = new FormData(event.currentTarget)
     const displayName = String(form.get('displayName') || '').trim()
     const phone = String(form.get('phone') || '').trim()
     const email = emailOpen ? String(form.get('email') || '').trim() : ''
     if (!phone && !email) {
+      setCreating(false)
       setMessage('Add a phone number, or open email if this client has no phone.')
       return
     }
@@ -53,6 +59,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       }),
     })
     const data = await response.json()
+    setCreating(false)
     if (!response.ok) {
       setMessage(data.error || 'Could not add client.')
       return
@@ -66,11 +73,14 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   }
 
   async function sendWelcomeInvite(id: number, name: string) {
+    if (busyId) return
+    setBusyId(id)
     const response = await fetch(`/api/studio/clients/${id}/welcome`, {
       method: 'POST',
       credentials: 'include',
     })
     const data = await response.json()
+    setBusyId(null)
     if (!response.ok) {
       setMessage(data.error || 'Could not send the welcome invite.')
       return
@@ -110,16 +120,16 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
         <h2>Add client</h2>
         <div className="field">
           <label htmlFor="displayName">Name</label>
-          <input id="displayName" name="displayName" required />
+          <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
         </div>
         <div className="field">
           <label htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" />
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="done" placeholder="(801) 555-1234" />
         </div>
         {emailOpen ? (
           <div className="field">
             <label htmlFor="email">Email address</label>
-            <input id="email" name="email" type="email" placeholder="client@example.com" />
+            <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" placeholder="client@example.com" />
             <button className="text-toggle" type="button" onClick={() => setEmailOpen(false)}>
               Hide email
             </button>
@@ -132,8 +142,8 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
         <label>
           <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in
         </label>
-        <button className="btn btn-primary" type="submit">
-          Save client
+        <button className="btn btn-primary" type="submit" disabled={creating}>
+          {creating ? 'Saving...' : 'Save client'}
         </button>
       </form>
 
@@ -175,6 +185,8 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                 onSubmit={async (event) => {
                   event.preventDefault()
                   const form = new FormData(event.currentTarget)
+                  if (savingId) return
+                  setSavingId(client.id)
                   const response = await fetch(`/api/studio/clients/${client.id}`, {
                     method: 'PATCH',
                     credentials: 'include',
@@ -187,6 +199,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     }),
                   })
                   const data = await response.json()
+                  setSavingId(null)
                   if (!response.ok) {
                     setMessage(data.error || 'Could not update client.')
                     return
@@ -199,7 +212,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               >
                 <div className="field">
                   <label htmlFor={`edit-name-${client.id}`}>Name</label>
-                  <input id={`edit-name-${client.id}`} name="displayName" defaultValue={client.displayName} required />
+                  <input id={`edit-name-${client.id}`} name="displayName" autoComplete="name" defaultValue={client.displayName} required />
                 </div>
                 <div className="field">
                   <label htmlFor={`edit-phone-${client.id}`}>Phone number</label>
@@ -207,6 +220,8 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     id={`edit-phone-${client.id}`}
                     name="phone"
                     type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
                     defaultValue={client.phone || ''}
                   />
                 </div>
@@ -216,6 +231,8 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     id={`edit-email-${client.id}`}
                     name="email"
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     defaultValue={client.email || ''}
                   />
                 </div>
@@ -223,8 +240,8 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                   <input type="checkbox" name="smsOptIn" defaultChecked={Boolean(client.smsOptIn)} /> SMS opt-in
                 </label>
                 <div className="chip-row">
-                  <button className="btn btn-primary" type="submit">
-                    Save changes
+                  <button className="btn btn-primary" type="submit" disabled={savingId === client.id}>
+                    {savingId === client.id ? 'Saving...' : 'Save changes'}
                   </button>
                   <button className="btn btn-ghost" type="button" onClick={() => setEditingId(null)}>
                     Cancel
@@ -240,9 +257,10 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               <button
                 className="btn btn-primary"
                 type="button"
+                disabled={busyId === client.id}
                 onClick={() => sendWelcomeInvite(client.id, client.displayName)}
               >
-                {client.welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
+                {busyId === client.id ? 'Sending...' : client.welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
               </button>
               <button className="btn btn-ghost" type="button" onClick={() => copyLoginLink(client.id)}>
                 Copy login link
