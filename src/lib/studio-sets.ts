@@ -269,9 +269,40 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
   }
 }
 
+const TAGS_ONLY_PATCH_KEYS = new Set(['tags', 'colorTags', 'vibeTags'])
+
 export function isTagsOnlyPatch(body: Record<string, unknown>): boolean {
   const keys = Object.keys(body)
-  return keys.length === 1 && keys[0] === 'tags'
+  return keys.length > 0 && keys.every((key) => TAGS_ONLY_PATCH_KEYS.has(key))
+}
+
+export function parseTagsOnlyPatch(body: Record<string, unknown>): {
+  data?: {
+    tags?: NailSetTag[]
+    colorTags?: { tag: string }[]
+    vibeTags?: { tag: string }[]
+  }
+  error?: string
+} {
+  const data: {
+    tags?: NailSetTag[]
+    colorTags?: { tag: string }[]
+    vibeTags?: { tag: string }[]
+  } = {}
+
+  if (Object.prototype.hasOwnProperty.call(body, 'tags')) {
+    const tags = parseTagsInput(body.tags)
+    if (!tags) return { error: 'Choose studio tags from the existing list.' }
+    data.tags = tags
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'colorTags')) {
+    data.colorTags = parseFreeformTags(body.colorTags)
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'vibeTags')) {
+    data.vibeTags = parseFreeformTags(body.vibeTags)
+  }
+  if (!Object.keys(data).length) return { error: 'Choose tags to update.' }
+  return { data }
 }
 
 export function reorderPhotoIds(current: number[], next: unknown): number[] | null {

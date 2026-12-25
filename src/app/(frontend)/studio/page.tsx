@@ -8,8 +8,8 @@ import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
 import { getStudioActivityPage } from '@/lib/studio-activity-query'
-import { mediaUrl } from '@/lib/privacy'
-import type { Media, NailSet } from '@/payload-types'
+import { toStudioSetRecord } from '@/lib/studio-sets'
+import type { NailSet } from '@/payload-types'
 
 export default async function StudioHomePage() {
   const payload = await getPayloadClient()
@@ -114,16 +114,14 @@ export default async function StudioHomePage() {
         </div>
         <div className="stack">
           {sets.docs.slice(0, 12).map((doc) => {
-            const set = doc as NailSet
-            const clientName =
-              set.client && typeof set.client === 'object' ? set.client.displayName : 'Unassigned'
-            const photo = mediaUrl((Array.isArray(set.photos) ? set.photos[0] : null) as Media | null)
+            const set = toStudioSetRecord(doc as NailSet)
             return (
               <StudioSetRow
                 key={set.id}
                 id={set.id}
                 title={set.title}
-                photo={photo}
+                photo={set.photos[0]}
+                strip={set.detailStrip}
                 sharePath={
                   set.featuredInLookbook
                     ? `/sets/${set.id}`
@@ -131,11 +129,18 @@ export default async function StudioHomePage() {
                       ? `/sets/${set.id}?share=${set.receiptShareToken}`
                       : `/sets/${set.id}`
                 }
-                footer={<SetTagsEditor setId={set.id} tags={set.tags || []} />}
+                footer={
+                  <SetTagsEditor
+                    setId={set.id}
+                    tags={set.tags}
+                    colorTags={set.colorTags}
+                    vibeTags={set.vibeTags}
+                  />
+                }
               >
                 <h3>{set.title}</h3>
                 <p className="meta">
-                  {clientName} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents || 0)}
+                  {set.clientName || 'Unassigned'} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents)}
                 </p>
               </StudioSetRow>
             )

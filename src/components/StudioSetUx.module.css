@@ -21,21 +21,55 @@
   pointer-events: none;
 }
 
+.body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+}
+
+.copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.copy :global(h2),
+.copy :global(h3),
+.copy :global(p),
+.copy :global(.meta) {
+  margin: 0;
+}
+
+.copy :global(.stack) {
+  gap: 4px;
+}
+
+.copy :global(.tag-row) {
+  margin-top: 2px;
+}
+
 .interactive {
   position: relative;
   z-index: 3;
   pointer-events: auto;
 }
 
-.media > .interactive {
-  position: static;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .editCue {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 8px 0 0;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0 4px;
   color: #f4b2a1;
   font-weight: 650;
 }

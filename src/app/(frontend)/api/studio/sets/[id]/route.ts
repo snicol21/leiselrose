@@ -6,7 +6,7 @@ import { revalidateStudioPaths } from '@/lib/revalidate'
 import {
   isTagsOnlyPatch,
   parseSetUpdate,
-  parseTagsInput,
+  parseTagsOnlyPatch,
   relationId,
   toStudioSetRecord,
 } from '@/lib/studio-sets'
@@ -48,14 +48,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const previousClientId = relationId(set.client)
 
   if (isTagsOnlyPatch(body)) {
-    const tags = parseTagsInput(body.tags)
-    if (!tags) return jsonError('Choose one or more studio tags.')
+    const parsed = parseTagsOnlyPatch(body)
+    if (!parsed.data) return jsonError(parsed.error || 'Could not update tags.')
     const updated = await payload.update({
       collection: 'nail-sets',
       id,
       overrideAccess: true,
       depth: 1,
-      data: { tags },
+      data: parsed.data,
     })
     revalidateStudioPaths({ setId: id, clientId: previousClientId })
     return NextResponse.json({ id: updated.id, tags: updated.tags || [], set: toStudioSetRecord(updated as NailSet) })
