@@ -10,6 +10,7 @@ import {
   relationId,
   toStudioSetRecord,
 } from '@/lib/studio-sets'
+import { requireLinkableStudioClient } from '@/lib/studio-clients'
 import type { NailSet } from '@/payload-types'
 
 async function loadSet(id: string) {
@@ -64,16 +65,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!parsed.data) return jsonError(parsed.error || 'Could not update this set.')
 
   if (parsed.data.clientId) {
-    try {
-      const client = await payload.findByID({
-        collection: 'users',
-        id: parsed.data.clientId,
-        overrideAccess: true,
-      })
-      if (client.role !== 'client') return jsonError('Choose a valid client, or leave the client unassigned.')
-    } catch {
-      return jsonError('Choose a valid client, or leave the client unassigned.')
-    }
+    const linked = await requireLinkableStudioClient(payload, parsed.data.clientId, {
+      alreadyLinkedId: previousClientId,
+    })
+    if ('error' in linked) return jsonError(linked.error)
   }
 
   await unlinkSetAppointmentIfClientChanged(payload, Number(id), parsed.data.clientId)

@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { isStaff } from '@/lib/access'
 import { sendWelcomeText } from '@/lib/client-invites'
 import { normalizeEmail } from '@/lib/email'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
+import { isAlsoClient, studioClientsWhere } from '@/lib/studio-clients'
 
 export async function GET() {
   const auth = await requireStaffRequest()
@@ -15,7 +17,7 @@ export async function GET() {
     overrideAccess: true,
     limit: 200,
     sort: 'displayName',
-    where: { role: { equals: 'client' } },
+    where: studioClientsWhere(),
   })
   return NextResponse.json({
     clients: result.docs.map((client) => ({
@@ -29,6 +31,8 @@ export async function GET() {
       inviteExpiresAt: client.inviteExpiresAt,
       accountEnabled: client.accountEnabled,
       welcomeSentAt: client.welcomeSentAt,
+      isStudioAdmin: isStaff(client),
+      alsoClient: isAlsoClient(client.alsoClient),
     })),
   })
 }

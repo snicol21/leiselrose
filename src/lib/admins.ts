@@ -16,7 +16,13 @@ export async function countStaff(payload: Payload): Promise<number> {
 
 export async function createStudioAdmin(
   payload: Payload,
-  input: { displayName: string; phone: string; email?: string | null; password?: string | null },
+  input: {
+    displayName: string
+    phone: string
+    email?: string | null
+    password?: string | null
+    alsoClient?: boolean | null
+  },
 ): Promise<User> {
   const displayName = input.displayName.trim()
   const phone = input.phone ? normalizePhoneToE164(input.phone) : null
@@ -52,7 +58,30 @@ export async function createStudioAdmin(
       password: input.password?.trim() || randomBytes(18).toString('base64url'),
       role: 'admin',
       smsOptIn: Boolean(phone),
+      alsoClient: input.alsoClient === true,
     },
+  })
+}
+
+export async function updateStudioAdminAlsoClient(
+  payload: Payload,
+  targetId: number,
+  alsoClient: boolean,
+): Promise<User> {
+  const target = await payload.findByID({
+    collection: 'users',
+    id: targetId,
+    overrideAccess: true,
+  })
+  if (!isStaff(target)) {
+    throw new Error('Include as client can only be set for studio admins.')
+  }
+  return payload.update({
+    collection: 'users',
+    id: target.id,
+    overrideAccess: true,
+    context: { seed: true },
+    data: { alsoClient },
   })
 }
 

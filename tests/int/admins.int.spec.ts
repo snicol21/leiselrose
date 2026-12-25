@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config'
-import { changeStudioRole, createStudioAdmin } from '../../src/lib/admins'
+import { changeStudioRole, createStudioAdmin, updateStudioAdminAlsoClient } from '../../src/lib/admins'
+import { filterStudioClientUsers, isAlsoClient, studioClientsWhere } from '../../src/lib/studio-clients'
 import type { User } from '../../src/payload-types'
 
 const hasDb = Boolean(process.env.DATABASE_URL && process.env.PAYLOAD_SECRET)
@@ -33,6 +34,7 @@ describe.skipIf(!hasDb)('studio admin management', () => {
     })
     expect(extra.role).toBe('admin')
     expect(extra.phone).toMatch(/^\+1\d{10}$/)
+    expect(isAlsoClient(extra.alsoClient)).toBe(false)
 
     const client = await payload.create({
       collection: 'users',
@@ -85,5 +87,59 @@ describe.skipIf(!hasDb)('studio admin management', () => {
         data: { role: user.role },
       })
     }
+  })
+
+  it('updates Include as client and lists those admins with studio clients', async () => {
+    const stamp = Date.now()
+    const included = await createStudioAdmin(payload, {
+      displayName: 'Kiera Also Client',
+      phone: `+1806${String(stamp).slice(-7)}`,
+      alsoClient: true,
+    })
+    expect(isAlsoClient(included.alsoClient)).toBe(true)
+
+    const adminOnly = await createStudioAdmin(payload, {
+      displayName: 'Admin Only Extra',
+      phone: `+1807${String(stamp).slice(-7)}`,
+    })
+    expect(isAlsoClient(adminOnly.alsoClient)).toBe(false)
+
+    const toggled = await updateStudioAdminAlsoClient(payload, adminOnly.id, true)
+    expect(isAlsoClient(toggled.alsoClient)).toBe(true)
+
+    const listed = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 200,
+      where: studioClientsWhere(),
+    })
+    const pickerIds = filterStudioClientUsers(listed.docs as User[]).map((user) => user.id)
+    expect(pickerIds).toContain(included.id)
+    expect(pickerIds).toContain(adminOnly.id)
+
+    const reverted = await updateStudioAdminAlsoClient(payload, adminOnly.id, false)
+    expect(isAlsoClient(reverted.alsoClient)).toBe(false)
+
+    const after = await payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 200,
+      where: studioClientsWhere(),
+    })
+    const afterIds = filterStudioClientUsers(after.docs as User[]).map((user) => user.id)
+    expect(afterIds).toContain(included.id)
+    expect(afterIds).not.toContain(adminOnly.id)
+
+    const client = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        displayName: 'Regular Client Flag',
+        phone: `+1808${String(stamp).slice(-7)}`,
+        password: `unused-${stamp}`,
+        role: 'client',
+      } as never,
+    })
+    await expect(updateStudioAdminAlsoClient(payload, client.id, true)).rejects.toThrow(/studio admins/)
   })
 })

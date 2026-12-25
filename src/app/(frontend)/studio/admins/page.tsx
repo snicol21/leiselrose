@@ -25,6 +25,7 @@ export default async function StudioAdminsPage() {
           phone: row.phone,
           email: visibleEmail(row.email),
           role: row.role,
+          alsoClient: row.alsoClient === true,
         }))}
       />
     </>

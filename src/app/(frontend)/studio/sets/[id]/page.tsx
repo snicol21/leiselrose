@@ -22,8 +22,8 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
     notFound()
   }
 
-  const clients = await listStudioClients()
   const record = toStudioSetRecord(set)
+  const clients = await listStudioClients({ includeIds: [record.clientId] })
 
   return (
     <>

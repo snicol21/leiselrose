@@ -8,6 +8,7 @@ import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
 import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
 import { reminderResultMessage } from '@/lib/sms-labels'
+import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   groupAppointmentsByTime,
   reminderButtonLabel,
@@ -15,7 +16,7 @@ import {
 } from '@/lib/studio-appointments-ui'
 import '@/app/(frontend)/studio-track-c.css'
 
-export type ClientOption = { id: number; displayName: string }
+export type ClientOption = { id: number; displayName: string; isAdmin?: boolean | null }
 
 export function AppointmentsManager({
   clients,
@@ -132,7 +133,7 @@ export function AppointmentsManager({
               <option value="">Select a client</option>
               {clients.map((client) => (
                 <option key={client.id} value={client.id}>
-                  {client.displayName}
+                  {studioClientPickerLabel(client)}
                 </option>
               ))}
             </select>

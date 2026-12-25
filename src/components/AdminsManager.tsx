@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RoleSettings } from './RoleSettings'
+import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
 import '@/app/(frontend)/studio-track-c.css'
 
@@ -12,13 +13,52 @@ export type TeamRow = {
   phone?: string | null
   email?: string | null
   role: 'admin' | 'co_admin' | 'client'
+  alsoClient?: boolean | null
+}
+
+const ALSO_CLIENT_HINT = 'Shows this admin in client pickers so sets and appointments can be linked to them.'
+
+function AlsoClientToggle({
+  id,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (next: boolean) => void
+}) {
+  const hintId = `${id}-hint`
+  return (
+    <div className="also-client-toggle">
+      <label htmlFor={id}>
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={hintId}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        Include as client
+      </label>
+      <p className="meta" id={hintId}>
+        {ALSO_CLIENT_HINT}
+      </p>
+    </div>
+  )
 }
 
 export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; currentUserId: number }) {
   const router = useRouter()
+  const { showToast } = useToast()
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [createAlsoClient, setCreateAlsoClient] = useState(false)
+  const [pendingAlsoClientId, setPendingAlsoClientId] = useState<number | null>(null)
+  const [alsoClientById, setAlsoClientById] = useState<Record<number, boolean>>({})
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -35,6 +75,7 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
         displayName: form.get('displayName'),
         phone: form.get('phone'),
         email: form.get('email'),
+        alsoClient: createAlsoClient,
       }),
     })
     const data = await response.json()
@@ -45,7 +86,38 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
       return
     }
     setMessage('Admin added. They can sign in with a texted code.')
+    showToast(createAlsoClient ? 'Admin added and included as a client.' : 'Admin added.')
     formEl.reset()
+    setCreateAlsoClient(false)
+    router.refresh()
+  }
+
+  async function onToggleAlsoClient(user: TeamRow, next: boolean) {
+    if (pendingAlsoClientId != null) return
+    setPendingAlsoClientId(user.id)
+    setError('')
+    setAlsoClientById((current) => ({ ...current, [user.id]: next }))
+    const response = await fetch('/api/studio/admins', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id, alsoClient: next }),
+    })
+    const data = await response.json().catch(() => ({}))
+    setPendingAlsoClientId(null)
+    if (!response.ok) {
+      setAlsoClientById((current) => ({ ...current, [user.id]: !next }))
+      setError(data.error || 'Could not update Include as client.')
+      setMessage('')
+      return
+    }
+    const saved = data.alsoClient === true
+    setAlsoClientById((current) => ({ ...current, [user.id]: saved }))
+    const notice = saved
+      ? `${user.displayName} is included as a client.`
+      : `${user.displayName} is admin-only again.`
+    setMessage(notice)
+    showToast(notice)
     router.refresh()
   }
 
@@ -68,6 +140,12 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" />
         </div>
+        <AlsoClientToggle
+          id="create-also-client"
+          checked={createAlsoClient}
+          disabled={saving}
+          onChange={setCreateAlsoClient}
+        />
         <button className="btn btn-primary" type="submit" disabled={saving}>
           {saving ? 'Saving...' : 'Save admin'}
         </button>
@@ -85,19 +163,34 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
 
       <section className="stack">
         <h2>Admins</h2>
-        {staff.map((user) => (
-          <article className="panel stack" key={user.id}>
-            <h3>{user.displayName}</h3>
-            <p className="meta">
-              {formatPhoneDisplay(user.phone) || 'No phone'} · {user.role === 'co_admin' ? 'Admin' : 'Admin'}
-            </p>
-            {user.id === currentUserId ? (
-              <p className="meta">This is you. You cannot demote yourself.</p>
-            ) : (
-              <RoleSettings userId={user.id} displayName={user.displayName} action="demote" />
-            )}
-          </article>
-        ))}
+        {staff.map((user) => {
+          const checked = alsoClientById[user.id] ?? user.alsoClient === true
+          const pending = pendingAlsoClientId === user.id
+          return (
+            <article className="panel stack" key={user.id}>
+              <h3>{user.displayName}</h3>
+              <p className="meta">
+                {formatPhoneDisplay(user.phone) || 'No phone'} · {user.role === 'co_admin' ? 'Admin' : 'Admin'}
+              </p>
+              <AlsoClientToggle
+                id={`also-client-${user.id}`}
+                checked={checked}
+                disabled={pendingAlsoClientId != null}
+                onChange={(next) => void onToggleAlsoClient(user, next)}
+              />
+              {pending ? (
+                <p className="meta" role="status" aria-live="polite">
+                  Saving Include as client...
+                </p>
+              ) : null}
+              {user.id === currentUserId ? (
+                <p className="meta">This is you. You cannot demote yourself.</p>
+              ) : (
+                <RoleSettings userId={user.id} displayName={user.displayName} action="demote" />
+              )}
+            </article>
+          )
+        })}
       </section>
     </div>
   )

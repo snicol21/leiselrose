@@ -135,6 +135,10 @@ export interface User {
   role: 'admin' | 'co_admin' | 'client';
   phone?: string | null;
   smsOptIn?: boolean | null;
+  /**
+   * Shows this admin in client pickers so sets and appointments can be linked to them.
+   */
+  alsoClient?: boolean | null;
   smsOptedOutAt?: string | null;
   inviteTokenHash?: string | null;
   inviteExpiresAt?: string | null;
@@ -428,6 +432,7 @@ export interface UsersSelect<T extends boolean = true> {
   role?: T;
   phone?: T;
   smsOptIn?: T;
+  alsoClient?: T;
   smsOptedOutAt?: T;
   inviteTokenHash?: T;
   inviteExpiresAt?: T;

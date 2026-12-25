@@ -22,6 +22,7 @@ export type ClientRow = {
   welcomeSentAt?: string | null
   firstSignedInAt?: string | null
   lastLoginAt?: string | null
+  isStudioAdmin?: boolean | null
 }
 
 export function ClientsManager({ clients }: { clients: ClientRow[] }) {
@@ -243,14 +244,15 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
                 {client.displayName}
               </Link>
+              {client.isStudioAdmin ? <span className="status-badge admin-client-badge">Admin</span> : null}
             </h2>
             <div className="client-contact">
               <p className="meta">{formatPhoneDisplay(client.phone) || 'No phone'}</p>
               {client.email ? <p className="meta">{client.email}</p> : null}
               <p className="meta">SMS {client.smsOptIn ? 'opted in' : 'off'}</p>
             </div>
-            <p className="status-badge">{clientInviteStatusLabel(client)}</p>
-            {editingId === client.id ? (
+            <p className="status-badge">{client.isStudioAdmin ? 'Studio admin' : clientInviteStatusLabel(client)}</p>
+            {!client.isStudioAdmin && editingId === client.id ? (
               <form
                 className="stack"
                 onSubmit={async (event) => {
@@ -326,40 +328,8 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                 </div>
               </form>
             ) : null}
-            <div className="chip-row">
-              <button className="btn btn-ghost" type="button" onClick={() => setEditingId(client.id)}>
-                <ActionIcon name="edit" />
-                Edit client
-              </button>
-              <button
-                className="btn btn-primary"
-                type="button"
-                disabled={sendingId != null}
-                onClick={() => sendWelcomeInvite(client.id, client.displayName)}
-              >
-                {sendingId === client.id
-                  ? 'Sending...'
-                  : client.welcomeSentAt
-                    ? 'Resend invite'
-                    : 'Enable & send welcome invite'}
-              </button>
-            </div>
-            {copiedId === client.id ? (
-              <p className="notice" role="status" aria-live="polite">
-                Login link copied.
-              </p>
-            ) : null}
-            <details className="client-more">
-              <summary className="btn btn-ghost">More actions</summary>
-              <div className="client-more-menu">
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  disabled={copyingId != null}
-                  onClick={() => copyLoginLink(client.id)}
-                >
-                  {copyingId === client.id ? 'Copying...' : 'Copy login link'}
-                </button>
+            {client.isStudioAdmin ? (
+              <div className="chip-row">
                 <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
                   <ActionIcon name="history" />
                   View history
@@ -369,7 +339,54 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                   Preview as client
                 </Link>
               </div>
-            </details>
+            ) : (
+              <>
+                <div className="chip-row">
+                  <button className="btn btn-ghost" type="button" onClick={() => setEditingId(client.id)}>
+                    <ActionIcon name="edit" />
+                    Edit client
+                  </button>
+                  <button
+                    className="btn btn-primary"
+                    type="button"
+                    disabled={sendingId != null}
+                    onClick={() => sendWelcomeInvite(client.id, client.displayName)}
+                  >
+                    {sendingId === client.id
+                      ? 'Sending...'
+                      : client.welcomeSentAt
+                        ? 'Resend invite'
+                        : 'Enable & send welcome invite'}
+                  </button>
+                </div>
+                {copiedId === client.id ? (
+                  <p className="notice" role="status" aria-live="polite">
+                    Login link copied.
+                  </p>
+                ) : null}
+                <details className="client-more">
+                  <summary className="btn btn-ghost">More actions</summary>
+                  <div className="client-more-menu">
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      disabled={copyingId != null}
+                      onClick={() => copyLoginLink(client.id)}
+                    >
+                      {copyingId === client.id ? 'Copying...' : 'Copy login link'}
+                    </button>
+                    <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
+                      <ActionIcon name="history" />
+                      View history
+                    </Link>
+                    <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
+                      <ActionIcon name="preview" />
+                      Preview as client
+                    </Link>
+                  </div>
+                </details>
+              </>
+            )}
           </article>
         ))}
       </div>

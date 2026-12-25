@@ -26,6 +26,8 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "login_codes" ADD COLUMN IF NOT EXISTS "email" character varying`,
   `ALTER TABLE "login_codes" ALTER COLUMN "phone" DROP NOT NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "account_enabled" boolean DEFAULT false`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "also_client" boolean DEFAULT false`,
+  `UPDATE "users" SET "also_client" = false WHERE "also_client" IS NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "welcome_sent_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "first_signed_in_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_login_at" timestamp(3) with time zone`,

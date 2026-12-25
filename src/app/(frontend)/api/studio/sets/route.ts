@@ -5,6 +5,7 @@ import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
 import { receiptSmsBody } from '@/lib/sms-templates'
+import { requireLinkableStudioClient } from '@/lib/studio-clients'
 
 export async function POST(request: Request) {
   const auth = await requireStaffRequest()
@@ -19,6 +20,10 @@ export async function POST(request: Request) {
   if (clientRaw && (!clientId || Number.isNaN(clientId))) return jsonError('Choose a valid client, or leave the client unassigned.')
 
   const payload = await getPayloadClient()
+  if (clientId) {
+    const linked = await requireLinkableStudioClient(payload, clientId)
+    if ('error' in linked) return jsonError(linked.error)
+  }
   const photoIds: number[] = []
   for (const file of files) {
     const buffer = Buffer.from(await file.arrayBuffer())

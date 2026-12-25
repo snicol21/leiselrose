@@ -3,6 +3,7 @@ import { normalizeEmail } from '@/lib/email'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { isPlaceholderEmail, normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
+import { canOpenStudioClientHistory } from '@/lib/studio-clients'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireStaffRequest()
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       id,
       overrideAccess: true,
     })
-    if (client.role !== 'client') return jsonError('Client not found.', 404)
+    if (!(await canOpenStudioClientHistory(payload, client))) return jsonError('Client not found.', 404)
     const sets = await payload.find({
       collection: 'nail-sets',
       overrideAccess: true,

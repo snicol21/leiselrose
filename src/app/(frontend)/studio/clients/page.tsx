@@ -1,6 +1,8 @@
 import { ClientsManager } from '@/components/ClientsManager'
+import { isStaff } from '@/lib/access'
 import { getPayloadClient } from '@/lib/payload'
 import { visibleEmail } from '@/lib/phone'
+import { studioClientsWhere } from '@/lib/studio-clients'
 
 export default async function StudioClientsPage() {
   const payload = await getPayloadClient()
@@ -9,7 +11,7 @@ export default async function StudioClientsPage() {
     overrideAccess: true,
     limit: 200,
     sort: 'displayName',
-    where: { role: { equals: 'client' } },
+    where: studioClientsWhere(),
   })
 
   return (
@@ -28,6 +30,7 @@ export default async function StudioClientsPage() {
           welcomeSentAt: client.welcomeSentAt,
           firstSignedInAt: client.firstSignedInAt,
           lastLoginAt: client.lastLoginAt,
+          isStudioAdmin: isStaff(client),
         }))}
       />
     </>

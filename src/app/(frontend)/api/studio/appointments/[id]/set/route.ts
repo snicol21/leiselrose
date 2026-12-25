@@ -4,6 +4,7 @@ import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { relationId } from '@/lib/studio-sets'
+import { requireLinkableStudioClient } from '@/lib/studio-clients'
 import type { Appointment } from '@/payload-types'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +23,23 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   const payload = await getPayloadClient()
+  try {
+    const existing = (await payload.findByID({
+      collection: 'appointments',
+      id: appointmentId,
+      overrideAccess: true,
+      depth: 0,
+    })) as Appointment
+    const appointmentClientId = relationId(existing.client)
+    if (appointmentClientId != null) {
+      const linked = await requireLinkableStudioClient(payload, appointmentClientId, {
+        alreadyLinkedId: appointmentClientId,
+      })
+      if ('error' in linked) return jsonError(linked.error)
+    }
+  } catch {
+    return jsonError('Appointment not found.', 404)
+  }
   const result = await applyAppointmentSetLink(payload, appointmentId, nextSetId)
   if (result.error) return jsonError(result.error, result.status || 400)
 
