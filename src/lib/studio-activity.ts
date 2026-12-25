@@ -161,7 +161,7 @@ export function buildStudioActivity(input: {
       kind: message.kind === 'invite' ? 'invite_sent' : 'reminder_sent',
       title:
         message.kind === 'invite' ? `Welcome text sent to ${who}` : `Reminder text sent to ${who}`,
-      detail: message.status === 'dry_run' ? 'Logged in dry-run mode' : 'Text sent',
+      detail: message.status === 'dry_run' ? 'Logged only in test mode' : 'Text sent',
       at: message.sentAt,
     })
   }

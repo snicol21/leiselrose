@@ -1,13 +1,15 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
 import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
+import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
+import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientRow = {
   id: number
@@ -27,25 +29,37 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   const { showToast } = useToast()
   const [loginUrl, setLoginUrl] = useState('')
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [emailOpen, setEmailOpen] = useState(false)
-  const [creating, setCreating] = useState(false)
-  const [savingId, setSavingId] = useState<number | null>(null)
-  const [busyId, setBusyId] = useState<number | null>(null)
+  const [addOpen, setAddOpen] = useState(!clients.length)
+  const [query, setQuery] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [savingEditId, setSavingEditId] = useState<number | null>(null)
+  const [sendingId, setSendingId] = useState<number | null>(null)
+  const [copyingId, setCopyingId] = useState<number | null>(null)
+  const [copiedId, setCopiedId] = useState<number | null>(null)
+
+  const visibleClients = useMemo(
+    () => clients.filter((client) => clientMatchesQuery(client, query)),
+    [clients, query],
+  )
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (creating) return
-    setCreating(true)
-    const form = new FormData(event.currentTarget)
+    if (saving) return
+    const formEl = event.currentTarget
+    const form = new FormData(formEl)
     const displayName = String(form.get('displayName') || '').trim()
     const phone = String(form.get('phone') || '').trim()
     const email = emailOpen ? String(form.get('email') || '').trim() : ''
     if (!phone && !email) {
-      setCreating(false)
-      setMessage('Add a phone number, or open email if this client has no phone.')
+      setError('Add a phone number, or open email if this client has no phone.')
+      setMessage('')
       return
     }
+    setSaving(true)
+    setError('')
     const response = await fetch('/api/studio/clients', {
       method: 'POST',
       credentials: 'include',
@@ -59,30 +73,32 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       }),
     })
     const data = await response.json()
-    setCreating(false)
+    setSaving(false)
     if (!response.ok) {
-      setMessage(data.error || 'Could not add client.')
+      setError(data.error || 'Could not add client.')
       return
     }
-    setLoginUrl(data.inviteUrl || '')
+    setLoginUrl('')
     setMessage('Client added. Enable and send a welcome invite when you are ready.')
     showToast(`Client added · ${displayName}`)
-    event.currentTarget.reset()
+    formEl.reset()
     setEmailOpen(false)
+    setAddOpen(false)
     router.refresh()
   }
 
   async function sendWelcomeInvite(id: number, name: string) {
-    if (busyId) return
-    setBusyId(id)
+    if (sendingId != null) return
+    setSendingId(id)
+    setError('')
     const response = await fetch(`/api/studio/clients/${id}/welcome`, {
       method: 'POST',
       credentials: 'include',
     })
     const data = await response.json()
-    setBusyId(null)
+    setSendingId(null)
     if (!response.ok) {
-      setMessage(data.error || 'Could not send the welcome invite.')
+      setError(data.error || 'Could not send the welcome invite.')
       return
     }
     setLoginUrl(data.welcomeMessage || '')
@@ -98,6 +114,9 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   }
 
   async function copyLoginLink(id: number) {
+    if (copyingId != null) return
+    setCopyingId(id)
+    setError('')
     const response = await fetch(`/api/studio/clients/${id}/invite`, {
       method: 'POST',
       credentials: 'include',
@@ -106,47 +125,86 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     })
     const data = await response.json()
     if (!response.ok) {
-      setMessage(data.error || 'Could not copy the login link.')
+      setCopyingId(null)
+      setError(data.error || 'Could not copy the login link.')
       return
     }
-    setLoginUrl(data.inviteUrl)
-    setMessage('Login link ready to copy.')
-    showToast('Login link ready to copy')
+    const inviteUrl = String(data.inviteUrl || '')
+    const copied = await copyTextToClipboard(inviteUrl)
+    setCopyingId(null)
+    if (copied) {
+      setLoginUrl('')
+      setCopiedId(id)
+      setMessage('Login link copied.')
+      showToast('Login link copied.')
+      return
+    }
+    setLoginUrl(inviteUrl)
+    setMessage('Copy this login link.')
   }
 
   return (
     <div className="stack">
-      <form className="panel stack" onSubmit={onCreate}>
-        <h2>Add client</h2>
+      <div className="client-toolbar">
         <div className="field">
-          <label htmlFor="displayName">Name</label>
-          <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
+          <label htmlFor="client-search">Search clients</label>
+          <input
+            id="client-search"
+            className="search client-search"
+            type="search"
+            placeholder="Name, phone, or email..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </div>
-        <div className="field">
-          <label htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="done" placeholder="(801) 555-1234" />
-        </div>
-        {emailOpen ? (
-          <div className="field">
-            <label htmlFor="email">Email address</label>
-            <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" placeholder="client@example.com" />
-            <button className="text-toggle" type="button" onClick={() => setEmailOpen(false)}>
-              Hide email
-            </button>
-          </div>
-        ) : (
-          <button className="text-toggle" type="button" onClick={() => setEmailOpen(true)}>
-            No phone? Add email instead
-          </button>
-        )}
-        <label>
-          <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in
-        </label>
-        <button className="btn btn-primary" type="submit" disabled={creating}>
-          {creating ? 'Saving...' : 'Save client'}
+        <button
+          className="btn btn-ghost"
+          type="button"
+          aria-expanded={addOpen}
+          onClick={() => setAddOpen((open) => !open)}
+        >
+          {addOpen ? 'Hide add client' : '+ Add client'}
         </button>
-      </form>
+      </div>
 
+      {addOpen ? (
+        <form className="panel stack" onSubmit={onCreate}>
+          <h2>Add client</h2>
+          <div className="field">
+            <label htmlFor="displayName">Name</label>
+            <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
+          </div>
+          <div className="field">
+            <label htmlFor="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="done" placeholder="(801) 555-1234" />
+          </div>
+          {emailOpen ? (
+            <div className="field">
+              <label htmlFor="email">Email address</label>
+              <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" placeholder="client@example.com" />
+              <button className="text-toggle" type="button" onClick={() => setEmailOpen(false)}>
+                Hide email
+              </button>
+            </div>
+          ) : (
+            <button className="text-toggle" type="button" onClick={() => setEmailOpen(true)}>
+              No phone? Add email instead
+            </button>
+          )}
+          <label>
+            <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in
+          </label>
+          <button className="btn btn-primary" type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save client'}
+          </button>
+        </form>
+      ) : null}
+
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {message ? <p className="notice">{message}</p> : null}
       {loginUrl ? (
         <div className="panel stack">
@@ -155,7 +213,13 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           <button
             className="btn btn-ghost"
             type="button"
-            onClick={() => navigator.clipboard.writeText(loginUrl)}
+            onClick={async () => {
+              const copied = await copyTextToClipboard(loginUrl)
+              if (copied) {
+                setMessage('Login link copied.')
+                showToast('Login link copied.')
+              }
+            }}
           >
             Copy message
           </button>
@@ -165,8 +229,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       {!clients.length ? (
         <EmptyState title="No clients yet" body="Add a client with a phone number to send the first invite." />
       ) : null}
+      {clients.length && !visibleClients.length ? (
+        <EmptyState title="No matching clients" body="Try a different name, phone number, or email." />
+      ) : null}
       <div className="stack">
-        {clients.map((client) => (
+        {visibleClients.map((client) => (
           <article className="panel stack" key={client.id}>
             <h3>
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
@@ -184,9 +251,10 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                 className="stack"
                 onSubmit={async (event) => {
                   event.preventDefault()
+                  if (savingEditId != null) return
                   const form = new FormData(event.currentTarget)
-                  if (savingId) return
-                  setSavingId(client.id)
+                  setSavingEditId(client.id)
+                  setError('')
                   const response = await fetch(`/api/studio/clients/${client.id}`, {
                     method: 'PATCH',
                     credentials: 'include',
@@ -199,9 +267,9 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     }),
                   })
                   const data = await response.json()
-                  setSavingId(null)
+                  setSavingEditId(null)
                   if (!response.ok) {
-                    setMessage(data.error || 'Could not update client.')
+                    setError(data.error || 'Could not update client.')
                     return
                   }
                   setEditingId(null)
@@ -240,10 +308,15 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                   <input type="checkbox" name="smsOptIn" defaultChecked={Boolean(client.smsOptIn)} /> SMS opt-in
                 </label>
                 <div className="chip-row">
-                  <button className="btn btn-primary" type="submit" disabled={savingId === client.id}>
-                    {savingId === client.id ? 'Saving...' : 'Save changes'}
+                  <button className="btn btn-primary" type="submit" disabled={savingEditId === client.id}>
+                    {savingEditId === client.id ? 'Saving...' : 'Save changes'}
                   </button>
-                  <button className="btn btn-ghost" type="button" onClick={() => setEditingId(null)}>
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    disabled={savingEditId === client.id}
+                    onClick={() => setEditingId(null)}
+                  >
                     Cancel
                   </button>
                 </div>
@@ -257,23 +330,38 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               <button
                 className="btn btn-primary"
                 type="button"
-                disabled={busyId === client.id}
+                disabled={sendingId != null}
                 onClick={() => sendWelcomeInvite(client.id, client.displayName)}
               >
-                {busyId === client.id ? 'Sending...' : client.welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
+                {sendingId === client.id
+                  ? 'Sending...'
+                  : client.welcomeSentAt
+                    ? 'Resend invite'
+                    : 'Enable & send welcome invite'}
               </button>
-              <button className="btn btn-ghost" type="button" onClick={() => copyLoginLink(client.id)}>
-                Copy login link
-              </button>
-              <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
-                <ActionIcon name="history" />
-                View history
-              </Link>
-              <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
-                <ActionIcon name="preview" />
-                Preview as client
-              </Link>
             </div>
+            {copiedId === client.id ? <p className="notice">Login link copied.</p> : null}
+            <details className="client-more">
+              <summary className="btn btn-ghost">More actions</summary>
+              <div className="client-more-menu">
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  disabled={copyingId != null}
+                  onClick={() => copyLoginLink(client.id)}
+                >
+                  {copyingId === client.id ? 'Copying...' : 'Copy login link'}
+                </button>
+                <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
+                  <ActionIcon name="history" />
+                  View history
+                </Link>
+                <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
+                  <ActionIcon name="preview" />
+                  Preview as client
+                </Link>
+              </div>
+            </details>
           </article>
         ))}
       </div>

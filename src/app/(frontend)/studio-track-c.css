@@ -1,0 +1,73 @@
+.client-toolbar {
+  display: grid;
+  gap: 12px;
+}
+.client-search {
+  width: 100%;
+}
+.client-more {
+  position: relative;
+}
+.client-more > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.client-more > summary::-webkit-details-marker {
+  display: none;
+}
+.client-more-menu {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.client-more-menu .btn,
+.client-more-menu a.btn {
+  width: 100%;
+  justify-content: flex-start;
+}
+.inline-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgb(244 178 161 / 0.08);
+}
+.inline-confirm p {
+  margin: 0;
+}
+.appointment-group {
+  display: grid;
+  gap: 14px;
+}
+.appointment-group h2 {
+  margin: 8px 0 0;
+}
+.activity-item:has(.activity-item-link) {
+  grid-template-columns: 1fr;
+}
+.activity-item-link {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  color: inherit;
+  border-radius: 12px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+.activity-item-link:hover,
+.activity-item-link:focus-visible {
+  background: rgb(244 178 161 / 0.08);
+}
+.activity-chevron {
+  color: var(--peach);
+  font-size: 1.2rem;
+  line-height: 1;
+  margin-top: 2px;
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.62;
+  cursor: not-allowed;
+}

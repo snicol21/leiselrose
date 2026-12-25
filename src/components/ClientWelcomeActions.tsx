@@ -3,6 +3,8 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from './ToastProvider'
+import { copyTextToClipboard } from '@/lib/studio-client-search'
+import '@/app/(frontend)/studio-track-c.css'
 
 export function ClientWelcomeActions({
   clientId,
@@ -18,20 +20,22 @@ export function ClientWelcomeActions({
   const router = useRouter()
   const { showToast } = useToast()
   const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
   const [welcomeMessage, setWelcomeMessage] = useState('')
-  const [pending, setPending] = useState(false)
+  const [sending, setSending] = useState(false)
 
   async function sendWelcomeInvite() {
-    if (pending) return
-    setPending(true)
+    if (sending) return
+    setSending(true)
+    setError('')
     const response = await fetch(`/api/studio/clients/${clientId}/welcome`, {
       method: 'POST',
       credentials: 'include',
     })
     const data = await response.json()
-    setPending(false)
+    setSending(false)
     if (!response.ok) {
-      setMessage(data.error || 'Could not send the welcome invite.')
+      setError(data.error || 'Could not send the welcome invite.')
       return
     }
     setWelcomeMessage(data.welcomeMessage || '')
@@ -48,9 +52,18 @@ export function ClientWelcomeActions({
 
   return (
     <div className="stack">
-      <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void sendWelcomeInvite()}>
-        {pending ? 'Sending...' : accountEnabled || welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
+      <button className="btn btn-primary" type="button" disabled={sending} onClick={() => void sendWelcomeInvite()}>
+        {sending
+          ? 'Sending...'
+          : accountEnabled || welcomeSentAt
+            ? 'Resend invite'
+            : 'Enable & send welcome invite'}
       </button>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {message ? <p className="notice">{message}</p> : null}
       {welcomeMessage ? (
         <div className="stack">
@@ -58,7 +71,10 @@ export function ClientWelcomeActions({
           <button
             className="btn btn-ghost"
             type="button"
-            onClick={() => navigator.clipboard.writeText(welcomeMessage)}
+            onClick={async () => {
+              const copied = await copyTextToClipboard(welcomeMessage)
+              if (copied) showToast('Welcome message copied.')
+            }}
           >
             Copy message
           </button>

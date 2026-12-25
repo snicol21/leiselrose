@@ -41,8 +41,8 @@ export default async function StudioAppointmentsPage() {
     <>
       <h1 className="page-title">Appointments</h1>
       <p className="lede">
-        Schedule sets, send Twilio reminder texts, and link a historical appointment to an existing nail set. Dry-run
-        mode logs messages when Twilio is unset.
+        Schedule visits, send reminder texts, and link a finished nail set to a past appointment. When texting is in
+        test mode, messages are logged instead of sent.
       </p>
       <AppointmentsManager
         clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))}
