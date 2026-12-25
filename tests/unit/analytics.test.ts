@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeStudioAnalytics } from '../../src/lib/analytics'
+import { computeStudioAnalytics, formatStudioDateTime } from '../../src/lib/analytics'
 
 describe('studio analytics', () => {
   const now = new Date('2026-12-24T12:00:00.000Z')
@@ -59,5 +59,9 @@ describe('studio analytics', () => {
     expect(analytics.revenueAllTimeCents).toBe(24000)
     expect(analytics.totalSets).toBe(4)
     expect(analytics.activeClients).toBe(2)
+  })
+
+  it('formats studio timestamps in Mountain Time', () => {
+    expect(formatStudioDateTime('2026-12-25T03:43:00.000Z')).toBe('Dec 24, 2026, 8:43 PM MT')
   })
 })

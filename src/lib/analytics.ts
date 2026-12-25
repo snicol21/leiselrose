@@ -140,3 +140,17 @@ export function formatDateTime(value: string | Date): string {
     minute: '2-digit',
   }).format(date)
 }
+
+export function formatStudioDateTime(value: string | Date): string {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return ''
+  const formatted = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Denver',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+  return `${formatted} MT`
+}

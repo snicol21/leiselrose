@@ -9,6 +9,7 @@ import {
   nailCropSize,
   nextNudge,
   pickBestHandIndex,
+  refineNailPlate,
   snapNailCenter,
   stripLayout,
   tilesFromHand,
@@ -110,6 +111,52 @@ describe('nail strip geometry', () => {
     expect(snapped.x).toBeLessThan(46)
     expect(snapped.y).toBeGreaterThan(20)
     expect(snapped.y).toBeLessThan(40)
+  })
+
+  it('recenters an off-axis nail plate after upright sampling', () => {
+    const buffer = solidBuffer(120, 120, [196, 142, 118])
+    for (let y = 44; y <= 68; y += 1) {
+      for (let x = 58; x <= 82; x += 1) {
+        const index = (y * 120 + x) * 4
+        buffer.data[index] = 36
+        buffer.data[index + 1] = 28
+        buffer.data[index + 2] = 92
+      }
+    }
+    const dip = { x: 40, y: 60 }
+    const tip = { x: 96, y: 60 }
+    const refined = refineNailPlate(buffer, dip, tip, 52, 'index')
+    expect(refined.clearPlate).toBe(true)
+    expect(refined.center.x).toBeGreaterThan(62)
+    expect(refined.center.x).toBeLessThan(80)
+    expect(refined.center.y).toBeGreaterThan(48)
+    expect(refined.center.y).toBeLessThan(64)
+    expect(Math.abs(refined.center.y - 60)).toBeLessThan(8)
+  })
+
+  it('skips a mostly skin side-view tile with no clear nail plate', () => {
+    const buffer = solidBuffer(90, 90, [196, 142, 118])
+    const refined = refineNailPlate(buffer, { x: 45, y: 62 }, { x: 45, y: 28 }, 40, 'thumb')
+    expect(refined.clearPlate).toBe(false)
+    const tiles = tilesFromHand(makeHand(), 90, 90, buffer)
+    expect(tiles.length).toBeGreaterThan(0)
+    expect(tiles.every((tile) => tile.skipped)).toBe(true)
+  })
+
+  it('clamps nail plate shifts so the crop cannot drift onto a neighbor', () => {
+    const buffer = solidBuffer(100, 100, [196, 142, 118])
+    for (let y = 8; y <= 22; y += 1) {
+      for (let x = 8; x <= 22; x += 1) {
+        const index = (y * 100 + x) * 4
+        buffer.data[index] = 20
+        buffer.data[index + 1] = 180
+        buffer.data[index + 2] = 70
+      }
+    }
+    const fallback = { x: 50, y: 50 }
+    const refined = refineNailPlate(buffer, { x: 50, y: 70 }, { x: 50, y: 44 }, 36, 'middle')
+    const shift = Math.hypot(refined.center.x - fallback.x, refined.center.y - fallback.y)
+    expect(shift).toBeLessThanOrEqual(36 * 0.3 + 8)
   })
 
   it('applies nudge offsets and zoom without leaving the allowed range', () => {
