@@ -57,6 +57,38 @@ export type MergeCandidate = {
   photoCount: number
   photoUrl: string | null
   photoAlt: string | null
+  tags?: string[]
+  colorTags?: string[]
+  vibeTags?: string[]
+  shape?: string
+  length?: string
+  technique?: string
+  reasons?: string[]
+}
+
+export type MergeScoreSet = {
+  id?: number
+  title?: string
+  notes?: string
+  paymentNotes?: string
+  completedAt?: string
+  clientId: number | null
+  clientName?: string | null
+  priceCents?: number | null
+  photoCount?: number
+  photos?: unknown[]
+  photoIds?: unknown[]
+  tags?: string[]
+  colorTags?: string[]
+  vibeTags?: string[]
+  shape?: string
+  length?: string
+  technique?: string
+}
+
+export type MergeCandidateScore = {
+  score: number
+  reasons: string[]
 }
 
 export type MergeCandidateGroup = {
@@ -161,6 +193,12 @@ export function toMergeCandidate(set: {
   clientName: string | null
   priceCents: number
   photos: Array<{ url: string; alt: string }>
+  tags?: string[]
+  colorTags?: string[]
+  vibeTags?: string[]
+  shape?: string
+  length?: string
+  technique?: string
 }): MergeCandidate {
   const photo = set.photos[0]
   return {
@@ -175,6 +213,12 @@ export function toMergeCandidate(set: {
     photoCount: set.photos.length,
     photoUrl: photo?.url || null,
     photoAlt: photo?.alt || set.title,
+    tags: set.tags || [],
+    colorTags: set.colorTags || [],
+    vibeTags: set.vibeTags || [],
+    shape: set.shape || '',
+    length: set.length || '',
+    technique: set.technique || '',
   }
 }
 
@@ -344,6 +388,299 @@ export function mergeSets(target: MergeableSet, source: MergeableSet): MergedSet
   }
 }
 
+const MERGE_STOP_WORDS = new Set([
+  'visit',
+  'nails',
+  'nail',
+  'set',
+  'the',
+  'and',
+  'for',
+  'with',
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+  '2024',
+  '2025',
+  '2026',
+  '2027',
+])
+
+const HOLIDAY_DEC_WORDS = ['christmas', 'holiday', 'winter', 'santa', 'snow', 'candy cane', 'gingerbread']
+const HALLOWEEN_WORDS = ['halloween', 'fall', 'spooky', 'pumpkin', 'ghost', 'autumn']
+const VALENTINE_WORDS = ['valentines', 'valentine', 'heart', 'love']
+const SPRING_WORDS = ['spring', 'floral', 'pastel', 'easter']
+const SUMMER_WORDS = ['summer', 'beach', 'neon', 'tropical']
+const FALL_WORDS = ['fall', 'autumn']
+const WINTER_WORDS = ['winter']
+
+const MEANINGFUL_MATCH_REASONS = new Set([
+  'Same day',
+  '1 day apart',
+  '2 days apart',
+  '3 days apart',
+  'Within 2 weeks',
+  'Same month',
+  'Same client',
+  'Name match',
+  'Shared keyword',
+  'Holiday / Dec match',
+  'Seasonal match',
+  'Same style',
+])
+
+const REASON_DISPLAY_ORDER = [
+  'Same client',
+  'Name match',
+  'Same day',
+  '1 day apart',
+  '2 days apart',
+  '3 days apart',
+  'Holiday / Dec match',
+  'Seasonal match',
+  'Shared keyword',
+  'Within 2 weeks',
+  'Same month',
+  'Same style',
+]
+
+type CalendarDate = {
+  year: number
+  month: number
+  day: number
+  utcMs: number
+}
+
+function photoCountOf(set: MergeScoreSet): number {
+  if (typeof set.photoCount === 'number') return set.photoCount
+  if (Array.isArray(set.photos)) return set.photos.length
+  if (Array.isArray(set.photoIds)) return set.photoIds.length
+  return 0
+}
+
+function hasClientOrPrice(set: MergeScoreSet): boolean {
+  return set.clientId != null || (set.priceCents || 0) > 0
+}
+
+function isComplementaryPair(current: MergeScoreSet, candidate: MergeScoreSet): boolean {
+  const currentPhotos = photoCountOf(current)
+  const candidatePhotos = photoCountOf(candidate)
+  const currentVisit = currentPhotos === 0 && hasClientOrPrice(current)
+  const candidateVisit = candidatePhotos === 0 && hasClientOrPrice(candidate)
+  const currentLoosePhotos = currentPhotos > 0 && current.clientId == null
+  const candidateLoosePhotos = candidatePhotos > 0 && candidate.clientId == null
+  return (currentVisit && candidateLoosePhotos) || (candidateVisit && currentLoosePhotos)
+}
+
+function parseCalendarDate(value?: string): CalendarDate | null {
+  if (!value) return null
+  const stamp = value.trim()
+  const dayPart = stamp.slice(0, 10)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dayPart)
+  if (!match) {
+    const parsed = new Date(stamp)
+    if (Number.isNaN(parsed.getTime())) return null
+    return {
+      year: parsed.getUTCFullYear(),
+      month: parsed.getUTCMonth() + 1,
+      day: parsed.getUTCDate(),
+      utcMs: Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate()),
+    }
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  return { year, month, day, utcMs: Date.UTC(year, month - 1, day) }
+}
+
+function calendarDaysApart(left?: string, right?: string): number | null {
+  const a = parseCalendarDate(left)
+  const b = parseCalendarDate(right)
+  if (!a || !b) return null
+  return Math.round(Math.abs(a.utcMs - b.utcMs) / 86_400_000)
+}
+
+function tokenizeMergeText(value: string): string[] {
+  return value
+    .toLowerCase()
+    .split(/[^a-z0-9]+/i)
+    .map((token) => token.trim())
+    .filter(Boolean)
+}
+
+function isDistinctiveToken(token: string): boolean {
+  if (token.length < 3) return false
+  if (MERGE_STOP_WORDS.has(token)) return false
+  if (/^\d{4}$/.test(token)) return false
+  return true
+}
+
+function keywordTokens(set: MergeScoreSet): Set<string> {
+  const raw = [
+    set.title || '',
+    set.notes || '',
+    set.paymentNotes || '',
+    set.clientName || '',
+    ...(set.colorTags || []),
+    ...(set.vibeTags || []),
+  ].join(' ')
+  return new Set(tokenizeMergeText(raw).filter(isDistinctiveToken))
+}
+
+function nameTokens(name?: string | null): string[] {
+  if (!name) return []
+  return tokenizeMergeText(name).filter((token) => token.length >= 3 && !MERGE_STOP_WORDS.has(token))
+}
+
+function textHasName(name: string | null | undefined, title?: string, notes?: string): boolean {
+  const tokens = nameTokens(name)
+  if (!tokens.length) return false
+  const haystack = new Set(tokenizeMergeText(`${title || ''} ${notes || ''}`))
+  return tokens.some((token) => haystack.has(token))
+}
+
+function seasonHaystack(set: MergeScoreSet): string {
+  return [set.title || '', set.notes || '', ...(set.tags || [])].join(' ').toLowerCase()
+}
+
+function haystackHasAny(haystack: string, words: string[]): boolean {
+  return words.some((word) => haystack.includes(word))
+}
+
+function isLateNovemberOrDecember(date: CalendarDate): boolean {
+  return date.month === 12 || (date.month === 11 && date.day >= 20)
+}
+
+function seasonalReason(current: MergeScoreSet, candidate: MergeScoreSet): string | null {
+  const currentDate = parseCalendarDate(current.completedAt)
+  const candidateDate = parseCalendarDate(candidate.completedAt)
+  const currentText = seasonHaystack(current)
+  const candidateText = seasonHaystack(candidate)
+
+  const holidayHit =
+    (currentDate && isLateNovemberOrDecember(currentDate) && haystackHasAny(candidateText, HOLIDAY_DEC_WORDS)) ||
+    (candidateDate && isLateNovemberOrDecember(candidateDate) && haystackHasAny(currentText, HOLIDAY_DEC_WORDS))
+  if (holidayHit) return 'Holiday / Dec match'
+
+  const seasonalPairs: Array<{ months: number[]; words: string[] }> = [
+    { months: [10], words: HALLOWEEN_WORDS },
+    { months: [2], words: VALENTINE_WORDS },
+    { months: [3, 4, 5], words: SPRING_WORDS },
+    { months: [6, 7, 8], words: SUMMER_WORDS },
+    { months: [9, 10, 11], words: FALL_WORDS },
+    { months: [12, 1, 2], words: WINTER_WORDS },
+  ]
+
+  for (const pair of seasonalPairs) {
+    const currentMonthHit = Boolean(currentDate && pair.months.includes(currentDate.month) && haystackHasAny(candidateText, pair.words))
+    const candidateMonthHit = Boolean(
+      candidateDate && pair.months.includes(candidateDate.month) && haystackHasAny(currentText, pair.words),
+    )
+    if (currentMonthHit || candidateMonthHit) return 'Seasonal match'
+  }
+
+  return null
+}
+
+function styleMatchCount(current: MergeScoreSet, candidate: MergeScoreSet): number {
+  const pairs: Array<[string | undefined, string | undefined]> = [
+    [current.shape, candidate.shape],
+    [current.length, candidate.length],
+    [current.technique, candidate.technique],
+  ]
+  return pairs.filter(([left, right]) => {
+    const a = (left || '').trim().toLowerCase()
+    const b = (right || '').trim().toLowerCase()
+    return Boolean(a) && a === b
+  }).length
+}
+
+function pushReason(reasons: string[], reason: string) {
+  if (!reasons.includes(reason)) reasons.push(reason)
+}
+
+export function scoreMergeCandidate(current: MergeScoreSet, candidate: MergeScoreSet): MergeCandidateScore {
+  let score = 0
+  const reasons: string[] = []
+
+  if (isComplementaryPair(current, candidate)) {
+    score += 45
+  }
+
+  const daysApart = calendarDaysApart(current.completedAt, candidate.completedAt)
+  const currentDate = parseCalendarDate(current.completedAt)
+  const candidateDate = parseCalendarDate(candidate.completedAt)
+  if (daysApart === 0) {
+    score += 50
+    pushReason(reasons, 'Same day')
+  } else if (daysApart != null && daysApart >= 1 && daysApart <= 3) {
+    score += daysApart === 1 ? 38 : daysApart === 2 ? 34 : 30
+    pushReason(reasons, `${daysApart} day${daysApart === 1 ? '' : 's'} apart`)
+  } else if (daysApart != null && daysApart >= 4 && daysApart <= 14) {
+    score += 18
+    pushReason(reasons, 'Within 2 weeks')
+  } else if (
+    currentDate &&
+    candidateDate &&
+    currentDate.year === candidateDate.year &&
+    currentDate.month === candidateDate.month
+  ) {
+    score += 8
+    pushReason(reasons, 'Same month')
+  }
+
+  const season = seasonalReason(current, candidate)
+  if (season) {
+    score += 16
+    pushReason(reasons, season)
+  }
+
+  if (current.clientId != null && candidate.clientId != null && current.clientId === candidate.clientId) {
+    score += 40
+    pushReason(reasons, 'Same client')
+  }
+
+  const named =
+    textHasName(current.clientName, candidate.title, candidate.notes) ||
+    textHasName(candidate.clientName, current.title, current.notes)
+  if (named) {
+    score += 28
+    pushReason(reasons, 'Name match')
+  }
+
+  const currentKeywords = keywordTokens(current)
+  const candidateKeywords = keywordTokens(candidate)
+  const shared = [...currentKeywords].filter((token) => candidateKeywords.has(token))
+  const nameOverlap = new Set([...nameTokens(current.clientName), ...nameTokens(candidate.clientName)])
+  const extraShared = shared.filter((token) => !nameOverlap.has(token))
+  if (extraShared.length > 0 || (shared.length > 0 && !named)) {
+    score += 14
+    pushReason(reasons, 'Shared keyword')
+  }
+
+  const styles = styleMatchCount(current, candidate)
+  if (styles > 0) {
+    score += styles >= 2 ? 10 : 6
+    pushReason(reasons, 'Same style')
+  }
+
+  reasons.sort((left, right) => REASON_DISPLAY_ORDER.indexOf(left) - REASON_DISPLAY_ORDER.indexOf(right))
+  return { score, reasons }
+}
+
+export function hasMeaningfulMergeSignal(reasons: string[]): boolean {
+  return reasons.some((reason) => MEANINGFUL_MATCH_REASONS.has(reason))
+}
+
 export function mergeCandidateMatchesQuery(set: MergeCandidate, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
@@ -354,19 +691,17 @@ export function mergeCandidateMatchesQuery(set: MergeCandidate, query: string): 
     set.completedAt.slice(0, 10),
     set.notes,
     set.paymentNotes,
+    ...(set.reasons || []),
   ]
     .join(' ')
     .toLowerCase()
   return haystack.includes(needle)
 }
 
-export function groupMergeCandidates(
-  current: { id: number; clientId: number | null; photoCount: number },
-  sets: MergeCandidate[],
-  query = '',
+function fallbackMergeGroups(
+  current: MergeScoreSet & { photoCount: number },
+  visible: MergeCandidate[],
 ): MergeCandidateGroup[] {
-  const visible = sets.filter((set) => set.id !== current.id && mergeCandidateMatchesQuery(set, query))
-
   if (current.photoCount === 0) {
     const unassignedPhotos = visible.filter((set) => set.clientId == null && set.photoCount > 0)
     const other = visible.filter((set) => !(set.clientId == null && set.photoCount > 0))
@@ -395,12 +730,44 @@ export function groupMergeCandidates(
 
   return [
     {
-      title: 'Suggested matches',
-      sets: visible.filter((set) => set.clientId === current.clientId || set.clientId == null),
-    },
-    {
       title: 'Other sets',
-      sets: visible.filter((set) => set.clientId != null && set.clientId !== current.clientId),
+      sets: visible,
     },
   ]
+}
+
+export function groupMergeCandidates(
+  current: MergeScoreSet & { id: number; photoCount: number },
+  sets: MergeCandidate[],
+  query = '',
+): MergeCandidateGroup[] {
+  const scored = sets
+    .filter((set) => set.id !== current.id)
+    .map((set) => {
+      const ranked = scoreMergeCandidate(current, set)
+      return {
+        set: { ...set, reasons: ranked.reasons },
+        score: ranked.score,
+        reasons: ranked.reasons,
+        daysApart: calendarDaysApart(current.completedAt, set.completedAt) ?? Number.POSITIVE_INFINITY,
+      }
+    })
+    .filter((item) => mergeCandidateMatchesQuery(item.set, query))
+
+  const suggested = scored
+    .filter((item) => hasMeaningfulMergeSignal(item.reasons))
+    .sort((left, right) => {
+      if (right.score !== left.score) return right.score - left.score
+      if (left.daysApart !== right.daysApart) return left.daysApart - right.daysApart
+      return new Date(right.set.completedAt).getTime() - new Date(left.set.completedAt).getTime()
+    })
+    .slice(0, 5)
+    .map((item) => item.set)
+
+  const suggestedIds = new Set(suggested.map((set) => set.id))
+  const remaining = scored.filter((item) => !suggestedIds.has(item.set.id)).map((item) => item.set)
+  const groups: MergeCandidateGroup[] = []
+  if (suggested.length) groups.push({ title: 'Suggested matches', sets: suggested })
+  groups.push(...fallbackMergeGroups(current, remaining))
+  return groups
 }

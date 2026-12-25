@@ -5,6 +5,7 @@ import {
   mergeCandidateMatchesQuery,
   mergeSets,
   parseSourceSetId,
+  scoreMergeCandidate,
   studioSetTriageCounts,
   toMergeCandidate,
   type MergeableSet,
@@ -72,8 +73,18 @@ function candidate(partial: Partial<MergeCandidate> & Pick<MergeCandidate, 'id' 
     photoCount: 0,
     photoUrl: null,
     photoAlt: partial.title,
+    tags: [],
+    colorTags: [],
+    vibeTags: [],
+    shape: '',
+    length: '',
+    technique: '',
     ...partial,
   }
+}
+
+function groupedIds(groups: { title: string; sets: MergeCandidate[] }[]): number[] {
+  return groups.flatMap((group) => group.sets.map((set) => set.id))
 }
 
 describe('mergeSets', () => {
@@ -196,15 +207,40 @@ describe('merge candidate helpers', () => {
     expect(mergeCandidateMatchesQuery(set, 'Dec 24')).toBe(true)
     expect(mergeCandidateMatchesQuery(set, 'holiday')).toBe(true)
     expect(mergeCandidateMatchesQuery(set, 'coffin')).toBe(false)
+    expect(mergeCandidateMatchesQuery({ ...set, reasons: ['Same day', 'Name match'] }, 'name match')).toBe(true)
   })
 
   it('groups unassigned photo sets first when the current set has no photos', () => {
     const grouped = groupMergeCandidates(
-      { id: 10, clientId: 4, photoCount: 0 },
+      {
+        id: 10,
+        title: 'Plain visit',
+        clientId: 4,
+        photoCount: 0,
+        completedAt: '2026-03-02T12:00:00.000Z',
+      },
       [
-        candidate({ id: 10, title: 'December 2026 Visit: Lina', clientId: 4, photoCount: 0 }),
-        candidate({ id: 71, title: 'Christmas Storybook', photoCount: 2 }),
-        candidate({ id: 22, title: 'Assigned chrome', clientId: 8, clientName: 'Riley', photoCount: 1 }),
+        candidate({
+          id: 10,
+          title: 'Plain visit',
+          clientId: 4,
+          photoCount: 0,
+          completedAt: '2026-03-02T12:00:00.000Z',
+        }),
+        candidate({
+          id: 71,
+          title: 'Studio gallery mix',
+          photoCount: 2,
+          completedAt: '2026-07-18T12:00:00.000Z',
+        }),
+        candidate({
+          id: 22,
+          title: 'Assigned chrome',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 1,
+          completedAt: '2026-08-04T12:00:00.000Z',
+        }),
       ],
     )
     expect(grouped[0]?.title).toBe('Unassigned photo sets')
@@ -214,19 +250,43 @@ describe('merge candidate helpers', () => {
 
   it('groups photo-less client visits first when the current set has no client', () => {
     const grouped = groupMergeCandidates(
-      { id: 71, clientId: null, photoCount: 2 },
+      {
+        id: 71,
+        title: 'Studio gallery mix',
+        clientId: null,
+        photoCount: 2,
+        completedAt: '2026-07-18T12:00:00.000Z',
+      },
       [
-        candidate({ id: 71, title: 'Christmas Storybook', photoCount: 2 }),
+        candidate({
+          id: 71,
+          title: 'Studio gallery mix',
+          photoCount: 2,
+          completedAt: '2026-07-18T12:00:00.000Z',
+        }),
         candidate({
           id: 10,
-          title: 'December 2026 Visit: Lina',
+          title: 'March visit: Lina',
           clientId: 4,
           clientName: 'Lina',
           photoCount: 0,
           priceCents: 3500,
+          completedAt: '2026-03-02T12:00:00.000Z',
         }),
-        candidate({ id: 22, title: 'Assigned chrome', clientId: 8, clientName: 'Riley', photoCount: 1 }),
-        candidate({ id: 68, title: 'Storybook Character Mix', photoCount: 2 }),
+        candidate({
+          id: 22,
+          title: 'Assigned chrome',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 1,
+          completedAt: '2026-08-04T12:00:00.000Z',
+        }),
+        candidate({
+          id: 68,
+          title: 'Portrait almonds',
+          photoCount: 2,
+          completedAt: '2026-09-11T12:00:00.000Z',
+        }),
       ],
     )
     expect(grouped.map((group) => group.title)).toEqual([
@@ -241,16 +301,382 @@ describe('merge candidate helpers', () => {
 
   it('groups suggested matches first for a client photo set', () => {
     const grouped = groupMergeCandidates(
-      { id: 22, clientId: 8, photoCount: 1 },
+      {
+        id: 22,
+        title: 'Assigned chrome',
+        clientId: 8,
+        clientName: 'Riley',
+        photoCount: 1,
+        completedAt: '2026-08-04T12:00:00.000Z',
+      },
       [
-        candidate({ id: 22, title: 'Assigned chrome', clientId: 8, photoCount: 1 }),
-        candidate({ id: 23, title: 'Same client visit', clientId: 8, photoCount: 0 }),
-        candidate({ id: 71, title: 'Christmas Storybook', photoCount: 2 }),
-        candidate({ id: 10, title: 'Other client visit', clientId: 4, photoCount: 0 }),
+        candidate({
+          id: 22,
+          title: 'Assigned chrome',
+          clientId: 8,
+          photoCount: 1,
+          completedAt: '2026-08-04T12:00:00.000Z',
+        }),
+        candidate({
+          id: 23,
+          title: 'Same client visit',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 0,
+          completedAt: '2026-08-04T12:00:00.000Z',
+        }),
+        candidate({
+          id: 71,
+          title: 'Studio gallery mix',
+          photoCount: 2,
+          completedAt: '2026-07-18T12:00:00.000Z',
+        }),
+        candidate({
+          id: 10,
+          title: 'Other client visit',
+          clientId: 4,
+          photoCount: 0,
+          completedAt: '2026-03-02T12:00:00.000Z',
+        }),
       ],
     )
     expect(grouped[0]?.title).toBe('Suggested matches')
-    expect(grouped[0]?.sets.map((set) => set.id)).toEqual([23, 71])
+    expect(grouped[0]?.sets.map((set) => set.id)).toEqual([23])
+    expect(grouped[0]?.sets[0]?.reasons).toEqual(expect.arrayContaining(['Same client', 'Same day']))
+    expect(grouped[1]?.title).toBe('Other sets')
+    expect(grouped[1]?.sets.map((set) => set.id)).toEqual([71, 10])
+  })
+})
+
+describe('scoreMergeCandidate', () => {
+  it('ranks same-day matches above sets that are a few days apart', () => {
+    const current = candidate({
+      id: 10,
+      title: 'December visit: Lina',
+      clientId: 4,
+      clientName: 'Lina',
+      photoCount: 0,
+      priceCents: 3500,
+      completedAt: '2026-12-15T12:00:00.000Z',
+    })
+    const sameDay = scoreMergeCandidate(
+      current,
+      candidate({
+        id: 71,
+        title: 'Studio gallery mix',
+        photoCount: 2,
+        completedAt: '2026-12-15T18:00:00.000Z',
+      }),
+    )
+    const twoDays = scoreMergeCandidate(
+      current,
+      candidate({
+        id: 72,
+        title: 'Studio gallery mix',
+        photoCount: 2,
+        completedAt: '2026-12-17T12:00:00.000Z',
+      }),
+    )
+    const later = scoreMergeCandidate(
+      current,
+      candidate({
+        id: 73,
+        title: 'Studio gallery mix',
+        photoCount: 2,
+        completedAt: '2026-12-28T12:00:00.000Z',
+      }),
+    )
+    expect(sameDay.reasons).toContain('Same day')
+    expect(twoDays.reasons).toContain('2 days apart')
+    expect(later.reasons).toContain('Within 2 weeks')
+    expect(sameDay.score).toBeGreaterThan(twoDays.score)
+    expect(twoDays.score).toBeGreaterThan(later.score)
+  })
+
+  it('matches a December visit to a Christmas photo set', () => {
+    const ranked = scoreMergeCandidate(
+      candidate({
+        id: 10,
+        title: 'December visit: Lina',
+        notes: 'Month only from nails.pdf',
+        clientId: 4,
+        clientName: 'Lina',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-12-15T12:00:00.000Z',
+      }),
+      candidate({
+        id: 71,
+        title: 'Christmas Storybook',
+        notes: 'Holiday shimmer',
+        tags: ['christmas', 'holiday'],
+        photoCount: 2,
+        completedAt: '2026-11-02T12:00:00.000Z',
+      }),
+    )
+    expect(ranked.reasons).toContain('Holiday / Dec match')
+    expect(ranked.score).toBeGreaterThan(0)
+  })
+
+  it('matches a client name found in the other set title or notes', () => {
+    const ranked = scoreMergeCandidate(
+      candidate({
+        id: 10,
+        title: 'Paid visit',
+        clientId: 4,
+        clientName: 'Lina Park',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-04-02T12:00:00.000Z',
+      }),
+      candidate({
+        id: 71,
+        title: 'Almond set for Lina',
+        notes: 'Soft pink chrome',
+        photoCount: 2,
+        completedAt: '2026-08-20T12:00:00.000Z',
+      }),
+    )
+    expect(ranked.reasons).toContain('Name match')
+  })
+
+  it('scores shared distinctive keywords from notes and tags', () => {
+    const ranked = scoreMergeCandidate(
+      candidate({
+        id: 10,
+        title: 'Paid visit',
+        notes: 'Asked for cherry chrome',
+        clientId: 4,
+        clientName: 'Lina',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-04-02T12:00:00.000Z',
+      }),
+      candidate({
+        id: 71,
+        title: 'Gallery set',
+        notes: 'Cherry shimmer',
+        colorTags: ['chrome'],
+        photoCount: 2,
+        completedAt: '2026-08-20T12:00:00.000Z',
+      }),
+    )
+    expect(ranked.reasons).toContain('Shared keyword')
+  })
+
+  it('gives same-client duplicates a strong suggestion score', () => {
+    const ranked = scoreMergeCandidate(
+      candidate({
+        id: 22,
+        title: 'Assigned chrome',
+        clientId: 8,
+        clientName: 'Riley',
+        photoCount: 1,
+        completedAt: '2026-08-04T12:00:00.000Z',
+      }),
+      candidate({
+        id: 23,
+        title: 'Riley refill',
+        clientId: 8,
+        clientName: 'Riley',
+        photoCount: 0,
+        priceCents: 4000,
+        completedAt: '2026-08-04T15:00:00.000Z',
+      }),
+    )
+    expect(ranked.reasons).toEqual(expect.arrayContaining(['Same client', 'Same day', 'Name match']))
+    expect(ranked.score).toBeGreaterThan(80)
+  })
+})
+
+describe('suggested merge grouping', () => {
+  it('puts the closest dated complementary photo set first', () => {
+    const grouped = groupMergeCandidates(
+      candidate({
+        id: 10,
+        title: 'December visit: Lina',
+        clientId: 4,
+        clientName: 'Lina',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-12-15T12:00:00.000Z',
+      }),
+      [
+        candidate({
+          id: 10,
+          title: 'December visit: Lina',
+          clientId: 4,
+          photoCount: 0,
+          completedAt: '2026-12-15T12:00:00.000Z',
+        }),
+        candidate({
+          id: 80,
+          title: 'Far gallery set',
+          photoCount: 2,
+          completedAt: '2026-12-28T12:00:00.000Z',
+        }),
+        candidate({
+          id: 71,
+          title: 'Same day gallery set',
+          photoCount: 2,
+          completedAt: '2026-12-15T09:00:00.000Z',
+        }),
+        candidate({
+          id: 72,
+          title: 'Two day gallery set',
+          photoCount: 2,
+          completedAt: '2026-12-17T12:00:00.000Z',
+        }),
+      ],
+    )
+    expect(grouped[0]?.title).toBe('Suggested matches')
+    expect(grouped[0]?.sets.map((set) => set.id)).toEqual([71, 72, 80])
+    expect(grouped[0]?.sets[0]?.reasons).toContain('Same day')
+    expect(grouped[0]?.sets[1]?.reasons).toContain('2 days apart')
+  })
+
+  it('suggests a Christmas photo set for a December visit', () => {
+    const grouped = groupMergeCandidates(
+      candidate({
+        id: 10,
+        title: 'December visit: Lina',
+        clientId: 4,
+        clientName: 'Lina',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-12-15T12:00:00.000Z',
+      }),
+      [
+        candidate({
+          id: 71,
+          title: 'Christmas Storybook',
+          notes: 'Holiday shimmer',
+          tags: ['christmas', 'holiday'],
+          photoCount: 2,
+          completedAt: '2026-11-02T12:00:00.000Z',
+        }),
+        candidate({
+          id: 22,
+          title: 'Assigned chrome',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 1,
+          completedAt: '2026-08-04T12:00:00.000Z',
+        }),
+      ],
+    )
+    expect(grouped[0]?.title).toBe('Suggested matches')
+    expect(grouped[0]?.sets.map((set) => set.id)).toEqual([71])
+    expect(grouped[0]?.sets[0]?.reasons).toContain('Holiday / Dec match')
+  })
+
+  it('suggests a set whose title contains the client name', () => {
+    const grouped = groupMergeCandidates(
+      candidate({
+        id: 10,
+        title: 'Paid visit',
+        clientId: 4,
+        clientName: 'Lina Park',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-04-02T12:00:00.000Z',
+      }),
+      [
+        candidate({
+          id: 71,
+          title: 'Almond set for Lina',
+          photoCount: 2,
+          completedAt: '2026-08-20T12:00:00.000Z',
+        }),
+        candidate({
+          id: 22,
+          title: 'Assigned chrome',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 1,
+          completedAt: '2026-07-01T12:00:00.000Z',
+        }),
+      ],
+    )
+    expect(grouped[0]?.sets.map((set) => set.id)).toEqual([71])
+    expect(grouped[0]?.sets[0]?.reasons).toContain('Name match')
+  })
+
+  it('does not repeat suggested sets in fallback groups', () => {
+    const grouped = groupMergeCandidates(
+      candidate({
+        id: 10,
+        title: 'December visit: Lina',
+        clientId: 4,
+        clientName: 'Lina',
+        photoCount: 0,
+        priceCents: 3500,
+        completedAt: '2026-12-15T12:00:00.000Z',
+      }),
+      [
+        candidate({
+          id: 71,
+          title: 'Christmas Storybook',
+          tags: ['christmas'],
+          photoCount: 2,
+          completedAt: '2026-12-15T12:00:00.000Z',
+        }),
+        candidate({
+          id: 80,
+          title: 'Unrelated gallery',
+          photoCount: 2,
+          completedAt: '2026-06-01T12:00:00.000Z',
+        }),
+        candidate({
+          id: 22,
+          title: 'Assigned chrome',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 1,
+          completedAt: '2026-08-04T12:00:00.000Z',
+        }),
+      ],
+    )
+    const suggested = grouped.find((group) => group.title === 'Suggested matches')
+    const fallback = grouped.filter((group) => group.title !== 'Suggested matches')
+    expect(suggested?.sets.map((set) => set.id)).toContain(71)
+    expect(fallback.flatMap((group) => group.sets.map((set) => set.id))).not.toContain(71)
+    expect(new Set(groupedIds(grouped)).size).toBe(groupedIds(grouped).length)
+  })
+
+  it('suggests same-client duplicates ahead of unrelated sets', () => {
+    const grouped = groupMergeCandidates(
+      candidate({
+        id: 22,
+        title: 'Assigned chrome',
+        clientId: 8,
+        clientName: 'Riley',
+        photoCount: 1,
+        completedAt: '2026-08-04T12:00:00.000Z',
+      }),
+      [
+        candidate({
+          id: 23,
+          title: 'Riley refill visit',
+          clientId: 8,
+          clientName: 'Riley',
+          photoCount: 0,
+          priceCents: 4000,
+          completedAt: '2026-08-05T12:00:00.000Z',
+        }),
+        candidate({
+          id: 10,
+          title: 'Other client visit',
+          clientId: 4,
+          clientName: 'Lina',
+          photoCount: 0,
+          completedAt: '2026-03-02T12:00:00.000Z',
+        }),
+      ],
+    )
+    expect(grouped[0]?.title).toBe('Suggested matches')
+    expect(grouped[0]?.sets.map((set) => set.id)).toEqual([23])
+    expect(grouped[0]?.sets[0]?.reasons).toEqual(expect.arrayContaining(['Same client']))
     expect(grouped[1]?.sets.map((set) => set.id)).toEqual([10])
   })
 })
