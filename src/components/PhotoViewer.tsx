@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { NailStripViewer, useNailStripSlices } from './NailStripViewer'
 import { ShareButton } from './ShareButton'
+import { ViewerCloseButton } from './ViewerCloseButton'
 import {
   DOUBLE_TAP_MS,
   MIN_ZOOM,
@@ -12,6 +13,7 @@ import {
   pinchDistance,
   zoomAroundPoint,
 } from '@/lib/photo-zoom'
+import { containedImageRect, isViewerDismissSwipe, pointInRect } from '@/lib/viewer-dismiss'
 
 export type ViewerPhoto = { url: string; alt: string }
 
@@ -211,10 +213,17 @@ export function PhotoViewer({
       (Math.abs(event.clientX - (dragStart.current?.x || event.clientX)) < 8 &&
         Math.abs(event.clientY - (dragStart.current?.y || event.clientY)) < 8)
 
-    if (swipeStart.current && scaleRef.current <= 1.02 && photos.length > 1) {
+    if (swipeStart.current && scaleRef.current <= 1.02) {
       const dx = event.clientX - swipeStart.current.x
       const dy = event.clientY - swipeStart.current.y
-      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy)) {
+      if (isViewerDismissSwipe(dx, dy)) {
+        swipeStart.current = null
+        dragStart.current = null
+        interacting.current = false
+        requestClose()
+        return
+      }
+      if (photos.length > 1 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy)) {
         onIndexChange(dx < 0 ? (index + 1) % photos.length : (index - 1 + photos.length) % photos.length)
         swipeStart.current = null
         dragStart.current = null
@@ -224,6 +233,18 @@ export function PhotoViewer({
     }
 
     if (isTap && pointers.current.size === 0) {
+      const img = imgRef.current
+      if (
+        img &&
+        scaleRef.current <= 1.02 &&
+        !pointInRect(event.clientX, event.clientY, containedImageRect(img))
+      ) {
+        swipeStart.current = null
+        dragStart.current = null
+        interacting.current = false
+        requestClose()
+        return
+      }
       if (now - lastTap.current < DOUBLE_TAP_MS) {
         zoomAt(nextDoubleTapZoom(scaleRef.current), event.clientX, event.clientY, true)
         lastTap.current = 0
@@ -246,9 +267,7 @@ export function PhotoViewer({
   return createPortal(
     <div className={`photo-viewer${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={photo.alt}>
       <div className="photo-viewer-toolbar">
-        <button className="photo-viewer-icon" type="button" aria-label="Close photo" onClick={requestClose}>
-          ×
-        </button>
+        <ViewerCloseButton label="Close photo" onClick={requestClose} />
         <p className="meta">
           {index + 1} / {photos.length}
         </p>

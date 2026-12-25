@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { nailSliceStyle, nailStripSlices, type NailStripSlice } from '@/lib/nail-strip-slice'
+import { isViewerDismissSwipe, pointInRect } from '@/lib/viewer-dismiss'
+import { ViewerCloseButton } from './ViewerCloseButton'
 
 export function NailSlice({
   src,
@@ -37,7 +39,9 @@ export function NailStripViewer({
   onIndexChange: (index: number) => void
 }) {
   const closeRef = useRef<HTMLButtonElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const swipeFromThumbs = useRef(false)
   const slice = slices[index] || slices[0]
 
   useEffect(() => {
@@ -62,14 +66,50 @@ export function NailStripViewer({
   if (typeof document === 'undefined' || !slice) return null
 
   return createPortal(
-    <div className="nail-zoom" role="dialog" aria-modal="true" aria-label={`${alt} nail zoom`}>
+    <div
+      className="nail-zoom"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${alt} nail zoom`}
+      onPointerDown={(event) => {
+        swipeStart.current = { x: event.clientX, y: event.clientY }
+        swipeFromThumbs.current =
+          event.target instanceof Element && Boolean(event.target.closest('.nail-zoom-thumbs'))
+      }}
+      onPointerUp={(event) => {
+        const start = swipeStart.current
+        const fromThumbs = swipeFromThumbs.current
+        swipeStart.current = null
+        swipeFromThumbs.current = false
+        if (!start) return
+        const dx = event.clientX - start.x
+        const dy = event.clientY - start.y
+        if (isViewerDismissSwipe(dx, dy)) {
+          onClose()
+          return
+        }
+        if (!fromThumbs && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) onIndexChange(Math.min(slices.length - 1, index + 1))
+          else onIndexChange(Math.max(0, index - 1))
+          return
+        }
+        if (Math.abs(dx) >= 8 || Math.abs(dy) >= 8) return
+        const frame = frameRef.current?.getBoundingClientRect()
+        if (frame && !pointInRect(event.clientX, event.clientY, frame)) {
+          const target = event.target
+          if (target instanceof Element && target.closest('button, a')) return
+          onClose()
+        }
+      }}
+      onPointerCancel={() => {
+        swipeStart.current = null
+      }}
+    >
       <div className="nail-zoom-toolbar">
         <p className="nail-zoom-count">
           Nail {index + 1} of {slices.length}
         </p>
-        <button ref={closeRef} className="photo-viewer-icon" type="button" aria-label="Close nail zoom" onClick={onClose}>
-          ×
-        </button>
+        <ViewerCloseButton buttonRef={closeRef} label="Close nail zoom" onClick={onClose} />
       </div>
 
       <div className="nail-zoom-stage">
@@ -82,24 +122,11 @@ export function NailStripViewer({
         >
           ‹
         </button>
-        <div
-          className="nail-zoom-track"
-          onPointerDown={(event) => {
-            swipeStart.current = { x: event.clientX, y: event.clientY }
-          }}
-          onPointerUp={(event) => {
-            const start = swipeStart.current
-            swipeStart.current = null
-            if (!start) return
-            const dx = event.clientX - start.x
-            const dy = event.clientY - start.y
-            if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return
-            if (dx < 0) onIndexChange(Math.min(slices.length - 1, index + 1))
-            else onIndexChange(Math.max(0, index - 1))
-          }}
-        >
+        <div className="nail-zoom-track">
           <div className="nail-zoom-slide">
-            <NailSlice src={src} slice={slice} alt={`${alt}, nail ${slice.index + 1}`} />
+            <div className="nail-zoom-frame" ref={frameRef}>
+              <NailSlice src={src} slice={slice} alt={`${alt}, nail ${slice.index + 1}`} />
+            </div>
           </div>
         </div>
         <button

@@ -146,6 +146,7 @@ export function RouteProgress() {
   const reduced = prefersReducedMotion()
   const visible = state !== 'idle'
   const scale = reduced ? 1 : Math.max(progress, visible ? 0.14 : 0)
+  const host = document.querySelector('.site-header') ?? document.body
 
   return createPortal(
     <div
@@ -157,6 +158,6 @@ export function RouteProgress() {
       aria-valuenow={visible ? Math.round(scale * 100) : 0}
       style={{ transform: `scaleX(${scale})` }}
     />,
-    document.body,
+    host,
   )
 }
