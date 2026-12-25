@@ -154,7 +154,7 @@ export function LookbookBrowser({
       </div>
 
       {visible.length ? (
-        <div className="card-grid lookbook-grid" key={visible.map((set) => set.id).join('-')}>
+        <div className="card-grid lookbook-grid">
           {visible.map((set) => (
             <SetCard
               key={set.id}

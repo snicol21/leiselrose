@@ -30,8 +30,12 @@ export function PhotoViewer({
   detailStrip?: ViewerPhoto | null
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
+  const imgRef = useRef<HTMLImageElement>(null)
+  const stageRect = useRef<DOMRect | null>(null)
+  const interacting = useRef(false)
   const [scale, setScale] = useState(MIN_ZOOM)
   const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [closing, setClosing] = useState(false)
   const scaleRef = useRef(MIN_ZOOM)
   const panRef = useRef({ x: 0, y: 0 })
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -55,10 +59,18 @@ export function PhotoViewer({
     }
   }, [])
 
-  const zoomAt = useCallback((nextScale: number, clientX: number, clientY: number) => {
+  const applyTransform = useCallback((nextScale: number, nextPan: { x: number; y: number }, animate: boolean) => {
+    const img = imgRef.current
+    if (!img) return
+    img.classList.toggle('is-animating', animate)
+    img.style.transform = `translate(${nextPan.x}px, ${nextPan.y}px) scale(${nextScale})`
+  }, [])
+
+  const zoomAt = useCallback((nextScale: number, clientX: number, clientY: number, animate = false) => {
     const stage = stageRef.current
     if (!stage) return
-    const rect = stage.getBoundingClientRect()
+    const rect = stageRect.current || stage.getBoundingClientRect()
+    stageRect.current = rect
     const originX = clientX - rect.left - rect.width / 2
     const originY = clientY - rect.top - rect.height / 2
     const next = zoomAroundPoint({
@@ -71,13 +83,26 @@ export function PhotoViewer({
     })
     scaleRef.current = next.scale
     panRef.current = { x: next.panX, y: next.panY }
-    setScale(next.scale)
-    setPan({ x: next.panX, y: next.panY })
-  }, [])
+    applyTransform(next.scale, panRef.current, animate)
+    if (!interacting.current) {
+      setScale(next.scale)
+      setPan({ x: next.panX, y: next.panY })
+    }
+  }, [applyTransform])
+
+  const requestClose = useCallback(() => {
+    if (closing) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onClose()
+      return
+    }
+    setClosing(true)
+    window.setTimeout(onClose, 180)
+  }, [closing, onClose])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') requestClose()
       if (event.key === 'ArrowRight' && photos.length > 1) {
         onIndexChange((index + 1) % photos.length)
       }
@@ -88,18 +113,18 @@ export function PhotoViewer({
         const stage = stageRef.current
         if (!stage) return
         const rect = stage.getBoundingClientRect()
-        zoomAt(scaleRef.current + 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2)
+        zoomAt(scaleRef.current + 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
       }
       if (event.key === '-' || event.key === '_') {
         const stage = stageRef.current
         if (!stage) return
         const rect = stage.getBoundingClientRect()
-        zoomAt(scaleRef.current - 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2)
+        zoomAt(scaleRef.current - 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [index, onClose, onIndexChange, photos.length, zoomAt])
+  }, [index, onIndexChange, photos.length, requestClose, zoomAt])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -107,7 +132,7 @@ export function PhotoViewer({
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       const delta = event.deltaY > 0 ? -0.2 : 0.2
-      zoomAt(scaleRef.current + delta, event.clientX, event.clientY)
+      zoomAt(scaleRef.current + delta, event.clientX, event.clientY, true)
     }
     stage.addEventListener('wheel', onWheel, { passive: false })
     return () => stage.removeEventListener('wheel', onWheel)
@@ -119,6 +144,8 @@ export function PhotoViewer({
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId)
+    stageRect.current = event.currentTarget.getBoundingClientRect()
+    interacting.current = true
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     const points = pointerList()
     if (points.length === 2) {
@@ -161,10 +188,12 @@ export function PhotoViewer({
       return
     }
     if (dragStart.current && scaleRef.current > 1.02) {
-      setPan({
+      const nextPan = {
         x: dragStart.current.panX + (event.clientX - dragStart.current.x),
         y: dragStart.current.panY + (event.clientY - dragStart.current.y),
-      })
+      }
+      panRef.current = nextPan
+      applyTransform(scaleRef.current, nextPan, false)
     }
   }
 
@@ -185,13 +214,14 @@ export function PhotoViewer({
         onIndexChange(dx < 0 ? (index + 1) % photos.length : (index - 1 + photos.length) % photos.length)
         swipeStart.current = null
         dragStart.current = null
+        interacting.current = false
         return
       }
     }
 
     if (isTap && pointers.current.size === 0) {
       if (now - lastTap.current < DOUBLE_TAP_MS) {
-        zoomAt(nextDoubleTapZoom(scaleRef.current), event.clientX, event.clientY)
+        zoomAt(nextDoubleTapZoom(scaleRef.current), event.clientX, event.clientY, true)
         lastTap.current = 0
       } else {
         lastTap.current = now
@@ -200,14 +230,19 @@ export function PhotoViewer({
 
     dragStart.current = null
     swipeStart.current = null
+    if (pointers.current.size === 0) {
+      interacting.current = false
+      setScale(scaleRef.current)
+      setPan(panRef.current)
+    }
   }
 
   if (!photo || typeof document === 'undefined') return null
 
   return createPortal(
-    <div className="photo-viewer" role="dialog" aria-modal="true" aria-label={photo.alt}>
+    <div className={`photo-viewer${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={photo.alt}>
       <div className="photo-viewer-toolbar">
-        <button className="photo-viewer-icon" type="button" aria-label="Close photo" onClick={onClose}>
+        <button className="photo-viewer-icon" type="button" aria-label="Close photo" onClick={requestClose}>
           ×
         </button>
         <p className="meta">
@@ -222,7 +257,7 @@ export function PhotoViewer({
               const stage = stageRef.current
               if (!stage) return
               const rect = stage.getBoundingClientRect()
-              zoomAt(scale - 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2)
+              zoomAt(scale - 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
             }}
           >
             −
@@ -235,7 +270,7 @@ export function PhotoViewer({
               const stage = stageRef.current
               if (!stage) return
               const rect = stage.getBoundingClientRect()
-              zoomAt(scale + 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2)
+              zoomAt(scale + 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
             }}
           >
             +
@@ -253,6 +288,7 @@ export function PhotoViewer({
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
+          ref={imgRef}
           src={photo.url}
           alt={photo.alt}
           draggable={false}

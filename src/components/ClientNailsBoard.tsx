@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { ActionIcon } from './ActionIcon'
+import { CardPhotoActions } from './CardPhotoActions'
 import { EmptyState } from './EmptyState'
 import { LookbookPhotos } from './LookbookPhotos'
-import { ShareButton } from './ShareButton'
 import { formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { mediaUrl } from '@/lib/privacy'
 import type { Media, NailSet } from '@/payload-types'
@@ -39,8 +39,14 @@ export function ClientNailsBoard({
                   detailStrip={detailStrip}
                   layout={photos.length > 1 ? 'thumbs' : 'single'}
                   share={{ title: set.title, path: sharePath, text: `${set.title} by Leisel Rose` }}
+                  actions={<CardPhotoActions title={set.title} sharePath={sharePath} />}
                 />
-              ) : null}
+              ) : (
+                <div className="card-media photo-single">
+                  <div className="card-photo" />
+                  <CardPhotoActions title={set.title} sharePath={sharePath} />
+                </div>
+              )}
               <h3>{set.title}</h3>
               <p className="meta">
                 {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
@@ -51,15 +57,14 @@ export function ClientNailsBoard({
                   .join(' · ')}
               </p>
               {set.notes ? <p>{set.notes}</p> : null}
-              <div className="chip-row">
-                <ShareButton title={set.title} text={`${set.title} by Leisel Rose`} path={sharePath} />
-                {set.receiptShareToken ? (
+              {set.receiptShareToken ? (
+                <div className="chip-row">
                   <Link className="btn btn-primary" href={`/receipt/${set.receiptShareToken}`}>
                     <ActionIcon name="history" />
                     Open receipt
                   </Link>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </article>
           )
         })}

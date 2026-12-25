@@ -11,13 +11,15 @@ export function CardEditLink({ href }: { href: string }) {
 
   return (
     <Link
-      className="card-edit"
+      className="card-action card-edit"
       href={href}
+      aria-label="Edit set"
+      title="Edit set"
       onClick={stopCardGestures}
       onPointerDown={stopCardGestures}
     >
       <ActionIcon name="edit" />
-      Edit
+      <span className="sr-only">Edit set</span>
     </Link>
   )
 }

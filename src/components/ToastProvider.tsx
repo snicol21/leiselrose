@@ -7,6 +7,7 @@ type ToastItem = {
   id: number
   message: string
   at: string
+  leaving?: boolean
 }
 
 type ToastContextValue = {
@@ -18,6 +19,8 @@ const ToastContext = createContext<ToastContextValue>({
 })
 
 const STORAGE_KEY = 'leiselrose-studio-toast'
+const TOAST_MS = 5200
+const TOAST_EXIT_MS = 200
 
 export function persistToast(message: string) {
   if (typeof window === 'undefined') return
@@ -42,16 +45,29 @@ function readPersistedToast(): ToastItem[] {
   }
 }
 
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
+
+  const dismissToast = useCallback((id: number) => {
+    if (prefersReducedMotion()) {
+      setToasts((current) => current.filter((toast) => toast.id !== id))
+      return
+    }
+    setToasts((current) => current.map((toast) => (toast.id === id ? { ...toast, leaving: true } : toast)))
+    window.setTimeout(() => {
+      setToasts((current) => current.filter((toast) => toast.id !== id))
+    }, TOAST_EXIT_MS)
+  }, [])
 
   const showToast = useCallback((message: string) => {
     const item = { id: Date.now() + Math.random(), message, at: new Date().toISOString() }
     setToasts((current) => [...current.slice(-2), item])
-    window.setTimeout(() => {
-      setToasts((current) => current.filter((toast) => toast.id !== item.id))
-    }, 5200)
-  }, [])
+    window.setTimeout(() => dismissToast(item.id), TOAST_MS)
+  }, [dismissToast])
 
   useEffect(() => {
     const persisted = readPersistedToast()
@@ -60,13 +76,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       setToasts((current) => [...persisted, ...current].slice(-3))
     })
     const timeout = window.setTimeout(() => {
-      setToasts((current) => current.filter((toast) => toast.id !== persisted[0]?.id))
-    }, 5200)
+      if (persisted[0]) dismissToast(persisted[0].id)
+    }, TOAST_MS)
     return () => {
       window.cancelAnimationFrame(frame)
       window.clearTimeout(timeout)
     }
-  }, [])
+  }, [dismissToast])
 
   const value = useMemo(() => ({ showToast }), [showToast])
 
@@ -75,7 +91,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div className="toast-stack" aria-live="polite" aria-relevant="additions">
         {toasts.map((toast) => (
-          <div className="toast" role="status" key={toast.id}>
+          <div className={`toast${toast.leaving ? ' is-leaving' : ''}`} role="status" key={toast.id}>
             <p>{toast.message}</p>
             <p className="meta">{formatDateTime(toast.at)}</p>
           </div>

@@ -24,6 +24,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <link rel="preload" as="image" href="/brand/leisel-rose-wordmark.png" />
       <section className="hero">
         <div>
           <p className="kicker">Custom nail studio</p>

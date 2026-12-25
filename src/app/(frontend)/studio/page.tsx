@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CardEditLink } from '@/components/CardEditLink'
+import { CardPhotoActions } from '@/components/CardPhotoActions'
 import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
@@ -7,7 +7,8 @@ import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
 import { getStudioActivityPage } from '@/lib/studio-activity-query'
-import type { NailSet } from '@/payload-types'
+import { mediaUrl } from '@/lib/privacy'
+import type { Media, NailSet } from '@/payload-types'
 
 export default async function StudioHomePage() {
   const payload = await getPayloadClient()
@@ -115,14 +116,35 @@ export default async function StudioHomePage() {
             const set = doc as NailSet
             const clientName =
               set.client && typeof set.client === 'object' ? set.client.displayName : 'Unassigned'
+            const photo = mediaUrl((Array.isArray(set.photos) ? set.photos[0] : null) as Media | null)
             return (
-              <article className="panel has-card-edit" key={set.id}>
-                <CardEditLink href={`/studio/sets/${set.id}`} />
+              <article className="panel set-row" key={set.id}>
+                <div className="card-media set-row-media">
+                  {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
+                  ) : (
+                    <div className="set-row-thumb" />
+                  )}
+                  <CardPhotoActions
+                    title={set.title}
+                    sharePath={
+                      set.featuredInLookbook
+                        ? `/sets/${set.id}`
+                        : set.receiptShareToken
+                          ? `/sets/${set.id}?share=${set.receiptShareToken}`
+                          : `/sets/${set.id}`
+                    }
+                    editHref={`/studio/sets/${set.id}`}
+                  />
+                </div>
+                <div>
                 <h3>{set.title}</h3>
                 <p className="meta">
                   {clientName} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents || 0)}
                 </p>
                 <SetTagsEditor setId={set.id} tags={set.tags || []} />
+                </div>
               </article>
             )
           })}
