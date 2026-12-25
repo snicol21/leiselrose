@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
+import { CardEditLink } from '@/components/CardEditLink'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
@@ -112,7 +113,8 @@ export default async function StudioClientHistoryPage({
         <h2>Visit & Nail History</h2>
         <div className="timeline">
           {records.map((set) => (
-            <article className="timeline-card" key={set.id}>
+            <article className="timeline-card has-card-edit" key={set.id}>
+              <CardEditLink href={`/studio/sets/${set.id}`} />
               {set.photos.length ? (
                 <LookbookPhotos
                   photos={set.photos}
@@ -142,10 +144,6 @@ export default async function StudioClientHistoryPage({
                   </span>
                 ))}
               </div>
-              <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
-                <ActionIcon name="edit" />
-                Edit
-              </Link>
             </article>
           ))}
         </div>

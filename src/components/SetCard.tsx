@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ActionIcon } from './ActionIcon'
+import { CardEditLink } from './CardEditLink'
 import { PhotoViewer } from './PhotoViewer'
 import { ShareButton } from './ShareButton'
 import type { PublicLookbookSet } from '@/lib/privacy'
@@ -41,19 +41,22 @@ export function SetCard({
 
   return (
     <article className="card">
-      {photo ? (
-        <button
-          className="photo-open"
-          type="button"
-          onClick={() => setActive(0)}
-          aria-label={`View photos for ${set.title}`}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="card-photo" src={photo.url} alt={photo.alt} />
-        </button>
-      ) : (
-        <div className="card-photo" />
-      )}
+      <div className="card-media">
+        {photo ? (
+          <button
+            className="photo-open"
+            type="button"
+            onClick={() => setActive(0)}
+            aria-label={`View photos for ${set.title}`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="card-photo" src={photo.url} alt={photo.alt} />
+          </button>
+        ) : (
+          <div className="card-photo" />
+        )}
+        {editHref ? <CardEditLink href={editHref} /> : null}
+      </div>
       {href ? (
         <Link className="card-link" href={href}>
           {details}
@@ -61,15 +64,9 @@ export function SetCard({
       ) : (
         details
       )}
-      {sharePath || editHref ? (
+      {sharePath ? (
         <div className="card-admin">
-          {sharePath ? <ShareButton title={set.title} text={`${set.title} by Leisel Rose`} path={sharePath} /> : null}
-          {editHref ? (
-            <Link className="btn btn-ghost" href={editHref}>
-              <ActionIcon name="edit" />
-              Edit
-            </Link>
-          ) : null}
+          <ShareButton title={set.title} text={`${set.title} by Leisel Rose`} path={sharePath} />
         </div>
       ) : null}
       {active != null ? (

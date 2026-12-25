@@ -1,8 +1,7 @@
 'use client'
 
-import Link from 'next/link'
 import { useMemo, useState } from 'react'
-import { ActionIcon } from './ActionIcon'
+import { CardEditLink } from './CardEditLink'
 import { EmptyState } from './EmptyState'
 import { formatDate, formatMoney } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
@@ -51,7 +50,8 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
           {visible.map((set) => {
             const photo = set.photos[0]
             return (
-              <article className="panel set-row" key={set.id}>
+              <article className="panel set-row has-card-edit" key={set.id}>
+                <CardEditLink href={`/studio/sets/${set.id}`} />
                 {photo ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
@@ -76,10 +76,6 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
                       </span>
                     ))}
                   </div>
-                  <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
-                    <ActionIcon name="edit" />
-                    Edit
-                  </Link>
                 </div>
               </article>
             )

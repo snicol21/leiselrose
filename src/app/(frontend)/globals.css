@@ -401,6 +401,60 @@ input[type='checkbox'] {
 .lookbook-photos { animation: page-enter 280ms var(--ease); }
 
 .card-link { display: block; color: inherit; }
+.card-media {
+  position: relative;
+}
+.card-edit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: calc(100% - 20px);
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.32);
+  background: rgba(11, 10, 12, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.32);
+  white-space: nowrap;
+  transition:
+    border-color 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+.card-edit:hover,
+.card-edit:focus-visible {
+  border-color: rgb(255 255 255 / 0.55);
+  background: rgba(11, 10, 12, 0.84);
+}
+.card-edit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.card-edit .btn-icon {
+  width: 14px;
+  height: 14px;
+}
+.has-card-edit {
+  position: relative;
+}
+.has-card-edit > h3,
+.has-card-edit .stack > h3 {
+  padding-right: 92px;
+}
+.has-card-edit .history-thumbs {
+  padding-right: 92px;
+}
 .card-admin {
   display: flex;
   flex-wrap: wrap;
@@ -1026,7 +1080,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
     animation: none;
   }
   .nav-drawer,
-  .nav-link, .btn, .chip, .icon-btn,
+  .nav-link, .btn, .chip, .icon-btn, .card-edit,
   .card,
   .site-header,
   .site-footer-nav a,
