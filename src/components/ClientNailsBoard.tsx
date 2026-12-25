@@ -3,8 +3,10 @@ import { ActionIcon } from './ActionIcon'
 import { CardPhotoActions } from './CardPhotoActions'
 import { EmptyState } from './EmptyState'
 import { LookbookPhotos } from './LookbookPhotos'
+import { ShareButton } from './ShareButton'
 import { formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { mediaUrl } from '@/lib/privacy'
+import { sharePathForSet } from '@/lib/share'
 import type { Media, NailSet } from '@/payload-types'
 
 export function ClientNailsBoard({
@@ -26,11 +28,11 @@ export function ClientNailsBoard({
           const detailStrip = mediaUrl(
             set.detailStripImage && typeof set.detailStripImage === 'object' ? (set.detailStripImage as Media) : null,
           )
-          const sharePath = set.featuredInLookbook
-            ? `/sets/${set.id}`
-            : set.receiptShareToken
-              ? `/sets/${set.id}?share=${set.receiptShareToken}`
-              : `/sets/${set.id}`
+          const sharePath = sharePathForSet({
+            id: set.id,
+            featuredInLookbook: set.featuredInLookbook,
+            receiptShareToken: set.receiptShareToken,
+          })
           return (
             <article className="timeline-card" key={set.id}>
               {photos.length ? (
@@ -38,8 +40,21 @@ export function ClientNailsBoard({
                   photos={photos}
                   detailStrip={detailStrip}
                   layout={photos.length > 1 ? 'thumbs' : 'single'}
-                  share={{ title: set.title, path: sharePath, text: `${set.title} by Leisel Rose` }}
-                  actions={<CardPhotoActions title={set.title} sharePath={sharePath} />}
+                  share={{
+                    title: set.title,
+                    path: sharePath,
+                    text: `${set.title} by Leisel Rose`,
+                    photoUrl: photos[0]?.url,
+                    stripUrl: detailStrip?.url,
+                  }}
+                  actions={
+                    <CardPhotoActions
+                      title={set.title}
+                      sharePath={sharePath}
+                      photoUrl={photos[0]?.url}
+                      stripUrl={detailStrip?.url}
+                    />
+                  }
                 />
               ) : (
                 <div className="card-media photo-single">
@@ -57,19 +72,36 @@ export function ClientNailsBoard({
                   .join(' · ')}
               </p>
               {set.notes ? <p>{set.notes}</p> : null}
-              {set.receiptShareToken ? (
-                <div className="chip-row">
-                  <Link className="btn btn-primary" href={`/receipt/${set.receiptShareToken}`}>
+              <div className="chip-row client-set-actions">
+                <ShareButton
+                  className="btn btn-primary"
+                  title={set.title}
+                  text={`${set.title} by Leisel Rose`}
+                  path={sharePath}
+                  photoUrl={photos[0]?.url}
+                  stripUrl={detailStrip?.url}
+                />
+                {set.receiptShareToken ? (
+                  <Link className="btn btn-ghost" href={`/receipt/${set.receiptShareToken}`}>
                     <ActionIcon name="history" />
                     Open receipt
                   </Link>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </article>
           )
         })}
       </div>
-      {!sets.length ? <EmptyState title={emptyTitle} body={emptyBody} /> : null}
+      {!sets.length ? (
+        <>
+          <EmptyState title={emptyTitle} body={emptyBody} />
+          <div className="hero-actions">
+            <Link className="btn btn-primary" href="/lookbook">
+              Browse the lookbook
+            </Link>
+          </div>
+        </>
+      ) : null}
     </>
   )
 }

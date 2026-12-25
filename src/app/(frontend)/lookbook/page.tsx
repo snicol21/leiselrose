@@ -1,10 +1,29 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { LookbookBrowser } from '@/components/LookbookBrowser'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPublicLookbook, lookbookTags } from '@/lib/queries'
+import { SITE_NAME } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'Lookbook',
+  description: 'Browse finished Leisel Rose nail sets by shape, length, technique, color, or vibe.',
+  openGraph: {
+    title: `Lookbook · ${SITE_NAME}`,
+    description: 'Browse finished Leisel Rose nail sets by shape, length, technique, color, or vibe.',
+    url: '/lookbook',
+    type: 'website',
+    siteName: SITE_NAME,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `Lookbook · ${SITE_NAME}`,
+    description: 'Browse finished Leisel Rose nail sets by shape, length, technique, color, or vibe.',
+  },
+}
 
 export default async function LookbookPage() {
   const [sets, user] = await Promise.all([getPublicLookbook(), getCurrentUser()])

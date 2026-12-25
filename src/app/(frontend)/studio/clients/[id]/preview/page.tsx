@@ -45,8 +45,8 @@ export default async function PreviewClientPage({
           Back to Studio
         </Link>
       </div>
-      <p className="kicker">Client portal</p>
-      <h1 className="page-title">My nails</h1>
+      <p className="kicker">Your Leisel Rose sets</p>
+      <h1 className="page-title">Hi {client.displayName.split(/\s+/)[0]}</h1>
       <p className="lede">This is the same history {client.displayName} sees after signing in.</p>
       <ClientNailsBoard sets={sets.docs as NailSet[]} />
     </>

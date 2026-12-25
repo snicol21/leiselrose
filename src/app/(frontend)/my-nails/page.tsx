@@ -1,11 +1,20 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
+import { firstName } from '@/lib/site'
 import type { NailSet } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
+
+export const metadata: Metadata = {
+  title: 'My Nails',
+  description: 'Your finished Leisel Rose sets, ready to share.',
+  robots: { index: false, follow: false },
+}
 
 export default async function MyNailsPage() {
   const user = await getCurrentUser()
@@ -22,21 +31,28 @@ export default async function MyNailsPage() {
     overrideAccess: true,
   })
 
+  const greeting = firstName(user.displayName)
+
   return (
     <>
-      <p className="kicker">Client portal</p>
-      <h1 className="page-title">My nails</h1>
+      <p className="kicker">Your Leisel Rose sets</p>
+      <h1 className="page-title">Hi {greeting}</h1>
       <p className="lede">
         {isStaff(user)
-          ? 'Your own finished sets and receipts live here, even while you are signed in as studio staff.'
-          : 'Your finished sets, notes, and photo-card receipts live here.'}
+          ? 'Your own finished sets live here, even while you are signed in as studio staff. Share a set, or browse the lookbook for the next idea.'
+          : 'These are your finished sets. Share them with friends, or browse the lookbook for inspiration for your next visit.'}
       </p>
+      <div className="hero-actions">
+        <Link className="btn btn-primary" href="/lookbook">
+          Browse the lookbook
+        </Link>
+      </div>
       <ClientNailsBoard
         sets={result.docs as NailSet[]}
         emptyBody={
           isStaff(user)
-            ? 'When a set is tagged to your own client record, it will appear here with photos and receipts.'
-            : 'After your appointment, finished sets and photo-card receipts will appear here.'
+            ? 'When a set is tagged to your own client record, it will appear here with photos and a share button.'
+            : 'After your appointment, finished sets will appear here with photos, close-up strips, and a share button.'
         }
       />
     </>

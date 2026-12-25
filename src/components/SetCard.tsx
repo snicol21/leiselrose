@@ -55,7 +55,13 @@ export function SetCard({
         ) : (
           <div className="card-photo" />
         )}
-        <CardPhotoActions title={set.title} sharePath={sharePath} editHref={editHref} />
+        <CardPhotoActions
+          title={set.title}
+          sharePath={sharePath}
+          photoUrl={photo?.url}
+          stripUrl={set.detailStrip?.url}
+          editHref={editHref}
+        />
         <DetailStrip photo={set.detailStrip} compact />
       </div>
       {href ? (
@@ -70,7 +76,17 @@ export function SetCard({
           key={set.photos[active]?.url || active}
           photos={set.photos}
           index={active}
-          share={sharePath ? { title: set.title, path: sharePath, text: `${set.title} by Leisel Rose` } : undefined}
+          share={
+            sharePath
+              ? {
+                  title: set.title,
+                  path: sharePath,
+                  text: `${set.title} by Leisel Rose`,
+                  photoUrl: set.photos[0]?.url,
+                  stripUrl: set.detailStrip?.url,
+                }
+              : undefined
+          }
           detailStrip={set.detailStrip}
           onClose={() => setActive(null)}
           onIndexChange={setActive}

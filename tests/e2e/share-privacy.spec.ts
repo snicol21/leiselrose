@@ -44,9 +44,16 @@ test('public share page and OG tags never leak client or payment details', async
   const ogTitle = await page.locator('meta[property="og:title"]').getAttribute('content')
   const ogDescription = await page.locator('meta[property="og:description"]').getAttribute('content')
   const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content')
+  const ogSite = await page.locator('meta[property="og:site_name"]').getAttribute('content')
   expect(ogTitle || '').toContain(set.title)
+  expect(ogSite || '').toBe('Leisel Rose')
   expect(ogImage || '').toBeTruthy()
+  expect(ogImage || '').toMatch(/opengraph-image/)
   for (const marker of PRIVATE_MARKERS) {
     expect(`${ogTitle} ${ogDescription} ${ogImage}`).not.toContain(marker)
   }
+
+  const ogResponse = await request.get(ogImage || '')
+  expect(ogResponse.ok()).toBeTruthy()
+  expect(ogResponse.headers()['content-type'] || '').toContain('image/png')
 })

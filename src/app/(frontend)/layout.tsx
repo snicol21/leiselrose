@@ -5,6 +5,7 @@ import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { StudioNav } from '@/components/StudioNav'
+import { metadataBaseUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import './globals.css'
 
 const display = Fraunces({
@@ -24,17 +25,30 @@ const script = Allura({
 })
 
 export const metadata: Metadata = {
+  metadataBase: metadataBaseUrl(),
   title: {
     default: 'Leisel Rose · Nail Art Studio',
     template: '%s · Leisel Rose',
   },
-  description:
-    'Leisel Rose is an invite-only nail art studio. Browse the public lookbook of finished sets, shapes, and glossy color stories.',
-  applicationName: 'Leisel Rose',
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
   appleWebApp: {
     capable: true,
-    title: 'Leisel Rose',
+    title: SITE_NAME,
     statusBarStyle: 'black-translucent',
+  },
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: 'Leisel Rose · Nail Art Studio',
+    description: SITE_DESCRIPTION,
+    url: '/',
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Leisel Rose · Nail Art Studio',
+    description: SITE_DESCRIPTION,
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',

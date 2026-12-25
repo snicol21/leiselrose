@@ -14,7 +14,7 @@ export function LookbookPhotos({
   detailStrip,
 }: {
   photos: Photo[]
-  share?: { title: string; path: string; text?: string }
+  share?: { title: string; path: string; text?: string; photoUrl?: string | null; stripUrl?: string | null }
   layout?: 'grid' | 'thumbs' | 'single'
   actions?: ReactNode
   detailStrip?: Photo | null
@@ -60,7 +60,15 @@ export function LookbookPhotos({
           key={photos[active]?.url || active}
           photos={photos}
           index={active}
-          share={share}
+          share={
+            share
+              ? {
+                  ...share,
+                  photoUrl: share.photoUrl || photos[0]?.url,
+                  stripUrl: share.stripUrl || detailStrip?.url,
+                }
+              : undefined
+          }
           detailStrip={detailStrip}
           onClose={() => setActive(null)}
           onIndexChange={setActive}

@@ -26,7 +26,7 @@ export function PhotoViewer({
   index: number
   onClose: () => void
   onIndexChange: (index: number) => void
-  share?: { title: string; path: string; text?: string }
+  share?: { title: string; path: string; text?: string; photoUrl?: string | null; stripUrl?: string | null }
   detailStrip?: ViewerPhoto | null
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -322,7 +322,15 @@ export function PhotoViewer({
           // eslint-disable-next-line @next/next/no-img-element
           <img className="photo-viewer-strip" src={detailStrip.url} alt={detailStrip.alt || 'Close-up nail strip'} />
         ) : null}
-        {share ? <ShareButton title={share.title} text={share.text} path={share.path} /> : null}
+        {share ? (
+          <ShareButton
+            title={share.title}
+            text={share.text}
+            path={share.path}
+            photoUrl={share.photoUrl || photos[0]?.url}
+            stripUrl={share.stripUrl || detailStrip?.url}
+          />
+        ) : null}
         <p className="meta">Pinch, double-tap, or use + / − to inspect each nail.</p>
       </div>
     </div>,
