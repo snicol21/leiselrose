@@ -27,6 +27,10 @@
   pointer-events: auto;
 }
 
+.media > .interactive {
+  position: static;
+}
+
 .editCue {
   display: inline-flex;
   align-items: center;

@@ -821,7 +821,7 @@ input[type='time']::-webkit-calendar-picker-indicator {
   position: absolute;
   left: max(16px, env(safe-area-inset-left, 0px));
   right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(68px + max(8px, env(safe-area-inset-bottom, 0px)));
   z-index: 44;
 }
 .site-shell:has(> .sticky-save)::after {
@@ -830,7 +830,7 @@ input[type='time']::-webkit-calendar-picker-indicator {
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(158px + env(safe-area-inset-bottom, 0px));
+  height: calc(150px + max(8px, env(safe-area-inset-bottom, 0px)));
   background: linear-gradient(180deg, rgb(11 10 12 / 0) 0, var(--bg) 28%, var(--bg) 100%);
   pointer-events: none;
   z-index: 43;
@@ -1055,7 +1055,7 @@ input[type='time']::-webkit-calendar-picker-indicator {
   inset-inline: 0;
   z-index: 50;
   display: block;
-  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+  padding: 6px 6px max(8px, env(safe-area-inset-bottom, 0px));
   background: rgb(11 10 12 / 0.97);
   border-top: 1px solid var(--line);
   transform: translate3d(0, 0, 0);
@@ -1977,7 +1977,7 @@ body.has-studio-nav .toast-stack,
     top: 0;
     right: 0;
     left: 0;
-    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(51px + max(8px, env(safe-area-inset-bottom, 0px)));
     z-index: 47;
     flex-direction: column;
     justify-content: flex-end;
@@ -2049,15 +2049,22 @@ body.has-studio-nav .toast-stack,
 
 @media (max-width: 768px), (display-mode: standalone) {
   html, body {
-    height: 100dvh;
-    max-height: 100dvh;
+    height: 100%;
+    min-height: 100%;
+    min-height: -webkit-fill-available;
+    max-height: none;
     overflow: hidden;
   }
   .site-shell {
-    height: 100dvh;
-    max-height: 100dvh;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
     overflow: hidden;
-    position: relative;
+    display: flex;
+    flex-direction: column;
   }
   .site-header {
     position: relative;
@@ -2100,6 +2107,7 @@ body.has-studio-nav .toast-stack,
     margin: 0;
     border-radius: 0;
     transform: none;
+    padding: 6px 6px max(8px, env(safe-area-inset-bottom, 0px));
   }
   .studio-shell { padding-bottom: 40px; }
   body.has-studio-nav .site-footer,
@@ -2121,13 +2129,13 @@ body.has-studio-nav .toast-stack,
   body.has-studio-nav .floating-back,
   .site-shell:has(.studio-nav) .back-to-top,
   .site-shell:has(.studio-nav) .floating-back {
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(72px + max(8px, env(safe-area-inset-bottom, 0px)));
   }
   .site-shell:has(.sticky-save) .back-to-top,
   .site-shell:has(.sticky-save) .floating-back,
   body:has(.sticky-save) .back-to-top,
   body:has(.sticky-save) .floating-back {
-    bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(156px + max(8px, env(safe-area-inset-bottom, 0px)));
   }
   .site-shell:has(.sticky-save) .back-to-top,
   .site-shell:has(.sticky-save) .floating-back {
@@ -2139,7 +2147,7 @@ body.has-studio-nav .toast-stack,
   }
   body.has-studio-nav .toast-stack,
   .site-shell:has(.studio-nav) .toast-stack {
-    bottom: calc(84px + env(safe-area-inset-bottom));
+    bottom: calc(72px + max(8px, env(safe-area-inset-bottom, 0px)));
   }
 }
 
