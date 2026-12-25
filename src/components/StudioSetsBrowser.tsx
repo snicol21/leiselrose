@@ -1,11 +1,17 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { CardEditLink } from './CardEditLink'
+import { CardPhotoActions } from './CardPhotoActions'
 import { EmptyState } from './EmptyState'
 import { formatDate, formatMoney } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
 import type { StudioSetRecord } from '@/lib/studio-sets'
+
+function studioSharePath(set: StudioSetRecord) {
+  if (set.featuredInLookbook) return `/sets/${set.id}`
+  if (set.receiptShareToken) return `/sets/${set.id}?share=${set.receiptShareToken}`
+  return `/sets/${set.id}`
+}
 
 export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
   const [query, setQuery] = useState('')
@@ -50,14 +56,20 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
           {visible.map((set) => {
             const photo = set.photos[0]
             return (
-              <article className="panel set-row has-card-edit" key={set.id}>
-                <CardEditLink href={`/studio/sets/${set.id}`} />
-                {photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
-                ) : (
-                  <div className="set-row-thumb" />
-                )}
+              <article className="panel set-row" key={set.id}>
+                <div className="card-media set-row-media">
+                  {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
+                  ) : (
+                    <div className="set-row-thumb" />
+                  )}
+                  <CardPhotoActions
+                    title={set.title}
+                    sharePath={studioSharePath(set)}
+                    editHref={`/studio/sets/${set.id}`}
+                  />
+                </div>
                 <div className="stack">
                   <h3>{set.title}</h3>
                   <p className="meta">

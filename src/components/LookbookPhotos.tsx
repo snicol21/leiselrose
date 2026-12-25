@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { PhotoViewer } from './PhotoViewer'
 
 type Photo = { url: string; alt: string }
@@ -9,10 +9,12 @@ export function LookbookPhotos({
   photos,
   share,
   layout = 'grid',
+  actions,
 }: {
   photos: Photo[]
   share?: { title: string; path: string; text?: string }
   layout?: 'grid' | 'thumbs' | 'single'
+  actions?: ReactNode
 }) {
   const [active, setActive] = useState<number | null>(null)
 
@@ -22,7 +24,11 @@ export function LookbookPhotos({
     <>
       <div
         className={
-          layout === 'thumbs' ? 'history-thumbs' : layout === 'single' ? 'photo-single' : 'card-grid lookbook-photos'
+          layout === 'thumbs'
+            ? 'history-thumbs card-media'
+            : layout === 'single'
+              ? 'photo-single card-media'
+              : 'card-grid lookbook-photos'
         }
       >
         {photos.map((photo, index) => (
@@ -43,6 +49,7 @@ export function LookbookPhotos({
             />
           </button>
         ))}
+        {actions}
       </div>
       {active != null ? (
         <PhotoViewer

@@ -62,8 +62,18 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable} ${script.variable}`}>
       <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&sessionStorage.getItem('lr-logo-calligraphy')!=='1'){document.documentElement.setAttribute('data-logo-play','1')}}catch(e){}",
+          }}
+        />
         <ToastProvider>
           <div className="site-shell">
+            <div className="scroll-markers" aria-hidden="true">
+              <div data-scroll-marker="header" />
+              <div data-scroll-marker="top" />
+            </div>
             <SiteHeader />
             <main className="site-main wrap">{children}</main>
             <StudioNav />

@@ -1,16 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { prefersReducedMotion, shouldShowBackToTop } from '@/lib/back-to-top'
+import { BACK_TO_TOP_THRESHOLD, prefersReducedMotion } from '@/lib/back-to-top'
+import { observeScrollMarker, subscribeScrollThreshold } from '@/lib/scroll-threshold'
 
 export function BackToTop() {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setVisible(shouldShowBackToTop(window.scrollY))
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const marker = document.querySelector('[data-scroll-marker="top"]')
+    if (marker) return observeScrollMarker(marker, setVisible)
+    return subscribeScrollThreshold(BACK_TO_TOP_THRESHOLD, setVisible)
   }, [])
 
   function scrollToTop() {

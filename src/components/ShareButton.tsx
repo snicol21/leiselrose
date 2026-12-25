@@ -8,11 +8,13 @@ export function ShareButton({
   text,
   path,
   className = 'btn btn-ghost',
+  iconOnly = false,
 }: {
   title: string
   text?: string
   path: string
   className?: string
+  iconOnly?: boolean
 }) {
   const [copied, setCopied] = useState(false)
 
@@ -43,9 +45,15 @@ export function ShareButton({
   }
 
   return (
-    <button className={className} type="button" onClick={() => void share()}>
+    <button
+      className={className}
+      type="button"
+      onClick={() => void share()}
+      aria-label={iconOnly ? (copied ? 'Link copied' : 'Share set') : undefined}
+      title={iconOnly ? (copied ? 'Link copied' : 'Share set') : undefined}
+    >
       <ActionIcon name="share" />
-      {copied ? 'Link copied!' : 'Share'}
+      {iconOnly ? <span className="sr-only">{copied ? 'Link copied!' : 'Share'}</span> : copied ? 'Link copied!' : 'Share'}
     </button>
   )
 }

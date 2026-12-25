@@ -85,6 +85,38 @@ export function easeOutCubic(t: number) {
   return 1 - (1 - x) ** 3
 }
 
+export function cubicBezier(t: number, x1: number, y1: number, x2: number, y2: number) {
+  const x = clamp01(t)
+  if (x === 0 || x === 1) return x
+  let guess = x
+  for (let i = 0; i < 6; i += 1) {
+    const u = 1 - guess
+    const current = 3 * u * u * guess * x1 + 3 * u * guess * guess * x2 + guess * guess * guess
+    const derivative = 3 * u * u * x1 + 6 * u * guess * (x2 - x1) + 3 * guess * guess * (1 - x2)
+    if (Math.abs(derivative) < 1e-6) break
+    guess = clamp01(guess - (current - x) / derivative)
+  }
+  const u = 1 - guess
+  return 3 * u * u * guess * y1 + 3 * u * guess * guess * y2 + guess * guess * guess
+}
+
+export function easeStroke(t: number) {
+  return cubicBezier(t, 0.33, 0, 0.2, 1)
+}
+
+export function strokeProgress(elapsedMs: number, startMs: number, endMs: number) {
+  return easeStroke(linearBetween(elapsedMs, startMs, endMs))
+}
+
+export function penOpacityAt(progress: number) {
+  const t = clamp01(progress)
+  if (t <= 0 || t >= 1) return 0
+  const fade = 0.1
+  if (t < fade) return t / fade
+  if (t > 1 - fade) return (1 - t) / fade
+  return 1
+}
+
 export function polylineLength(points: ReadonlyArray<readonly [number, number]>) {
   let length = 0
   for (let i = 1; i < points.length; i += 1) {

@@ -2,9 +2,8 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { CardEditLink } from './CardEditLink'
+import { CardPhotoActions } from './CardPhotoActions'
 import { PhotoViewer } from './PhotoViewer'
-import { ShareButton } from './ShareButton'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import { formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
@@ -55,7 +54,7 @@ export function SetCard({
         ) : (
           <div className="card-photo" />
         )}
-        {editHref ? <CardEditLink href={editHref} /> : null}
+        <CardPhotoActions title={set.title} sharePath={sharePath} editHref={editHref} />
       </div>
       {href ? (
         <Link className="card-link" href={href}>
@@ -64,11 +63,6 @@ export function SetCard({
       ) : (
         details
       )}
-      {sharePath ? (
-        <div className="card-admin">
-          <ShareButton title={set.title} text={`${set.title} by Leisel Rose`} path={sharePath} />
-        </div>
-      ) : null}
       {active != null ? (
         <PhotoViewer
           key={set.photos[active]?.url || active}

@@ -9,7 +9,11 @@ import {
   isLetterPixel,
   isPeachPixel,
   isVineArtworkPixel,
+  cubicBezier,
+  easeStroke,
+  penOpacityAt,
   shouldPlayCalligraphy,
+  strokeProgress,
 } from '../../src/lib/logo-calligraphy'
 import { LOGO_LEAVES, LOGO_ROSEBUD, LOGO_STROKES, LOGO_VIEWBOX } from '../../src/components/logoWritePaths'
 
@@ -63,5 +67,19 @@ describe('hero calligraphy animation', () => {
     expect(LOGO_STROKES.dot[0].points[0]).toEqual([284, 108])
     expect(LOGO_LEAVES.length).toBeGreaterThanOrEqual(8)
     expect(LOGO_ROSEBUD.cx).toBeGreaterThan(740)
+  })
+
+  it('eases stroke progress with a continuous cubic curve and soft pen fades', () => {
+    expect(cubicBezier(0, 0.33, 0, 0.2, 1)).toBe(0)
+    expect(cubicBezier(1, 0.33, 0, 0.2, 1)).toBe(1)
+    expect(easeStroke(0.5)).toBeGreaterThan(0.5)
+    expect(strokeProgress(0, 0, 200)).toBe(0)
+    expect(strokeProgress(200, 0, 200)).toBe(1)
+    expect(strokeProgress(100, 0, 200)).toBeGreaterThan(0.5)
+    expect(penOpacityAt(0)).toBe(0)
+    expect(penOpacityAt(1)).toBe(0)
+    expect(penOpacityAt(0.5)).toBe(1)
+    expect(penOpacityAt(0.05)).toBeGreaterThan(0)
+    expect(penOpacityAt(0.05)).toBeLessThan(1)
   })
 })

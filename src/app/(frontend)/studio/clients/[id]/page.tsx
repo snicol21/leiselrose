@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
-import { CardEditLink } from '@/components/CardEditLink'
+import { CardPhotoActions } from '@/components/CardPhotoActions'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
@@ -113,8 +113,7 @@ export default async function StudioClientHistoryPage({
         <h2>Visit & Nail History</h2>
         <div className="timeline">
           {records.map((set) => (
-            <article className="timeline-card has-card-edit" key={set.id}>
-              <CardEditLink href={`/studio/sets/${set.id}`} />
+            <article className="timeline-card" key={set.id}>
               {set.photos.length ? (
                 <LookbookPhotos
                   photos={set.photos}
@@ -127,8 +126,36 @@ export default async function StudioClientHistoryPage({
                         ? `/sets/${set.id}?share=${set.receiptShareToken}`
                         : `/sets/${set.id}`,
                   }}
+                  actions={
+                    <CardPhotoActions
+                      title={set.title}
+                      sharePath={
+                        set.featuredInLookbook
+                          ? `/sets/${set.id}`
+                          : set.receiptShareToken
+                            ? `/sets/${set.id}?share=${set.receiptShareToken}`
+                            : `/sets/${set.id}`
+                      }
+                      editHref={`/studio/sets/${set.id}`}
+                    />
+                  }
                 />
-              ) : null}
+              ) : (
+                <div className="card-media photo-single">
+                  <div className="card-photo" />
+                  <CardPhotoActions
+                    title={set.title}
+                    sharePath={
+                      set.featuredInLookbook
+                        ? `/sets/${set.id}`
+                        : set.receiptShareToken
+                          ? `/sets/${set.id}?share=${set.receiptShareToken}`
+                          : `/sets/${set.id}`
+                    }
+                    editHref={`/studio/sets/${set.id}`}
+                  />
+                </div>
+              )}
               <h3>{set.title}</h3>
               <p className="meta">
                 {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
