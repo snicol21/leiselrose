@@ -45,6 +45,7 @@ export function PhotoViewer({
   const pinchStart = useRef<{ distance: number; scale: number } | null>(null)
   const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const swipeDelta = useRef({ dx: 0, dy: 0 })
   const lastTap = useRef(0)
   const [nailIndex, setNailIndex] = useState<number | null>(null)
   const nailSlices = useNailStripSlices(detailStrip?.url)
@@ -175,6 +176,7 @@ export function PhotoViewer({
       }
     } else {
       swipeStart.current = { x: event.clientX, y: event.clientY }
+      swipeDelta.current = { dx: 0, dy: 0 }
     }
   }
 
@@ -201,6 +203,12 @@ export function PhotoViewer({
       panRef.current = nextPan
       applyTransform(scaleRef.current, nextPan, false)
     }
+    if (swipeStart.current) {
+      swipeDelta.current = {
+        dx: event.clientX - swipeStart.current.x,
+        dy: event.clientY - swipeStart.current.y,
+      }
+    }
   }
 
   function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
@@ -214,8 +222,9 @@ export function PhotoViewer({
         Math.abs(event.clientY - (dragStart.current?.y || event.clientY)) < 8)
 
     if (swipeStart.current && scaleRef.current <= 1.02) {
-      const dx = event.clientX - swipeStart.current.x
-      const dy = event.clientY - swipeStart.current.y
+      const moved = swipeDelta.current.dx !== 0 || swipeDelta.current.dy !== 0
+      const dx = moved ? swipeDelta.current.dx : event.clientX - swipeStart.current.x
+      const dy = moved ? swipeDelta.current.dy : event.clientY - swipeStart.current.y
       if (isViewerDismissSwipe(dx, dy)) {
         swipeStart.current = null
         dragStart.current = null

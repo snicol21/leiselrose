@@ -41,7 +41,35 @@ export function NailStripViewer({
   const closeRef = useRef<HTMLButtonElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const swipeDelta = useRef({ dx: 0, dy: 0 })
   const swipeFromThumbs = useRef(false)
+
+  function finishSwipe(clientX: number, clientY: number, target: EventTarget | null, preferDelta = false) {
+    const start = swipeStart.current
+    const fromThumbs = swipeFromThumbs.current
+    swipeStart.current = null
+    swipeFromThumbs.current = false
+    const moved = swipeDelta.current.dx !== 0 || swipeDelta.current.dy !== 0
+    const dx = preferDelta || moved ? swipeDelta.current.dx : start ? clientX - start.x : 0
+    const dy = preferDelta || moved ? swipeDelta.current.dy : start ? clientY - start.y : 0
+    swipeDelta.current = { dx: 0, dy: 0 }
+    if (!start && dx === 0 && dy === 0) return
+    if (isViewerDismissSwipe(dx, dy)) {
+      onClose()
+      return
+    }
+    if (!fromThumbs && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) onIndexChange(Math.min(slices.length - 1, index + 1))
+      else onIndexChange(Math.max(0, index - 1))
+      return
+    }
+    if (Math.abs(dx) >= 8 || Math.abs(dy) >= 8) return
+    const frame = frameRef.current?.getBoundingClientRect()
+    if (frame && !pointInRect(clientX, clientY, frame)) {
+      if (target instanceof Element && target.closest('button, a')) return
+      onClose()
+    }
+  }
   const slice = slices[index] || slices[0]
 
   useEffect(() => {
@@ -73,36 +101,20 @@ export function NailStripViewer({
       aria-label={`${alt} nail zoom`}
       onPointerDown={(event) => {
         swipeStart.current = { x: event.clientX, y: event.clientY }
+        swipeDelta.current = { dx: 0, dy: 0 }
         swipeFromThumbs.current =
           event.target instanceof Element && Boolean(event.target.closest('.nail-zoom-thumbs'))
       }}
-      onPointerUp={(event) => {
+      onPointerMove={(event) => {
         const start = swipeStart.current
-        const fromThumbs = swipeFromThumbs.current
-        swipeStart.current = null
-        swipeFromThumbs.current = false
         if (!start) return
-        const dx = event.clientX - start.x
-        const dy = event.clientY - start.y
-        if (isViewerDismissSwipe(dx, dy)) {
-          onClose()
-          return
-        }
-        if (!fromThumbs && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx < 0) onIndexChange(Math.min(slices.length - 1, index + 1))
-          else onIndexChange(Math.max(0, index - 1))
-          return
-        }
-        if (Math.abs(dx) >= 8 || Math.abs(dy) >= 8) return
-        const frame = frameRef.current?.getBoundingClientRect()
-        if (frame && !pointInRect(event.clientX, event.clientY, frame)) {
-          const target = event.target
-          if (target instanceof Element && target.closest('button, a')) return
-          onClose()
-        }
+        swipeDelta.current = { dx: event.clientX - start.x, dy: event.clientY - start.y }
       }}
-      onPointerCancel={() => {
-        swipeStart.current = null
+      onPointerUp={(event) => {
+        finishSwipe(event.clientX, event.clientY, event.target)
+      }}
+      onPointerCancel={(event) => {
+        finishSwipe(event.clientX, event.clientY, event.target, true)
       }}
     >
       <div className="nail-zoom-toolbar">
