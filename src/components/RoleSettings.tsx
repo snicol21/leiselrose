@@ -73,7 +73,9 @@ export function RoleSettings({
         </p>
         {confirming ? (
           <div className="stack">
-            <p className="notice">{confirmCopy}</p>
+            <p className="notice" role="status" aria-live="polite">
+              {confirmCopy}
+            </p>
             <div className="chip-row">
               <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void applyRole()}>
                 {pending ? 'Updating…' : 'Confirm'}

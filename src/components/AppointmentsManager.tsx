@@ -77,7 +77,11 @@ export function AppointmentsManager({
           {error}
         </p>
       ) : null}
-      {message ? <p className="notice">{message}</p> : null}
+      {message ? (
+        <p className="notice" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
       {!appointments.length ? (
         <EmptyState title="No appointments yet" body="Schedule a set to start sending reminder texts." />
       ) : null}
@@ -233,7 +237,7 @@ function AppointmentCard({
   }
 
   return (
-    <article className="panel stack">
+    <article className="panel stack appointment-card">
       <h3>
         {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
       </h3>
@@ -367,7 +371,11 @@ function AppointmentCard({
           </div>
         </div>
       ) : null}
-      {cardMessage ? <p className="notice">{cardMessage}</p> : null}
+      {cardMessage ? (
+        <p className="notice" role="status" aria-live="polite">
+          {cardMessage}
+        </p>
+      ) : null}
       {!canRemind ? null : remindConfirm ? (
         <div className="inline-confirm">
           <p>

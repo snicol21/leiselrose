@@ -115,7 +115,7 @@ export function buildStudioActivity(input: {
       id: `appointment-scheduled-${appointment.id}`,
       kind: 'appointment_scheduled',
       title: `Appointment scheduled for ${appointment.clientName}`,
-      detail: formatDateTime(appointment.scheduledFor),
+      detail: `Scheduled ${formatDateTime(appointment.scheduledFor)}`,
       at: scheduledAt,
       href: '/studio/appointments',
     })
@@ -126,7 +126,7 @@ export function buildStudioActivity(input: {
             id: `reminder-sent-${appointment.id}`,
             kind: 'reminder_sent',
             title: `Reminder recorded for ${appointment.clientName}`,
-            detail: formatDateTime(appointment.scheduledFor),
+            detail: `Scheduled ${formatDateTime(appointment.scheduledFor)}`,
             at: appointment.reminderSentAt,
             href: '/studio/appointments',
           }
@@ -137,7 +137,7 @@ export function buildStudioActivity(input: {
         id: `appointment-completed-${appointment.id}`,
         kind: 'appointment_completed',
         title: `Appointment completed for ${appointment.clientName}`,
-        detail: formatDateTime(appointment.scheduledFor),
+        detail: `Scheduled ${formatDateTime(appointment.scheduledFor)}`,
         at: appointment.updatedAt || appointment.scheduledFor,
         href: '/studio/appointments',
       })

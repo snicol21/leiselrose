@@ -67,7 +67,7 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
               sharePath={studioSharePath(set)}
             >
               <div className="stack">
-                <h3>{set.title}</h3>
+                <h2>{set.title}</h2>
                 <p className="meta">
                   {[set.clientName || 'Unassigned', formatDate(set.completedAt), formatMoney(set.priceCents)]
                     .filter(Boolean)

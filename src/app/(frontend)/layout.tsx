@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { FloatingBackButton } from '@/components/FloatingBackButton'
+import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ScrollRootReset } from '@/components/ScrollRootReset'
 import { ToastProvider } from '@/components/ToastProvider'
@@ -86,12 +87,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       suppressHydrationWarning
     >
       <body>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&sessionStorage.getItem('lr-logo-calligraphy')!=='1'){document.documentElement.setAttribute('data-logo-play','1')}}catch(e){}",
-          }}
-        />
+        <LogoPlayScript />
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>

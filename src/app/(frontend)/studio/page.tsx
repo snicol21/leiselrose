@@ -47,7 +47,7 @@ export default async function StudioHomePage() {
 
   return (
     <>
-      <h1 className="page-title">Business tracker</h1>
+      <h1 className="page-title">Studio home</h1>
       <StudioActivityFeed initial={activity} />
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/studio/sets/new">

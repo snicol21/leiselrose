@@ -89,9 +89,11 @@ export default async function StudioClientHistoryPage({
     <>
       <p className="kicker">Client history</p>
       <h1 className="page-title">{client.displayName}</h1>
-      <p className="lede">
-        {[phone || null, email, `SMS ${client.smsOptIn ? 'opted in' : 'off'}`].filter(Boolean).join(' · ')}
-      </p>
+      <div className="client-contact">
+        <p className="meta">{phone || 'No phone'}</p>
+        {email ? <p className="meta">{email}</p> : null}
+        <p className="meta">SMS {client.smsOptIn ? 'opted in' : 'off'}</p>
+      </div>
       <p className="status-badge">{inviteLabel}</p>
       <div className="hero-actions">
         <Link className="btn btn-ghost" href="/studio/clients">
@@ -100,7 +102,7 @@ export default async function StudioClientHistoryPage({
         </Link>
         <Link className="btn btn-primary" href={`/studio/sets/new?clientId=${client.id}`}>
           <ActionIcon name="log" />
-          Log new visit for {client.displayName}
+          Log a set
         </Link>
         <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
           <ActionIcon name="preview" />

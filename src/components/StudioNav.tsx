@@ -53,8 +53,9 @@ export function StudioNav() {
   const moreSheetId = useId()
   const moreTitleId = useId()
   const firstMoreLinkRef = useRef<HTMLAnchorElement>(null)
+  const moreSheetRef = useRef<HTMLDivElement>(null)
 
-  useDialogFocus(moreOpen, firstMoreLinkRef)
+  useDialogFocus(moreOpen, firstMoreLinkRef, moreSheetRef)
 
   useEffect(() => {
     if (!onStudio) return
@@ -123,6 +124,7 @@ export function StudioNav() {
             onClick={() => setMoreOpenForPath(null)}
           />
           <div
+            ref={moreSheetRef}
             className="studio-more-sheet"
             id={moreSheetId}
             role="dialog"

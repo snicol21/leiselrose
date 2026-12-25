@@ -27,7 +27,6 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <p className="kicker">Studio set</p>
       <h1 className="page-title">Edit {record.title}</h1>
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
       <div className="hero-actions">

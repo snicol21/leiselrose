@@ -167,7 +167,7 @@ export function PhotoViewer({
     window.setTimeout(onClose, 180)
   }, [closing, onClose, reducedMotion])
 
-  useDialogFocus(true, closeRef)
+  useDialogFocus(true, closeRef, viewerRef)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

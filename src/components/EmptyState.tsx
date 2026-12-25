@@ -13,7 +13,7 @@ export function EmptyState({
   return (
     <div className="empty-state panel">
       <RoseMark className="empty-state-mark" />
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       <p className="meta">{body}</p>
       {action ? <div className="hero-actions">{action}</div> : null}
     </div>

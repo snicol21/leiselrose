@@ -77,7 +77,11 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
           {error}
         </p>
       ) : null}
-      {message ? <p className="notice">{message}</p> : null}
+      {message ? (
+        <p className="notice" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
 
       <section className="stack">
         <h2>Admins</h2>
