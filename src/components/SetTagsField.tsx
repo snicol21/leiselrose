@@ -6,12 +6,14 @@ import {
   activeTagItems,
   removeActiveTag,
   selectedTagCount,
+  tagSelectionsEqual,
   type SetTagSelection,
 } from '@/lib/set-tags'
 
 export function SetTagsField({
   value,
   onChange,
+  onCommit,
   disabled = false,
   colorTagsName,
   vibeTagsName,
@@ -19,19 +21,24 @@ export function SetTagsField({
 }: {
   value: SetTagSelection
   onChange: (next: SetTagSelection) => void
+  onCommit?: (next: SetTagSelection) => void
   disabled?: boolean
   colorTagsName?: string
   vibeTagsName?: string
   studioTagsName?: string
 }) {
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const openedValueRef = useRef(value)
   const [open, setOpen] = useState(false)
   const count = selectedTagCount(value)
   const items = activeTagItems(value)
   const closePicker = useCallback(() => {
     setOpen(false)
     triggerRef.current?.focus()
-  }, [])
+    if (onCommit && !tagSelectionsEqual(value, openedValueRef.current)) {
+      onCommit(value)
+    }
+  }, [onCommit, value])
 
   return (
     <div className="set-tags-field">
@@ -42,7 +49,10 @@ export function SetTagsField({
           className="btn btn-ghost"
           type="button"
           disabled={disabled}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            openedValueRef.current = value
+            setOpen(true)
+          }}
         >
           {count > 0 ? 'Edit tags' : 'Add tags'}
         </button>
@@ -60,7 +70,11 @@ export function SetTagsField({
                 type="button"
                 disabled={disabled}
                 aria-label={`Remove ${item.label}`}
-                onClick={() => onChange(removeActiveTag(value, item))}
+                onClick={() => {
+                  const next = removeActiveTag(value, item)
+                  onChange(next)
+                  onCommit?.(next)
+                }}
               >
                 ×
               </button>
@@ -68,7 +82,7 @@ export function SetTagsField({
           ))}
         </ul>
       ) : (
-        <p className="meta">No tags selected yet.</p>
+        <p className="meta">No tags</p>
       )}
       {colorTagsName ? <input type="hidden" name={colorTagsName} value={value.colorTags.join(', ')} /> : null}
       {vibeTagsName ? <input type="hidden" name={vibeTagsName} value={value.vibeTags.join(', ')} /> : null}

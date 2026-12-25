@@ -607,7 +607,6 @@ a.btn, button.btn, a.nav-link, button.nav-link {
 .photo-single.card-media {
   position: relative;
 }
-.set-row-media .card-photo-actions,
 .history-thumbs .card-photo-actions {
   top: 6px;
   right: 6px;
@@ -620,16 +619,30 @@ a.btn, button.btn, a.nav-link, button.nav-link {
   min-height: var(--tap);
 }
 .panel > h2:has(.client-history-link),
-.set-row h2,
 .timeline-card h2 {
   margin: 0 0 8px;
   font-size: 1.2rem;
 }
 .set-row {
   display: grid;
-  grid-template-columns: 88px 1fr;
-  gap: 16px;
+  gap: 10px;
   align-items: start;
+  padding: 14px;
+}
+.set-row h2,
+.set-row h3 {
+  margin: 0;
+  font-size: 1.12rem;
+}
+.set-row .meta {
+  margin: 0;
+}
+.set-row .set-tags-editor {
+  margin-top: 0;
+}
+.set-row-share {
+  min-width: var(--tap);
+  min-height: var(--tap);
 }
 .set-row-thumb {
   width: 88px;
@@ -2000,7 +2013,6 @@ body.has-studio-nav .toast-stack,
   .hero { grid-template-columns: 1.2fr 0.8fr; align-items: center; }
   .card-grid { grid-template-columns: repeat(3, 1fr); }
   .photo-editor { grid-template-columns: repeat(2, 1fr); }
-  .set-row { grid-template-columns: 120px 1fr; }
   .set-row-thumb { width: 120px; height: 152px; }
   .set-row-strip { width: 120px; }
   .nail-strip-tiles { grid-template-columns: repeat(2, 1fr); }
@@ -2243,6 +2255,11 @@ body.has-studio-nav .toast-stack,
   }
 }
 
+.set-tags-editor {
+  margin-top: 0;
+  min-width: 0;
+  max-width: 100%;
+}
 .set-tags-field {
   display: grid;
   gap: 10px;

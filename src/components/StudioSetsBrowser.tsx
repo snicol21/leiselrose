@@ -2,9 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
+import { SetTagsEditor } from './SetTagsEditor'
 import { StudioSetRow } from './StudioSetRow'
 import { formatDate, formatMoney } from '@/lib/analytics'
-import { nailSetTagLabel } from '@/lib/constants'
 import {
   filterStudioSets,
   studioSetTriageCounts,
@@ -129,8 +129,16 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
               photo={set.photos[0]}
               strip={set.detailStrip}
               sharePath={studioSharePath(set)}
+              footer={
+                <SetTagsEditor
+                  setId={set.id}
+                  tags={set.tags}
+                  colorTags={set.colorTags}
+                  vibeTags={set.vibeTags}
+                />
+              }
             >
-              <div className="stack">
+              <>
                 <h2>{set.title}</h2>
                 <p className="meta">
                   {[set.clientName || 'Unassigned', formatDate(set.completedAt), formatMoney(set.priceCents)]
@@ -140,15 +148,12 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
                 <p className="meta">
                   {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
                 </p>
-                <div className="tag-row">
-                  {set.featuredInLookbook ? <span className="tag is-highlight">Lookbook</span> : null}
-                  {set.tags.slice(0, 4).map((tag) => (
-                    <span className="tag" key={tag}>
-                      {nailSetTagLabel(tag)}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                {set.featuredInLookbook ? (
+                  <div className="tag-row">
+                    <span className="tag is-highlight">Lookbook</span>
+                  </div>
+                ) : null}
+              </>
             </StudioSetRow>
           ))}
         </div>

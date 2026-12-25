@@ -10,6 +10,7 @@ import {
   movePhoto,
   parseFreeformTags,
   parseSetUpdate,
+  parseTagsOnlyPatch,
   reorderPhotoIds,
   toDateInputValue,
   todayLocalDateInputValue,
@@ -59,7 +60,16 @@ describe('studio set editing helpers', () => {
 
   it('treats a tags-only patch as the existing studio tag editor payload', () => {
     expect(isTagsOnlyPatch({ tags: ['chrome'] })).toBe(true)
+    expect(isTagsOnlyPatch({ tags: ['chrome'], colorTags: ['peachy'], vibeTags: ['glossy'] })).toBe(true)
+    expect(isTagsOnlyPatch({ colorTags: ['peachy'] })).toBe(true)
     expect(isTagsOnlyPatch({ tags: ['chrome'], title: 'Set' })).toBe(false)
+    expect(isTagsOnlyPatch({})).toBe(false)
+    expect(parseTagsOnlyPatch({ tags: ['chrome'], colorTags: 'peachy, chrome', vibeTags: ['glossy'] }).data).toEqual({
+      tags: ['chrome'],
+      colorTags: [{ tag: 'peachy' }, { tag: 'chrome' }],
+      vibeTags: [{ tag: 'glossy' }],
+    })
+    expect(parseTagsOnlyPatch({ tags: 'chrome' }).error).toMatch(/studio tags/)
   })
 
   it('reorders photos and can promote a cover image', () => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { CardPhotoActions } from './CardPhotoActions'
+import { ShareButton } from './ShareButton'
 import styles from './StudioSetUx.module.css'
 
 export function StudioSetRow({
@@ -30,20 +30,25 @@ export function StudioSetRow({
         ) : (
           <div className="set-row-thumb" />
         )}
-        <div className={styles.interactive}>
-          <CardPhotoActions title={title} sharePath={sharePath} editHref={`/studio/sets/${id}`} />
-        </div>
         {strip ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="set-row-strip" src={strip.url} alt={strip.alt} />
         ) : null}
       </div>
-      <div className={styles.body}>
-        {children}
-        <p className={styles.editCue}>
+      <div className={`${styles.copy}`}>{children}</div>
+      {footer ? <div className={`${styles.footer} ${styles.interactive}`}>{footer}</div> : null}
+      <div className={`${styles.actions} ${styles.interactive}`}>
+        <ShareButton
+          className="btn btn-ghost set-row-share"
+          title={title}
+          text={`${title} by Leisel Rose`}
+          path={sharePath}
+          photoUrl={photo?.url}
+          stripUrl={strip?.url}
+        />
+        <Link className={styles.editCue} href={`/studio/sets/${id}`}>
           Edit <span aria-hidden="true">›</span>
-        </p>
-        {footer ? <div className={styles.interactive}>{footer}</div> : null}
+        </Link>
       </div>
     </article>
   )

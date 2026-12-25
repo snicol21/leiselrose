@@ -211,6 +211,17 @@ export function emptyTagSelection(): SetTagSelection {
   return { tags: [], colorTags: [], vibeTags: [] }
 }
 
+export function tagSelectionsEqual(left: SetTagSelection, right: SetTagSelection): boolean {
+  return (
+    left.tags.length === right.tags.length &&
+    left.colorTags.length === right.colorTags.length &&
+    left.vibeTags.length === right.vibeTags.length &&
+    left.tags.every((tag, index) => tag === right.tags[index]) &&
+    left.colorTags.every((tag, index) => tagKey(tag) === tagKey(right.colorTags[index] || '')) &&
+    left.vibeTags.every((tag, index) => tagKey(tag) === tagKey(right.vibeTags[index] || ''))
+  )
+}
+
 export function studioTagOptions(): NailSetTag[] {
   return [...NAIL_SET_TAGS]
 }

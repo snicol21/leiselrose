@@ -11,6 +11,7 @@ import {
   removeActiveTag,
   removeFreeformTag,
   selectedTagCount,
+  tagSelectionsEqual,
   toggleFreeformTag,
   toggleStudioTag,
 } from '../../src/lib/set-tags'
@@ -76,5 +77,17 @@ describe('set tag selection helpers', () => {
         items[0]!,
       ),
     ).toEqual({ tags: ['bridal'], colorTags: [], vibeTags: ['glossy'] })
+    expect(
+      tagSelectionsEqual(
+        { tags: ['bridal'], colorTags: ['Peachy'], vibeTags: ['glossy'] },
+        { tags: ['bridal'], colorTags: ['peachy'], vibeTags: ['glossy'] },
+      ),
+    ).toBe(true)
+    expect(
+      tagSelectionsEqual(
+        { tags: ['bridal'], colorTags: ['peachy'], vibeTags: ['glossy'] },
+        { tags: ['bridal'], colorTags: [], vibeTags: ['glossy'] },
+      ),
+    ).toBe(false)
   })
 })
