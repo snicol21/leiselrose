@@ -1,11 +1,21 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { BACK_TO_TOP_THRESHOLD, prefersReducedMotion } from '@/lib/back-to-top'
 import { observeScrollMarker, subscribeScrollThreshold } from '@/lib/scroll-threshold'
 
+function subscribeNoop() {
+  return () => undefined
+}
+
+function useIsClient() {
+  return useSyncExternalStore(subscribeNoop, () => true, () => false)
+}
+
 export function BackToTop() {
   const [visible, setVisible] = useState(false)
+  const isClient = useIsClient()
 
   useEffect(() => {
     const marker = document.querySelector('[data-scroll-marker="top"]')
@@ -18,7 +28,7 @@ export function BackToTop() {
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
   }
 
-  return (
+  const button = (
     <button
       className={`back-to-top${visible ? ' is-visible' : ''}`}
       type="button"
@@ -39,4 +49,6 @@ export function BackToTop() {
       </svg>
     </button>
   )
+
+  return isClient ? createPortal(button, document.body) : button
 }

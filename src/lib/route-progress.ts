@@ -13,6 +13,12 @@ export type RouteClickIntent = {
 }
 
 export const ROUTE_PROGRESS_TIMEOUT_MS = 8000
+export const ROUTE_PROGRESS_START_EVENT = 'leiselrose:route-progress-start'
+
+export function requestRouteProgress(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(ROUTE_PROGRESS_START_EVENT))
+}
 
 export function routeKey(pathname: string, search = ''): string {
   const query = search.startsWith('?') ? search.slice(1) : search

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next'
 import { Allura, Fraunces, Outfit } from 'next/font/google'
 import { Suspense } from 'react'
 import { BackToTop } from '@/components/BackToTop'
+import { FixedChromeSync } from '@/components/FixedChromeSync'
+import { FloatingBackButton } from '@/components/FloatingBackButton'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -103,8 +105,10 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             <StudioNav />
             <SiteFooter />
             <BackToTop />
+            <FloatingBackButton />
           </div>
         </ToastProvider>
+        <FixedChromeSync />
       </body>
     </html>
   )

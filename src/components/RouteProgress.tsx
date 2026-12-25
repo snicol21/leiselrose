@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  ROUTE_PROGRESS_START_EVENT,
   ROUTE_PROGRESS_TIMEOUT_MS,
   routeKey,
   shouldFinishRouteProgress,
@@ -119,14 +120,20 @@ export function RouteProgress() {
     }
 
     const onPopState = () => {
-      if (startKeyRef.current) finishRef.current()
+      if (startKeyRef.current && currentLocationKey() === startKeyRef.current) finishRef.current()
+    }
+
+    const onProgrammaticStart = () => {
+      startRef.current()
     }
 
     document.addEventListener('click', onClick, true)
     window.addEventListener('popstate', onPopState)
+    window.addEventListener(ROUTE_PROGRESS_START_EVENT, onProgrammaticStart)
     return () => {
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('popstate', onPopState)
+      window.removeEventListener(ROUTE_PROGRESS_START_EVENT, onProgrammaticStart)
       clearTimers()
     }
   }, [])
