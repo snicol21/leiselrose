@@ -2,23 +2,59 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useDialogFocus } from '@/components/useDialogFocus'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
+import {
+  STUDIO_MOBILE_MORE_LINKS,
+  STUDIO_MOBILE_PRIMARY_LINKS,
+  STUDIO_NAV_LINKS,
+  isStudioMorePath,
+  isStudioNavLinkActive,
+  type StudioNavLink,
+} from '@/lib/studio-nav'
 
-const LINKS = [
-  { href: '/studio', label: 'Home' },
-  { href: '/studio/activity', label: 'Activity' },
-  { href: '/studio/sets', label: 'Sets' },
-  { href: '/studio/clients', label: 'Clients' },
-  { href: '/studio/admins', label: 'Admins' },
-  { href: '/studio/appointments', label: 'Appts' },
-  { href: '/studio/sms', label: 'SMS' },
-]
+const MOBILE_STUDIO_NAV = '(max-width: 759px)'
+
+function StudioNavItem({
+  link,
+  pathname,
+  unreadCount,
+}: {
+  link: StudioNavLink
+  pathname: string
+  unreadCount: number
+}) {
+  const active = isStudioNavLinkActive(pathname, link.href)
+  const showBadge = link.href === '/studio/activity' && unreadCount > 0
+  return (
+    <Link
+      href={link.href}
+      className={`studio-nav-link${active ? ' is-active' : ''}`}
+      aria-current={active ? 'page' : undefined}
+    >
+      <span className="studio-nav-label">
+        {link.label}
+        {showBadge ? (
+          <span className="studio-nav-dot" aria-label={`${unreadCount} unread activity items`} />
+        ) : null}
+      </span>
+    </Link>
+  )
+}
 
 export function StudioNav() {
   const pathname = usePathname()
   const [unreadCount, setUnreadCount] = useState(0)
+  const [moreOpenForPath, setMoreOpenForPath] = useState<string | null>(null)
   const onStudio = pathname.startsWith('/studio')
+  const moreOpen = moreOpenForPath === pathname
+  const moreActive = isStudioMorePath(pathname)
+  const moreSheetId = useId()
+  const moreTitleId = useId()
+  const firstMoreLinkRef = useRef<HTMLAnchorElement>(null)
+
+  useDialogFocus(moreOpen, firstMoreLinkRef)
 
   useEffect(() => {
     if (!onStudio) return
@@ -56,29 +92,97 @@ export function StudioNav() {
     }
   }, [onStudio])
 
+  useEffect(() => {
+    if (!moreOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpenForPath(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [moreOpen])
+
+  useEffect(() => {
+    const media = window.matchMedia(MOBILE_STUDIO_NAV)
+    const onChange = () => {
+      if (!media.matches) setMoreOpenForPath(null)
+    }
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [])
+
   if (!onStudio) return null
 
   return (
-    <nav className="studio-nav" aria-label="Studio">
-      {LINKS.map((link) => {
-        const active = link.href === '/studio' ? pathname === '/studio' : pathname.startsWith(link.href)
-        const showBadge = link.href === '/studio/activity' && unreadCount > 0
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`studio-nav-link${active ? ' is-active' : ''}`}
-            aria-current={active ? 'page' : undefined}
+    <>
+      {moreOpen ? (
+        <div className="studio-more">
+          <button
+            className="studio-more-backdrop"
+            type="button"
+            aria-label="Dismiss more menu"
+            onClick={() => setMoreOpenForPath(null)}
+          />
+          <div
+            className="studio-more-sheet"
+            id={moreSheetId}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={moreTitleId}
+          >
+            <p className="studio-more-title" id={moreTitleId}>
+              More
+            </p>
+            <div className="studio-more-links">
+              {STUDIO_MOBILE_MORE_LINKS.map((link, index) => {
+                const active = isStudioNavLinkActive(pathname, link.href)
+                const showBadge = link.href === '/studio/activity' && unreadCount > 0
+                return (
+                  <Link
+                    key={link.href}
+                    ref={index === 0 ? firstMoreLinkRef : undefined}
+                    href={link.href}
+                    className={`studio-more-link${active ? ' is-active' : ''}`}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <span>{link.label}</span>
+                    {showBadge ? (
+                      <span className="studio-nav-dot" aria-label={`${unreadCount} unread activity items`} />
+                    ) : null}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <nav className="studio-nav" aria-label="Studio">
+        <div className="studio-nav-links studio-nav-links-desktop">
+          {STUDIO_NAV_LINKS.map((link) => (
+            <StudioNavItem key={link.href} link={link} pathname={pathname} unreadCount={unreadCount} />
+          ))}
+        </div>
+        <div className="studio-nav-links studio-nav-links-mobile">
+          {STUDIO_MOBILE_PRIMARY_LINKS.map((link) => (
+            <StudioNavItem key={link.href} link={link} pathname={pathname} unreadCount={unreadCount} />
+          ))}
+          <button
+            className={`studio-nav-link studio-nav-more${moreActive ? ' is-active' : ''}${moreOpen ? ' is-open' : ''}`}
+            type="button"
+            aria-expanded={moreOpen}
+            aria-controls={moreSheetId}
+            aria-haspopup="dialog"
+            aria-current={moreActive ? 'page' : undefined}
+            onClick={() => setMoreOpenForPath((openForPath) => (openForPath === pathname ? null : pathname))}
           >
             <span className="studio-nav-label">
-              {link.label}
-              {showBadge ? (
+              More
+              {unreadCount > 0 ? (
                 <span className="studio-nav-dot" aria-label={`${unreadCount} unread activity items`} />
               ) : null}
             </span>
-          </Link>
-        )
-      })}
-    </nav>
+          </button>
+        </div>
+      </nav>
+    </>
   )
 }

@@ -1,0 +1,36 @@
+export type StudioNavLink = {
+  href: string
+  label: string
+}
+
+export const STUDIO_NAV_LINKS: StudioNavLink[] = [
+  { href: '/studio', label: 'Home' },
+  { href: '/studio/activity', label: 'Activity' },
+  { href: '/studio/sets', label: 'Sets' },
+  { href: '/studio/clients', label: 'Clients' },
+  { href: '/studio/admins', label: 'Admins' },
+  { href: '/studio/appointments', label: 'Appts' },
+  { href: '/studio/sms', label: 'SMS' },
+]
+
+export const STUDIO_MOBILE_PRIMARY_LINKS: StudioNavLink[] = [
+  { href: '/studio', label: 'Home' },
+  { href: '/studio/sets', label: 'Sets' },
+  { href: '/studio/clients', label: 'Clients' },
+  { href: '/studio/appointments', label: 'Appts' },
+]
+
+export const STUDIO_MOBILE_MORE_LINKS: StudioNavLink[] = [
+  { href: '/studio/activity', label: 'Activity' },
+  { href: '/studio/admins', label: 'Admins' },
+  { href: '/studio/sms', label: 'SMS' },
+]
+
+export function isStudioNavLinkActive(pathname: string, href: string): boolean {
+  if (href === '/studio') return pathname === '/studio'
+  return pathname.startsWith(href)
+}
+
+export function isStudioMorePath(pathname: string): boolean {
+  return STUDIO_MOBILE_MORE_LINKS.some((link) => isStudioNavLinkActive(pathname, link.href))
+}
