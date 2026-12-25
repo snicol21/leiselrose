@@ -1,0 +1,54 @@
+.lookbook-count {
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.lookbook-empty .btn {
+  margin-top: 10px;
+}
+
+.otp-resend {
+  display: grid;
+  gap: 8px;
+}
+
+.otp-resend .btn[disabled] {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.status-page {
+  width: min(100%, 520px);
+  margin: 12px auto 24px;
+  padding: 28px 22px 26px;
+  background: #0b0a0c;
+  color: #ffffff;
+  border: 1px solid rgba(244, 178, 161, 0.28);
+  box-shadow: 0 0 48px rgba(244, 178, 161, 0.14);
+}
+
+.status-page .kicker {
+  color: #f4b2a1;
+}
+
+.status-page h1 {
+  color: #ffffff;
+  margin: 8px 0 12px;
+}
+
+.status-page .lede {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.status-page .hero-actions {
+  margin-bottom: 0;
+}
+
+@media (max-width: 759px) {
+  body:has(.floating-back) .auth-card {
+    padding-left: 52px;
+    padding-right: 52px;
+    padding-bottom: 28px;
+  }
+}

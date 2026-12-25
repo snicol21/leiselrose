@@ -27,6 +27,8 @@ export const GENERIC_EMAIL_OTP_RESPONSE = {
   message: 'If this email is on file, we sent a sign-in code.',
 }
 
+export const OTP_MISMATCH_ERROR = "That code didn't match. Try again."
+
 export function hashLoginCode(code: string): string {
   return createHash('sha256').update(code).digest('hex')
 }
@@ -180,7 +182,7 @@ export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCod
       overrideAccess: true,
       data: { attempts: (record.attempts || 0) + 1 },
     })
-    return { ok: false as const, error: 'Could not sign in.' }
+    return { ok: false as const, error: OTP_MISMATCH_ERROR }
   }
 
   await payload.update({
@@ -310,7 +312,7 @@ export async function verifyEmailLoginCode(payload: Payload, rawEmail: string, r
       overrideAccess: true,
       data: { attempts: (record.attempts || 0) + 1 },
     })
-    return { ok: false as const, error: 'Could not sign in.' }
+    return { ok: false as const, error: OTP_MISMATCH_ERROR }
   }
 
   await payload.update({

@@ -49,6 +49,7 @@ export default async function MyNailsPage() {
       </div>
       <ClientNailsBoard
         sets={result.docs as NailSet[]}
+        showEmptyLookbookLink={false}
         emptyBody={
           isStaff(user)
             ? 'When a set is tagged to your own client record, it will appear here with photos and a share button.'
