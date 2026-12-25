@@ -99,6 +99,14 @@
   margin: 0;
 }
 
+@media (max-width: 759px) {
+  .stickySave {
+    flex-wrap: nowrap;
+    padding-left: 56px;
+    padding-right: 52px;
+  }
+}
+
 @media (min-width: 760px) {
   .stickySave {
     bottom: 12px;
