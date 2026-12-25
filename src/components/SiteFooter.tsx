@@ -15,7 +15,7 @@ export async function SiteFooter() {
           <Link href="/" aria-label="Leisel Rose home" className="site-footer-logo">
             <LeiselRoseLogo size="nav" className="lr-logo-footer" />
           </Link>
-          <p className="site-footer-tagline">Invite-only nail art studio · leiselrose.com</p>
+          <p className="site-footer-tagline">Custom hand-painted nail sets by Leisel Rose.</p>
         </div>
         <nav className="site-footer-nav" aria-label="Footer">
           <Link href="/">Home</Link>
