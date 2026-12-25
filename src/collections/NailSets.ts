@@ -7,7 +7,7 @@ const staffOrOwnerRead: FieldAccess = ({ req, doc }) => {
   if (isStaff(req.user)) return true
   if (req.user?.role === 'client') {
     const clientId = typeof doc?.client === 'object' ? doc.client?.id : doc?.client
-    return clientId === req.user.id
+    return Boolean(clientId) && clientId === req.user.id
   }
   return false
 }
@@ -53,41 +53,45 @@ export const NailSets: CollectionConfig = {
       name: 'client',
       type: 'relationship',
       relationTo: 'users',
-      required: true,
+      required: false,
       access: { read: staffOrOwnerRead },
+      admin: {
+        description: 'Optional. Leave blank for Lookbook portfolio sets, then tag a client later.',
+      },
     },
     {
       name: 'photos',
       type: 'upload',
       relationTo: 'media',
       hasMany: true,
-      required: true,
+      required: false,
     },
     { name: 'completedAt', type: 'date', required: true },
     {
       name: 'priceCents',
       type: 'number',
-      required: true,
+      required: false,
       min: 0,
+      defaultValue: 0,
       access: { read: staffOrOwnerRead },
     },
-    { name: 'durationMinutes', type: 'number', required: true, min: 1 },
+    { name: 'durationMinutes', type: 'number', required: false, min: 0 },
     {
       name: 'shape',
       type: 'select',
-      required: true,
+      required: false,
       options: SHAPES.map((value) => ({ label: value, value })),
     },
     {
       name: 'length',
       type: 'select',
-      required: true,
+      required: false,
       options: LENGTHS.map((value) => ({ label: value, value })),
     },
     {
       name: 'technique',
       type: 'select',
-      required: true,
+      required: false,
       options: TECHNIQUES.map((value) => ({ label: value, value })),
     },
     {

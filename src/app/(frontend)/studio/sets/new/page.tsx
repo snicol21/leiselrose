@@ -14,7 +14,9 @@ export default async function NewSetPage() {
   return (
     <>
       <h1 className="page-title">Log a finished set</h1>
-      <p className="lede">Upload photos, timing, and price. You can feature the set in the public lookbook.</p>
+      <p className="lede">
+        Log a paid visit even without a photo or client yet. Lookbook only shows featured sets that have at least one photo.
+      </p>
       <div className="panel">
         <LogSetForm clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))} />
       </div>

@@ -32,10 +32,12 @@ export default async function ReceiptPage({
         </p>
         <h1>{receipt.title}</h1>
         <p className="meta">
-          {receipt.technique} · {receipt.shape} · {receipt.length}
+          {[receipt.technique, receipt.shape, receipt.length].filter(Boolean).join(' · ') || 'Finished set'}
         </p>
         <p className="meta">{formatDate(receipt.completedAt)}</p>
-        <p className="meta">Duration {formatDuration(receipt.durationMinutes)}</p>
+        {receipt.durationMinutes ? (
+          <p className="meta">Duration {formatDuration(receipt.durationMinutes)}</p>
+        ) : null}
         <p className="display" style={{ fontSize: '2rem', margin: '12px 0' }}>
           {formatMoney(receipt.priceCents)}
         </p>

@@ -40,6 +40,7 @@ export function computeStudioAnalytics(
 
   const counts = new Map<string, number>()
   for (const set of sets) {
+    if (!set.clientId) continue
     counts.set(set.clientId, (counts.get(set.clientId) || 0) + 1)
   }
   const activeClients = counts.size

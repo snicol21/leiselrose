@@ -50,8 +50,8 @@ export function LeiselRoseLogo({
         src="/brand/leisel-rose-wordmark.png"
         alt="Leisel Rose"
         className="lr-logo-img"
-        width={708}
-        height={275}
+        width={825}
+        height={320}
       />
     </span>
   )

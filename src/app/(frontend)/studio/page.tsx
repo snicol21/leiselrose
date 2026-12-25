@@ -1,4 +1,4 @@
-import { computeStudioAnalytics, formatDuration, formatMoney } from '@/lib/analytics'
+import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
 import type { NailSet } from '@/payload-types'
 
@@ -8,18 +8,21 @@ export default async function StudioHomePage() {
     collection: 'nail-sets',
     overrideAccess: true,
     limit: 1000,
-    depth: 0,
+    depth: 1,
+    sort: '-completedAt',
   })
 
   const analytics = computeStudioAnalytics(
     sets.docs.map((doc) => {
       const set = doc as NailSet
+      const clientId =
+        set.client == null ? '' : String(typeof set.client === 'object' ? set.client.id : set.client)
       return {
-        clientId: String(typeof set.client === 'object' ? set.client.id : set.client),
+        clientId,
         completedAt: set.completedAt,
-        priceCents: set.priceCents,
-        durationMinutes: set.durationMinutes,
-        technique: set.technique,
+        priceCents: set.priceCents || 0,
+        durationMinutes: set.durationMinutes || 0,
+        technique: set.technique || 'Unknown',
       }
     }),
   )
@@ -74,6 +77,26 @@ export default async function StudioHomePage() {
           {!analytics.averageDurationByTechnique.length ? (
             <p className="meta">Log a finished set to see timing by technique.</p>
           ) : null}
+        </div>
+      </section>
+
+      <section className="section">
+        <h2>Recent sets</h2>
+        <div className="stack">
+          {sets.docs.slice(0, 12).map((doc) => {
+            const set = doc as NailSet
+            const clientName =
+              set.client && typeof set.client === 'object' ? set.client.displayName : 'Unassigned'
+            return (
+              <article className="panel" key={set.id}>
+                <h3>{set.title}</h3>
+                <p className="meta">
+                  {clientName} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents || 0)}
+                </p>
+              </article>
+            )
+          })}
+          {!sets.docs.length ? <p className="meta">Log a finished set to see it here.</p> : null}
         </div>
       </section>
     </>

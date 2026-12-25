@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         id: set.id,
         title: set.title,
         completedAt: set.completedAt,
-        technique: set.technique,
+        technique: set.technique || null,
       })),
     })
   } catch {

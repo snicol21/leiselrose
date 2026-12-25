@@ -93,7 +93,7 @@ h1, h2, h3, .display {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 708 / 275;
+  aspect-ratio: 825 / 320;
   object-fit: contain;
   object-position: center;
   background: transparent;

@@ -10,10 +10,12 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error
 
   const form = await request.formData()
-  const clientId = Number(form.get('clientId'))
+  const clientRaw = String(form.get('clientId') || '').trim()
+  const clientId = clientRaw ? Number(clientRaw) : null
   const title = String(form.get('title') || '').trim()
   const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
-  if (!clientId || !title || !files.length) return jsonError('Client, title, and at least one photo are required.')
+  if (!title) return jsonError('A set title is required.')
+  if (clientRaw && (!clientId || Number.isNaN(clientId))) return jsonError('Choose a valid client, or leave the client unassigned.')
 
   const payload = await getPayloadClient()
   const photoIds: number[] = []
@@ -42,10 +44,10 @@ export async function POST(request: Request) {
       photos: photoIds,
       completedAt: String(form.get('completedAt') || new Date().toISOString()),
       priceCents: Math.round(Number(form.get('price') || 0) * 100),
-      durationMinutes: Number(form.get('durationMinutes') || 0),
-      shape: String(form.get('shape')) as 'Almond',
-      length: String(form.get('length')) as 'Short',
-      technique: String(form.get('technique')) as 'Gel-X',
+      durationMinutes: form.get('durationMinutes') ? Number(form.get('durationMinutes')) : null,
+      shape: (String(form.get('shape') || '') || null) as 'Almond' | null,
+      length: (String(form.get('length') || '') || null) as 'Short' | null,
+      technique: (String(form.get('technique') || '') || null) as 'Gel-X' | null,
       colorTags: parseTags(form.get('colorTags')),
       vibeTags: parseTags(form.get('vibeTags')),
       notes: String(form.get('notes') || ''),
@@ -56,7 +58,7 @@ export async function POST(request: Request) {
   })
 
   let smsStatus: string | null = null
-  if (form.get('sendReceiptSms') === 'on' && created.receiptShareToken) {
+  if (clientId && form.get('sendReceiptSms') === 'on' && created.receiptShareToken) {
     const client = await payload.findByID({
       collection: 'users',
       id: clientId,

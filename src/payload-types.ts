@@ -203,14 +203,17 @@ export interface Media {
 export interface NailSet {
   id: number;
   title: string;
-  client: number | User;
-  photos: (number | Media)[];
+  /**
+   * Optional. Leave blank for Lookbook portfolio sets, then tag a client later.
+   */
+  client?: (number | null) | User;
+  photos?: (number | Media)[] | null;
   completedAt: string;
-  priceCents: number;
-  durationMinutes: number;
-  shape: 'Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval';
-  length: 'Short' | 'Medium' | 'Long';
-  technique: 'Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art';
+  priceCents?: number | null;
+  durationMinutes?: number | null;
+  shape?: ('Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval') | null;
+  length?: ('Short' | 'Medium' | 'Long') | null;
+  technique?: ('Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art') | null;
   colorTags?:
     | {
         tag: string;

@@ -41,10 +41,12 @@ export default async function MyNailsPage() {
               ) : null}
               <h3>{set.title}</h3>
               <p className="meta">
-                {formatDate(set.completedAt)} · {set.shape} · {set.length} · {set.technique}
+                {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
               </p>
               <p className="meta">
-                {formatDuration(set.durationMinutes)} · {formatMoney(set.priceCents)}
+                {[set.durationMinutes ? formatDuration(set.durationMinutes) : '', formatMoney(set.priceCents || 0)]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
               {set.notes ? <p>{set.notes}</p> : null}
               {set.receiptShareToken ? (

@@ -69,7 +69,10 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     const data = await response.json()
     setHistory(
       (data.sets || [])
-        .map((set: { title: string; completedAt: string }) => `${set.title} · ${formatDate(set.completedAt)}`)
+        .map(
+          (set: { title: string; completedAt: string; technique?: string | null }) =>
+            `${set.title} · ${formatDate(set.completedAt)}${set.technique ? ` · ${set.technique}` : ''}`,
+        )
         .join('\n') || 'No sets yet.',
     )
   }

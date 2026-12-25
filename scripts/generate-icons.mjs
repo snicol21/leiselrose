@@ -76,4 +76,4 @@ const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512
 </svg>
 `
 await writeFile(path.join(publicDir, 'favicon.svg'), faviconSvg)
-console.log('Wrote Pair 1 icons from public/icons/icon-512.png')
+console.log('Wrote Flowing Rose Vine icons from public/icons/icon-512.png')

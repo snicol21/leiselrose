@@ -19,7 +19,9 @@ export default async function LookbookDetailPage({
       <p className="kicker">Lookbook set</p>
       <h1>{set.title}</h1>
       <p className="lede">
-        {set.shape} · {set.length} · {set.technique} · {formatDuration(set.durationMinutes)}
+        {[set.shape, set.length, set.technique, set.durationMinutes ? formatDuration(set.durationMinutes) : '']
+          .filter(Boolean)
+          .join(' · ') || 'Finished set'}
       </p>
       <p className="meta">{formatDate(set.completedAt)}</p>
       <div className="card-grid" style={{ marginTop: 18 }}>

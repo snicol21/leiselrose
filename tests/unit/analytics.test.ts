@@ -41,4 +41,23 @@ describe('studio analytics', () => {
       { technique: 'Gel-X', averageMinutes: 105, setCount: 2 },
     ])
   })
+
+  it('counts unassigned sets toward revenue without treating them as a client', () => {
+    const analytics = computeStudioAnalytics(
+      [
+        ...sets,
+        {
+          clientId: '',
+          completedAt: '2026-12-21T12:00:00.000Z',
+          priceCents: 4000,
+          durationMinutes: 0,
+          technique: 'Unknown',
+        },
+      ],
+      now,
+    )
+    expect(analytics.revenueAllTimeCents).toBe(24000)
+    expect(analytics.totalSets).toBe(4)
+    expect(analytics.activeClients).toBe(2)
+  })
 })
