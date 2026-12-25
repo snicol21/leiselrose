@@ -1,4 +1,4 @@
-import { SEASONAL_TAGS } from './constants'
+import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES } from './constants'
 import type { PublicLookbookSet } from './privacy'
 
 export type LookbookFilters = {
@@ -59,6 +59,62 @@ export function hasActiveLookbookFilters(filters: LookbookFilters): boolean {
       filters.pick === '1' ||
       filters.pick === 'true',
   )
+}
+
+function setHasTag(set: PublicLookbookSet, tag: string) {
+  const needle = tag.toLowerCase()
+  return (
+    set.tags.some((item) => item.toLowerCase() === needle) ||
+    set.colorTags.some((item) => item.toLowerCase() === needle) ||
+    set.vibeTags.some((item) => item.toLowerCase() === needle)
+  )
+}
+
+function withoutFilter(filters: LookbookFilters, key: keyof LookbookFilters): LookbookFilters {
+  return { ...filters, [key]: undefined }
+}
+
+function keepSelected(options: string[], selected: string | undefined, available: Set<string>) {
+  return options.filter((option) => available.has(option) || option === selected)
+}
+
+export function availableLookbookFilterOptions(
+  sets: PublicLookbookSet[],
+  filters: LookbookFilters,
+  colorTags: string[],
+) {
+  const shapePool = filterLookbookSets(sets, withoutFilter(filters, 'shape'))
+  const lengthPool = filterLookbookSets(sets, withoutFilter(filters, 'length'))
+  const techniquePool = filterLookbookSets(sets, withoutFilter(filters, 'technique'))
+  const tagPool = filterLookbookSets(sets, withoutFilter(filters, 'tag'))
+
+  return {
+    shapes: keepSelected(
+      [...SHAPES],
+      filters.shape,
+      new Set(shapePool.map((set) => set.shape)),
+    ),
+    lengths: keepSelected(
+      [...LENGTHS],
+      filters.length,
+      new Set(lengthPool.map((set) => set.length)),
+    ),
+    techniques: keepSelected(
+      [...TECHNIQUES],
+      filters.technique,
+      new Set(techniquePool.map((set) => set.technique)),
+    ),
+    tags: keepSelected(
+      [...NAIL_SET_TAGS],
+      filters.tag && (NAIL_SET_TAGS as readonly string[]).includes(filters.tag) ? filters.tag : undefined,
+      new Set(NAIL_SET_TAGS.filter((tag) => tagPool.some((set) => setHasTag(set, tag)))),
+    ),
+    colorTags: keepSelected(
+      colorTags,
+      filters.tag && !(NAIL_SET_TAGS as readonly string[]).includes(filters.tag) ? filters.tag : undefined,
+      new Set(colorTags.filter((tag) => tagPool.some((set) => setHasTag(set, tag)))),
+    ),
+  }
 }
 
 export function seasonalLookbookSets(sets: PublicLookbookSet[]): PublicLookbookSet[] {

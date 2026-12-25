@@ -4,15 +4,9 @@ import { useMemo } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from './EmptyState'
 import { SetCard } from './SetCard'
+import { isNailSetTag, nailSetTagLabel } from '@/lib/constants'
 import {
-  LENGTHS,
-  NAIL_SET_TAGS,
-  SHAPES,
-  TECHNIQUES,
-  isNailSetTag,
-  nailSetTagLabel,
-} from '@/lib/constants'
-import {
+  availableLookbookFilterOptions,
   filterLookbookSets,
   hasActiveLookbookFilters,
   lookbookSearchParams,
@@ -43,6 +37,10 @@ export function LookbookBrowser({
   const searchParams = useSearchParams()
   const filters = filtersFromParams(searchParams)
   const visible = useMemo(() => filterLookbookSets(sets, filters), [sets, filters])
+  const options = useMemo(
+    () => availableLookbookFilterOptions(sets, filters, colorTags),
+    [sets, filters, colorTags],
+  )
   const active = hasActiveLookbookFilters(filters)
 
   function update(next: LookbookFilters) {
@@ -60,71 +58,81 @@ export function LookbookBrowser({
           aria-label="Search lookbook"
           onChange={(event) => update({ ...filters, q: event.target.value })}
         />
-        <div className="tag-scroll" role="list" aria-label="Studio tags">
-          {NAIL_SET_TAGS.map((tag) => {
-            const selected = filters.tag === tag
-            return (
-              <button
-                key={tag}
-                className={`chip${selected ? ' is-active' : ''}`}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => update({ ...filters, tag: selected ? undefined : tag })}
-              >
-                {nailSetTagLabel(tag)}
-              </button>
-            )
-          })}
-        </div>
+        {options.tags.length ? (
+          <div className="tag-scroll" role="list" aria-label="Studio tags">
+            {options.tags.map((tag) => {
+              const selected = filters.tag === tag
+              return (
+                <button
+                  key={tag}
+                  className={`chip${selected ? ' is-active' : ''}`}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => update({ ...filters, tag: selected ? undefined : tag })}
+                >
+                  {nailSetTagLabel(tag)}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
         <div className="filter-row">
-          <select
-            value={filters.shape || ''}
-            aria-label="Filter by shape"
-            onChange={(event) => update({ ...filters, shape: event.target.value || undefined })}
-          >
-            <option value="">All shapes</option>
-            {SHAPES.map((shape) => (
-              <option key={shape} value={shape}>
-                {shape}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.length || ''}
-            aria-label="Filter by length"
-            onChange={(event) => update({ ...filters, length: event.target.value || undefined })}
-          >
-            <option value="">All lengths</option>
-            {LENGTHS.map((length) => (
-              <option key={length} value={length}>
-                {length}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.technique || ''}
-            aria-label="Filter by technique"
-            onChange={(event) => update({ ...filters, technique: event.target.value || undefined })}
-          >
-            <option value="">All techniques</option>
-            {TECHNIQUES.map((technique) => (
-              <option key={technique} value={technique}>
-                {technique}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.tag && !isNailSetTag(filters.tag) ? filters.tag : ''}
-            aria-label="Filter by color or vibe"
-            onChange={(event) => update({ ...filters, tag: event.target.value || undefined })}
-          >
-            <option value="">All colors & vibes</option>
-            {colorTags.map((tag) => (
-              <option key={tag} value={tag}>
-                {tag}
-              </option>
-            ))}
-          </select>
+          {options.shapes.length || filters.shape ? (
+            <select
+              value={filters.shape || ''}
+              aria-label="Filter by shape"
+              onChange={(event) => update({ ...filters, shape: event.target.value || undefined })}
+            >
+              <option value="">All shapes</option>
+              {options.shapes.map((shape) => (
+                <option key={shape} value={shape}>
+                  {shape}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {options.lengths.length || filters.length ? (
+            <select
+              value={filters.length || ''}
+              aria-label="Filter by length"
+              onChange={(event) => update({ ...filters, length: event.target.value || undefined })}
+            >
+              <option value="">All lengths</option>
+              {options.lengths.map((length) => (
+                <option key={length} value={length}>
+                  {length}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {options.techniques.length || filters.technique ? (
+            <select
+              value={filters.technique || ''}
+              aria-label="Filter by technique"
+              onChange={(event) => update({ ...filters, technique: event.target.value || undefined })}
+            >
+              <option value="">All techniques</option>
+              {options.techniques.map((technique) => (
+                <option key={technique} value={technique}>
+                  {technique}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {options.colorTags.length || (filters.tag && !isNailSetTag(filters.tag)) ? (
+            <select
+              value={filters.tag && !isNailSetTag(filters.tag) ? filters.tag : ''}
+              aria-label="Filter by color or vibe"
+              onChange={(event) => update({ ...filters, tag: event.target.value || undefined })}
+            >
+              <option value="">All colors & vibes</option>
+              {options.colorTags.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
         <div className="chip-row">
           <button
