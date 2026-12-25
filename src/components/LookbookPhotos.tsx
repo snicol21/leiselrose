@@ -57,7 +57,6 @@ export function LookbookPhotos({
       <DetailStrip photo={detailStrip} />
       {active != null ? (
         <PhotoViewer
-          key={photos[active]?.url || active}
           photos={photos}
           index={active}
           share={

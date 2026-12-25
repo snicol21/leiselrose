@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { NailStripViewer, useNailStripSlices } from './NailStripViewer'
 import { ShareButton } from './ShareButton'
 import { ViewerCloseButton } from './ViewerCloseButton'
+import { ViewerIcon } from './ViewerIcons'
 import {
   DOUBLE_TAP_MS,
   MIN_ZOOM,
@@ -56,6 +57,29 @@ export function PhotoViewer({
     scaleRef.current = scale
     panRef.current = pan
   }, [scale, pan])
+
+  useEffect(() => {
+    const urls = photos.map((item) => item.url)
+    if (detailStrip?.url) urls.push(detailStrip.url)
+    for (const url of urls) {
+      const image = new Image()
+      image.decoding = 'async'
+      image.src = url
+    }
+  }, [detailStrip?.url, photos])
+
+  const changePhoto = useCallback((nextIndex: number) => {
+    scaleRef.current = MIN_ZOOM
+    panRef.current = { x: 0, y: 0 }
+    interacting.current = false
+    pointers.current.clear()
+    pinchStart.current = null
+    dragStart.current = null
+    swipeStart.current = null
+    setScale(MIN_ZOOM)
+    setPan({ x: 0, y: 0 })
+    onIndexChange(nextIndex)
+  }, [onIndexChange])
 
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -111,10 +135,10 @@ export function PhotoViewer({
       if (nailIndex != null) return
       if (event.key === 'Escape') requestClose()
       if (event.key === 'ArrowRight' && photos.length > 1) {
-        onIndexChange((index + 1) % photos.length)
+        changePhoto((index + 1) % photos.length)
       }
       if (event.key === 'ArrowLeft' && photos.length > 1) {
-        onIndexChange((index - 1 + photos.length) % photos.length)
+        changePhoto((index - 1 + photos.length) % photos.length)
       }
       if (event.key === '+' || event.key === '=') {
         const stage = stageRef.current
@@ -131,7 +155,7 @@ export function PhotoViewer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [index, nailIndex, onIndexChange, photos.length, requestClose, zoomAt])
+  }, [changePhoto, index, nailIndex, photos.length, requestClose, zoomAt])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -233,7 +257,7 @@ export function PhotoViewer({
         return
       }
       if (photos.length > 1 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy)) {
-        onIndexChange(dx < 0 ? (index + 1) % photos.length : (index - 1 + photos.length) % photos.length)
+        changePhoto(dx < 0 ? (index + 1) % photos.length : (index - 1 + photos.length) % photos.length)
         swipeStart.current = null
         dragStart.current = null
         interacting.current = false
@@ -276,37 +300,39 @@ export function PhotoViewer({
   return createPortal(
     <div className={`photo-viewer${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={photo.alt}>
       <div className="photo-viewer-toolbar">
-        <ViewerCloseButton label="Close photo" onClick={requestClose} />
-        <p className="meta">
-          {index + 1} / {photos.length}
+        <p className="photo-viewer-count">
+          Photo {index + 1} of {photos.length}
         </p>
-        <div className="photo-viewer-zoom">
-          <button
-            className="photo-viewer-icon"
-            type="button"
-            aria-label="Zoom out"
-            onClick={() => {
-              const stage = stageRef.current
-              if (!stage) return
-              const rect = stage.getBoundingClientRect()
-              zoomAt(scale - 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
-            }}
-          >
-            −
-          </button>
-          <button
-            className="photo-viewer-icon"
-            type="button"
-            aria-label="Zoom in"
-            onClick={() => {
-              const stage = stageRef.current
-              if (!stage) return
-              const rect = stage.getBoundingClientRect()
-              zoomAt(scale + 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
-            }}
-          >
-            +
-          </button>
+        <div className="photo-viewer-toolbar-actions">
+          <div className="photo-viewer-zoom">
+            <button
+              className="photo-viewer-icon"
+              type="button"
+              aria-label="Zoom out"
+              onClick={() => {
+                const stage = stageRef.current
+                if (!stage) return
+                const rect = stage.getBoundingClientRect()
+                zoomAt(scale - 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
+              }}
+            >
+              <ViewerIcon name="minus" />
+            </button>
+            <button
+              className="photo-viewer-icon"
+              type="button"
+              aria-label="Zoom in"
+              onClick={() => {
+                const stage = stageRef.current
+                if (!stage) return
+                const rect = stage.getBoundingClientRect()
+                zoomAt(scale + 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
+              }}
+            >
+              <ViewerIcon name="plus" />
+            </button>
+          </div>
+          <ViewerCloseButton label="Close photo" onClick={requestClose} />
         </div>
       </div>
 
@@ -318,14 +344,24 @@ export function PhotoViewer({
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          ref={imgRef}
-          src={photo.url}
-          alt={photo.alt}
-          draggable={false}
-          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}
-        />
+        {photos.map((item, itemIndex) => {
+          const active = itemIndex === index
+          return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={`${item.url}-${itemIndex}`}
+              ref={active ? imgRef : undefined}
+              className={active ? 'is-active' : 'is-inactive'}
+              src={item.url}
+              alt={active ? item.alt : ''}
+              aria-hidden={!active}
+              draggable={false}
+              decoding="async"
+              loading="eager"
+              style={active ? { transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` } : undefined}
+            />
+          )
+        })}
       </div>
 
       {photos.length > 1 ? (
@@ -334,17 +370,17 @@ export function PhotoViewer({
             className="photo-viewer-nav photo-viewer-prev"
             type="button"
             aria-label="Previous photo"
-            onClick={() => onIndexChange((index - 1 + photos.length) % photos.length)}
+            onClick={() => changePhoto((index - 1 + photos.length) % photos.length)}
           >
-            ‹
+            <ViewerIcon name="prev" />
           </button>
           <button
             className="photo-viewer-nav photo-viewer-next"
             type="button"
             aria-label="Next photo"
-            onClick={() => onIndexChange((index + 1) % photos.length)}
+            onClick={() => changePhoto((index + 1) % photos.length)}
           >
-            ›
+            <ViewerIcon name="next" />
           </button>
         </>
       ) : null}
@@ -353,7 +389,12 @@ export function PhotoViewer({
         {detailStrip?.url ? (
           <div className="photo-viewer-strip-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="photo-viewer-strip" src={detailStrip.url} alt={detailStrip.alt || 'Close-up nail strip'} />
+            <img
+              className="photo-viewer-strip"
+              src={detailStrip.url}
+              alt={detailStrip.alt || 'Close-up nail strip'}
+              decoding="async"
+            />
             <div className="detail-strip-hits">
               {nailSlices.map((slice) => (
                 <button
@@ -382,7 +423,7 @@ export function PhotoViewer({
             stripUrl={share.stripUrl || detailStrip?.url}
           />
         ) : null}
-        <p className="meta">Pinch, double-tap, or use + / − to inspect each nail.</p>
+        <p className="meta">Pinch, double-tap, or use the zoom buttons. Swipe or tap arrows to change photos. Swipe down or tap Close to exit.</p>
       </div>
       {nailIndex != null && detailStrip?.url ? (
         <NailStripViewer

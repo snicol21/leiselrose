@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { nailSliceStyle, nailStripSlices, type NailStripSlice } from '@/lib/nail-strip-slice'
 import { isViewerDismissSwipe, pointInRect } from '@/lib/viewer-dismiss'
 import { ViewerCloseButton } from './ViewerCloseButton'
+import { ViewerIcon } from './ViewerIcons'
 
 export function NailSlice({
   src,
@@ -18,7 +19,7 @@ export function NailSlice({
   return (
     <span className="nail-slice">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} draggable={false} style={nailSliceStyle(slice)} />
+      <img src={src} alt={alt} draggable={false} decoding="async" loading="eager" style={nailSliceStyle(slice)} />
     </span>
   )
 }
@@ -71,6 +72,13 @@ export function NailStripViewer({
     }
   }
   const slice = slices[index] || slices[0]
+
+  useEffect(() => {
+    if (!src) return
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = src
+  }, [src])
 
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -132,14 +140,23 @@ export function NailStripViewer({
           disabled={index === 0}
           onClick={() => onIndexChange(Math.max(0, index - 1))}
         >
-          ‹
+          <ViewerIcon name="prev" />
         </button>
         <div className="nail-zoom-track">
-          <div className="nail-zoom-slide">
-            <div className="nail-zoom-frame" ref={frameRef}>
-              <NailSlice src={src} slice={slice} alt={`${alt}, nail ${slice.index + 1}`} />
-            </div>
-          </div>
+          {slices.map((item) => {
+            const active = item.index === index
+            return (
+              <div
+                key={item.index}
+                className={`nail-zoom-slide${active ? ' is-active' : ''}`}
+                aria-hidden={!active}
+              >
+                <div className="nail-zoom-frame" ref={active ? frameRef : undefined}>
+                  <NailSlice src={src} slice={item} alt={active ? `${alt}, nail ${item.index + 1}` : ''} />
+                </div>
+              </div>
+            )
+          })}
         </div>
         <button
           className="photo-viewer-nav photo-viewer-next"
@@ -148,9 +165,11 @@ export function NailStripViewer({
           disabled={index === slices.length - 1}
           onClick={() => onIndexChange(Math.min(slices.length - 1, index + 1))}
         >
-          ›
+          <ViewerIcon name="next" />
         </button>
       </div>
+
+      <p className="nail-zoom-hint">Swipe or tap the arrows to change nails. Swipe down or tap Close to exit.</p>
 
       <div className="nail-zoom-thumbs" role="tablist" aria-label="Nail thumbnails">
         {slices.map((item) => (
