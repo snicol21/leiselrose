@@ -1,7 +1,7 @@
 export function ActionIcon({
   name,
 }: {
-  name: 'edit' | 'share' | 'preview' | 'back' | 'history' | 'log'
+  name: 'edit' | 'share' | 'preview' | 'back' | 'history' | 'log' | 'home'
 }) {
   const path =
     name === 'edit'
@@ -14,7 +14,9 @@ export function ActionIcon({
             ? 'M15 6 9 12l6 6'
             : name === 'history'
               ? 'M5 12a7 7 0 1 0 2-4.9M5 5v4h4M12 8.5V12l2.5 1.5'
-              : 'M12 5v14M5 12h14'
+              : name === 'home'
+                ? 'M4.5 11.2 12 5l7.5 6.2V19a1 1 0 0 1-1 1h-4.3v-5.1H9.8V20H5.5a1 1 0 0 1-1-1v-7.8Z'
+                : 'M12 5v14M5 12h14'
 
   return (
     <svg className="btn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">

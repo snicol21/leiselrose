@@ -137,75 +137,260 @@ function pixelAt(buffer: PixelBuffer, x: number, y: number): [number, number, nu
   return [buffer.data[index] || 0, buffer.data[index + 1] || 0, buffer.data[index + 2] || 0]
 }
 
+export type NailPlateRefinement = {
+  center: Point
+  cropSize: number
+  confidence: number
+  clearPlate: boolean
+}
+
+type Rgb = { r: number; g: number; b: number }
+
+function luminance(r: number, g: number, b: number): number {
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function saturationOf(r: number, g: number, b: number): number {
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  return max === 0 ? 0 : (max - min) / max
+}
+
+function colorDistance(a: Rgb, r: number, g: number, b: number): number {
+  return Math.hypot(r - a.r, g - a.g, b - a.b)
+}
+
+function averageColor(samples: Rgb[]): Rgb | null {
+  if (samples.length < 6) return null
+  let r = 0
+  let g = 0
+  let b = 0
+  for (const sample of samples) {
+    r += sample.r
+    g += sample.g
+    b += sample.b
+  }
+  return { r: r / samples.length, g: g / samples.length, b: b / samples.length }
+}
+
+function clampShift(fallback: Point, next: Point, maxShift: number): Point {
+  const shift = distance(fallback, next)
+  if (shift <= maxShift) return next
+  const scale = maxShift / shift
+  return {
+    x: fallback.x + (next.x - fallback.x) * scale,
+    y: fallback.y + (next.y - fallback.y) * scale,
+  }
+}
+
+function nailAxes(dip: Point, tip: Point): { along: Point; across: Point } {
+  const length = Math.max(distance(dip, tip), 1)
+  const along = { x: (tip.x - dip.x) / length, y: (tip.y - dip.y) / length }
+  return { along, across: { x: -along.y, y: along.x } }
+}
+
+function localToImage(origin: Point, across: Point, along: Point, lx: number, ly: number): Point {
+  return {
+    x: origin.x + across.x * lx + along.x * ly,
+    y: origin.y + across.y * lx + along.y * ly,
+  }
+}
+
+export function refineNailPlate(
+  buffer: PixelBuffer,
+  dip: Point,
+  tip: Point,
+  cropSize: number,
+  finger?: FingerId,
+): NailPlateRefinement {
+  const fallback = geometricNailCenter(dip, tip)
+  const { along, across } = nailAxes(dip, tip)
+  const half = Math.max(10, cropSize * 0.52)
+  const step = Math.max(1, cropSize / 88)
+  const cols = Math.max(12, Math.round((half * 2) / step))
+  const rows = cols
+  const maxShift = cropSize * 0.3
+
+  const skinSamples: Rgb[] = []
+  const cornerSamples: Rgb[] = []
+  const grid: Array<Rgb | null> = Array.from({ length: cols * rows }, () => null)
+
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const lx = -half + (col + 0.5) * ((half * 2) / cols)
+      const ly = -half + (row + 0.5) * ((half * 2) / rows)
+      const point = localToImage(fallback, across, along, lx, ly)
+      const pixel = pixelAt(buffer, point.x, point.y)
+      if (!pixel) continue
+      const rgb = { r: pixel[0], g: pixel[1], b: pixel[2] }
+      grid[row * cols + col] = rgb
+
+      const proximal = ly < -half * 0.28
+      const lateral = Math.abs(lx) > half * 0.34 && ly < half * 0.22
+      if ((proximal || lateral) && isLikelySkin(rgb.r, rgb.g, rgb.b)) {
+        skinSamples.push(rgb)
+      }
+      const nearCorner = (col < 2 || col >= cols - 2) && (row < 2 || row >= rows - 2)
+      if (nearCorner) cornerSamples.push(rgb)
+    }
+  }
+
+  const avgSkin = averageColor(skinSamples)
+  const avgCorner = averageColor(cornerSamples)
+  const scores = new Float32Array(cols * rows)
+  let nailCells = 0
+  let skinCells = 0
+
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      const rgb = grid[row * cols + col]
+      if (!rgb) continue
+      const lx = -half + (col + 0.5) * ((half * 2) / cols)
+      const ly = -half + (row + 0.5) * ((half * 2) / rows)
+      if (Math.abs(lx) > half * 0.78) continue
+
+      const skinLike = isLikelySkin(rgb.r, rgb.g, rgb.b)
+      const distSkin = avgSkin ? colorDistance(avgSkin, rgb.r, rgb.g, rgb.b) : skinLike ? 0 : 46
+      const distCorner = avgCorner ? colorDistance(avgCorner, rgb.r, rgb.g, rgb.b) : 80
+      const lum = luminance(rgb.r, rgb.g, rgb.b)
+      const sat = saturationOf(rgb.r, rgb.g, rgb.b)
+      const skinLum = avgSkin ? luminance(avgSkin.r, avgSkin.g, avgSkin.b) : lum
+      const skinSat = avgSkin ? saturationOf(avgSkin.r, avgSkin.g, avgSkin.b) : sat
+
+      let edge = 0
+      const right = grid[row * cols + Math.min(cols - 1, col + 1)]
+      const down = grid[Math.min(rows - 1, row + 1) * cols + col]
+      if (right) edge += Math.hypot(rgb.r - right.r, rgb.g - right.g, rgb.b - right.b)
+      if (down) edge += Math.hypot(rgb.r - down.r, rgb.g - down.g, rgb.b - down.b)
+
+      if (avgCorner && distCorner + 10 < distSkin && distCorner < 36 && !skinLike) continue
+      if (skinLike && distSkin < 34 && Math.abs(lum - skinLum) < 28) {
+        skinCells += 1
+        continue
+      }
+
+      const contrast = distSkin + Math.abs(lum - skinLum) * 0.55 + Math.abs(sat - skinSat) * 42 + edge * 0.12
+      const nailLike = (!skinLike && distSkin > 22) || distSkin > 38 || Math.abs(lum - skinLum) > 32 || Math.abs(sat - skinSat) > 0.16
+      if (!nailLike || contrast < 28) {
+        if (skinLike) skinCells += 1
+        continue
+      }
+
+      const tipBias = ly > -half * 0.08 ? 1.08 : 0.92
+      scores[row * cols + col] = contrast * tipBias
+      nailCells += 1
+    }
+  }
+
+  const visited = new Uint8Array(cols * rows)
+  let bestCount = 0
+  let bestWeight = 0
+  let bestSumX = 0
+  let bestSumY = 0
+  let bestMinX = 0
+  let bestMaxX = 0
+  let bestMinY = 0
+  let bestMaxY = 0
+
+  for (let start = 0; start < scores.length; start += 1) {
+    if (visited[start] || scores[start] <= 0) continue
+    const stack = [start]
+    visited[start] = 1
+    let count = 0
+    let weight = 0
+    let sumX = 0
+    let sumY = 0
+    let minX = cols
+    let maxX = 0
+    let minY = rows
+    let maxY = 0
+
+    while (stack.length) {
+      const index = stack.pop() as number
+      const col = index % cols
+      const row = Math.floor(index / cols)
+      const score = scores[index] || 0
+      const lx = -half + (col + 0.5) * ((half * 2) / cols)
+      const ly = -half + (row + 0.5) * ((half * 2) / rows)
+      count += 1
+      weight += score
+      sumX += lx * score
+      sumY += ly * score
+      minX = Math.min(minX, col)
+      maxX = Math.max(maxX, col)
+      minY = Math.min(minY, row)
+      maxY = Math.max(maxY, row)
+
+      const neighbors = [index - 1, index + 1, index - cols, index + cols]
+      for (const next of neighbors) {
+        if (next < 0 || next >= scores.length || visited[next] || scores[next] <= 0) continue
+        const nextCol = next % cols
+        if (Math.abs(nextCol - col) + Math.abs(Math.floor(next / cols) - row) !== 1) continue
+        visited[next] = 1
+        stack.push(next)
+      }
+    }
+
+    if (count > bestCount || (count === bestCount && weight > bestWeight)) {
+      bestCount = count
+      bestWeight = weight
+      bestSumX = sumX
+      bestSumY = sumY
+      bestMinX = minX
+      bestMaxX = maxX
+      bestMinY = minY
+      bestMaxY = maxY
+    }
+  }
+
+  const totalCells = cols * rows
+  const nailRatio = nailCells / totalCells
+  const skinRatio = skinCells / totalCells
+  const bboxW = Math.max(1, bestMaxX - bestMinX + 1)
+  const bboxH = Math.max(1, bestMaxY - bestMinY + 1)
+  const fill = bestCount / (bboxW * bboxH)
+  const compact = bestCount >= 10 && fill >= 0.28 && bboxW < cols * 0.86 && bboxH < rows * 0.9
+  const mostlySkin = skinRatio > 0.62 && nailRatio < 0.08
+  const thumbStrict = finger === 'thumb' ? 0.1 : 0.07
+  const clearPlate = Boolean(avgSkin) && compact && !mostlySkin && nailRatio >= thumbStrict && bestWeight > 180
+
+  if (!clearPlate || bestWeight <= 0) {
+    return {
+      center: fallback,
+      cropSize,
+      confidence: clamp(nailRatio * 2.4, 0, 0.45),
+      clearPlate: false,
+    }
+  }
+
+  const localCenter = { x: bestSumX / bestWeight, y: bestSumY / bestWeight }
+  const bboxCenter = {
+    x: -half + ((bestMinX + bestMaxX + 1) / 2) * ((half * 2) / cols),
+    y: -half + ((bestMinY + bestMaxY + 1) / 2) * ((half * 2) / rows),
+  }
+  const blended = {
+    x: localCenter.x * 0.62 + bboxCenter.x * 0.38,
+    y: localCenter.y * 0.62 + bboxCenter.y * 0.38,
+  }
+  const refined = clampShift(fallback, localToImage(fallback, across, along, blended.x, blended.y), maxShift)
+  const plateSpan = Math.max(bboxW, bboxH) * ((half * 2) / cols)
+  const framed = clamp(plateSpan * 1.62, cropSize * 0.84, cropSize * 1.16)
+
+  return {
+    center: refined,
+    cropSize: framed,
+    confidence: clamp(0.45 + nailRatio * 1.8 + fill * 0.25, 0, 1),
+    clearPlate: true,
+  }
+}
+
 export function snapNailCenter(
   buffer: PixelBuffer,
   dip: Point,
   tip: Point,
   cropSize: number,
 ): Point {
-  const fallback = geometricNailCenter(dip, tip)
-  const radius = Math.max(6, cropSize * 0.42)
-  const minX = Math.max(0, Math.floor(fallback.x - radius))
-  const maxX = Math.min(buffer.width - 1, Math.ceil(fallback.x + radius))
-  const minY = Math.max(0, Math.floor(fallback.y - radius))
-  const maxY = Math.min(buffer.height - 1, Math.ceil(fallback.y + radius))
-
-  let skinCount = 0
-  let skinR = 0
-  let skinG = 0
-  let skinB = 0
-  for (let y = minY; y <= maxY; y += 2) {
-    for (let x = minX; x <= maxX; x += 2) {
-      const pixel = pixelAt(buffer, x, y)
-      if (!pixel) continue
-      if (!isLikelySkin(pixel[0], pixel[1], pixel[2])) continue
-      skinCount += 1
-      skinR += pixel[0]
-      skinG += pixel[1]
-      skinB += pixel[2]
-    }
-  }
-
-  const avgSkin =
-    skinCount > 8
-      ? { r: skinR / skinCount, g: skinG / skinCount, b: skinB / skinCount }
-      : null
-
-  let weight = 0
-  let sumX = 0
-  let sumY = 0
-  for (let y = minY; y <= maxY; y += 1) {
-    for (let x = minX; x <= maxX; x += 1) {
-      const pixel = pixelAt(buffer, x, y)
-      if (!pixel) continue
-      const [r, g, b] = pixel
-      const skin = isLikelySkin(r, g, b)
-      const distFromSkin = avgSkin
-        ? Math.hypot(r - avgSkin.r, g - avgSkin.g, b - avgSkin.b)
-        : 0
-      const nailLike = !skin || distFromSkin > 38
-      if (!nailLike) continue
-      const dx = x - fallback.x
-      const dy = y - fallback.y
-      if (dx * dx + dy * dy > radius * radius) continue
-      const score = skin ? distFromSkin : 48 + distFromSkin
-      weight += score
-      sumX += x * score
-      sumY += y * score
-    }
-  }
-
-  if (weight < 80) return fallback
-
-  const snapped = { x: sumX / weight, y: sumY / weight }
-  const shift = distance(fallback, snapped)
-  const maxShift = cropSize * 0.28
-  if (shift <= maxShift) return snapped
-  const scale = maxShift / shift
-  return {
-    x: fallback.x + (snapped.x - fallback.x) * scale,
-    y: fallback.y + (snapped.y - fallback.y) * scale,
-  }
+  return refineNailPlate(buffer, dip, tip, cropSize).center
 }
 
 export function applyNudge(center: Point, cropSize: number, nudge: NailNudge): { center: Point; cropSize: number } {
@@ -276,7 +461,8 @@ export function tilesFromHand(
     const tip = { x: tipLm.x * width, y: tipLm.y * height }
     const cropSize = nailCropSize(dip, tip, imageMinSide)
     const geometric = geometricNailCenter(dip, tip)
-    const center = buffer ? snapNailCenter(buffer, dip, tip, cropSize) : geometric
+    const refined = buffer ? refineNailPlate(buffer, dip, tip, cropSize, finger.id) : null
+    const center = refined?.center ?? geometric
     const angle = nailAxisAngle(dip, tip)
     tiles.push({
       finger: finger.id,
@@ -284,10 +470,10 @@ export function tilesFromHand(
       dip,
       tip,
       center,
-      cropSize,
+      cropSize: refined?.cropSize ?? cropSize,
       angle,
       rotation: uprightRotation(angle),
-      skipped: false,
+      skipped: refined ? !refined.clearPlate : false,
       nudge: { ...DEFAULT_NUDGE },
     })
   }

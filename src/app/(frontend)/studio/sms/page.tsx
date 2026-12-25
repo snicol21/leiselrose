@@ -1,7 +1,12 @@
 import { EmptyState } from '@/components/EmptyState'
-import { formatDateTime } from '@/lib/analytics'
+import { formatStudioDateTime } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
 import type { SmsMessage, User } from '@/payload-types'
+
+function smsClientName(sms: SmsMessage): string {
+  const client = typeof sms.client === 'object' && sms.client ? (sms.client as User) : null
+  return client?.displayName || sms.toPhone
+}
 
 export default async function StudioSmsPage() {
   const payload = await getPayloadClient()
@@ -12,40 +17,54 @@ export default async function StudioSmsPage() {
     limit: 200,
     sort: '-sentAt',
   })
+  const messages = result.docs as SmsMessage[]
 
   return (
     <>
       <h1 className="page-title">SMS activity log</h1>
-      <p className="lede">Every outbound attempt is logged here for Leisel and Spencer.</p>
-      {result.docs.length ? (
-        <div className="table-wrap panel">
-          <table>
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Kind</th>
-                <th>Client</th>
-                <th>Status</th>
-                <th>Body</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.docs.map((doc) => {
-                const sms = doc as SmsMessage
-                const client = typeof sms.client === 'object' && sms.client ? (sms.client as User) : null
-                return (
+      <p className="lede">Every outbound text is logged here for studio admins.</p>
+      {messages.length ? (
+        <>
+          <div className="sms-cards">
+            {messages.map((sms) => (
+              <article className="sms-card" key={sms.id}>
+                <div className="sms-card-top">
+                  <strong>{smsClientName(sms)}</strong>
+                  <div className="sms-card-pills">
+                    <span className="sms-pill">{sms.kind}</span>
+                    <span className={`sms-pill${sms.status === 'failed' ? ' is-failed' : ''}`}>{sms.status}</span>
+                  </div>
+                </div>
+                <p className="sms-card-time">{formatStudioDateTime(sms.sentAt)}</p>
+                <p className="sms-card-body">{sms.body}</p>
+              </article>
+            ))}
+          </div>
+          <div className="table-wrap panel sms-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Kind</th>
+                  <th>Client</th>
+                  <th>Status</th>
+                  <th>Body</th>
+                </tr>
+              </thead>
+              <tbody>
+                {messages.map((sms) => (
                   <tr key={sms.id}>
-                    <td>{formatDateTime(sms.sentAt)}</td>
+                    <td>{formatStudioDateTime(sms.sentAt)}</td>
                     <td>{sms.kind}</td>
-                    <td>{client?.displayName || sms.toPhone}</td>
+                    <td>{smsClientName(sms)}</td>
                     <td>{sms.status}</td>
                     <td>{sms.body}</td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       ) : (
         <EmptyState
           title="No texts yet"

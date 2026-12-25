@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Allura, Fraunces, Outfit } from 'next/font/google'
+import { Suspense } from 'react'
 import { BackToTop } from '@/components/BackToTop'
+import { RouteProgress } from '@/components/RouteProgress'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -82,6 +84,9 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
               "try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&sessionStorage.getItem('lr-logo-calligraphy')!=='1'){document.documentElement.setAttribute('data-logo-play','1')}}catch(e){}",
           }}
         />
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <ToastProvider>
           <div className="site-shell">
             <div className="scroll-markers" aria-hidden="true">

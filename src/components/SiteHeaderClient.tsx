@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { shouldCloseMenuOnScroll } from '@/lib/menu'
 import { observeScrollMarker, subscribeScrollThreshold } from '@/lib/scroll-threshold'
+import { ActionIcon } from './ActionIcon'
 import { LeiselRoseLogo } from './Logo'
 
 type HeaderUser = {
@@ -19,6 +20,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
   const [openForPath, setOpenForPath] = useState<string | null>(null)
   const menuOpen = openForPath === pathname
   const staff = user?.role === 'admin' || user?.role === 'co_admin'
+  const homeActive = pathname === '/'
   const lookbookActive = pathname === '/lookbook' || pathname.startsWith('/lookbook/')
   const nailsActive = pathname === '/my-nails' || pathname.startsWith('/my-nails/')
   const studioActive = pathname === '/studio' || pathname.startsWith('/studio/')
@@ -72,6 +74,14 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           <LeiselRoseLogo size="nav" />
         </Link>
         <nav className="nav" aria-label="Primary">
+          <Link
+            className={`nav-link nav-home${homeActive ? ' is-active' : ''}`}
+            href="/"
+            aria-label="Home"
+            aria-current={homeActive ? 'page' : undefined}
+          >
+            <ActionIcon name="home" />
+          </Link>
           <Link
             className={`nav-link${lookbookActive ? ' is-active' : ''}`}
             href="/lookbook"
