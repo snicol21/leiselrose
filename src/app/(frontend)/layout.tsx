@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { Allura, Fraunces, Outfit } from 'next/font/google'
+import { BackToTop } from '@/components/BackToTop'
+import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
+import { StudioNav } from '@/components/StudioNav'
 import './globals.css'
 
 const display = Fraunces({
@@ -61,9 +64,9 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
         <div className="site-shell">
           <SiteHeader />
           <main className="site-main wrap">{children}</main>
-          <footer className="site-footer">
-            Leisel Rose · invite-only nail art studio · leiselrose.com
-          </footer>
+          <StudioNav />
+          <SiteFooter />
+          <BackToTop />
         </div>
       </body>
     </html>

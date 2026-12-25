@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { RoleSettings } from './RoleSettings'
 import { formatPhoneDisplay } from '@/lib/phone'
 
 export type TeamRow = {
@@ -37,20 +38,7 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
     }
   }
 
-  async function setRole(userId: number, role: 'admin' | 'client') {
-    const response = await fetch('/api/studio/admins', {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, role }),
-    })
-    const data = await response.json()
-    setMessage(response.ok ? 'Role updated.' : data.error || 'Could not update role.')
-    if (response.ok) router.refresh()
-  }
-
   const staff = users.filter((user) => user.role === 'admin' || user.role === 'co_admin')
-  const clients = users.filter((user) => user.role === 'client')
 
   return (
     <div className="stack">
@@ -86,23 +74,8 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
             {user.id === currentUserId ? (
               <p className="meta">This is you. You cannot demote yourself.</p>
             ) : (
-              <button className="btn btn-ghost" type="button" onClick={() => setRole(user.id, 'client')}>
-                Demote to client
-              </button>
+              <RoleSettings userId={user.id} displayName={user.displayName} action="demote" />
             )}
-          </article>
-        ))}
-      </section>
-
-      <section className="stack">
-        <h2>Promote a client</h2>
-        {clients.map((user) => (
-          <article className="panel stack" key={user.id}>
-            <h3>{user.displayName}</h3>
-            <p className="meta">{formatPhoneDisplay(user.phone) || 'No phone'}</p>
-            <button className="btn btn-primary" type="button" onClick={() => setRole(user.id, 'admin')}>
-              Promote to admin
-            </button>
           </article>
         ))}
       </section>

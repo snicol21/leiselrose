@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { formatDate, formatDuration } from '@/lib/analytics'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
@@ -28,12 +29,7 @@ export default async function LookbookDetailPage({
           .join(' · ') || 'Finished set'}
       </p>
       <p className="meta">{formatDate(set.completedAt)}</p>
-      <div className="card-grid" style={{ marginTop: 18 }}>
-        {set.photos.map((photo) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={photo.url} className="detail-photo card" src={photo.url} alt={photo.alt} />
-        ))}
-      </div>
+      <LookbookPhotos photos={set.photos} />
       <div className="tag-row">
         {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].map((tag) => (
           <span className="tag" key={tag}>

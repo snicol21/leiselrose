@@ -16,7 +16,7 @@ export default async function StudioAdminsPage() {
   return (
     <>
       <h1 className="page-title">Admins</h1>
-      <p className="lede">Add another studio admin or promote a client. You cannot demote yourself or the last admin.</p>
+      <p className="lede">Add another studio admin. You cannot demote yourself or the last admin. Rare role changes stay tucked under Manage role.</p>
       <AdminsManager
         currentUserId={user?.id || 0}
         users={result.docs.map((row) => ({

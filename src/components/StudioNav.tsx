@@ -14,12 +14,14 @@ const LINKS = [
 
 export function StudioNav() {
   const pathname = usePathname()
+  if (!pathname.startsWith('/studio')) return null
+
   return (
     <nav className="studio-nav" aria-label="Studio">
       {LINKS.map((link) => {
         const active = link.href === '/studio' ? pathname === '/studio' : pathname.startsWith(link.href)
         return (
-          <Link key={link.href} href={link.href} className={active ? 'is-active' : ''}>
+          <Link key={link.href} href={link.href} className={`studio-nav-link${active ? ' is-active' : ''}`}>
             {link.label}
           </Link>
         )
