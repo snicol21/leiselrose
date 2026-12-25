@@ -50,10 +50,6 @@ export function shouldStartRouteProgress(intent: RouteClickIntent): boolean {
   return routeKeyFromUrl(next) !== routeKeyFromUrl(current)
 }
 
-export function shouldStartFromHistoryUrl(nextUrl: string, currentUrl: string, origin: string): boolean {
-  const next = parseUrl(nextUrl, origin)
-  const current = parseUrl(currentUrl, origin)
-  if (!next || !current) return false
-  if (next.origin !== current.origin) return false
-  return routeKeyFromUrl(next) !== routeKeyFromUrl(current)
+export function shouldFinishRouteProgress(startKey: string | null, committedKey: string): boolean {
+  return startKey !== null && startKey !== committedKey
 }

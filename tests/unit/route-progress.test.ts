@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   routeKey,
-  shouldStartFromHistoryUrl,
+  shouldFinishRouteProgress,
   shouldStartRouteProgress,
   type RouteClickIntent,
 } from '../../src/lib/route-progress'
@@ -67,11 +67,17 @@ describe('route progress trigger', () => {
     expect(routeKey('/lookbook', 'tag=holiday')).toBe('/lookbook?tag=holiday')
     expect(routeKey('/lookbook', '?tag=holiday')).toBe('/lookbook?tag=holiday')
   })
+})
 
-  it('starts programmatic history updates only when the route key changes', () => {
-    expect(shouldStartFromHistoryUrl('/studio', `${origin}/login`, origin)).toBe(true)
-    expect(shouldStartFromHistoryUrl('/lookbook?q=red', `${origin}/lookbook`, origin)).toBe(true)
-    expect(shouldStartFromHistoryUrl('/lookbook', `${origin}/lookbook`, origin)).toBe(false)
-    expect(shouldStartFromHistoryUrl('https://example.com/x', `${origin}/lookbook`, origin)).toBe(false)
+describe('route progress completion', () => {
+  it('finishes once the committed route leaves the start key', () => {
+    expect(shouldFinishRouteProgress('/', '/lookbook')).toBe(true)
+    expect(shouldFinishRouteProgress('/lookbook', '/lookbook?tag=holiday')).toBe(true)
+    expect(shouldFinishRouteProgress('/studio', '/studio/sets')).toBe(true)
+  })
+
+  it('stays loading while the committed route still matches the start key', () => {
+    expect(shouldFinishRouteProgress('/lookbook', '/lookbook')).toBe(false)
+    expect(shouldFinishRouteProgress(null, '/lookbook')).toBe(false)
   })
 })
