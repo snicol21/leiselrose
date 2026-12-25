@@ -2,26 +2,22 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { AppointmentSetLinker } from './AppointmentSetLinker'
 import { EmptyState } from './EmptyState'
 import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
+import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
 
 export type ClientOption = { id: number; displayName: string }
-export type AppointmentRow = {
-  id: number
-  scheduledFor: string
-  plannedStyle?: string | null
-  status: string
-  reminderSentAt?: string | null
-  clientName: string
-}
 
 export function AppointmentsManager({
   clients,
   appointments,
+  sets,
 }: {
   clients: ClientOption[]
-  appointments: AppointmentRow[]
+  appointments: StudioAppointmentRecord[]
+  sets: LinkableSetOption[]
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -110,33 +106,50 @@ export function AppointmentsManager({
       {!appointments.length ? (
         <EmptyState title="No appointments yet" body="Schedule a set to start sending reminder texts." />
       ) : null}
-      {appointments.map((appointment) => (
-        <article className="panel stack" key={appointment.id}>
-          <h3>
-            {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
-          </h3>
-          <p className="status-badge">
-            {appointment.status === 'completed'
-              ? 'Completed'
-              : appointment.status === 'canceled'
-                ? 'Canceled'
-                : 'Scheduled'}
-            {` · ${formatDateTime(appointment.scheduledFor)}`}
-          </p>
-          <p className="status-badge">
-            {appointment.reminderSentAt
-              ? `Reminder sent ${formatDateTime(appointment.reminderSentAt)}`
-              : 'No reminder yet'}
-          </p>
-          <button
-            className="btn btn-primary"
-            type="button"
-            onClick={() => remind(appointment.id, appointment.clientName)}
-          >
-            Send reminder SMS
-          </button>
-        </article>
-      ))}
+      {appointments.map((appointment) => {
+        const historical = isHistoricalAppointment(appointment)
+        return (
+          <article className="panel stack" key={appointment.id}>
+            <h3>
+              {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
+            </h3>
+            <p className="status-badge">
+              {appointment.status === 'completed'
+                ? 'Completed'
+                : appointment.status === 'canceled'
+                  ? 'Canceled'
+                  : historical
+                    ? 'Past appointment'
+                    : 'Scheduled'}
+              {` · ${formatDateTime(appointment.scheduledFor)}`}
+            </p>
+            <p className="status-badge">
+              {appointment.reminderSentAt
+                ? `Reminder sent ${formatDateTime(appointment.reminderSentAt)}`
+                : 'No reminder yet'}
+            </p>
+            {appointment.notes ? <p className="meta">{appointment.notes}</p> : null}
+            {appointment.status === 'canceled' ? (
+              <p className="meta">Canceled appointments stay unlinked from nail sets.</p>
+            ) : (
+              <AppointmentSetLinker
+                appointmentId={appointment.id}
+                clientId={appointment.clientId}
+                clientName={appointment.clientName}
+                linkedSet={appointment.nailSet}
+                sets={sets}
+              />
+            )}
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => remind(appointment.id, appointment.clientName)}
+            >
+              Send reminder SMS
+            </button>
+          </article>
+        )
+      })}
     </div>
   )
 }

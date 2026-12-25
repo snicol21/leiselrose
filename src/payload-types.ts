@@ -212,6 +212,10 @@ export interface NailSet {
    * Optional. Leave blank for Lookbook portfolio sets, then tag a client later.
    */
   client?: (number | null) | User;
+  /**
+   * Optional appointment this finished set belongs to.
+   */
+  appointment?: (number | null) | Appointment;
   photos?: (number | Media)[] | null;
   /**
    * Optional close-up nail strip generated from a hand photo.
@@ -285,6 +289,10 @@ export interface Appointment {
   status: 'scheduled' | 'completed' | 'canceled';
   reminderSentAt?: string | null;
   notes?: string | null;
+  /**
+   * Finished nail set linked to this appointment.
+   */
+  nailSet?: (number | null) | NailSet;
   updatedAt: string;
   createdAt: string;
 }
@@ -496,6 +504,7 @@ export interface MediaSelect<T extends boolean = true> {
 export interface NailSetsSelect<T extends boolean = true> {
   title?: T;
   client?: T;
+  appointment?: T;
   photos?: T;
   detailStripImage?: T;
   completedAt?: T;
@@ -538,6 +547,7 @@ export interface AppointmentsSelect<T extends boolean = true> {
   status?: T;
   reminderSentAt?: T;
   notes?: T;
+  nailSet?: T;
   updatedAt?: T;
   createdAt?: T;
 }

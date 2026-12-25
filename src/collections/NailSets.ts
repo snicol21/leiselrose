@@ -60,6 +60,15 @@ export const NailSets: CollectionConfig = {
       },
     },
     {
+      name: 'appointment',
+      type: 'relationship',
+      relationTo: 'appointments',
+      required: false,
+      admin: {
+        description: 'Optional appointment this finished set belongs to.',
+      },
+    },
+    {
       name: 'photos',
       type: 'upload',
       relationTo: 'media',

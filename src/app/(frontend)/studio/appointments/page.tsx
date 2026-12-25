@@ -1,10 +1,12 @@
 import { AppointmentsManager } from '@/components/AppointmentsManager'
+import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
+import { formatDateTime } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
-import type { Appointment, User } from '@/payload-types'
+import type { Appointment, NailSet } from '@/payload-types'
 
 export default async function StudioAppointmentsPage() {
   const payload = await getPayloadClient()
-  const [clients, appointments] = await Promise.all([
+  const [clients, appointments, sets] = await Promise.all([
     payload.find({
       collection: 'users',
       overrideAccess: true,
@@ -15,30 +17,37 @@ export default async function StudioAppointmentsPage() {
     payload.find({
       collection: 'appointments',
       overrideAccess: true,
-      depth: 1,
+      depth: 2,
       limit: 200,
       sort: 'scheduledFor',
     }),
+    payload.find({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      depth: 1,
+      limit: 1000,
+      sort: '-completedAt',
+    }),
   ])
+
+  const appointmentRows = appointments.docs
+    .map((doc) => toStudioAppointmentRecord(doc as Appointment))
+    .filter((row): row is NonNullable<typeof row> => row != null)
+  const appointmentLabels = new Map(
+    appointmentRows.map((row) => [row.id, `${row.clientName} · ${formatDateTime(row.scheduledFor)}`]),
+  )
 
   return (
     <>
       <h1 className="page-title">Appointments</h1>
-      <p className="lede">Schedule sets and send Twilio reminder texts. Dry-run mode logs messages when Twilio is unset.</p>
+      <p className="lede">
+        Schedule sets, send Twilio reminder texts, and link a historical appointment to an existing nail set. Dry-run
+        mode logs messages when Twilio is unset.
+      </p>
       <AppointmentsManager
         clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))}
-        appointments={appointments.docs.map((doc) => {
-          const appointment = doc as Appointment
-          const client = typeof appointment.client === 'object' ? (appointment.client as User) : null
-          return {
-            id: appointment.id,
-            scheduledFor: appointment.scheduledFor,
-            plannedStyle: appointment.plannedStyle,
-            status: appointment.status,
-            reminderSentAt: appointment.reminderSentAt,
-            clientName: client?.displayName || 'Client',
-          }
-        })}
+        appointments={appointmentRows}
+        sets={sets.docs.map((doc) => toLinkableSetOption(doc as NailSet, appointmentLabels))}
       />
     </>
   )

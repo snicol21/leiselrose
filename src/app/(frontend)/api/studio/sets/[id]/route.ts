@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { clearAppointmentLinksForSet, unlinkSetAppointmentIfClientChanged } from '@/lib/appointment-sets'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
@@ -75,6 +76,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
   }
 
+  await unlinkSetAppointmentIfClientChanged(payload, Number(id), parsed.data.clientId)
+
   const updated = await payload.update({
     collection: 'nail-sets',
     id,
@@ -114,6 +117,7 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   if (!set) return jsonError('Set not found.', 404)
 
   const clientId = relationId(set.client)
+  await clearAppointmentLinksForSet(payload, Number(id))
   await payload.delete({
     collection: 'nail-sets',
     id,
