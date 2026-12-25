@@ -1,7 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
+import './public-ux.css'
+
+const RESEND_SECONDS = Math.round(OTP_RESEND_COOLDOWN_MS / 1000)
+const OTP_MISMATCH_ERROR = "That code didn't match. Try again."
+
+function otpErrorMessage(error: string | undefined) {
+  if (!error || error === 'Could not sign in.') return OTP_MISMATCH_ERROR
+  return error
+}
 
 export function LoginForm() {
   const router = useRouter()
@@ -15,12 +25,20 @@ export function LoginForm() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
+  const [resendIn, setResendIn] = useState(0)
+  const verifyLock = useRef(false)
 
   useEffect(() => {
-    if (!codeSent) return
+    if (!codeSent || pending) return
     const input = document.getElementById('code')
     input?.focus()
-  }, [codeSent])
+  }, [codeSent, pending, error])
+
+  useEffect(() => {
+    if (resendIn <= 0) return
+    const timer = window.setTimeout(() => setResendIn((value) => Math.max(0, value - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn])
 
   function finish(role?: string) {
     const next = searchParams.get('next')
@@ -30,6 +48,16 @@ export function LoginForm() {
     router.refresh()
   }
 
+  async function sendCode(nextPhone: string, nextEmail: string) {
+    const response = await fetch('/api/auth/otp/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(channel === 'email' ? { email: nextEmail } : { phone: nextPhone }),
+    })
+    const data = await response.json().catch(() => ({}))
+    return { response, data }
+  }
+
   async function requestCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setPending(true)
@@ -37,12 +65,7 @@ export function LoginForm() {
     const form = new FormData(event.currentTarget)
     const nextPhone = String(form.get('phone') || '')
     const nextEmail = String(form.get('email') || '')
-    const response = await fetch('/api/auth/otp/request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(channel === 'email' ? { email: nextEmail } : { phone: nextPhone }),
-    })
-    const data = await response.json().catch(() => ({}))
+    const { response, data } = await sendCode(nextPhone, nextEmail)
     setPending(false)
     if (!response.ok) {
       setError(data.error || data.message || 'Could not send a sign-in code.')
@@ -50,7 +73,9 @@ export function LoginForm() {
     }
     setPhone(nextPhone)
     setEmail(nextEmail)
+    setCode('')
     setCodeSent(true)
+    setResendIn(RESEND_SECONDS)
     setNotice(
       data.message ||
         (channel === 'email'
@@ -59,11 +84,33 @@ export function LoginForm() {
     )
   }
 
-  async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function resendCode() {
+    if (pending || resendIn > 0) return
     setPending(true)
     setError('')
-    const form = new FormData(event.currentTarget)
+    const { response, data } = await sendCode(phone, email)
+    setPending(false)
+    if (!response.ok) {
+      setError(data.error || data.message || 'Could not send a sign-in code.')
+      return
+    }
+    setCode('')
+    setResendIn(RESEND_SECONDS)
+    setNotice(
+      data.message ||
+        (channel === 'email'
+          ? 'If this email is on file, we sent a new sign-in code.'
+          : 'If this number is on file, we sent a new sign-in code.'),
+    )
+    document.getElementById('code')?.focus()
+  }
+
+  async function verifyCodeValue(rawCode: string) {
+    const nextCode = rawCode.replace(/\D/g, '').slice(0, 6)
+    if (nextCode.length !== 6 || verifyLock.current) return
+    verifyLock.current = true
+    setPending(true)
+    setError('')
     const response = await fetch('/api/auth/otp/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,16 +118,30 @@ export function LoginForm() {
       body: JSON.stringify({
         phone: channel === 'phone' ? phone : undefined,
         email: channel === 'email' ? email : undefined,
-        code: form.get('code'),
+        code: nextCode,
       }),
     })
     const data = await response.json().catch(() => ({}))
     setPending(false)
     if (!response.ok) {
-      setError(data.error || 'Could not sign in.')
+      verifyLock.current = false
+      setError(otpErrorMessage(data.error))
+      setCode('')
       return
     }
     finish(data?.user?.role)
+  }
+
+  async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    await verifyCodeValue(String(form.get('code') || code))
+  }
+
+  function updateCode(raw: string) {
+    const next = raw.replace(/\D/g, '').slice(0, 6)
+    setCode(next)
+    if (next.length === 6) void verifyCodeValue(next)
   }
 
   async function adminLogin(event: React.FormEvent<HTMLFormElement>) {
@@ -149,7 +210,11 @@ export function LoginForm() {
           >
             {channel === 'phone' ? 'Use email instead' : 'Use phone number instead'}
           </button>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>
             {pending ? 'Sending…' : channel === 'email' ? 'Email me a code' : 'Text me a code'}
           </button>
@@ -175,7 +240,15 @@ export function LoginForm() {
                 required
                 autoFocus
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                disabled={pending}
+                onChange={(event) => updateCode(event.target.value)}
+                onPaste={(event) => {
+                  const pasted = event.clipboardData.getData('text')
+                  const next = pasted.replace(/\D/g, '').slice(0, 6)
+                  if (!next) return
+                  event.preventDefault()
+                  updateCode(next)
+                }}
               />
               <div className="otp-cells" aria-hidden="true">
                 {Array.from({ length: 6 }, (_, index) => (
@@ -189,10 +262,24 @@ export function LoginForm() {
               </div>
             </div>
           </div>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>
             {pending ? 'Checking…' : 'Sign in'}
           </button>
+          <div className="otp-resend">
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => void resendCode()}
+              disabled={pending || resendIn > 0}
+            >
+              {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+            </button>
+          </div>
           <button
             className="btn btn-ghost"
             type="button"
@@ -200,6 +287,9 @@ export function LoginForm() {
               setCodeSent(false)
               setNotice('')
               setCode('')
+              setError('')
+              setResendIn(0)
+              verifyLock.current = false
             }}
           >
             {channel === 'email' ? 'Use a different email' : 'Use a different number'}
@@ -218,7 +308,11 @@ export function LoginForm() {
             <label htmlFor="password">Password</label>
             <input id="password" name="password" type="password" autoComplete="current-password" enterKeyHint="done" required />
           </div>
-          {error ? <p className="error">{error}</p> : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>
             {pending ? 'Signing in…' : 'Sign in with password'}
           </button>
@@ -233,6 +327,8 @@ export function LoginForm() {
           setError('')
           setCodeSent(false)
           setCode('')
+          setResendIn(0)
+          verifyLock.current = false
         }}
       >
         {backup ? 'Use phone sign-in' : 'Backup password sign-in'}

@@ -14,6 +14,15 @@ export type ShareNailsPayload = {
   stripUrl?: string | null
 }
 
+function canShareFiles(file: File) {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] })
+  )
+}
+
 export function ShareNailsSheet({
   open,
   payload,
@@ -106,7 +115,23 @@ export function ShareNailsSheet({
         if (current?.url) URL.revokeObjectURL(current.url)
         return { kind, url }
       })
-      downloadBlob(blob, shareFileName(payload.title, kind))
+      const filename = shareFileName(payload.title, kind)
+      const file = new File([blob], filename, { type: blob.type || 'image/png' })
+      if (canShareFiles(file)) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: payload.title,
+            text: shareText,
+          })
+          return
+        } catch (shareError) {
+          if (shareError instanceof DOMException && shareError.name === 'AbortError') {
+            return
+          }
+        }
+      }
+      downloadBlob(blob, filename)
     } catch {
       setError('Could not make that card. Try again in a moment.')
     } finally {
@@ -121,7 +146,7 @@ export function ShareNailsSheet({
         <div className="share-sheet-head">
           <div>
             <p className="kicker">Leisel Rose</p>
-            <h2 id={titleId}>Share Nails</h2>
+            <h2 id={titleId}>Share nails</h2>
             <p className="meta">{payload.title}</p>
           </div>
           <button ref={closeRef} className="btn btn-ghost" type="button" onClick={onClose}>
@@ -137,10 +162,10 @@ export function ShareNailsSheet({
             disabled={busy === 'share'}
           >
             <ActionIcon name="share" />
-            {canNativeShare ? 'Share via Phone / Texts' : copied ? 'Link copied!' : 'Share via Phone / Texts'}
+            Share nails
           </button>
           <button className="btn btn-ghost" type="button" onClick={() => void copyLink()}>
-            {copied ? 'Link copied!' : 'Copy Link'}
+            {copied ? 'Link copied' : 'Copy link'}
           </button>
           <button
             className="btn btn-ghost"
@@ -148,7 +173,7 @@ export function ShareNailsSheet({
             onClick={() => void downloadCard('story')}
             disabled={busy === 'story'}
           >
-            {busy === 'story' ? 'Making Story Card...' : 'Download Story Card'}
+            {busy === 'story' ? 'Making story card...' : 'Download story card'}
           </button>
           <button
             className="btn btn-ghost"
@@ -156,7 +181,7 @@ export function ShareNailsSheet({
             onClick={() => void downloadCard('post')}
             disabled={busy === 'post'}
           >
-            {busy === 'post' ? 'Making Post Card...' : 'Download Post Card'}
+            {busy === 'post' ? 'Making post card...' : 'Download post card'}
           </button>
         </div>
 
@@ -165,7 +190,9 @@ export function ShareNailsSheet({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={preview.url} alt={`${payload.title} ${preview.kind} card`} />
             <figcaption className="meta">
-              {preview.kind === 'story' ? 'Story Card 9:16, ready for Stories, TikTok, and Snapchat.' : 'Post Card 1:1, ready for Feed, Pinterest, and texts.'}
+              {preview.kind === 'story'
+                ? 'Story card 9:16, ready for Stories, TikTok, and Snapchat.'
+                : 'Post card 1:1, ready for Feed, Pinterest, and texts.'}
             </figcaption>
           </figure>
         ) : null}
@@ -176,13 +203,17 @@ export function ShareNailsSheet({
             <input id="share-sheet-link" readOnly value={shareUrl} />
           </div>
         ) : null}
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : null}
 
         <div className="share-sheet-help">
           <h3>How to share</h3>
-          <p>Texts and iMessage: tap Share or Copy Link and paste it into any text to send a Leisel Rose preview card.</p>
-          <p>Instagram, TikTok, and Snapchat: save the Story Card, then pick it from your camera roll when posting.</p>
-          <p>Pinterest or Feed: save the Post Card or paste the link.</p>
+          <p>Texts and iMessage: tap Share nails or Copy link and paste it into any text to send a Leisel Rose preview card.</p>
+          <p>Instagram, TikTok, and Snapchat: save the story card, then pick it from your camera roll when posting.</p>
+          <p>Pinterest or Feed: save the post card or paste the link.</p>
         </div>
       </div>
     </div>,

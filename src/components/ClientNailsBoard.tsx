@@ -13,10 +13,12 @@ export function ClientNailsBoard({
   sets,
   emptyTitle = 'No sets yet',
   emptyBody = 'After your appointment, finished sets and photo-card receipts will appear here.',
+  showEmptyLookbookLink = true,
 }: {
   sets: NailSet[]
   emptyTitle?: string
   emptyBody?: string
+  showEmptyLookbookLink?: boolean
 }) {
   return (
     <>
@@ -95,11 +97,13 @@ export function ClientNailsBoard({
       {!sets.length ? (
         <>
           <EmptyState title={emptyTitle} body={emptyBody} />
-          <div className="hero-actions">
-            <Link className="btn btn-primary" href="/lookbook">
-              Browse the lookbook
-            </Link>
-          </div>
+          {showEmptyLookbookLink ? (
+            <div className="hero-actions">
+              <Link className="btn btn-primary" href="/lookbook">
+                Browse the lookbook
+              </Link>
+            </div>
+          ) : null}
         </>
       ) : null}
     </>

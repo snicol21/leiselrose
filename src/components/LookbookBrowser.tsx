@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from './EmptyState'
 import { SetCard } from './SetCard'
+import './public-ux.css'
 import { isNailSetTag, nailSetTagLabel } from '@/lib/constants'
 import {
   availableLookbookFilterOptions,
@@ -45,6 +46,7 @@ export function LookbookBrowser({
     [sets, filters, colorTags],
   )
   const active = hasActiveLookbookFilters(filters)
+  const setCountLabel = visible.length === 1 ? '1 set' : `${visible.length} sets`
 
   function update(next: LookbookFilters) {
     router.replace(`${pathname}${lookbookSearchParams(next)}`, { scroll: false })
@@ -155,6 +157,8 @@ export function LookbookBrowser({
           ) : null}
         </div>
       </div>
+
+      {sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
 
       {visible.length ? (
         <div className="card-grid lookbook-grid">
