@@ -4,11 +4,15 @@ import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { StickySaveBar } from './StickySaveBar'
 import { TagToggleChips } from './TagToggleChips'
 import { useToast } from './ToastProvider'
+import { useUnsavedChanges } from './useUnsavedChanges'
+import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import {
   centsToDollarsInput,
+  joinFreeformTags,
   movePhoto,
   toDateInputValue,
   type StudioPhoto,
@@ -16,6 +20,26 @@ import {
 } from '@/lib/studio-sets'
 
 type ClientOption = { id: number; displayName: string }
+
+function detailsSnapshot(values: {
+  title: string
+  notes: string
+  paymentNotes: string
+  completedAt: string
+  shape: string
+  length: string
+  technique: string
+  tags: NailSetTag[]
+  colorTags: string
+  vibeTags: string
+  featuredInLookbook: boolean
+  leiselsPick: boolean
+  clientId: string
+  price: string
+  durationMinutes: string
+}) {
+  return JSON.stringify(values)
+}
 
 export function EditSetForm({
   set,
@@ -34,6 +58,8 @@ export function EditSetForm({
   const [length, setLength] = useState(set.length)
   const [technique, setTechnique] = useState(set.technique)
   const [tags, setTags] = useState<NailSetTag[]>(set.tags)
+  const [colorTags, setColorTags] = useState(joinFreeformTags(set.colorTags))
+  const [vibeTags, setVibeTags] = useState(joinFreeformTags(set.vibeTags))
   const [featuredInLookbook, setFeaturedInLookbook] = useState(set.featuredInLookbook)
   const [leiselsPick, setLeiselsPick] = useState(set.leiselsPick)
   const [clientId, setClientId] = useState(set.clientId ? String(set.clientId) : '')
@@ -49,10 +75,49 @@ export function EditSetForm({
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [confirmRemovePhotoId, setConfirmRemovePhotoId] = useState<number | null>(null)
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    detailsSnapshot({
+      title: set.title,
+      notes: set.notes,
+      paymentNotes: set.paymentNotes,
+      completedAt: toDateInputValue(set.completedAt),
+      shape: set.shape,
+      length: set.length,
+      technique: set.technique,
+      tags: set.tags,
+      colorTags: joinFreeformTags(set.colorTags),
+      vibeTags: joinFreeformTags(set.vibeTags),
+      featuredInLookbook: set.featuredInLookbook,
+      leiselsPick: set.leiselsPick,
+      clientId: set.clientId ? String(set.clientId) : '',
+      price: centsToDollarsInput(set.priceCents),
+      durationMinutes: set.durationMinutes != null ? String(set.durationMinutes) : '',
+    }),
+  )
 
   const photoIds = useMemo(() => photos.map((photo) => photo.id), [photos])
   const stripSources = pendingStripFiles.length ? pendingStripFiles : photos.map((photo) => photo.url)
   const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
+  const currentSnapshot = detailsSnapshot({
+    title,
+    notes,
+    paymentNotes,
+    completedAt,
+    shape,
+    length,
+    technique,
+    tags,
+    colorTags,
+    vibeTags,
+    featuredInLookbook,
+    leiselsPick,
+    clientId,
+    price,
+    durationMinutes,
+  })
+  const dirty = currentSnapshot !== savedSnapshot
+  useUnsavedChanges(dirty && !pending)
 
   async function saveFields(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -72,6 +137,8 @@ export function EditSetForm({
         length,
         technique,
         tags,
+        colorTags,
+        vibeTags,
         featuredInLookbook,
         leiselsPick,
         clientId: clientId || null,
@@ -88,6 +155,7 @@ export function EditSetForm({
     if (stripDraft.include && stripDraft.blob) {
       await saveStrip(false)
     }
+    setSavedSnapshot(currentSnapshot)
     setNotice('Set saved.')
     showToast(`Set saved · ${title}`)
     router.refresh()
@@ -111,6 +179,7 @@ export function EditSetForm({
       return
     }
     setDetailStrip(data.set?.detailStrip || null)
+    setStripDraft({ blob: null, include: false })
     if (showNotice) setNotice('Close-up strip saved.')
     router.refresh()
   }
@@ -171,6 +240,7 @@ export function EditSetForm({
       return
     }
     setPhotos(data.set?.photos || [])
+    setConfirmRemovePhotoId(null)
     setNotice('Photo removed from this set.')
     router.refresh()
   }
@@ -279,14 +349,35 @@ export function EditSetForm({
                   >
                     Move right
                   </button>
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    disabled={pending}
-                    onClick={() => removePhoto(photo.id)}
-                  >
-                    Remove
-                  </button>
+                  {confirmRemovePhotoId === photo.id ? (
+                    <div className={styles.confirmRow}>
+                      <button
+                        className={`btn ${styles.danger}`}
+                        type="button"
+                        disabled={pending}
+                        onClick={() => void removePhoto(photo.id)}
+                      >
+                        Confirm remove
+                      </button>
+                      <button
+                        className="btn btn-ghost"
+                        type="button"
+                        disabled={pending}
+                        onClick={() => setConfirmRemovePhotoId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      className="btn btn-ghost"
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setConfirmRemovePhotoId(photo.id)}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
               </article>
             ))}
@@ -312,7 +403,7 @@ export function EditSetForm({
         </div>
       </section>
 
-      <form className="panel stack" onSubmit={saveFields}>
+      <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>
         <h2>Set details</h2>
         <div className="field">
           <label htmlFor="title">Title</label>
@@ -382,6 +473,24 @@ export function EditSetForm({
           <TagToggleChips value={tags} onChange={setTags} />
         </div>
         <div className="field">
+          <label htmlFor="colorTags">Color tags (comma separated)</label>
+          <input
+            id="colorTags"
+            value={colorTags}
+            placeholder="peachy, chrome, cherry"
+            onChange={(event) => setColorTags(event.target.value)}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="vibeTags">Vibe tags (comma separated)</label>
+          <input
+            id="vibeTags"
+            value={vibeTags}
+            placeholder="glossy, soft glam"
+            onChange={(event) => setVibeTags(event.target.value)}
+          />
+        </div>
+        <div className="field">
           <label htmlFor="clientId">Linked client</label>
           <select id="clientId" value={clientId} onChange={(event) => setClientId(event.target.value)}>
             <option value="">None (Lookbook only)</option>
@@ -400,6 +509,7 @@ export function EditSetForm({
             inputMode="decimal"
             min={0}
             step="0.01"
+            placeholder="$0.00"
             value={price}
             onChange={(event) => setPrice(event.target.value)}
           />
@@ -430,11 +540,16 @@ export function EditSetForm({
           />
           Leisel&apos;s Pick
         </label>
-        {error ? <p className="error">{error}</p> : null}
+        {error ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : null}
         {notice ? <p className="notice">{notice}</p> : null}
         <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Saving…' : 'Save set'}
+          {pending ? 'Saving...' : 'Save set'}
         </button>
+        <StickySaveBar dirty={dirty} pending={pending} label="Save set" />
       </form>
 
       <section className="panel stack">
@@ -442,7 +557,12 @@ export function EditSetForm({
         <p className="meta">This removes the set from studio history and the Lookbook. Photos stay in the media library.</p>
         {confirmDelete ? (
           <div className="chip-row">
-            <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void deleteSet()}>
+            <button
+              className={`btn ${styles.danger}`}
+              type="button"
+              disabled={pending}
+              onClick={() => void deleteSet()}
+            >
               Confirm delete
             </button>
             <button className="btn btn-ghost" type="button" onClick={() => setConfirmDelete(false)}>

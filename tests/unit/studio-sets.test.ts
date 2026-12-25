@@ -3,13 +3,18 @@ import {
   centsToDollarsInput,
   clientHistoryMetrics,
   dollarsToCents,
+  freeformTagsOf,
   fromDateInputValue,
   isTagsOnlyPatch,
+  joinFreeformTags,
   movePhoto,
+  parseFreeformTags,
   parseSetUpdate,
   reorderPhotoIds,
   toDateInputValue,
+  todayLocalDateInputValue,
 } from '../../src/lib/studio-sets'
+import { receiptSmsBlockReason } from '../../src/lib/receipt-sms'
 
 describe('studio set editing helpers', () => {
   it('converts dollar amounts to cents', () => {
@@ -44,6 +49,8 @@ describe('studio set editing helpers', () => {
     expect(parsed.data?.priceCents).toBe(7500)
     expect(parsed.data?.clientId).toBe(12)
     expect(parsed.data?.tags).toEqual(['christmas', 'pastel'])
+    expect(parsed.data?.colorTags).toEqual([])
+    expect(parsed.data?.vibeTags).toEqual([])
 
     expect(parseSetUpdate({ title: '', completedAt: '2026-12-20', tags: [] }).error).toMatch(/title/)
     expect(parseSetUpdate({ title: 'Set', completedAt: '2026-12-20', tags: ['not-a-tag'] }).data?.tags).toEqual([])
@@ -60,6 +67,40 @@ describe('studio set editing helpers', () => {
     expect(reorderPhotoIds([1, 2, 3], [1, 2])).toBeNull()
     expect(movePhoto([1, 2, 3], 3, 'cover')).toEqual([3, 1, 2])
     expect(movePhoto([1, 2, 3], 2, 'left')).toEqual([2, 1, 3])
+  })
+
+  it('parses color and vibe tags from strings or arrays', () => {
+    expect(parseFreeformTags('peachy, chrome, cherry')).toEqual([
+      { tag: 'peachy' },
+      { tag: 'chrome' },
+      { tag: 'cherry' },
+    ])
+    expect(parseFreeformTags(['glossy', { tag: 'soft glam' }])).toEqual([{ tag: 'glossy' }, { tag: 'soft glam' }])
+    expect(freeformTagsOf([{ tag: 'peachy' }, { tag: '  chrome ' }])).toEqual(['peachy', 'chrome'])
+    expect(joinFreeformTags(['glossy', 'soft glam'])).toBe('glossy, soft glam')
+
+    const parsed = parseSetUpdate({
+      title: 'Peach Glass Almonds',
+      completedAt: '2026-12-20',
+      tags: ['pastel'],
+      colorTags: 'peachy, chrome',
+      vibeTags: 'glossy, soft glam',
+    })
+    expect(parsed.data?.colorTags).toEqual([{ tag: 'peachy' }, { tag: 'chrome' }])
+    expect(parsed.data?.vibeTags).toEqual([{ tag: 'glossy' }, { tag: 'soft glam' }])
+  })
+
+  it('defaults the log date to the local calendar day', () => {
+    expect(todayLocalDateInputValue(new Date(2026, 11, 25, 23, 15))).toBe('2026-12-25')
+  })
+
+  it('blocks receipt SMS when a client has no phone or has opted out', () => {
+    expect(receiptSmsBlockReason(null)).toMatch(/client/)
+    expect(receiptSmsBlockReason({ phone: null, smsOptIn: true })).toMatch(/phone/)
+    expect(receiptSmsBlockReason({ phone: '+15555550100', smsOptIn: true, smsOptedOutAt: '2026-12-01' })).toMatch(
+      /opted out/,
+    )
+    expect(receiptSmsBlockReason({ phone: '+15555550100', smsOptIn: true, smsOptedOutAt: null })).toBeNull()
   })
 
   it('summarizes a client visit history', () => {

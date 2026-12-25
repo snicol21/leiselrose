@@ -23,6 +23,8 @@ export type StudioSetRecord = {
   length: NailLength | ''
   technique: NailTechnique | ''
   tags: NailSetTag[]
+  colorTags: string[]
+  vibeTags: string[]
   featuredInLookbook: boolean
   leiselsPick: boolean
   clientId: number | null
@@ -49,6 +51,8 @@ export type ParsedSetUpdate = {
   length: NailLength | null
   technique: NailTechnique | null
   tags: NailSetTag[]
+  colorTags: { tag: string }[]
+  vibeTags: { tag: string }[]
   featuredInLookbook: boolean
   leiselsPick: boolean
   clientId: number | null
@@ -72,6 +76,42 @@ export function toDateInputValue(value: string | Date | null | undefined): strin
   const date = typeof value === 'string' ? new Date(value) : value
   if (Number.isNaN(date.getTime())) return ''
   return date.toISOString().slice(0, 10)
+}
+
+export function todayLocalDateInputValue(now = new Date()): string {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export function freeformTagsOf(
+  value: NailSet['colorTags'] | NailSet['vibeTags'] | string[] | null | undefined,
+): string[] {
+  if (!value) return []
+  return value
+    .map((item) => (typeof item === 'string' ? item : item?.tag || ''))
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+}
+
+export function parseFreeformTags(value: unknown): { tag: string }[] {
+  if (value == null || value === '') return []
+  const parts = Array.isArray(value)
+    ? value.map((item) => {
+        if (typeof item === 'string') return item
+        if (item && typeof item === 'object' && 'tag' in item) return String((item as { tag: unknown }).tag || '')
+        return ''
+      })
+    : String(value).split(',')
+  return parts
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => ({ tag }))
+}
+
+export function joinFreeformTags(tags: string[]): string {
+  return tags.join(', ')
 }
 
 export function fromDateInputValue(value: string): string | null {
@@ -134,6 +174,8 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     length: set.length || '',
     technique: set.technique || '',
     tags: (set.tags || []).filter(isNailSetTag),
+    colorTags: freeformTagsOf(set.colorTags),
+    vibeTags: freeformTagsOf(set.vibeTags),
     featuredInLookbook: Boolean(set.featuredInLookbook),
     leiselsPick: Boolean(set.leiselsPick),
     clientId: relationId(set.client),
@@ -216,6 +258,8 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
       length: lengthRaw ? (lengthRaw as NailLength) : null,
       technique: techniqueRaw ? (techniqueRaw as NailTechnique) : null,
       tags,
+      colorTags: parseFreeformTags(body.colorTags),
+      vibeTags: parseFreeformTags(body.vibeTags),
       featuredInLookbook: Boolean(body.featuredInLookbook),
       leiselsPick: Boolean(body.leiselsPick),
       clientId,

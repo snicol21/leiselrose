@@ -1,0 +1,106 @@
+.setRow {
+  position: relative;
+}
+
+.hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.hit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.media,
+.body {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.interactive {
+  position: relative;
+  z-index: 3;
+  pointer-events: auto;
+}
+
+.editCue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: #f4b2a1;
+  font-weight: 650;
+}
+
+.danger {
+  background: #7a1f24;
+  border-color: #ff8a8a;
+  color: #ffffff;
+  font-weight: 650;
+  box-shadow: none;
+}
+
+.danger:hover {
+  background: #92262c;
+  border-color: #ffb0b0;
+}
+
+.previewGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.previewCard {
+  display: grid;
+  gap: 8px;
+}
+
+.previewThumb {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #09090b;
+}
+
+.confirmRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.smsNote {
+  margin: 0;
+}
+
+.stickySave {
+  position: sticky;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgb(11 10 12 / 0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.stickySave p {
+  margin: 0;
+}
+
+@media (min-width: 760px) {
+  .stickySave {
+    bottom: 12px;
+  }
+}
