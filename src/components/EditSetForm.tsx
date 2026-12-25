@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
 import { MergeSetSheet } from './MergeSetSheet'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
-import { TagToggleChips } from './TagToggleChips'
 import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
@@ -14,7 +14,6 @@ import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
-  joinFreeformTags,
   movePhoto,
   toDateInputValue,
   type StudioPhoto,
@@ -32,8 +31,8 @@ function detailsSnapshot(values: {
   length: string
   technique: string
   tags: NailSetTag[]
-  colorTags: string
-  vibeTags: string
+  colorTags: string[]
+  vibeTags: string[]
   featuredInLookbook: boolean
   leiselsPick: boolean
   clientId: string
@@ -62,8 +61,8 @@ export function EditSetForm({
   const [length, setLength] = useState(set.length)
   const [technique, setTechnique] = useState(set.technique)
   const [tags, setTags] = useState<NailSetTag[]>(set.tags)
-  const [colorTags, setColorTags] = useState(joinFreeformTags(set.colorTags))
-  const [vibeTags, setVibeTags] = useState(joinFreeformTags(set.vibeTags))
+  const [colorTags, setColorTags] = useState(set.colorTags)
+  const [vibeTags, setVibeTags] = useState(set.vibeTags)
   const [featuredInLookbook, setFeaturedInLookbook] = useState(set.featuredInLookbook)
   const [leiselsPick, setLeiselsPick] = useState(set.leiselsPick)
   const [clientId, setClientId] = useState(set.clientId ? String(set.clientId) : '')
@@ -94,8 +93,8 @@ export function EditSetForm({
       length: set.length,
       technique: set.technique,
       tags: set.tags,
-      colorTags: joinFreeformTags(set.colorTags),
-      vibeTags: joinFreeformTags(set.vibeTags),
+      colorTags: set.colorTags,
+      vibeTags: set.vibeTags,
       featuredInLookbook: set.featuredInLookbook,
       leiselsPick: set.leiselsPick,
       clientId: set.clientId ? String(set.clientId) : '',
@@ -478,28 +477,15 @@ export function EditSetForm({
             />
           </div>
         </div>
-        <div className="field">
-          <span className="meta">Studio tags</span>
-          <TagToggleChips value={tags} onChange={setTags} />
-        </div>
-        <div className="field">
-          <label htmlFor="colorTags">Color tags (comma separated)</label>
-          <input
-            id="colorTags"
-            value={colorTags}
-            placeholder="peachy, chrome, cherry"
-            onChange={(event) => setColorTags(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="vibeTags">Vibe tags (comma separated)</label>
-          <input
-            id="vibeTags"
-            value={vibeTags}
-            placeholder="glossy, soft glam"
-            onChange={(event) => setVibeTags(event.target.value)}
-          />
-        </div>
+        <SetTagsField
+          value={{ tags, colorTags, vibeTags }}
+          onChange={(next) => {
+            setTags(next.tags)
+            setColorTags(next.colorTags)
+            setVibeTags(next.vibeTags)
+          }}
+          disabled={pending}
+        />
         <div className="field">
           <label htmlFor="clientId">Linked client</label>
           <select id="clientId" value={clientId} onChange={(event) => setClientId(event.target.value)}>

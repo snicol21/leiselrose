@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
 import { persistToast } from './ToastProvider'
-import { TagToggleChips } from './TagToggleChips'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
@@ -33,6 +33,8 @@ export function LogSetForm({
   const [pending, setPending] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [tags, setTags] = useState<NailSetTag[]>([])
+  const [colorTags, setColorTags] = useState<string[]>([])
+  const [vibeTags, setVibeTags] = useState<string[]>([])
   const [photos, setPhotos] = useState<File[]>([])
   const [clientId, setClientId] = useState(defaultClientId || '')
   const localToday = useLocalToday()
@@ -208,25 +210,19 @@ export function LogSetForm({
         <label htmlFor="price">Price charged (USD)</label>
         <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="$0.00" enterKeyHint="next" />
       </div>
-      <div className="field">
-        <span className="meta">Studio tags</span>
-        <TagToggleChips
-          value={tags}
-          onChange={(next) => {
-            setTags(next)
-            markDirty()
-          }}
-          name="tags"
-        />
-      </div>
-      <div className="field">
-        <label htmlFor="colorTags">Color tags (comma separated)</label>
-        <input id="colorTags" name="colorTags" placeholder="peachy, chrome, cherry" />
-      </div>
-      <div className="field">
-        <label htmlFor="vibeTags">Vibe tags (comma separated)</label>
-        <input id="vibeTags" name="vibeTags" placeholder="glossy, soft glam" />
-      </div>
+      <SetTagsField
+        value={{ tags, colorTags, vibeTags }}
+        onChange={(next) => {
+          setTags(next.tags)
+          setColorTags(next.colorTags)
+          setVibeTags(next.vibeTags)
+          markDirty()
+        }}
+        disabled={pending}
+        colorTagsName="colorTags"
+        vibeTagsName="vibeTags"
+        studioTagsName="tags"
+      />
       <div className="field">
         <label htmlFor="notes">Leisel&apos;s notes</label>
         <textarea id="notes" name="notes" rows={3} />
