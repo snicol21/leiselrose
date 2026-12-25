@@ -3,9 +3,11 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
+import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
-import { clientInviteStatus } from '@/lib/invite-status'
+import { clientInviteStatusLabel } from '@/lib/invite-status'
 
 export type ClientRow = {
   id: number
@@ -16,25 +18,36 @@ export type ClientRow = {
   inviteAcceptedAt?: string | null
   accountEnabled?: boolean | null
   welcomeSentAt?: string | null
+  firstSignedInAt?: string | null
+  lastLoginAt?: string | null
 }
 
 export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   const router = useRouter()
+  const { showToast } = useToast()
   const [loginUrl, setLoginUrl] = useState('')
   const [message, setMessage] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [emailOpen, setEmailOpen] = useState(false)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const displayName = String(form.get('displayName') || '').trim()
+    const phone = String(form.get('phone') || '').trim()
+    const email = emailOpen ? String(form.get('email') || '').trim() : ''
+    if (!phone && !email) {
+      setMessage('Add a phone number, or open email if this client has no phone.')
+      return
+    }
     const response = await fetch('/api/studio/clients', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        displayName: form.get('displayName'),
-        phone: form.get('phone'),
-        email: form.get('email'),
+        displayName,
+        phone,
+        email,
         smsOptIn: form.get('smsOptIn') === 'on',
         sendSms: false,
       }),
@@ -46,11 +59,13 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     }
     setLoginUrl(data.inviteUrl || '')
     setMessage('Client added. Enable and send a welcome invite when you are ready.')
+    showToast(`Client added · ${displayName}`)
     event.currentTarget.reset()
+    setEmailOpen(false)
     router.refresh()
   }
 
-  async function sendWelcomeInvite(id: number) {
+  async function sendWelcomeInvite(id: number, name: string) {
     const response = await fetch(`/api/studio/clients/${id}/welcome`, {
       method: 'POST',
       credentials: 'include',
@@ -61,14 +76,14 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       return
     }
     setLoginUrl(data.welcomeMessage || '')
-    setMessage(
-      data.note ||
-        (data.channel === 'sms'
-          ? `Welcome invite ${data.deliveryStatus}.`
-          : data.channel === 'email'
-            ? `Welcome email ${data.deliveryStatus}.`
-            : 'Account enabled.'),
-    )
+    const sent =
+      data.channel === 'sms'
+        ? `Welcome text sent to ${name}`
+        : data.channel === 'email'
+          ? `Welcome email sent to ${name}`
+          : `Account enabled for ${name}`
+    setMessage(data.note || sent)
+    showToast(sent)
     router.refresh()
   }
 
@@ -86,6 +101,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     }
     setLoginUrl(data.inviteUrl)
     setMessage('Login link ready to copy.')
+    showToast('Login link ready to copy')
   }
 
   return (
@@ -96,15 +112,23 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           <label htmlFor="displayName">Name</label>
           <input id="displayName" name="displayName" required />
         </div>
-        <p className="meta">Add a phone number, an email address, or both.</p>
         <div className="field">
           <label htmlFor="phone">Phone number</label>
           <input id="phone" name="phone" type="tel" placeholder="(801) 555-1234" />
         </div>
-        <div className="field">
-          <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" placeholder="client@example.com" />
-        </div>
+        {emailOpen ? (
+          <div className="field">
+            <label htmlFor="email">Email address</label>
+            <input id="email" name="email" type="email" placeholder="client@example.com" />
+            <button className="text-toggle" type="button" onClick={() => setEmailOpen(false)}>
+              Hide email
+            </button>
+          </div>
+        ) : (
+          <button className="text-toggle" type="button" onClick={() => setEmailOpen(true)}>
+            No phone? Add email instead
+          </button>
+        )}
         <label>
           <input type="checkbox" name="smsOptIn" defaultChecked /> SMS opt-in
         </label>
@@ -129,7 +153,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       ) : null}
 
       {!clients.length ? (
-        <EmptyState title="No clients yet" body="Add a client with a phone number or email address to send the first invite." />
+        <EmptyState title="No clients yet" body="Add a client with a phone number to send the first invite." />
       ) : null}
       <div className="stack">
         {clients.map((client) => (
@@ -144,7 +168,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               {client.email ? ` · ${client.email}` : ''}
               {` · SMS ${client.smsOptIn ? 'opted in' : 'off'}`}
             </p>
-            <p className="status-badge">{clientInviteStatus(client)}</p>
+            <p className="status-badge">{clientInviteStatusLabel(client)}</p>
             {editingId === client.id ? (
               <form
                 className="stack"
@@ -169,6 +193,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                   }
                   setEditingId(null)
                   setMessage('Client updated.')
+                  showToast(`Client saved · ${client.displayName}`)
                   router.refresh()
                 }}
               >
@@ -209,12 +234,13 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
             ) : null}
             <div className="chip-row">
               <button className="btn btn-ghost" type="button" onClick={() => setEditingId(client.id)}>
+                <ActionIcon name="edit" />
                 Edit client
               </button>
               <button
                 className="btn btn-primary"
                 type="button"
-                onClick={() => sendWelcomeInvite(client.id)}
+                onClick={() => sendWelcomeInvite(client.id, client.displayName)}
               >
                 {client.welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
               </button>
@@ -222,7 +248,12 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                 Copy login link
               </button>
               <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
+                <ActionIcon name="history" />
                 View history
+              </Link>
+              <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
+                <ActionIcon name="preview" />
+                Preview as client
               </Link>
             </div>
           </article>

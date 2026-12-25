@@ -141,6 +141,8 @@ export interface User {
   inviteAcceptedAt?: string | null;
   accountEnabled?: boolean | null;
   welcomeSentAt?: string | null;
+  firstSignedInAt?: string | null;
+  lastLoginAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -419,6 +421,8 @@ export interface UsersSelect<T extends boolean = true> {
   inviteAcceptedAt?: T;
   accountEnabled?: T;
   welcomeSentAt?: T;
+  firstSignedInAt?: T;
+  lastLoginAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { persistToast } from './ToastProvider'
 import { TagToggleChips } from './TagToggleChips'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 
@@ -25,6 +26,7 @@ export function LogSetForm({
     setError('')
     const form = event.currentTarget
     const data = new FormData(form)
+    const title = String(data.get('title') || 'set')
     const response = await fetch('/api/studio/sets', {
       method: 'POST',
       credentials: 'include',
@@ -36,6 +38,7 @@ export function LogSetForm({
       setError(payload.error || 'Could not save this set.')
       return
     }
+    persistToast(`Set saved · ${title}`)
     router.push('/studio')
     router.refresh()
   }

@@ -213,6 +213,7 @@ async function main() {
         featuredInLookbook: true,
         leiselsPick: Boolean(demo.pick),
         notes: 'Demo studio note for local preview.',
+        paymentNotes: 'Charged $65, tip $10. Private payment note.',
         aftercareTip: DEFAULT_AFTERCARE,
       },
     })

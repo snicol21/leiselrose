@@ -3,6 +3,7 @@ import { findUserForLogin } from '@/lib/login'
 import { getPayloadClient } from '@/lib/payload'
 import { sessionCookieOptions } from '@/lib/session'
 import { isStaff } from '@/lib/access'
+import { recordSuccessfulLogin } from '@/lib/login-activity'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
@@ -23,6 +24,9 @@ export async function POST(request: Request) {
       collection: 'users',
       data: { email: user.email, password },
     })
+    if (login.user) {
+      await recordSuccessfulLogin(payload, login.user as typeof user)
+    }
     const response = NextResponse.json({
       user: {
         id: login.user?.id,

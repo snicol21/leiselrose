@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { welcomeInviteSmsBody } from '../../src/lib/sms-templates'
-import { canClientSignIn, clientInviteStatus, welcomeInviteMessage } from '../../src/lib/invite-status'
+import { canClientSignIn, clientInviteStatus, clientInviteStatusLabel, welcomeInviteMessage } from '../../src/lib/invite-status'
 
 describe('welcome invite helpers', () => {
   it('blocks disabled clients and keeps admins able to sign in', () => {
@@ -15,6 +15,7 @@ describe('welcome invite helpers', () => {
       'Invited',
     )
     expect(clientInviteStatus({ inviteAcceptedAt: '2026-12-25T00:00:00.000Z' })).toBe('Active')
+    expect(clientInviteStatusLabel({ accountEnabled: false })).toBe('Not invited yet')
     const message = welcomeInviteMessage({ phone: '+15555550101' })
     expect(message).toContain('https://leiselrose.com/login')
     expect(message).toContain('6-digit code')

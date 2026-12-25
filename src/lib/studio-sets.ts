@@ -30,6 +30,7 @@ export type StudioSetRecord = {
   priceCents: number
   durationMinutes: number | null
   photos: StudioPhoto[]
+  receiptShareToken: string | null
 }
 
 export type ClientHistoryMetrics = {
@@ -132,6 +133,7 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     priceCents: set.priceCents || 0,
     durationMinutes: set.durationMinutes ?? null,
     photos: studioPhotosOf(set),
+    receiptShareToken: set.receiptShareToken || null,
   }
 }
 

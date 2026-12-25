@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertNoPii, findPiiLeaks, looksLikeStreetAddress, toPublicLookbookSet, toPublicReceipt } from '../../src/lib/privacy'
+import { assertNoPii, findPiiLeaks, looksLikeStreetAddress, toPublicLookbookSet, toPublicReceipt, toPublicShareSet } from '../../src/lib/privacy'
 
 const sample = {
   id: 12,
@@ -54,6 +54,13 @@ describe('public privacy sanitizers', () => {
     expect(publicSet.shape).toBe('')
     expect(publicSet.photos).toEqual([])
     expect(findPiiLeaks(publicSet)).toEqual([])
+  })
+
+  it('strips prices and notes from public share payloads', () => {
+    const shared = toPublicShareSet(sample)
+    expect(shared.title).toBe('Peach Glass Almonds')
+    expect(JSON.stringify(shared)).not.toContain('6500')
+    expect(JSON.stringify(shared)).not.toContain('Private studio note')
   })
 
   it('flags street-address-like copy', () => {

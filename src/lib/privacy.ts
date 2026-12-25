@@ -84,6 +84,26 @@ function tagsOf(value: SetLike['colorTags']): string[] {
     .filter(Boolean)
 }
 
+export type PublicShareSet = PublicLookbookSet & {
+  sharePath: string
+}
+
+export function toPublicShareSet(doc: SetLike, sharePath?: string): PublicShareSet {
+  const set = toPublicLookbookSet(doc)
+  return {
+    ...set,
+    sharePath: sharePath || `/sets/${set.id}`,
+  }
+}
+
+export function shareSetLeaksPrivateData(
+  value: unknown,
+  secrets: string[],
+): string[] {
+  const serialized = JSON.stringify(value).toLowerCase()
+  return secrets.filter((secret) => secret && serialized.includes(secret.toLowerCase()))
+}
+
 export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
   const photos = (doc.photos || [])
     .map((photo) => mediaUrl(photo))

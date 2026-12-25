@@ -27,9 +27,9 @@ export function BackToTop() {
       tabIndex={visible ? 0 : -1}
       onClick={scrollToTop}
     >
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path
-          d="M12 19V6M6.5 11.5 12 6l5.5 5.5"
+          d="M12 18.5V5.5M6.5 11 12 5.5 17.5 11"
           fill="none"
           stroke="currentColor"
           strokeWidth="2.2"

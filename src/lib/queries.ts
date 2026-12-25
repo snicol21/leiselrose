@@ -2,7 +2,14 @@ import type { NailSet } from '@/payload-types'
 import { DEFAULT_AFTERCARE } from './constants'
 import { filterLookbookSets, seasonalLookbookSets, type LookbookFilters } from './lookbook-filters'
 import { getPayloadClient } from './payload'
-import { toPublicLookbookSet, toPublicReceipt, type PublicLookbookSet, type PublicReceipt } from './privacy'
+import {
+  toPublicLookbookSet,
+  toPublicReceipt,
+  toPublicShareSet,
+  type PublicLookbookSet,
+  type PublicReceipt,
+  type PublicShareSet,
+} from './privacy'
 
 export type { LookbookFilters }
 
@@ -21,6 +28,30 @@ export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<
     .map((doc) => toPublicLookbookSet(doc as NailSet))
     .filter((set) => set.photos.length > 0)
   return filterLookbookSets(sets, filters)
+}
+
+export async function getPublicShareSet(
+  id: string,
+  shareToken?: string | null,
+): Promise<PublicShareSet | null> {
+  const payload = await getPayloadClient()
+  try {
+    const doc = await payload.findByID({
+      collection: 'nail-sets',
+      id,
+      overrideAccess: true,
+      depth: 1,
+    })
+    if (!doc) return null
+    const token = String(shareToken || '').trim()
+    const tokenMatches = Boolean(token) && token === doc.receiptShareToken
+    if (!doc.featuredInLookbook && !tokenMatches) return null
+    const set = toPublicShareSet(doc as NailSet, tokenMatches ? `/sets/${doc.id}?share=${token}` : `/sets/${doc.id}`)
+    if (!set.photos.length) return null
+    return set
+  } catch {
+    return null
+  }
 }
 
 export async function getPublicLookbookSet(id: string): Promise<PublicLookbookSet | null> {

@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ActionIcon } from '@/components/ActionIcon'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
+import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { formatDate, formatMoney } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
-import { clientInviteStatus } from '@/lib/invite-status'
+import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay, visibleEmail } from '@/lib/phone'
 import { clientHistoryMetrics, toStudioSetRecord } from '@/lib/studio-sets'
@@ -44,6 +46,7 @@ export default async function StudioClientHistoryPage({
   const email = visibleEmail(client.email)
   const phone = formatPhoneDisplay(client.phone)
   const inviteStatus = clientInviteStatus(client)
+  const inviteLabel = clientInviteStatusLabel(client)
 
   return (
     <>
@@ -52,13 +55,19 @@ export default async function StudioClientHistoryPage({
       <p className="lede">
         {[phone || null, email, `SMS ${client.smsOptIn ? 'opted in' : 'off'}`].filter(Boolean).join(' · ')}
       </p>
-      <p className="status-badge">{inviteStatus}</p>
+      <p className="status-badge">{inviteLabel}</p>
       <div className="hero-actions">
         <Link className="btn btn-ghost" href="/studio/clients">
+          <ActionIcon name="back" />
           Back to clients
         </Link>
         <Link className="btn btn-primary" href={`/studio/sets/new?clientId=${client.id}`}>
+          <ActionIcon name="log" />
           Log new visit for {client.displayName}
+        </Link>
+        <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
+          <ActionIcon name="preview" />
+          Preview as client
         </Link>
       </div>
 
@@ -68,6 +77,7 @@ export default async function StudioClientHistoryPage({
           <p className="meta">This client cannot sign in until you enable the account and send the welcome invite.</p>
           <ClientWelcomeActions
             clientId={client.id}
+            clientName={client.displayName}
             welcomeSentAt={client.welcomeSentAt}
             accountEnabled={client.accountEnabled}
           />
@@ -76,6 +86,7 @@ export default async function StudioClientHistoryPage({
         <section className="section">
           <ClientWelcomeActions
             clientId={client.id}
+            clientName={client.displayName}
             welcomeSentAt={client.welcomeSentAt}
             accountEnabled={client.accountEnabled}
           />
@@ -103,12 +114,18 @@ export default async function StudioClientHistoryPage({
           {records.map((set) => (
             <article className="timeline-card" key={set.id}>
               {set.photos.length ? (
-                <div className="history-thumbs">
-                  {set.photos.slice(0, 3).map((photo) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={photo.id} className="history-thumb" src={photo.url} alt={photo.alt} />
-                  ))}
-                </div>
+                <LookbookPhotos
+                  photos={set.photos}
+                  layout="thumbs"
+                  share={{
+                    title: set.title,
+                    path: set.featuredInLookbook
+                      ? `/sets/${set.id}`
+                      : set.receiptShareToken
+                        ? `/sets/${set.id}?share=${set.receiptShareToken}`
+                        : `/sets/${set.id}`,
+                  }}
+                />
               ) : null}
               <h3>{set.title}</h3>
               <p className="meta">
@@ -118,7 +135,7 @@ export default async function StudioClientHistoryPage({
               {set.notes ? <p>{set.notes}</p> : null}
               {set.paymentNotes ? <p className="meta">{set.paymentNotes}</p> : null}
               <div className="tag-row">
-                {set.featuredInLookbook ? <span className="tag">Lookbook</span> : null}
+                {set.featuredInLookbook ? <span className="tag is-highlight">Lookbook</span> : null}
                 {set.tags.map((tag) => (
                   <span className="tag" key={tag}>
                     {nailSetTagLabel(tag)}
@@ -126,6 +143,7 @@ export default async function StudioClientHistoryPage({
                 ))}
               </div>
               <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
+                <ActionIcon name="edit" />
                 Edit
               </Link>
             </article>

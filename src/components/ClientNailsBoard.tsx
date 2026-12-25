@@ -1,0 +1,66 @@
+import Link from 'next/link'
+import { ActionIcon } from './ActionIcon'
+import { EmptyState } from './EmptyState'
+import { LookbookPhotos } from './LookbookPhotos'
+import { ShareButton } from './ShareButton'
+import { formatDate, formatDuration, formatMoney } from '@/lib/analytics'
+import { mediaUrl } from '@/lib/privacy'
+import type { Media, NailSet } from '@/payload-types'
+
+export function ClientNailsBoard({
+  sets,
+  emptyTitle = 'No sets yet',
+  emptyBody = 'After your appointment, finished sets and photo-card receipts will appear here.',
+}: {
+  sets: NailSet[]
+  emptyTitle?: string
+  emptyBody?: string
+}) {
+  return (
+    <>
+      <div className="timeline">
+        {sets.map((set) => {
+          const photos = (set.photos || [])
+            .map((photo) => mediaUrl((photo as Media) || null))
+            .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo))
+          const sharePath = set.featuredInLookbook
+            ? `/sets/${set.id}`
+            : set.receiptShareToken
+              ? `/sets/${set.id}?share=${set.receiptShareToken}`
+              : `/sets/${set.id}`
+          return (
+            <article className="timeline-card" key={set.id}>
+              {photos.length ? (
+                <LookbookPhotos
+                  photos={photos}
+                  layout={photos.length > 1 ? 'thumbs' : 'single'}
+                  share={{ title: set.title, path: sharePath, text: `${set.title} by Leisel Rose` }}
+                />
+              ) : null}
+              <h3>{set.title}</h3>
+              <p className="meta">
+                {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
+              </p>
+              <p className="meta">
+                {[set.durationMinutes ? formatDuration(set.durationMinutes) : '', formatMoney(set.priceCents || 0)]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {set.notes ? <p>{set.notes}</p> : null}
+              <div className="chip-row">
+                <ShareButton title={set.title} text={`${set.title} by Leisel Rose`} path={sharePath} />
+                {set.receiptShareToken ? (
+                  <Link className="btn btn-primary" href={`/receipt/${set.receiptShareToken}`}>
+                    <ActionIcon name="history" />
+                    Open receipt
+                  </Link>
+                ) : null}
+              </div>
+            </article>
+          )
+        })}
+      </div>
+      {!sets.length ? <EmptyState title={emptyTitle} body={emptyBody} /> : null}
+    </>
+  )
+}

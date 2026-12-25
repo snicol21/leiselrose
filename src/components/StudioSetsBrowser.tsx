@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
 import { formatDate, formatMoney } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
@@ -68,7 +69,7 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
                     {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
                   </p>
                   <div className="tag-row">
-                    {set.featuredInLookbook ? <span className="tag">Lookbook</span> : null}
+                    {set.featuredInLookbook ? <span className="tag is-highlight">Lookbook</span> : null}
                     {set.tags.slice(0, 4).map((tag) => (
                       <span className="tag" key={tag}>
                         {nailSetTagLabel(tag)}
@@ -76,6 +77,7 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
                     ))}
                   </div>
                   <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
+                    <ActionIcon name="edit" />
                     Edit
                   </Link>
                 </div>

@@ -8,6 +8,7 @@ export function revalidateStudioPaths(opts?: {
   revalidatePath('/')
   revalidatePath('/lookbook')
   revalidatePath('/lookbook/[id]', 'page')
+  revalidatePath('/sets/[id]', 'page')
   revalidatePath('/studio')
   revalidatePath('/studio/sets')
   revalidatePath('/studio/sets/[id]', 'page')
@@ -17,6 +18,7 @@ export function revalidateStudioPaths(opts?: {
 
   if (opts?.setId != null) {
     revalidatePath(`/lookbook/${opts.setId}`)
+    revalidatePath(`/sets/${opts.setId}`)
     revalidatePath(`/studio/sets/${opts.setId}`)
   }
   if (opts?.clientId != null && opts.clientId !== '') {

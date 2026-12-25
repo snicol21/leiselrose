@@ -16,30 +16,35 @@ export default async function HomePage() {
     getCurrentUser(),
   ])
   const canEdit = isStaff(user)
+  const secondaryCta = !user
+    ? { href: '/login', label: 'Client sign in' }
+    : canEdit
+      ? { href: '/studio', label: 'Open studio' }
+      : { href: '/my-nails', label: 'My nails' }
 
   return (
     <>
       <section className="hero">
         <div>
-          <p className="kicker">Gloss Noir studio</p>
-          <h1>Nail art with a soft, glossy edge.</h1>
+          <p className="kicker">Custom nail studio</p>
+          <h1>Hand-painted nails, made just for you.</h1>
           <p className="lede">
-            Leisel Rose is a creative nail studio for custom Gel-X, builder gel, and hand-painted
-            sets. Browse the public lookbook, then visit by invitation.
+            Welcome to Leisel Rose—custom Gel-X, builder gel, and fun hand-painted sets. Browse the
+            lookbook for inspo, or sign in to view your nail history.
           </p>
           <div className="hero-actions">
             <Link className="btn btn-primary" href="/lookbook">
               Explore the lookbook
             </Link>
-            <Link className="btn btn-ghost" href="/login">
-              Client sign in
+            <Link className="btn btn-ghost" href={secondaryCta.href}>
+              {secondaryCta.label}
             </Link>
           </div>
         </div>
         <div className="panel hero-emblem">
           <BloomLogo />
           <p className="meta" style={{ textAlign: 'center', marginTop: 16 }}>
-            A single-line rose for a small studio with a big imagination.
+            Made from scratch, one set at a time.
           </p>
         </div>
       </section>
@@ -59,6 +64,7 @@ export default async function HomePage() {
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
               />
             ))}
           </div>
@@ -80,6 +86,7 @@ export default async function HomePage() {
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
               />
             ))}
           </div>
@@ -103,6 +110,7 @@ export default async function HomePage() {
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
               />
             ))}
           </div>

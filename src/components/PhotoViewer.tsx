@@ -1,0 +1,289 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { ShareButton } from './ShareButton'
+import {
+  DOUBLE_TAP_MS,
+  MIN_ZOOM,
+  clampZoom,
+  nextDoubleTapZoom,
+  pinchDistance,
+  zoomAroundPoint,
+} from '@/lib/photo-zoom'
+
+export type ViewerPhoto = { url: string; alt: string }
+
+export function PhotoViewer({
+  photos,
+  index,
+  onClose,
+  onIndexChange,
+  share,
+}: {
+  photos: ViewerPhoto[]
+  index: number
+  onClose: () => void
+  onIndexChange: (index: number) => void
+  share?: { title: string; path: string; text?: string }
+}) {
+  const stageRef = useRef<HTMLDivElement>(null)
+  const [scale, setScale] = useState(MIN_ZOOM)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const scaleRef = useRef(MIN_ZOOM)
+  const panRef = useRef({ x: 0, y: 0 })
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const pinchStart = useRef<{ distance: number; scale: number } | null>(null)
+  const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
+  const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const lastTap = useRef(0)
+
+  const photo = photos[index]
+
+  useEffect(() => {
+    scaleRef.current = scale
+    panRef.current = pan
+  }, [scale, pan])
+
+  useEffect(() => {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [])
+
+  const zoomAt = useCallback((nextScale: number, clientX: number, clientY: number) => {
+    const stage = stageRef.current
+    if (!stage) return
+    const rect = stage.getBoundingClientRect()
+    const originX = clientX - rect.left - rect.width / 2
+    const originY = clientY - rect.top - rect.height / 2
+    const next = zoomAroundPoint({
+      currentScale: scaleRef.current,
+      nextScale,
+      panX: panRef.current.x,
+      panY: panRef.current.y,
+      originX,
+      originY,
+    })
+    scaleRef.current = next.scale
+    panRef.current = { x: next.panX, y: next.panY }
+    setScale(next.scale)
+    setPan({ x: next.panX, y: next.panY })
+  }, [])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'ArrowRight' && photos.length > 1) {
+        onIndexChange((index + 1) % photos.length)
+      }
+      if (event.key === 'ArrowLeft' && photos.length > 1) {
+        onIndexChange((index - 1 + photos.length) % photos.length)
+      }
+      if (event.key === '+' || event.key === '=') {
+        const stage = stageRef.current
+        if (!stage) return
+        const rect = stage.getBoundingClientRect()
+        zoomAt(scaleRef.current + 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2)
+      }
+      if (event.key === '-' || event.key === '_') {
+        const stage = stageRef.current
+        if (!stage) return
+        const rect = stage.getBoundingClientRect()
+        zoomAt(scaleRef.current - 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [index, onClose, onIndexChange, photos.length, zoomAt])
+
+  useEffect(() => {
+    const stage = stageRef.current
+    if (!stage) return
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault()
+      const delta = event.deltaY > 0 ? -0.2 : 0.2
+      zoomAt(scaleRef.current + delta, event.clientX, event.clientY)
+    }
+    stage.addEventListener('wheel', onWheel, { passive: false })
+    return () => stage.removeEventListener('wheel', onWheel)
+  }, [zoomAt])
+
+  function pointerList() {
+    return [...pointers.current.values()]
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const points = pointerList()
+    if (points.length === 2) {
+      pinchStart.current = {
+        distance: pinchDistance(
+          { clientX: points[0].x, clientY: points[0].y },
+          { clientX: points[1].x, clientY: points[1].y },
+        ),
+        scale: scaleRef.current,
+      }
+      dragStart.current = null
+      swipeStart.current = null
+      return
+    }
+    if (scaleRef.current > 1.02) {
+      dragStart.current = {
+        x: event.clientX,
+        y: event.clientY,
+        panX: panRef.current.x,
+        panY: panRef.current.y,
+      }
+    } else {
+      swipeStart.current = { x: event.clientX, y: event.clientY }
+    }
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!pointers.current.has(event.pointerId)) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const points = pointerList()
+    if (points.length === 2 && pinchStart.current) {
+      const distance = pinchDistance(
+        { clientX: points[0].x, clientY: points[0].y },
+        { clientX: points[1].x, clientY: points[1].y },
+      )
+      const nextScale = clampZoom(pinchStart.current.scale * (distance / pinchStart.current.distance))
+      const midX = (points[0].x + points[1].x) / 2
+      const midY = (points[0].y + points[1].y) / 2
+      zoomAt(nextScale, midX, midY)
+      return
+    }
+    if (dragStart.current && scaleRef.current > 1.02) {
+      setPan({
+        x: dragStart.current.panX + (event.clientX - dragStart.current.x),
+        y: dragStart.current.panY + (event.clientY - dragStart.current.y),
+      })
+    }
+  }
+
+  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size < 2) pinchStart.current = null
+
+    const now = Date.now()
+    const isTap =
+      dragStart.current == null ||
+      (Math.abs(event.clientX - (dragStart.current?.x || event.clientX)) < 8 &&
+        Math.abs(event.clientY - (dragStart.current?.y || event.clientY)) < 8)
+
+    if (swipeStart.current && scaleRef.current <= 1.02 && photos.length > 1) {
+      const dx = event.clientX - swipeStart.current.x
+      const dy = event.clientY - swipeStart.current.y
+      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy)) {
+        onIndexChange(dx < 0 ? (index + 1) % photos.length : (index - 1 + photos.length) % photos.length)
+        swipeStart.current = null
+        dragStart.current = null
+        return
+      }
+    }
+
+    if (isTap && pointers.current.size === 0) {
+      if (now - lastTap.current < DOUBLE_TAP_MS) {
+        zoomAt(nextDoubleTapZoom(scaleRef.current), event.clientX, event.clientY)
+        lastTap.current = 0
+      } else {
+        lastTap.current = now
+      }
+    }
+
+    dragStart.current = null
+    swipeStart.current = null
+  }
+
+  if (!photo || typeof document === 'undefined') return null
+
+  return createPortal(
+    <div className="photo-viewer" role="dialog" aria-modal="true" aria-label={photo.alt}>
+      <div className="photo-viewer-toolbar">
+        <button className="photo-viewer-icon" type="button" aria-label="Close photo" onClick={onClose}>
+          ×
+        </button>
+        <p className="meta">
+          {index + 1} / {photos.length}
+        </p>
+        <div className="photo-viewer-zoom">
+          <button
+            className="photo-viewer-icon"
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => {
+              const stage = stageRef.current
+              if (!stage) return
+              const rect = stage.getBoundingClientRect()
+              zoomAt(scale - 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2)
+            }}
+          >
+            −
+          </button>
+          <button
+            className="photo-viewer-icon"
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => {
+              const stage = stageRef.current
+              if (!stage) return
+              const rect = stage.getBoundingClientRect()
+              zoomAt(scale + 0.5, rect.left + rect.width / 2, rect.top + rect.height / 2)
+            }}
+          >
+            +
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={stageRef}
+        className="photo-viewer-stage"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={photo.url}
+          alt={photo.alt}
+          draggable={false}
+          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}
+        />
+      </div>
+
+      {photos.length > 1 ? (
+        <>
+          <button
+            className="photo-viewer-nav photo-viewer-prev"
+            type="button"
+            aria-label="Previous photo"
+            onClick={() => onIndexChange((index - 1 + photos.length) % photos.length)}
+          >
+            ‹
+          </button>
+          <button
+            className="photo-viewer-nav photo-viewer-next"
+            type="button"
+            aria-label="Next photo"
+            onClick={() => onIndexChange((index + 1) % photos.length)}
+          >
+            ›
+          </button>
+        </>
+      ) : null}
+
+      <div className="photo-viewer-footer">
+        {share ? <ShareButton title={share.title} text={share.text} path={share.path} /> : null}
+        <p className="meta">Pinch, double-tap, or use + / − to inspect each nail.</p>
+      </div>
+    </div>,
+    document.body,
+  )
+}

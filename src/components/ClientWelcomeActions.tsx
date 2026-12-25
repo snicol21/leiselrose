@@ -2,17 +2,21 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useToast } from './ToastProvider'
 
 export function ClientWelcomeActions({
   clientId,
+  clientName,
   welcomeSentAt,
   accountEnabled,
 }: {
   clientId: number
+  clientName?: string
   welcomeSentAt?: string | null
   accountEnabled?: boolean | null
 }) {
   const router = useRouter()
+  const { showToast } = useToast()
   const [message, setMessage] = useState('')
   const [welcomeMessage, setWelcomeMessage] = useState('')
 
@@ -27,14 +31,14 @@ export function ClientWelcomeActions({
       return
     }
     setWelcomeMessage(data.welcomeMessage || '')
-    setMessage(
-      data.note ||
-        (data.channel === 'sms'
-          ? `Welcome invite ${data.deliveryStatus}.`
-          : data.channel === 'email'
-            ? `Welcome email ${data.deliveryStatus}.`
-            : 'Account enabled.'),
-    )
+    const sent =
+      data.channel === 'sms'
+        ? `Welcome text sent to ${clientName || 'client'}`
+        : data.channel === 'email'
+          ? `Welcome email sent to ${clientName || 'client'}`
+          : `Account enabled for ${clientName || 'client'}`
+    setMessage(data.note || sent)
+    showToast(sent)
     router.refresh()
   }
 

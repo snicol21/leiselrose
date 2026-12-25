@@ -87,6 +87,8 @@ export const Users: CollectionConfig = {
           if ('smsOptedOutAt' in next) delete next.smsOptedOutAt
           if ('accountEnabled' in next) delete next.accountEnabled
           if ('welcomeSentAt' in next) delete next.welcomeSentAt
+          if ('firstSignedInAt' in next) delete next.firstSignedInAt
+          if ('lastLoginAt' in next) delete next.lastLoginAt
           return next
         }
         if (data && (data.role === 'admin' || data.role === 'co_admin')) {
@@ -168,6 +170,24 @@ export const Users: CollectionConfig = {
     },
     {
       name: 'welcomeSentAt',
+      type: 'date',
+      admin: { readOnly: true },
+      access: {
+        read: ({ req }) => isStaff(req.user),
+        update: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'firstSignedInAt',
+      type: 'date',
+      admin: { readOnly: true },
+      access: {
+        read: ({ req }) => isStaff(req.user),
+        update: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'lastLoginAt',
       type: 'date',
       admin: { readOnly: true },
       access: {
