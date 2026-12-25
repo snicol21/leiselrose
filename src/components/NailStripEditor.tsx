@@ -187,8 +187,8 @@ export function NailStripEditor({
           <div className="nail-strip-tiles">
             {tiles.map((tile) => (
               <article className={`nail-strip-tile${tile.skipped ? ' is-skipped' : ''}`} key={tile.finger}>
-                <p className="meta">{tile.label}</p>
-                <div className="chip-row">
+                <div className="nail-strip-tile-head">
+                  <p className="meta">{tile.label}</p>
                   <button
                     className="btn btn-ghost"
                     type="button"
@@ -211,6 +211,8 @@ export function NailStripEditor({
                   <button className="btn btn-ghost" type="button" disabled={disabled || tile.skipped} onClick={() => updateTile(tile.finger, { nudge: nextNudge(tile.nudge, 'down', tile.cropSize) })}>
                     Down
                   </button>
+                </div>
+                <div className="nail-nudge-zoom" role="group" aria-label={`${tile.label} zoom`}>
                   <button className="btn btn-ghost" type="button" disabled={disabled || tile.skipped} onClick={() => updateTile(tile.finger, { nudge: nextNudge(tile.nudge, 'in', tile.cropSize) })}>
                     Zoom in
                   </button>
