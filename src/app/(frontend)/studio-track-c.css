@@ -56,6 +56,19 @@
 .inline-confirm p {
   margin: 0;
 }
+.merge-set-panel .btn {
+  justify-self: start;
+}
+.merge-preview h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.merge-preview-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 4px;
+}
 .appointment-group {
   display: grid;
   gap: 14px;
