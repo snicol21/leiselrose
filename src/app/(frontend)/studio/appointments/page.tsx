@@ -2,18 +2,13 @@ import { AppointmentsManager } from '@/components/AppointmentsManager'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
 import { formatDateTime } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
+import { listStudioClients } from '@/lib/studio-clients'
 import type { Appointment, NailSet } from '@/payload-types'
 
 export default async function StudioAppointmentsPage() {
   const payload = await getPayloadClient()
   const [clients, appointments, sets] = await Promise.all([
-    payload.find({
-      collection: 'users',
-      overrideAccess: true,
-      limit: 200,
-      sort: 'displayName',
-      where: { role: { equals: 'client' } },
-    }),
+    listStudioClients(),
     payload.find({
       collection: 'appointments',
       overrideAccess: true,
@@ -44,7 +39,11 @@ export default async function StudioAppointmentsPage() {
         Schedule visits, send reminder texts, and link a finished nail set to a past appointment.
       </p>
       <AppointmentsManager
-        clients={clients.docs.map((client) => ({ id: client.id, displayName: client.displayName }))}
+        clients={clients.map((client) => ({
+          id: client.id,
+          displayName: client.displayName,
+          isAdmin: client.isAdmin,
+        }))}
         appointments={appointmentRows}
         sets={sets.docs.map((doc) => toLinkableSetOption(doc as NailSet, appointmentLabels))}
       />

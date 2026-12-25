@@ -7,12 +7,14 @@ import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
+import { isStaff } from '@/lib/access'
 import { formatDate, formatDateTime, formatMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
 import { nailSetTagLabel } from '@/lib/constants'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay, visibleEmail } from '@/lib/phone'
+import { canOpenStudioClientHistory } from '@/lib/studio-clients'
 import { clientHistoryMetrics, toStudioSetRecord } from '@/lib/studio-sets'
 import type { Appointment, NailSet } from '@/payload-types'
 
@@ -34,7 +36,8 @@ export default async function StudioClientHistoryPage({
   } catch {
     notFound()
   }
-  if (client.role !== 'client') notFound()
+  if (!(await canOpenStudioClientHistory(payload, client))) notFound()
+  const studioAdminClient = isStaff(client)
 
   const [sets, allSets, appointments, allAppointments] = await Promise.all([
     payload.find({
@@ -94,7 +97,8 @@ export default async function StudioClientHistoryPage({
         {email ? <p className="meta">{email}</p> : null}
         <p className="meta">SMS {client.smsOptIn ? 'opted in' : 'off'}</p>
       </div>
-      <p className="status-badge">{inviteLabel}</p>
+      <p className="status-badge">{studioAdminClient ? 'Studio admin' : inviteLabel}</p>
+      {studioAdminClient ? <p className="status-badge admin-client-badge">Admin</p> : null}
       <div className="hero-actions">
         <Link className="btn btn-ghost" href="/studio/clients">
           <ActionIcon name="back" />
@@ -110,7 +114,7 @@ export default async function StudioClientHistoryPage({
         </Link>
       </div>
 
-      {inviteStatus === 'Not Invited' ? (
+      {studioAdminClient ? null : inviteStatus === 'Not Invited' ? (
         <section className="panel section">
           <h2>Welcome invite</h2>
           <p className="meta">This client cannot sign in until you enable the account and send the welcome invite.</p>
@@ -227,14 +231,16 @@ export default async function StudioClientHistoryPage({
         ) : null}
       </section>
 
-      <section className="section">
-        <RoleSettings
-          userId={client.id}
-          displayName={client.displayName}
-          action="promote"
-          redirectTo="/studio/admins"
-        />
-      </section>
+      {studioAdminClient ? null : (
+        <section className="section">
+          <RoleSettings
+            userId={client.id}
+            displayName={client.displayName}
+            action="promote"
+            redirectTo="/studio/admins"
+          />
+        </section>
+      )}
     </>
   )
 }

@@ -10,6 +10,7 @@ import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { receiptSmsBlockReason, type StudioClientOption } from '@/lib/receipt-sms'
+import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import { todayLocalDateInputValue } from '@/lib/studio-sets'
 
 function subscribeNoop() {
@@ -106,7 +107,7 @@ export function LogSetForm({
           <option value="">Unassigned</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
-              {client.displayName}
+              {studioClientPickerLabel(client)}
             </option>
           ))}
         </select>

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { getPayloadClient } from '@/lib/payload'
+import { canOpenStudioClientHistory } from '@/lib/studio-clients'
 import type { NailSet } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +26,7 @@ export default async function PreviewClientPage({
   } catch {
     notFound()
   }
-  if (client.role !== 'client') notFound()
+  if (!(await canOpenStudioClientHistory(payload, client))) notFound()
 
   const sets = await payload.find({
     collection: 'nail-sets',

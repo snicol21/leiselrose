@@ -4,6 +4,7 @@ export type StudioClientOption = {
   phone?: string | null
   smsOptIn?: boolean | null
   smsOptedOutAt?: string | null
+  isAdmin?: boolean | null
 }
 
 export function receiptSmsBlockReason(

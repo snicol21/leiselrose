@@ -10,6 +10,7 @@ import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
+import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
   joinFreeformTags,
@@ -19,7 +20,7 @@ import {
   type StudioSetRecord,
 } from '@/lib/studio-sets'
 
-type ClientOption = { id: number; displayName: string }
+type ClientOption = { id: number; displayName: string; isAdmin?: boolean | null }
 
 function detailsSnapshot(values: {
   title: string
@@ -63,6 +64,10 @@ export function EditSetForm({
   const [featuredInLookbook, setFeaturedInLookbook] = useState(set.featuredInLookbook)
   const [leiselsPick, setLeiselsPick] = useState(set.leiselsPick)
   const [clientId, setClientId] = useState(set.clientId ? String(set.clientId) : '')
+  const pickerClients = useMemo(() => {
+    if (!set.clientId || clients.some((client) => client.id === set.clientId)) return clients
+    return [...clients, { id: set.clientId, displayName: set.clientName || 'Linked client' }]
+  }, [clients, set.clientId, set.clientName])
   const [price, setPrice] = useState(centsToDollarsInput(set.priceCents))
   const [durationMinutes, setDurationMinutes] = useState(
     set.durationMinutes != null ? String(set.durationMinutes) : '',
@@ -494,9 +499,9 @@ export function EditSetForm({
           <label htmlFor="clientId">Linked client</label>
           <select id="clientId" value={clientId} onChange={(event) => setClientId(event.target.value)}>
             <option value="">None (Lookbook only)</option>
-            {clients.map((client) => (
+            {pickerClients.map((client) => (
               <option key={client.id} value={client.id}>
-                {client.displayName}
+                {studioClientPickerLabel(client)}
               </option>
             ))}
           </select>

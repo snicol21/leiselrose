@@ -90,6 +90,7 @@ export const Users: CollectionConfig = {
           if ('firstSignedInAt' in next) delete next.firstSignedInAt
           if ('lastLoginAt' in next) delete next.lastLoginAt
           if ('lastActivitySeenAt' in next) delete next.lastActivitySeenAt
+          if ('alsoClient' in next) delete next.alsoClient
           return next
         }
         if (data && (data.role === 'admin' || data.role === 'co_admin')) {
@@ -130,6 +131,15 @@ export const Users: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       label: 'SMS opt-in',
+    },
+    {
+      name: 'alsoClient',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Include as client',
+      admin: {
+        description: 'Shows this admin in client pickers so sets and appointments can be linked to them.',
+      },
     },
     {
       name: 'smsOptedOutAt',

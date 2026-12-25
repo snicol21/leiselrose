@@ -9,7 +9,10 @@ export default async function NewSetPage({
   searchParams: Promise<{ clientId?: string }>
 }) {
   const { clientId } = await searchParams
-  const clients = await listStudioClients()
+  const requestedId = clientId ? Number(clientId) : NaN
+  const clients = await listStudioClients({
+    includeIds: Number.isFinite(requestedId) && requestedId > 0 ? [requestedId] : [],
+  })
   const selected = clients.find((client) => String(client.id) === String(clientId || ''))
 
   return (

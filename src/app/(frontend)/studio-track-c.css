@@ -1,3 +1,23 @@
+.also-client-toggle {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+}
+.also-client-toggle label {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+}
+.also-client-toggle .meta {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-client-badge {
+  margin-left: 8px;
+  vertical-align: middle;
+}
 .client-toolbar {
   display: grid;
   gap: 12px;
