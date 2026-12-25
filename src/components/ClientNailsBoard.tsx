@@ -23,6 +23,9 @@ export function ClientNailsBoard({
           const photos = (set.photos || [])
             .map((photo) => mediaUrl((photo as Media) || null))
             .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo))
+          const detailStrip = mediaUrl(
+            set.detailStripImage && typeof set.detailStripImage === 'object' ? (set.detailStripImage as Media) : null,
+          )
           const sharePath = set.featuredInLookbook
             ? `/sets/${set.id}`
             : set.receiptShareToken
@@ -33,6 +36,7 @@ export function ClientNailsBoard({
               {photos.length ? (
                 <LookbookPhotos
                   photos={photos}
+                  detailStrip={detailStrip}
                   layout={photos.length > 1 ? 'thumbs' : 'single'}
                   share={{ title: set.title, path: sharePath, text: `${set.title} by Leisel Rose` }}
                 />

@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
+import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
 import { TagToggleChips } from './TagToggleChips'
 import { useToast } from './ToastProvider'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
@@ -41,12 +42,17 @@ export function EditSetForm({
     set.durationMinutes != null ? String(set.durationMinutes) : '',
   )
   const [photos, setPhotos] = useState<StudioPhoto[]>(set.photos)
+  const [detailStrip, setDetailStrip] = useState(set.detailStrip)
+  const [stripDraft, setStripDraft] = useState<NailStripDraft>({ blob: null, include: false })
+  const [pendingStripFiles, setPendingStripFiles] = useState<File[]>([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const photoIds = useMemo(() => photos.map((photo) => photo.id), [photos])
+  const stripSources = pendingStripFiles.length ? pendingStripFiles : photos.map((photo) => photo.url)
+  const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
 
   async function saveFields(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -79,8 +85,51 @@ export function EditSetForm({
       setError(data.error || 'Could not save this set.')
       return
     }
+    if (stripDraft.include && stripDraft.blob) {
+      await saveStrip(false)
+    }
     setNotice('Set saved.')
     showToast(`Set saved · ${title}`)
+    router.refresh()
+  }
+
+  async function saveStrip(showNotice = true) {
+    if (!stripDraft.include || !stripDraft.blob) return
+    setPending(true)
+    setError('')
+    const form = new FormData()
+    form.set('detailStrip', stripDraft.blob, 'nail-strip.png')
+    const response = await fetch(`/api/studio/sets/${set.id}/strip`, {
+      method: 'POST',
+      credentials: 'include',
+      body: form,
+    })
+    const data = await response.json().catch(() => ({}))
+    setPending(false)
+    if (!response.ok) {
+      setError(data.error || 'Could not save the close-up strip.')
+      return
+    }
+    setDetailStrip(data.set?.detailStrip || null)
+    if (showNotice) setNotice('Close-up strip saved.')
+    router.refresh()
+  }
+
+  async function removeStrip() {
+    setPending(true)
+    setError('')
+    const response = await fetch(`/api/studio/sets/${set.id}/strip`, {
+      method: 'DELETE',
+      credentials: 'include',
+    })
+    const data = await response.json().catch(() => ({}))
+    setPending(false)
+    if (!response.ok) {
+      setError(data.error || 'Could not remove the close-up strip.')
+      return
+    }
+    setDetailStrip(null)
+    setNotice('Close-up strip removed.')
     router.refresh()
   }
 
@@ -102,6 +151,8 @@ export function EditSetForm({
       return
     }
     setPhotos(data.set?.photos || [])
+    setDetailStrip(data.set?.detailStrip || null)
+    setPendingStripFiles([])
     setNotice('Photos added.')
     router.refresh()
   }
@@ -167,6 +218,7 @@ export function EditSetForm({
         {photos.length ? (
           <LookbookPhotos
             photos={photos}
+            detailStrip={detailStrip}
             share={{
               title: set.title,
               path: set.featuredInLookbook
@@ -176,6 +228,22 @@ export function EditSetForm({
                   : `/sets/${set.id}`,
             }}
           />
+        ) : null}
+        {photos.length || pendingStripFiles.length ? (
+          <NailStripEditor
+            sources={stripSources}
+            existingUrl={detailStrip?.url}
+            disabled={pending}
+            onDraftChange={onStripDraft}
+            onRemoveExisting={() => {
+              void removeStrip()
+            }}
+          />
+        ) : null}
+        {stripDraft.include && stripDraft.blob ? (
+          <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void saveStrip()}>
+            Save close-up strip
+          </button>
         ) : null}
         {photos.length ? (
           <div className="photo-editor">
@@ -235,6 +303,8 @@ export function EditSetForm({
             multiple
             disabled={pending}
             onChange={(event) => {
+              const files = [...(event.target.files || [])]
+              setPendingStripFiles(files)
               void uploadPhotos(event.target.files)
               event.currentTarget.value = ''
             }}

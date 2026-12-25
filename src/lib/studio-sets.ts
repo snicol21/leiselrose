@@ -30,6 +30,7 @@ export type StudioSetRecord = {
   priceCents: number
   durationMinutes: number | null
   photos: StudioPhoto[]
+  detailStrip: StudioPhoto | null
   receiptShareToken: string | null
 }
 
@@ -97,6 +98,13 @@ export function photoIdsOf(set: Pick<NailSet, 'photos'>): number[] {
     .filter((id): id is number => id != null)
 }
 
+export function studioStripOf(set: Pick<NailSet, 'detailStripImage'>): StudioPhoto | null {
+  const id = relationId(set.detailStripImage)
+  const media = mediaUrl(typeof set.detailStripImage === 'object' ? (set.detailStripImage as Media) : null)
+  if (id == null || !media) return null
+  return { id, ...media }
+}
+
 export function studioPhotosOf(set: Pick<NailSet, 'photos'>): StudioPhoto[] {
   const photos: StudioPhoto[] = []
   for (const photo of set.photos || []) {
@@ -133,6 +141,7 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     priceCents: set.priceCents || 0,
     durationMinutes: set.durationMinutes ?? null,
     photos: studioPhotosOf(set),
+    detailStrip: studioStripOf(set),
     receiptShareToken: set.receiptShareToken || null,
   }
 }

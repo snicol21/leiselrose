@@ -20,6 +20,7 @@ export type PublicLookbookSet = {
   completedAt: string
   leiselsPick: boolean
   photos: PublicPhoto[]
+  detailStrip?: PublicPhoto | null
 }
 
 export type PublicReceipt = {
@@ -60,6 +61,7 @@ type SetLike = {
   featuredInLookbook?: boolean | null
   priceCents?: number | null
   photos?: (MediaLike | string | number | null)[] | null
+  detailStripImage?: MediaLike | string | number | null
   receiptShareToken?: string | null
   aftercareTip?: string | null
 }
@@ -122,6 +124,7 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
     completedAt: doc.completedAt || '',
     leiselsPick: Boolean(doc.leiselsPick),
     photos,
+    detailStrip: mediaUrl(doc.detailStripImage),
   }
 }
 

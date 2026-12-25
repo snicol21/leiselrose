@@ -66,6 +66,15 @@ export const NailSets: CollectionConfig = {
       hasMany: true,
       required: false,
     },
+    {
+      name: 'detailStripImage',
+      type: 'upload',
+      relationTo: 'media',
+      required: false,
+      admin: {
+        description: 'Optional close-up nail strip generated from a hand photo.',
+      },
+    },
     { name: 'completedAt', type: 'date', required: true },
     {
       name: 'priceCents',
