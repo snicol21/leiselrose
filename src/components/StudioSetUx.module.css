@@ -81,7 +81,7 @@
 
 .stickySave {
   position: sticky;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  bottom: 12px;
   z-index: 20;
   display: flex;
   flex-wrap: wrap;
@@ -99,16 +99,10 @@
   margin: 0;
 }
 
-@media (max-width: 759px) {
+@media (max-width: 768px), (display-mode: standalone) {
   .stickySave {
     flex-wrap: nowrap;
     padding-left: 56px;
     padding-right: 52px;
-  }
-}
-
-@media (min-width: 760px) {
-  .stickySave {
-    bottom: 12px;
   }
 }
