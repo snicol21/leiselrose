@@ -18,8 +18,10 @@ export function ActionIcon({
                 ? 'M4.5 11.2 12 5l7.5 6.2V19a1 1 0 0 1-1 1h-4.3v-5.1H9.8V20H5.5a1 1 0 0 1-1-1v-7.8Z'
                 : 'M12 5v14M5 12h14'
 
+  const size = name === 'home' ? 22 : 16
+
   return (
-    <svg className="btn-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
+    <svg className="btn-icon" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false">
       <path d={path} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
