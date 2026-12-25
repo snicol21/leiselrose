@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { EmptyState } from './EmptyState'
 import { formatDate } from '@/lib/analytics'
 import { formatPhoneDisplay } from '@/lib/phone'
+import { clientInviteStatus } from '@/lib/invite-status'
 
 export type ClientRow = {
   id: number
@@ -13,6 +14,8 @@ export type ClientRow = {
   phone?: string | null
   smsOptIn?: boolean | null
   inviteAcceptedAt?: string | null
+  accountEnabled?: boolean | null
+  welcomeSentAt?: string | null
 }
 
 export function ClientsManager({ clients }: { clients: ClientRow[] }) {
@@ -43,25 +46,47 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       return
     }
     setLoginUrl(data.inviteUrl || '')
-    setMessage('Client added. Send a welcome text, or copy the login link.')
+    setMessage('Client added. Enable and send a welcome invite when you are ready.')
     event.currentTarget.reset()
     router.refresh()
   }
 
-  async function sendWelcome(id: number, sendSms: boolean) {
+  async function sendWelcomeInvite(id: number) {
+    const response = await fetch(`/api/studio/clients/${id}/welcome`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      setMessage(data.error || 'Could not send the welcome invite.')
+      return
+    }
+    setLoginUrl(data.welcomeMessage || '')
+    setMessage(
+      data.note ||
+        (data.channel === 'sms'
+          ? `Welcome invite ${data.deliveryStatus}.`
+          : data.channel === 'email'
+            ? `Welcome email ${data.deliveryStatus}.`
+            : 'Account enabled.'),
+    )
+    router.refresh()
+  }
+
+  async function copyLoginLink(id: number) {
     const response = await fetch(`/api/studio/clients/${id}/invite`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sendSms }),
+      body: JSON.stringify({ sendSms: false }),
     })
     const data = await response.json()
     if (!response.ok) {
-      setMessage(data.error || 'Could not send the welcome text.')
+      setMessage(data.error || 'Could not copy the login link.')
       return
     }
     setLoginUrl(data.inviteUrl)
-    setMessage(sendSms ? `Welcome text ${data.smsStatus}.` : 'Login link ready to copy.')
+    setMessage('Login link ready to copy.')
   }
 
   async function viewHistory(id: number) {
@@ -105,14 +130,14 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       {message ? <p className="notice">{message}</p> : null}
       {loginUrl ? (
         <div className="panel stack">
-          <p className="meta">Login link fallback</p>
-          <input readOnly value={loginUrl} aria-label="Login link" />
+          <p className="meta">Welcome message / login link</p>
+          <input readOnly value={loginUrl} aria-label="Welcome message or login link" />
           <button
             className="btn btn-ghost"
             type="button"
             onClick={() => navigator.clipboard.writeText(loginUrl)}
           >
-            Copy login link
+            Copy message
           </button>
         </div>
       ) : null}
@@ -129,7 +154,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               {client.email ? ` · ${client.email}` : ''}
               {` · SMS ${client.smsOptIn ? 'opted in' : 'off'}`}
             </p>
-            <p className="meta">{client.inviteAcceptedAt ? 'Signed in before' : 'Not signed in yet'}</p>
+            <p className="status-badge">{clientInviteStatus(client)}</p>
             {editingId === client.id ? (
               <form
                 className="stack"
@@ -199,12 +224,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               <button
                 className="btn btn-primary"
                 type="button"
-                onClick={() => sendWelcome(client.id, Boolean(client.phone))}
-                disabled={!client.phone}
+                onClick={() => sendWelcomeInvite(client.id)}
               >
-                Send Welcome Text
+                {client.welcomeSentAt ? 'Resend Invite' : 'Enable & Send Welcome Invite'}
               </button>
-              <button className="btn btn-ghost" type="button" onClick={() => sendWelcome(client.id, false)}>
+              <button className="btn btn-ghost" type="button" onClick={() => copyLoginLink(client.id)}>
                 Copy login link
               </button>
               <button className="btn btn-ghost" type="button" onClick={() => viewHistory(client.id)}>

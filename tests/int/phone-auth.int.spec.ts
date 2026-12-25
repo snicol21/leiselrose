@@ -39,6 +39,7 @@ describe.skipIf(!hasDb)('passwordless client auth', () => {
         password: `unused-${stamp}`,
         role: 'client',
         smsOptIn: true,
+        accountEnabled: true,
       } as never,
     })
 
@@ -72,6 +73,7 @@ describe.skipIf(!hasDb)('passwordless client auth', () => {
         password: `unused-${stamp}`,
         role: 'client',
         smsOptIn: true,
+        accountEnabled: true,
       } as never,
     })
 
@@ -121,6 +123,27 @@ describe.skipIf(!hasDb)('passwordless client auth', () => {
     })
     const expired = await verifyLoginCode(payload, phone, getDryRunLoginCode(phone) || '123456')
     expect(expired.ok).toBe(false)
+  })
+
+  it('does not send a login code to a client whose account is not enabled', async () => {
+    const stamp = Date.now() + 29
+    const phone = `+1804${String(stamp).slice(-7)}`
+    await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        displayName: 'Uninvited Client',
+        phone,
+        password: `unused-${stamp}`,
+        role: 'client',
+        smsOptIn: true,
+        accountEnabled: false,
+      } as never,
+    })
+
+    const blocked = await requestLoginCode(payload, phone)
+    expect(blocked.sent).toBe(false)
+    expect(getDryRunLoginCode(phone)).toBeNull()
   })
 
   it('lets admins sign in with email and password', async () => {

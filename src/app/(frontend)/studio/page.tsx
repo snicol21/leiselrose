@@ -1,3 +1,4 @@
+import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
 import type { NailSet } from '@/payload-types'
@@ -93,6 +94,7 @@ export default async function StudioHomePage() {
                 <p className="meta">
                   {clientName} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents || 0)}
                 </p>
+                <SetTagsEditor setId={set.id} tags={set.tags || []} />
               </article>
             )
           })}

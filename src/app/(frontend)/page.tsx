@@ -1,13 +1,17 @@
 import Link from 'next/link'
+import { BloomLogo } from '@/components/BloomLogo'
 import { EmptyState } from '@/components/EmptyState'
-import { LeiselRoseLogo } from '@/components/Logo'
 import { SetCard } from '@/components/SetCard'
-import { getLeiselsPicks, getPublicLookbook } from '@/lib/queries'
+import { getLeiselsPicks, getPublicLookbook, getSeasonalSpotlight } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const [picks, lookbook] = await Promise.all([getLeiselsPicks(), getPublicLookbook()])
+  const [picks, lookbook, seasonal] = await Promise.all([
+    getLeiselsPicks(),
+    getPublicLookbook(),
+    getSeasonalSpotlight(),
+  ])
 
   return (
     <>
@@ -29,12 +33,28 @@ export default async function HomePage() {
           </div>
         </div>
         <div className="panel hero-emblem">
-          <LeiselRoseLogo size="hero" />
+          <BloomLogo />
           <p className="meta" style={{ textAlign: 'center', marginTop: 16 }}>
             A single-line rose for a small studio with a big imagination.
           </p>
         </div>
       </section>
+
+      {seasonal.length ? (
+        <section className="section">
+          <div className="section-head">
+            <h2>Seasonal & Holiday Spotlight</h2>
+            <Link className="nav-link" href="/lookbook?tag=holiday">
+              See all
+            </Link>
+          </div>
+          <div className="pick-strip">
+            {seasonal.map((set) => (
+              <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="section">
         <div className="section-head">

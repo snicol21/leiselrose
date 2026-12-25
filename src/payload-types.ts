@@ -139,6 +139,8 @@ export interface User {
   inviteTokenHash?: string | null;
   inviteExpiresAt?: string | null;
   inviteAcceptedAt?: string | null;
+  accountEnabled?: boolean | null;
+  welcomeSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -214,6 +216,31 @@ export interface NailSet {
   shape?: ('Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval') | null;
   length?: ('Short' | 'Medium' | 'Long') | null;
   technique?: ('Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art') | null;
+  /**
+   * Studio tags for seasons, holidays, and signature styles.
+   */
+  tags?:
+    | (
+        | 'holiday'
+        | 'christmas'
+        | 'halloween'
+        | 'valentines'
+        | 'spring'
+        | 'summer'
+        | 'fall'
+        | 'winter'
+        | 'french'
+        | 'chrome'
+        | 'floral'
+        | '3d-art'
+        | 'cat-eye'
+        | 'glitter'
+        | 'minimal'
+        | 'bridal'
+        | 'pastel'
+        | 'bold'
+      )[]
+    | null;
   colorTags?:
     | {
         tag: string;
@@ -386,6 +413,8 @@ export interface UsersSelect<T extends boolean = true> {
   inviteTokenHash?: T;
   inviteExpiresAt?: T;
   inviteAcceptedAt?: T;
+  accountEnabled?: T;
+  welcomeSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -460,6 +489,7 @@ export interface NailSetsSelect<T extends boolean = true> {
   shape?: T;
   length?: T;
   technique?: T;
+  tags?: T;
   colorTags?:
     | T
     | {

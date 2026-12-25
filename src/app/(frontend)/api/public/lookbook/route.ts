@@ -10,6 +10,7 @@ export async function GET(request: Request) {
     length: url.searchParams.get('length') || undefined,
     technique: url.searchParams.get('technique') || undefined,
     tag: url.searchParams.get('tag') || undefined,
+    pick: url.searchParams.get('pick') || undefined,
   })
   assertNoPii(sets, 'public lookbook')
   return NextResponse.json({ sets })

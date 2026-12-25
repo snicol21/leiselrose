@@ -15,7 +15,7 @@ export default async function StudioClientsPage() {
   return (
     <>
       <h1 className="page-title">Clients & invites</h1>
-      <p className="lede">Add a client with name and phone. Send a welcome text to the login page, with a copy-link fallback.</p>
+      <p className="lede">Add a client with a phone number or email. Enable and send a welcome invite only when you tap the button.</p>
       <ClientsManager
         clients={result.docs.map((client) => ({
           id: client.id,
@@ -24,6 +24,8 @@ export default async function StudioClientsPage() {
           phone: client.phone,
           smsOptIn: client.smsOptIn,
           inviteAcceptedAt: client.inviteAcceptedAt,
+          accountEnabled: client.accountEnabled,
+          welcomeSentAt: client.welcomeSentAt,
         }))}
       />
     </>

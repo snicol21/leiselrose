@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { LENGTHS, SHAPES, TECHNIQUES } from '@/lib/constants'
+import { TagToggleChips } from './TagToggleChips'
+import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 
 type ClientOption = { id: number; displayName: string }
 
@@ -10,6 +11,7 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
   const router = useRouter()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [tags, setTags] = useState<NailSetTag[]>([])
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -93,6 +95,10 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
       <div className="field">
         <label htmlFor="price">Price charged (USD)</label>
         <input id="price" name="price" type="number" min={0} step="0.01" defaultValue={0} />
+      </div>
+      <div className="field">
+        <span className="meta">Studio tags</span>
+        <TagToggleChips value={tags} onChange={setTags} name="tags" />
       </div>
       <div className="field">
         <label htmlFor="colorTags">Color tags (comma separated)</label>

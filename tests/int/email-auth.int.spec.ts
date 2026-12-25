@@ -38,6 +38,7 @@ describe.skipIf(!hasDb)('passwordless email auth', () => {
         password: `unused-${stamp}`,
         role: 'client',
         smsOptIn: false,
+        accountEnabled: true,
       } as never,
     })
 
@@ -64,6 +65,7 @@ describe.skipIf(!hasDb)('passwordless email auth', () => {
         email,
         password: `unused-${stamp}`,
         role: 'client',
+        accountEnabled: true,
       } as never,
     })
 

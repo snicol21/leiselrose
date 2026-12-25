@@ -10,6 +10,7 @@ import {
 import { EMAIL_UNAVAILABLE_ERROR, isEmailConfigured, normalizeEmail, sendLoginCodeEmail } from './email'
 import { appUrl } from './invites'
 import { isPlaceholderEmail, normalizePhoneToE164 } from './phone'
+import { canClientSignIn } from './invite-status'
 import { isSmsConfigured, sendStudioSms } from './sms'
 import { loginCodeSmsBody } from './sms-templates'
 
@@ -80,7 +81,7 @@ export async function requestLoginCode(payload: Payload, rawPhone: string) {
   }
 
   const client = await findUserByPhone(payload, phone)
-  if (!client) {
+  if (!client || !canClientSignIn(client)) {
     return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: false }
   }
 
@@ -147,7 +148,7 @@ export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCod
   }
 
   const client = await findUserByPhone(payload, phone)
-  if (!client) {
+  if (!client || !canClientSignIn(client)) {
     return { ok: false as const, error: 'Could not sign in.' }
   }
 
@@ -207,7 +208,7 @@ export async function requestEmailLoginCode(payload: Payload, rawEmail: string) 
   }
 
   const client = await findUserByEmail(payload, email)
-  if (!client) {
+  if (!client || !canClientSignIn(client)) {
     return { ...GENERIC_EMAIL_OTP_RESPONSE, sent: false, rateLimited: false }
   }
 
@@ -285,7 +286,7 @@ export async function verifyEmailLoginCode(payload: Payload, rawEmail: string, r
   }
 
   const client = await findUserByEmail(payload, email)
-  if (!client) {
+  if (!client || !canClientSignIn(client)) {
     return { ok: false as const, error: 'Could not sign in.' }
   }
 

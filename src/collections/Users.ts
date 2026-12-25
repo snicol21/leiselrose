@@ -85,7 +85,12 @@ export const Users: CollectionConfig = {
           if ('inviteExpiresAt' in next) delete next.inviteExpiresAt
           if ('smsOptIn' in next) delete next.smsOptIn
           if ('smsOptedOutAt' in next) delete next.smsOptedOutAt
+          if ('accountEnabled' in next) delete next.accountEnabled
+          if ('welcomeSentAt' in next) delete next.welcomeSentAt
           return next
+        }
+        if (data && (data.role === 'admin' || data.role === 'co_admin')) {
+          data.accountEnabled = true
         }
         return data
       },
@@ -149,6 +154,25 @@ export const Users: CollectionConfig = {
       type: 'date',
       access: {
         read: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'accountEnabled',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Account enabled',
+      access: {
+        read: ({ req }) => isStaff(req.user) || Boolean(req.user),
+        update: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'welcomeSentAt',
+      type: 'date',
+      admin: { readOnly: true },
+      access: {
+        read: ({ req }) => isStaff(req.user),
+        update: ({ req }) => isStaff(req.user),
       },
     },
   ],
