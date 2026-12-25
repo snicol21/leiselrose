@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ShareButton } from './ShareButton'
 import {
   DOUBLE_TAP_MS,
@@ -199,9 +200,9 @@ export function PhotoViewer({
     swipeStart.current = null
   }
 
-  if (!photo) return null
+  if (!photo || typeof document === 'undefined') return null
 
-  return (
+  return createPortal(
     <div className="photo-viewer" role="dialog" aria-modal="true" aria-label={photo.alt}>
       <div className="photo-viewer-toolbar">
         <button className="photo-viewer-icon" type="button" aria-label="Close photo" onClick={onClose}>
@@ -282,6 +283,7 @@ export function PhotoViewer({
         {share ? <ShareButton title={share.title} text={share.text} path={share.path} /> : null}
         <p className="meta">Pinch, double-tap, or use + / − to inspect each nail.</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

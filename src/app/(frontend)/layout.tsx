@@ -60,7 +60,7 @@ export const viewport: Viewport = {
 
 export default function FrontendLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${script.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable} ${script.variable}`}>
       <body>
         <ToastProvider>
           <div className="site-shell">
