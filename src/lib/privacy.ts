@@ -15,6 +15,7 @@ export type PublicLookbookSet = {
   technique: string
   colorTags: string[]
   vibeTags: string[]
+  tags: string[]
   durationMinutes: number
   completedAt: string
   leiselsPick: boolean
@@ -52,6 +53,7 @@ type SetLike = {
   technique?: string | null
   colorTags?: { tag?: string | null }[] | string[] | null
   vibeTags?: { tag?: string | null }[] | string[] | null
+  tags?: string[] | null
   durationMinutes?: number | null
   completedAt?: string | null
   leiselsPick?: boolean | null
@@ -95,6 +97,7 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
     technique: doc.technique || '',
     colorTags: tagsOf(doc.colorTags),
     vibeTags: tagsOf(doc.vibeTags),
+    tags: (doc.tags || []).map((tag) => String(tag).trim()).filter(Boolean),
     durationMinutes: doc.durationMinutes || 0,
     completedAt: doc.completedAt || '',
     leiselsPick: Boolean(doc.leiselsPick),

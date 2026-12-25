@@ -28,6 +28,7 @@ async function upsertStaff(opts: {
         role: opts.role,
         password: opts.password,
         phone: opts.phone,
+        accountEnabled: true,
       },
     })
     return
@@ -43,6 +44,7 @@ async function upsertStaff(opts: {
       displayName: opts.displayName,
       role: opts.role,
       phone: opts.phone,
+      accountEnabled: true,
     },
   })
 }

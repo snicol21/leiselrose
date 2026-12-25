@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatDate, formatDuration } from '@/lib/analytics'
+import { nailSetTagLabel } from '@/lib/constants'
 import { getPublicLookbookSet } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export default async function LookbookDetailPage({
         ))}
       </div>
       <div className="tag-row">
-        {[...set.colorTags, ...set.vibeTags].map((tag) => (
+        {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].map((tag) => (
           <span className="tag" key={tag}>
             {tag}
           </span>

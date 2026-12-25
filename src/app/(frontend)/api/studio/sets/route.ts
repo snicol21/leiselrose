@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { DEFAULT_AFTERCARE } from '@/lib/constants'
+import { DEFAULT_AFTERCARE, isNailSetTag } from '@/lib/constants'
 import { jsonError, parseTags, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { sendStudioSms } from '@/lib/sms'
@@ -50,6 +50,10 @@ export async function POST(request: Request) {
       technique: (String(form.get('technique') || '') || null) as 'Gel-X' | null,
       colorTags: parseTags(form.get('colorTags')),
       vibeTags: parseTags(form.get('vibeTags')),
+      tags: form
+        .getAll('tags')
+        .map((value) => String(value))
+        .filter(isNailSetTag),
       notes: String(form.get('notes') || ''),
       aftercareTip: DEFAULT_AFTERCARE,
       featuredInLookbook: form.get('featuredInLookbook') === 'on',

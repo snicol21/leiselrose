@@ -1,22 +1,10 @@
 import type { NailSet } from '@/payload-types'
 import { DEFAULT_AFTERCARE } from './constants'
+import { filterLookbookSets, seasonalLookbookSets, type LookbookFilters } from './lookbook-filters'
 import { getPayloadClient } from './payload'
 import { toPublicLookbookSet, toPublicReceipt, type PublicLookbookSet, type PublicReceipt } from './privacy'
 
-export type LookbookFilters = {
-  q?: string
-  shape?: string
-  length?: string
-  technique?: string
-  tag?: string
-}
-
-function matchesKeyword(set: PublicLookbookSet, q: string): boolean {
-  const haystack = [set.title, set.shape, set.length, set.technique, ...set.colorTags, ...set.vibeTags]
-    .join(' ')
-    .toLowerCase()
-  return haystack.includes(q.toLowerCase())
-}
+export type { LookbookFilters }
 
 export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<PublicLookbookSet[]> {
   const payload = await getPayloadClient()
@@ -29,22 +17,10 @@ export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<
     where: { featuredInLookbook: { equals: true } },
   })
 
-  let sets = result.docs
+  const sets = result.docs
     .map((doc) => toPublicLookbookSet(doc as NailSet))
     .filter((set) => set.photos.length > 0)
-  if (filters.shape) sets = sets.filter((set) => set.shape === filters.shape)
-  if (filters.length) sets = sets.filter((set) => set.length === filters.length)
-  if (filters.technique) sets = sets.filter((set) => set.technique === filters.technique)
-  if (filters.tag) {
-    const tag = filters.tag.toLowerCase()
-    sets = sets.filter(
-      (set) =>
-        set.colorTags.some((item) => item.toLowerCase() === tag) ||
-        set.vibeTags.some((item) => item.toLowerCase() === tag),
-    )
-  }
-  if (filters.q?.trim()) sets = sets.filter((set) => matchesKeyword(set, filters.q!.trim()))
-  return sets
+  return filterLookbookSets(sets, filters)
 }
 
 export async function getPublicLookbookSet(id: string): Promise<PublicLookbookSet | null> {
@@ -69,6 +45,11 @@ export async function getLeiselsPicks(): Promise<PublicLookbookSet[]> {
   const sets = await getPublicLookbook()
   const picks = sets.filter((set) => set.leiselsPick)
   return (picks.length ? picks : sets).slice(0, 8)
+}
+
+export async function getSeasonalSpotlight(): Promise<PublicLookbookSet[]> {
+  const sets = await getPublicLookbook()
+  return seasonalLookbookSets(sets).slice(0, 8)
 }
 
 export async function getPublicReceipt(shareToken: string): Promise<PublicReceipt | null> {

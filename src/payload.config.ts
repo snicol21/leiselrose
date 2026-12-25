@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { NailSets } from './collections/NailSets'
 import { SmsMessages } from './collections/SmsMessages'
 import { Users } from './collections/Users'
+import { STARTUP_SCHEMA_STATEMENTS } from './lib/schema'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -41,16 +42,9 @@ export default buildConfig({
   }),
   onInit: async (payload) => {
     // Production does not push schema. Keep Lookbook media reads and optional set imports working.
-    const statements = [
-      ...(blobToken ? [`ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "_objectkey" varchar`] : []),
-      `ALTER TABLE "nail_sets" ALTER COLUMN "client_id" DROP NOT NULL`,
-      `ALTER TABLE "nail_sets" ALTER COLUMN "price_cents" DROP NOT NULL`,
-      `ALTER TABLE "nail_sets" ALTER COLUMN "price_cents" SET DEFAULT 0`,
-      `ALTER TABLE "nail_sets" ALTER COLUMN "duration_minutes" DROP NOT NULL`,
-      `ALTER TABLE "nail_sets" ALTER COLUMN "shape" DROP NOT NULL`,
-      `ALTER TABLE "nail_sets" ALTER COLUMN "length" DROP NOT NULL`,
-      `ALTER TABLE "nail_sets" ALTER COLUMN "technique" DROP NOT NULL`,
-    ]
+    const statements = STARTUP_SCHEMA_STATEMENTS.filter(
+      (statement) => blobToken || !statement.includes('"_objectkey"'),
+    )
     for (const statement of statements) {
       try {
         await payload.db.drizzle.execute(sql.raw(statement))

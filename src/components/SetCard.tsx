@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import { formatDuration } from '@/lib/analytics'
+import { nailSetTagLabel } from '@/lib/constants'
 
 export function SetCard({ set, href }: { set: PublicLookbookSet; href?: string }) {
   const photo = set.photos[0]
@@ -19,7 +20,7 @@ export function SetCard({ set, href }: { set: PublicLookbookSet; href?: string }
         </p>
         {set.durationMinutes ? <p className="meta">{formatDuration(set.durationMinutes)}</p> : null}
         <div className="tag-row">
-          {[...set.colorTags, ...set.vibeTags].slice(0, 4).map((tag) => (
+          {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].slice(0, 4).map((tag) => (
             <span className="tag" key={tag}>
               {tag}
             </span>

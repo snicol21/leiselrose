@@ -1,6 +1,6 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { isStaff } from '../lib/access'
-import { LENGTHS, SHAPES, TECHNIQUES } from '../lib/constants'
+import { LENGTHS, NAIL_SET_TAGS, NAIL_SET_TAG_LABELS, SHAPES, TECHNIQUES } from '../lib/constants'
 import { createShareToken } from '../lib/invites'
 
 const staffOrOwnerRead: FieldAccess = ({ req, doc }) => {
@@ -93,6 +93,16 @@ export const NailSets: CollectionConfig = {
       type: 'select',
       required: false,
       options: TECHNIQUES.map((value) => ({ label: value, value })),
+    },
+    {
+      name: 'tags',
+      type: 'select',
+      hasMany: true,
+      required: false,
+      options: NAIL_SET_TAGS.map((value) => ({ label: NAIL_SET_TAG_LABELS[value], value })),
+      admin: {
+        description: 'Studio tags for seasons, holidays, and signature styles.',
+      },
     },
     {
       name: 'colorTags',

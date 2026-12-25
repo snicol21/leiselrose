@@ -15,6 +15,26 @@ type DemoSet = {
   priceCents: number
   daysAgo: number
   pick?: boolean
+  tags?: Array<
+    | 'holiday'
+    | 'christmas'
+    | 'halloween'
+    | 'valentines'
+    | 'spring'
+    | 'summer'
+    | 'fall'
+    | 'winter'
+    | 'french'
+    | 'chrome'
+    | 'floral'
+    | '3d-art'
+    | 'cat-eye'
+    | 'glitter'
+    | 'minimal'
+    | 'bridal'
+    | 'pastel'
+    | 'bold'
+  >
   fill: string
   accent: string
 }
@@ -31,6 +51,7 @@ const DEMO_SETS: DemoSet[] = [
     priceCents: 6500,
     daysAgo: 2,
     pick: true,
+    tags: ['christmas', 'holiday', 'pastel'],
     fill: '#FFB4A2',
     accent: '#FF9E8A',
   },
@@ -152,6 +173,7 @@ async function main() {
         phone: `+1555555010${index + 1}`,
         smsOptIn: true,
         inviteAcceptedAt: new Date().toISOString(),
+        accountEnabled: true,
       },
     })
     clients.push(client)
@@ -187,6 +209,7 @@ async function main() {
         technique: demo.technique,
         colorTags: demo.colorTags.map((tag) => ({ tag })),
         vibeTags: demo.vibeTags.map((tag) => ({ tag })),
+        tags: demo.tags,
         featuredInLookbook: true,
         leiselsPick: Boolean(demo.pick),
         notes: 'Demo studio note for local preview.',

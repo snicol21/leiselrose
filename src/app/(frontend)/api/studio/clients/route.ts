@@ -27,6 +27,8 @@ export async function GET() {
       smsOptedOutAt: client.smsOptedOutAt,
       inviteAcceptedAt: client.inviteAcceptedAt,
       inviteExpiresAt: client.inviteExpiresAt,
+      accountEnabled: client.accountEnabled,
+      welcomeSentAt: client.welcomeSentAt,
     })),
   })
 }
@@ -75,13 +77,14 @@ export async function POST(request: Request) {
         role: 'client',
         phone: phone || undefined,
         smsOptIn: Boolean(phone) && body.smsOptIn !== false,
+        accountEnabled: false,
       },
     })
 
     const welcome = await sendWelcomeText({
       payload,
       client: created,
-      sendSms: Boolean(phone) && Boolean(body.sendSms),
+      sendSms: false,
     })
 
     return NextResponse.json({
