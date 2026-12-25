@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
 import { StudioSetRow } from './StudioSetRow'
@@ -24,12 +25,22 @@ const TRIAGE_FILTERS: Array<{ id: StudioSetTriageFilter; label: string }> = [
   { id: 'needs-photos', label: 'Needs photos' },
 ]
 
-export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
+export function StudioSetsBrowser({
+  sets,
+  clientId = null,
+}: {
+  sets: StudioSetRecord[]
+  clientId?: number | null
+}) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StudioSetTriageFilter>('all')
-  const counts = useMemo(() => studioSetTriageCounts(sets), [sets])
+  const scopedSets = useMemo(
+    () => (clientId == null ? sets : sets.filter((set) => set.clientId === clientId)),
+    [clientId, sets],
+  )
+  const counts = useMemo(() => studioSetTriageCounts(scopedSets), [scopedSets])
   const visible = useMemo(() => {
-    const triaged = filterStudioSets(sets, filter)
+    const triaged = filterStudioSets(scopedSets, filter)
     const needle = query.trim().toLowerCase()
     if (!needle) return triaged
     return triaged.filter((set) => {
@@ -49,7 +60,7 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
         .toLowerCase()
       return haystack.includes(needle)
     })
-  }, [filter, query, sets])
+  }, [filter, query, scopedSets])
 
   function pillLabel(id: StudioSetTriageFilter, label: string) {
     if (id === 'unassigned') return `${label} (${counts.unassigned})`
@@ -62,6 +73,12 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
       return {
         title: 'No sets yet',
         body: 'Log a finished set to start the studio history.',
+      }
+    }
+    if (clientId != null && !scopedSets.length) {
+      return {
+        title: 'No sets for this client',
+        body: 'Log a finished set for this client, or clear the client filter.',
       }
     }
     if (filter === 'unassigned') {
@@ -84,8 +101,19 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
 
   const empty = emptyCopy()
 
+  const scopedClientName =
+    clientId == null ? null : scopedSets.find((set) => set.clientName)?.clientName || 'this client'
+
   return (
     <div className="stack">
+      {clientId != null ? (
+        <p className="notice">
+          Showing sets for {scopedClientName}.{' '}
+          <Link className="client-history-link" href="/studio/sets">
+            Show all sets
+          </Link>
+        </p>
+      ) : null}
       <div className="field">
         <label htmlFor="set-search">Search sets</label>
         <input
@@ -117,7 +145,7 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
         })}
       </div>
       <p className="meta">
-        {visible.length} of {sets.length} sets
+        {visible.length} of {scopedSets.length} sets
       </p>
       {visible.length ? (
         <div className="stack">

@@ -9,6 +9,11 @@ import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
 import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
+import {
+  emptyClientNailHistory,
+  formatClientNailHistorySummary,
+  type ClientNailHistory,
+} from '@/lib/studio-client-history'
 import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientRow = {
@@ -23,6 +28,7 @@ export type ClientRow = {
   firstSignedInAt?: string | null
   lastLoginAt?: string | null
   isStudioAdmin?: boolean | null
+  nailHistory?: ClientNailHistory | null
 }
 
 export function ClientsManager({ clients }: { clients: ClientRow[] }) {
@@ -237,9 +243,15 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       {clients.length && !visibleClients.length ? (
         <EmptyState title="No matching clients" body="Try a different name, phone number, or email." />
       ) : null}
-      <div className="stack">
-        {visibleClients.map((client) => (
-          <article className="panel stack" key={client.id}>
+      <div className="stack client-list">
+        {visibleClients.map((client) => {
+          const nailHistory = client.nailHistory || emptyClientNailHistory()
+          const overflowHref =
+            nailHistory.recentSets[0] != null
+              ? `/studio/sets?clientId=${client.id}`
+              : `/studio/clients/${client.id}`
+          return (
+          <article className="panel stack client-card" key={client.id}>
             <h2>
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
                 {client.displayName}
@@ -251,6 +263,31 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               {client.email ? <p className="meta">{client.email}</p> : null}
               <p className="meta">SMS {client.smsOptIn ? 'opted in' : 'off'}</p>
             </div>
+            <p className="client-history-summary">{formatClientNailHistorySummary(nailHistory)}</p>
+            {nailHistory.recentSets.length ? (
+              <div className="client-set-thumbs" aria-label={`${client.displayName} recent sets`}>
+                {nailHistory.recentSets.map((set) => (
+                  <Link
+                    key={set.id}
+                    className="client-set-thumb"
+                    href={`/studio/sets/${set.id}`}
+                    aria-label={`Open ${set.title}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={set.thumbnailUrl} alt="" />
+                  </Link>
+                ))}
+                {nailHistory.remainingCount > 0 ? (
+                  <Link
+                    className="client-set-more"
+                    href={overflowHref}
+                    aria-label={`${nailHistory.remainingCount} more sets for ${client.displayName}`}
+                  >
+                    +{nailHistory.remainingCount}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
             <p className="status-badge">{client.isStudioAdmin ? 'Studio admin' : clientInviteStatusLabel(client)}</p>
             {!client.isStudioAdmin && editingId === client.id ? (
               <form
@@ -329,66 +366,74 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               </form>
             ) : null}
             {client.isStudioAdmin ? (
-              <div className="chip-row">
+              <div className="client-card-action-row">
                 <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
                   <ActionIcon name="history" />
-                  View history
+                  History
                 </Link>
                 <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
                   <ActionIcon name="preview" />
-                  Preview as client
+                  Preview
                 </Link>
               </div>
             ) : (
-              <>
-                <div className="chip-row">
-                  <button className="btn btn-ghost" type="button" onClick={() => setEditingId(client.id)}>
-                    <ActionIcon name="edit" />
-                    Edit client
-                  </button>
+              <div className="client-card-actions">
+                <div className="client-card-action-row">
                   <button
-                    className="btn btn-primary"
+                    className="btn btn-ghost"
                     type="button"
-                    disabled={sendingId != null}
-                    onClick={() => sendWelcomeInvite(client.id, client.displayName)}
+                    aria-label={`Edit ${client.displayName}`}
+                    onClick={() => setEditingId(client.id)}
                   >
-                    {sendingId === client.id
-                      ? 'Sending...'
-                      : client.welcomeSentAt
-                        ? 'Resend invite'
-                        : 'Enable & send welcome invite'}
+                    <ActionIcon name="edit" />
+                    Edit
                   </button>
+                  <details className="client-more">
+                    <summary className="btn btn-ghost" aria-label={`More actions for ${client.displayName}`}>
+                      More
+                    </summary>
+                    <div className="client-more-menu">
+                      <button
+                        className="btn btn-ghost"
+                        type="button"
+                        disabled={copyingId != null}
+                        onClick={() => copyLoginLink(client.id)}
+                      >
+                        {copyingId === client.id ? 'Copying...' : 'Copy login link'}
+                      </button>
+                      <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
+                        <ActionIcon name="history" />
+                        View history
+                      </Link>
+                      <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
+                        <ActionIcon name="preview" />
+                        Preview as client
+                      </Link>
+                    </div>
+                  </details>
                 </div>
+                <button
+                  className="btn btn-primary client-card-invite"
+                  type="button"
+                  disabled={sendingId != null}
+                  onClick={() => sendWelcomeInvite(client.id, client.displayName)}
+                >
+                  {sendingId === client.id
+                    ? 'Sending...'
+                    : client.welcomeSentAt
+                      ? 'Resend invite'
+                      : 'Enable & send welcome invite'}
+                </button>
                 {copiedId === client.id ? (
                   <p className="notice" role="status" aria-live="polite">
                     Login link copied.
                   </p>
                 ) : null}
-                <details className="client-more">
-                  <summary className="btn btn-ghost">More actions</summary>
-                  <div className="client-more-menu">
-                    <button
-                      className="btn btn-ghost"
-                      type="button"
-                      disabled={copyingId != null}
-                      onClick={() => copyLoginLink(client.id)}
-                    >
-                      {copyingId === client.id ? 'Copying...' : 'Copy login link'}
-                    </button>
-                    <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
-                      <ActionIcon name="history" />
-                      View history
-                    </Link>
-                    <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
-                      <ActionIcon name="preview" />
-                      Preview as client
-                    </Link>
-                  </div>
-                </details>
-              </>
+              </div>
             )}
           </article>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
