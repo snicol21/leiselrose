@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import {
   ROUTE_PROGRESS_TIMEOUT_MS,
   routeKey,
-  shouldStartFromHistoryUrl,
+  shouldFinishRouteProgress,
   shouldStartRouteProgress,
 } from '@/lib/route-progress'
 
@@ -118,27 +118,21 @@ export function RouteProgress() {
       startRef.current()
     }
 
-    const originalPush = history.pushState.bind(history)
-    history.pushState = ((data, unused, url) => {
-      if (typeof url === 'string' || url instanceof URL) {
-        if (shouldStartFromHistoryUrl(String(url), window.location.href, window.location.origin)) {
-          queueMicrotask(() => startRef.current())
-        }
-      }
-      return originalPush(data, unused, url)
-    }) as History['pushState']
+    const onPopState = () => {
+      if (startKeyRef.current) finishRef.current()
+    }
 
     document.addEventListener('click', onClick, true)
+    window.addEventListener('popstate', onPopState)
     return () => {
       document.removeEventListener('click', onClick, true)
-      history.pushState = originalPush
+      window.removeEventListener('popstate', onPopState)
       clearTimers()
     }
   }, [])
 
   useEffect(() => {
-    if (!startKeyRef.current) return
-    if (committedKey !== startKeyRef.current) finishRef.current()
+    if (shouldFinishRouteProgress(startKeyRef.current, committedKey)) finishRef.current()
   }, [committedKey])
 
   if (!isClient) return null
