@@ -28,7 +28,11 @@ export function smsKindLabel(kind: string | null | undefined): string {
   }
 }
 
-export function reminderResultMessage(status: string | null | undefined, clientName: string): string {
+export function reminderResultMessage(
+  status: string | null | undefined,
+  clientName: string,
+  error?: string | null,
+): string {
   switch (status) {
     case 'sent':
       return `Reminder text sent to ${clientName}`
@@ -37,7 +41,9 @@ export function reminderResultMessage(status: string | null | undefined, clientN
     case 'skipped_opt_out':
       return `Not sent: ${clientName} opted out`
     case 'failed':
-      return `Reminder failed for ${clientName}`
+      return error === 'Rate limited'
+        ? `Reminder failed for ${clientName}. Try again later.`
+        : `Reminder failed for ${clientName}`
     default:
       return smsStatusLabel(status)
   }

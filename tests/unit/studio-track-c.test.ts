@@ -23,6 +23,9 @@ describe('studio SMS labels', () => {
     expect(reminderResultMessage('skipped_opt_out', 'Millie')).toBe('Not sent: Millie opted out')
     expect(reminderResultMessage('dry_run', 'Millie')).toBe('Logged only in test mode for Millie')
     expect(reminderResultMessage('failed', 'Millie')).toBe('Reminder failed for Millie')
+    expect(reminderResultMessage('failed', 'Millie', 'Rate limited')).toBe(
+      'Reminder failed for Millie. Try again later.',
+    )
   })
 })
 
@@ -65,5 +68,6 @@ describe('studio activity links', () => {
     expect(studioActivityHref({ id: 'appointment-scheduled-9' })).toBe('/studio/appointments')
     expect(studioActivityHref({ id: 'reminder-sent-9' })).toBe('/studio/appointments')
     expect(studioActivityHref({ id: 'sms-3' })).toBeNull()
+    expect(studioActivityHref({ id: 'sms-3', href: '/studio/clients/5' })).toBe('/studio/clients/5')
   })
 })

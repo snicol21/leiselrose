@@ -15,6 +15,7 @@ export type StudioActivityItem = {
   title: string
   detail: string
   at: string
+  href?: string | null
 }
 
 export type ActivityClient = {
@@ -47,6 +48,7 @@ export type ActivitySet = {
 export type ActivitySms = {
   id: number
   kind: string
+  clientId?: number | null
   clientName?: string | null
   sentAt: string
   status: string
@@ -74,6 +76,7 @@ export function buildStudioActivity(input: {
             title: `Added ${client.displayName}`,
             detail: 'New client saved',
             at: client.createdAt,
+            href: `/studio/clients/${client.id}`,
           }
         : null,
     )
@@ -86,6 +89,7 @@ export function buildStudioActivity(input: {
             title: `Welcome invite sent to ${client.displayName}`,
             detail: 'Welcome invite sent',
             at: client.welcomeSentAt,
+            href: `/studio/clients/${client.id}`,
           }
         : null,
     )
@@ -99,6 +103,7 @@ export function buildStudioActivity(input: {
             title: `${client.displayName} signed in for the first time`,
             detail: 'First sign-in',
             at: signedInAt,
+            href: `/studio/clients/${client.id}`,
           }
         : null,
     )
@@ -112,6 +117,7 @@ export function buildStudioActivity(input: {
       title: `Appointment scheduled for ${appointment.clientName}`,
       detail: formatDateTime(appointment.scheduledFor),
       at: scheduledAt,
+      href: '/studio/appointments',
     })
     pushItem(
       items,
@@ -119,9 +125,10 @@ export function buildStudioActivity(input: {
         ? {
             id: `reminder-sent-${appointment.id}`,
             kind: 'reminder_sent',
-            title: `Reminder text sent to ${appointment.clientName}`,
+            title: `Reminder recorded for ${appointment.clientName}`,
             detail: formatDateTime(appointment.scheduledFor),
             at: appointment.reminderSentAt,
+            href: '/studio/appointments',
           }
         : null,
     )
@@ -132,6 +139,7 @@ export function buildStudioActivity(input: {
         title: `Appointment completed for ${appointment.clientName}`,
         detail: formatDateTime(appointment.scheduledFor),
         at: appointment.updatedAt || appointment.scheduledFor,
+        href: '/studio/appointments',
       })
     }
   }
@@ -147,6 +155,7 @@ export function buildStudioActivity(input: {
             title: `Saved ${set.title}`,
             detail: set.clientName ? `Set for ${set.clientName}` : 'Studio set saved',
             at,
+            href: `/studio/sets/${set.id}`,
           }
         : null,
     )
@@ -154,15 +163,23 @@ export function buildStudioActivity(input: {
 
   for (const message of input.messages || []) {
     if (message.kind !== 'invite' && message.kind !== 'reminder') continue
-    if (message.status === 'failed') continue
+    if (message.status === 'failed' || message.status === 'skipped_opt_out') continue
     const who = message.clientName || 'a client'
+    const loggedOnly = message.status === 'dry_run'
     pushItem(items, {
       id: `sms-${message.id}`,
       kind: message.kind === 'invite' ? 'invite_sent' : 'reminder_sent',
       title:
-        message.kind === 'invite' ? `Welcome text sent to ${who}` : `Reminder text sent to ${who}`,
-      detail: message.status === 'dry_run' ? 'Logged only in test mode' : 'Text sent',
+        message.kind === 'invite'
+          ? loggedOnly
+            ? `Welcome text logged for ${who}`
+            : `Welcome text sent to ${who}`
+          : loggedOnly
+            ? `Reminder logged for ${who}`
+            : `Reminder text sent to ${who}`,
+      detail: loggedOnly ? 'Logged only in test mode' : 'Text sent',
       at: message.sentAt,
+      href: message.clientId ? `/studio/clients/${message.clientId}` : '/studio/sms',
     })
   }
 

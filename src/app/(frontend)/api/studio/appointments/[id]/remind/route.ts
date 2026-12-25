@@ -51,6 +51,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   return NextResponse.json({
     status: sms.status,
     label: smsStatusLabel(sms.status),
-    message: reminderResultMessage(sms.status, clientName),
+    error: sms.error || null,
+    message: reminderResultMessage(sms.status, clientName, sms.error),
   })
 }

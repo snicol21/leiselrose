@@ -1,4 +1,6 @@
-export function studioActivityHref(item: { id: string; kind?: string }): string | null {
+export function studioActivityHref(item: { id: string; kind?: string; href?: string | null }): string | null {
+  if (item.href) return item.href
+
   const clientMatch = item.id.match(/^(?:client-added|invite-sent|client-signed-in)-(\d+)$/)
   if (clientMatch) return `/studio/clients/${clientMatch[1]}`
 
