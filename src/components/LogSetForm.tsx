@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
 import { persistToast } from './ToastProvider'
 import { TagToggleChips } from './TagToggleChips'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
@@ -19,6 +20,9 @@ export function LogSetForm({
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [tags, setTags] = useState<NailSetTag[]>([])
+  const [photos, setPhotos] = useState<File[]>([])
+  const [stripDraft, setStripDraft] = useState<NailStripDraft>({ blob: null, include: false })
+  const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,6 +30,9 @@ export function LogSetForm({
     setError('')
     const form = event.currentTarget
     const data = new FormData(form)
+    if (stripDraft.include && stripDraft.blob) {
+      data.set('detailStrip', stripDraft.blob, 'nail-strip.png')
+    }
     const title = String(data.get('title') || 'set')
     const response = await fetch('/api/studio/sets', {
       method: 'POST',
@@ -58,8 +65,18 @@ export function LogSetForm({
       </div>
       <div className="field">
         <label htmlFor="photos">Photos</label>
-        <input id="photos" name="photos" type="file" accept="image/*" multiple />
+        <input
+          id="photos"
+          name="photos"
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={(event) => setPhotos([...(event.target.files || [])])}
+        />
       </div>
+      {photos.length ? (
+        <NailStripEditor sources={photos} disabled={pending} onDraftChange={onStripDraft} />
+      ) : null}
       <div className="field">
         <label htmlFor="title">Set title</label>
         <input id="title" name="title" required />

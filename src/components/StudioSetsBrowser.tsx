@@ -69,6 +69,10 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
                     sharePath={studioSharePath(set)}
                     editHref={`/studio/sets/${set.id}`}
                   />
+                  {set.detailStrip ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="set-row-strip" src={set.detailStrip.url} alt={set.detailStrip.alt} />
+                  ) : null}
                 </div>
                 <div className="stack">
                   <h3>{set.title}</h3>

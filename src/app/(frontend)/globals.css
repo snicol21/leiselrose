@@ -963,6 +963,76 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .photo-single .card-photo,
 .history-thumbs .photo-open { width: 100%; }
 
+.detail-strip {
+  margin: 14px 0 0;
+  padding: 0;
+  max-width: 100%;
+}
+.detail-strip img,
+.detail-strip-preview,
+.photo-viewer-strip,
+.set-row-strip {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: #0b0a0c;
+  border: 1px solid rgb(244 178 161 / 0.28);
+  border-radius: 18px;
+}
+.detail-strip.is-compact {
+  margin: 0;
+  padding: 8px 10px 10px;
+  background: #0b0a0c;
+}
+.detail-strip.is-compact img {
+  border-radius: 12px;
+}
+.photo-viewer-strip {
+  max-height: 92px;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.set-row-media {
+  display: grid;
+  gap: 8px;
+}
+.set-row-strip {
+  width: 88px;
+  border-radius: 10px;
+}
+.nail-strip-editor {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgb(11 10 12 / 0.55);
+}
+.nail-strip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+}
+.nail-strip-head h3 { margin: 0 0 6px; }
+.nail-strip-canvas { display: none; }
+.nail-strip-tiles {
+  display: grid;
+  gap: 12px;
+}
+.nail-strip-tile {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-elev);
+}
+.nail-strip-tile.is-skipped { opacity: 0.62; }
+.nail-nudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .toast-stack {
   position: fixed;
   left: 50%;
@@ -1156,6 +1226,8 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   .photo-editor { grid-template-columns: repeat(2, 1fr); }
   .set-row { grid-template-columns: 120px 1fr; }
   .set-row-thumb { width: 120px; height: 152px; }
+  .set-row-strip { width: 120px; }
+  .nail-strip-tiles { grid-template-columns: repeat(2, 1fr); }
   .stat-grid { grid-template-columns: repeat(4, 1fr); }
   .filter-row { grid-template-columns: repeat(4, 1fr); }
   .site-footer-inner {

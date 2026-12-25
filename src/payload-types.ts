@@ -213,6 +213,10 @@ export interface NailSet {
    */
   client?: (number | null) | User;
   photos?: (number | Media)[] | null;
+  /**
+   * Optional close-up nail strip generated from a hand photo.
+   */
+  detailStripImage?: (number | null) | Media;
   completedAt: string;
   priceCents?: number | null;
   durationMinutes?: number | null;
@@ -493,6 +497,7 @@ export interface NailSetsSelect<T extends boolean = true> {
   title?: T;
   client?: T;
   photos?: T;
+  detailStripImage?: T;
   completedAt?: T;
   priceCents?: T;
   durationMinutes?: T;
