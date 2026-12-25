@@ -51,7 +51,7 @@ export default async function LookbookDetailPage({
   const canEdit = isStaff(user)
 
   return (
-    <article>
+    <article className="share-set">
       <p className="kicker">Lookbook set</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">

@@ -223,7 +223,11 @@ export function LoginForm() {
 
       {!backup && codeSent ? (
         <form className="stack" onSubmit={verifyCode}>
-          {notice ? <p className="notice">{notice}</p> : null}
+          {notice ? (
+            <p className="notice" role="status" aria-live="polite">
+              {notice}
+            </p>
+          ) : null}
           <div className="field">
             <label htmlFor="code">6-digit code</label>
             <div className="otp">

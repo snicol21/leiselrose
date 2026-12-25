@@ -10,7 +10,7 @@
 }
 
 .hit:focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid #f4b2a1;
   outline-offset: 2px;
 }
 
@@ -97,12 +97,13 @@
 
 .stickySave p {
   margin: 0;
+  white-space: nowrap;
 }
 
 @media (max-width: 768px), (display-mode: standalone) {
   .stickySave {
+    bottom: 12px;
     flex-wrap: nowrap;
-    padding-left: 56px;
-    padding-right: 52px;
+    padding: 12px 14px;
   }
 }

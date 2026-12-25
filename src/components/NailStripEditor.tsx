@@ -177,7 +177,9 @@ export function NailStripEditor({
       </div>
 
       {status === 'missing' ? (
-        <p className="notice">No hand detected automatically. You can still save the photo.</p>
+        <p className="notice" role="status" aria-live="polite">
+          No hand detected automatically. You can still save the photo.
+        </p>
       ) : null}
 
       {showPreview ? (

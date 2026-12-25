@@ -10,9 +10,8 @@ function ActivityCopy({ item }: { item: StudioActivityFeedItem }) {
       <p>
         <strong>{item.title}</strong>
       </p>
-      <p className="meta">
-        {item.detail} · {formatDateTime(item.at)}
-      </p>
+      <p className="meta">{item.detail}</p>
+      <p className="meta">Logged {formatDateTime(item.at)}</p>
     </div>
   )
 }

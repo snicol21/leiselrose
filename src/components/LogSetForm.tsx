@@ -91,7 +91,7 @@ export function LogSetForm({
   }
 
   return (
-    <form className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
+    <form id="log-set-form" className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
       <div className="field">
         <label htmlFor="clientId">Client</label>
         <select
@@ -258,7 +258,7 @@ export function LogSetForm({
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {pending ? 'Saving...' : 'Save finished set'}
       </button>
-      <StickySaveBar dirty={dirty} pending={pending} label="Save finished set" />
+      <StickySaveBar dirty={dirty} pending={pending} label="Save finished set" formId="log-set-form" />
     </form>
   )
 }

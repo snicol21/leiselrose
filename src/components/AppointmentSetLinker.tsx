@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useToast } from './ToastProvider'
+import { useDialogFocus } from './useDialogFocus'
 import { formatDate } from '@/lib/analytics'
 import { groupLinkableSets, type LinkableSetOption, type LinkedSetSummary } from '@/lib/appointment-sets'
 import '@/app/(frontend)/studio-track-c.css'
@@ -42,7 +43,7 @@ export function AppointmentSetLinker({
   const { showToast } = useToast()
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
-  const previousFocus = useRef<HTMLElement | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState(false)
@@ -52,12 +53,12 @@ export function AppointmentSetLinker({
   const grouped = useMemo(() => groupLinkableSets(sets, clientId, query), [sets, clientId, query])
   const visibleCount = grouped.unassigned.length + grouped.thisClient.length + grouped.otherClients.length
 
+  useDialogFocus(open, closeRef, panelRef)
+
   useEffect(() => {
     if (!open) return
-    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false)
@@ -68,7 +69,6 @@ export function AppointmentSetLinker({
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
-      previousFocus.current?.focus()
     }
   }, [open])
 
@@ -184,7 +184,7 @@ export function AppointmentSetLinker({
       {disabled ? null : (
         <div className="chip-row">
           <button
-            className="btn btn-primary"
+            className="btn btn-ghost"
             type="button"
             disabled={pending}
             onClick={() => {
@@ -244,7 +244,13 @@ export function AppointmentSetLinker({
                   setPendingSet(null)
                 }}
               />
-              <div className="share-sheet-panel set-picker-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+              <div
+                ref={panelRef}
+                className="share-sheet-panel set-picker-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+              >
                 <div className="share-sheet-head">
                   <div>
                     <p className="kicker">Appointment</p>

@@ -55,18 +55,21 @@ export function LookbookBrowser({
   return (
     <>
       <div className="filters">
-        <input
-          className="search"
-          type="search"
-          placeholder="Search almond, chrome, cherry..."
-          value={filters.q || ''}
-          aria-label="Search lookbook"
-          enterKeyHint="search"
-          autoComplete="off"
-          onChange={(event) => update({ ...filters, q: event.target.value })}
-        />
+        <div className="field">
+          <label htmlFor="lookbook-search">Search sets</label>
+          <input
+            id="lookbook-search"
+            className="search"
+            type="search"
+            placeholder="Search almond, chrome, cherry..."
+            value={filters.q || ''}
+            enterKeyHint="search"
+            autoComplete="off"
+            onChange={(event) => update({ ...filters, q: event.target.value })}
+          />
+        </div>
         {options.tags.length ? (
-          <div className="tag-scroll" role="list" aria-label="Studio tags">
+          <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">
             {options.tags.map((tag) => {
               const selected = filters.tag === tag
               return (
@@ -85,60 +88,72 @@ export function LookbookBrowser({
         ) : null}
         <div className="filter-row">
           {options.shapes.length || filters.shape ? (
-            <select
-              value={filters.shape || ''}
-              aria-label="Filter by shape"
-              onChange={(event) => update({ ...filters, shape: event.target.value || undefined })}
-            >
-              <option value="">All shapes</option>
-              {options.shapes.map((shape) => (
-                <option key={shape} value={shape}>
-                  {shape}
-                </option>
-              ))}
-            </select>
+            <div className="field">
+              <label htmlFor="lookbook-shape">Shape</label>
+              <select
+                id="lookbook-shape"
+                value={filters.shape || ''}
+                onChange={(event) => update({ ...filters, shape: event.target.value || undefined })}
+              >
+                <option value="">All shapes</option>
+                {options.shapes.map((shape) => (
+                  <option key={shape} value={shape}>
+                    {shape}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
           {options.lengths.length || filters.length ? (
-            <select
-              value={filters.length || ''}
-              aria-label="Filter by length"
-              onChange={(event) => update({ ...filters, length: event.target.value || undefined })}
-            >
-              <option value="">All lengths</option>
-              {options.lengths.map((length) => (
-                <option key={length} value={length}>
-                  {length}
-                </option>
-              ))}
-            </select>
+            <div className="field">
+              <label htmlFor="lookbook-length">Length</label>
+              <select
+                id="lookbook-length"
+                value={filters.length || ''}
+                onChange={(event) => update({ ...filters, length: event.target.value || undefined })}
+              >
+                <option value="">All lengths</option>
+                {options.lengths.map((length) => (
+                  <option key={length} value={length}>
+                    {length}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
           {options.techniques.length || filters.technique ? (
-            <select
-              value={filters.technique || ''}
-              aria-label="Filter by technique"
-              onChange={(event) => update({ ...filters, technique: event.target.value || undefined })}
-            >
-              <option value="">All techniques</option>
-              {options.techniques.map((technique) => (
-                <option key={technique} value={technique}>
-                  {technique}
-                </option>
-              ))}
-            </select>
+            <div className="field">
+              <label htmlFor="lookbook-technique">Technique</label>
+              <select
+                id="lookbook-technique"
+                value={filters.technique || ''}
+                onChange={(event) => update({ ...filters, technique: event.target.value || undefined })}
+              >
+                <option value="">All techniques</option>
+                {options.techniques.map((technique) => (
+                  <option key={technique} value={technique}>
+                    {technique}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
           {options.colorTags.length || (filters.tag && !isNailSetTag(filters.tag)) ? (
-            <select
-              value={filters.tag && !isNailSetTag(filters.tag) ? filters.tag : ''}
-              aria-label="Filter by color or vibe"
-              onChange={(event) => update({ ...filters, tag: event.target.value || undefined })}
-            >
-              <option value="">All colors & vibes</option>
-              {options.colorTags.map((tag) => (
-                <option key={tag} value={tag}>
-                  {tag}
-                </option>
-              ))}
-            </select>
+            <div className="field">
+              <label htmlFor="lookbook-color">Color or vibe</label>
+              <select
+                id="lookbook-color"
+                value={filters.tag && !isNailSetTag(filters.tag) ? filters.tag : ''}
+                onChange={(event) => update({ ...filters, tag: event.target.value || undefined })}
+              >
+                <option value="">All colors & vibes</option>
+                {options.colorTags.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
         </div>
         <div className="chip-row">
@@ -169,6 +184,7 @@ export function LookbookBrowser({
               href={`/lookbook/${set.id}`}
               editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
               sharePath={`/sets/${set.id}`}
+              headingLevel={2}
             />
           ))}
         </div>

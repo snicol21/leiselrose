@@ -139,7 +139,7 @@ export function NailStripViewer({
     }
   }, [])
 
-  useDialogFocus(true, closeRef)
+  useDialogFocus(true, closeRef, viewerRef)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

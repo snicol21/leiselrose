@@ -64,7 +64,7 @@ export function ClientNailsBoard({
                   <CardPhotoActions title={set.title} sharePath={sharePath} />
                 </div>
               )}
-              <h3>{set.title}</h3>
+              <h2>{set.title}</h2>
               <p className="meta">
                 {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
               </p>

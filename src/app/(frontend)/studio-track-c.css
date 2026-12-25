@@ -39,9 +39,10 @@
 .appointment-group {
   display: grid;
   gap: 14px;
+  margin-top: 8px;
 }
 .appointment-group h2 {
-  margin: 8px 0 0;
+  margin: 12px 0 0;
 }
 .activity-item:has(.activity-item-link) {
   grid-template-columns: 1fr;

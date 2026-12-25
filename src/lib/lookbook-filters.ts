@@ -78,15 +78,26 @@ function keepSelected(options: string[], selected: string | undefined, available
   return options.filter((option) => available.has(option) || option === selected)
 }
 
+function optionSourceSets(sets: PublicLookbookSet[], filters: LookbookFilters): PublicLookbookSet[] {
+  if (filterLookbookSets(sets, filters).length) return sets
+  const withoutSearch = { ...filters, q: undefined }
+  if (filterLookbookSets(sets, withoutSearch).length) {
+    return filterLookbookSets(sets, withoutSearch)
+  }
+  return sets
+}
+
 export function availableLookbookFilterOptions(
   sets: PublicLookbookSet[],
   filters: LookbookFilters,
   colorTags: string[],
 ) {
-  const shapePool = filterLookbookSets(sets, withoutFilter(filters, 'shape'))
-  const lengthPool = filterLookbookSets(sets, withoutFilter(filters, 'length'))
-  const techniquePool = filterLookbookSets(sets, withoutFilter(filters, 'technique'))
-  const tagPool = filterLookbookSets(sets, withoutFilter(filters, 'tag'))
+  const source = optionSourceSets(sets, filters)
+  const optionFilters = filterLookbookSets(sets, filters).length ? filters : { ...filters, q: undefined }
+  const shapePool = filterLookbookSets(source, withoutFilter(optionFilters, 'shape'))
+  const lengthPool = filterLookbookSets(source, withoutFilter(optionFilters, 'length'))
+  const techniquePool = filterLookbookSets(source, withoutFilter(optionFilters, 'technique'))
+  const tagPool = filterLookbookSets(source, withoutFilter(optionFilters, 'tag'))
 
   return {
     shapes: keepSelected(

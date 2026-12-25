@@ -19,8 +19,17 @@ export function normalizePathname(pathname: string): string {
   return path.startsWith('/') ? path : `/${path}`
 }
 
+const STUDIO_PAGES_WITH_BACK_LINK = [
+  /^\/studio\/sets\/new$/,
+  /^\/studio\/sets\/[^/]+$/,
+  /^\/studio\/clients\/[^/]+$/,
+  /^\/studio\/clients\/[^/]+\/preview$/,
+]
+
 export function shouldShowFloatingBack(pathname: string): boolean {
-  return !TOP_LEVEL_PATHS.has(normalizePathname(pathname))
+  const path = normalizePathname(pathname)
+  if (TOP_LEVEL_PATHS.has(path)) return false
+  return !STUDIO_PAGES_WITH_BACK_LINK.some((pattern) => pattern.test(path))
 }
 
 export function parentRouteForPath(pathname: string): string {

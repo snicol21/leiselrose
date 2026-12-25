@@ -52,7 +52,12 @@ export function ClientWelcomeActions({
 
   return (
     <div className="stack">
-      <button className="btn btn-primary" type="button" disabled={sending} onClick={() => void sendWelcomeInvite()}>
+      <button
+        className={`btn ${accountEnabled || welcomeSentAt ? 'btn-ghost' : 'btn-primary'}`}
+        type="button"
+        disabled={sending}
+        onClick={() => void sendWelcomeInvite()}
+      >
         {sending
           ? 'Sending...'
           : accountEnabled || welcomeSentAt
@@ -64,7 +69,11 @@ export function ClientWelcomeActions({
           {error}
         </p>
       ) : null}
-      {message ? <p className="notice">{message}</p> : null}
+      {message ? (
+        <p className="notice" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
       {welcomeMessage ? (
         <div className="stack">
           <input readOnly value={welcomeMessage} aria-label="Welcome message" />

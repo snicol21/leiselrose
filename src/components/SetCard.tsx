@@ -14,17 +14,20 @@ export function SetCard({
   href,
   editHref,
   sharePath,
+  headingLevel = 3,
 }: {
   set: PublicLookbookSet
   href?: string
   editHref?: string
   sharePath?: string
+  headingLevel?: 2 | 3
 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const photo = set.photos[0]
   const [active, setActive] = useState<number | null>(null)
   const details = (
     <div className="card-body">
-      <h3>{set.title}</h3>
+      <Heading>{set.title}</Heading>
       <p className="meta">
         {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
       </p>

@@ -205,7 +205,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
           {error}
         </p>
       ) : null}
-      {message ? <p className="notice">{message}</p> : null}
+      {message ? (
+        <p className="notice" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
       {loginUrl ? (
         <div className="panel stack">
           <p className="meta">Welcome message / login link</p>
@@ -235,16 +239,16 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       <div className="stack">
         {visibleClients.map((client) => (
           <article className="panel stack" key={client.id}>
-            <h3>
+            <h2>
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
                 {client.displayName}
               </Link>
-            </h3>
-            <p className="meta">
-              {formatPhoneDisplay(client.phone) || 'No phone'}
-              {client.email ? ` · ${client.email}` : ''}
-              {` · SMS ${client.smsOptIn ? 'opted in' : 'off'}`}
-            </p>
+            </h2>
+            <div className="client-contact">
+              <p className="meta">{formatPhoneDisplay(client.phone) || 'No phone'}</p>
+              {client.email ? <p className="meta">{client.email}</p> : null}
+              <p className="meta">SMS {client.smsOptIn ? 'opted in' : 'off'}</p>
+            </div>
             <p className="status-badge">{clientInviteStatusLabel(client)}</p>
             {editingId === client.id ? (
               <form
@@ -340,7 +344,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     : 'Enable & send welcome invite'}
               </button>
             </div>
-            {copiedId === client.id ? <p className="notice">Login link copied.</p> : null}
+            {copiedId === client.id ? (
+              <p className="notice" role="status" aria-live="polite">
+                Login link copied.
+              </p>
+            ) : null}
             <details className="client-more">
               <summary className="btn btn-ghost">More actions</summary>
               <div className="client-more-menu">

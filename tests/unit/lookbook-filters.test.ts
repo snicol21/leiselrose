@@ -71,4 +71,13 @@ describe('lookbook filters', () => {
     expect(stranded.lengths).toContain('Short')
     expect(stranded.shapes).toContain('Almond')
   })
+
+  it('keeps filter choices available when search matches nothing', () => {
+    const emptySearch = availableLookbookFilterOptions(sets, { q: 'zzzz-no-match' }, ['milky', 'peachy'])
+    expect(emptySearch.shapes).toEqual(['Almond', 'Square'])
+    expect(emptySearch.lengths).toEqual(['Short', 'Medium'])
+    expect(emptySearch.techniques).toEqual(['Gel-X', 'Gel Polish'])
+    expect(emptySearch.tags).toEqual(['christmas', 'chrome', 'minimal'])
+    expect(emptySearch.colorTags).toEqual(['milky', 'peachy'])
+  })
 })

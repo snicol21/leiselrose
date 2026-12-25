@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ActionIcon } from './ActionIcon'
+import { useDialogFocus } from './useDialogFocus'
 import { downloadBlob, renderShareCard, type ShareCardKind } from '@/lib/share-card'
 import { publicShareUrl, shareFileName } from '@/lib/share'
 
@@ -34,7 +35,7 @@ export function ShareNailsSheet({
 }) {
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
-  const previousFocus = useRef<HTMLElement | null>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState<ShareCardKind | 'share' | null>(null)
   const [preview, setPreview] = useState<{ kind: ShareCardKind; url: string } | null>(null)
@@ -42,12 +43,12 @@ export function ShareNailsSheet({
   const [manualCopy, setManualCopy] = useState(false)
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
+  useDialogFocus(open, closeRef, panelRef)
+
   useEffect(() => {
     if (!open) return
-    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
@@ -55,7 +56,6 @@ export function ShareNailsSheet({
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
-      previousFocus.current?.focus()
     }
   }, [open, onClose])
 
@@ -142,7 +142,7 @@ export function ShareNailsSheet({
   return createPortal(
     <div className="share-sheet" role="presentation">
       <button className="share-sheet-backdrop" type="button" aria-label="Close share sheet" onClick={onClose} />
-      <div className="share-sheet-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={panelRef} className="share-sheet-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="share-sheet-head">
           <div>
             <p className="kicker">Leisel Rose</p>
@@ -213,7 +213,7 @@ export function ShareNailsSheet({
           <h3>How to share</h3>
           <p>Texts and iMessage: tap Share nails or Copy link and paste it into any text to send a Leisel Rose preview card.</p>
           <p>Instagram, TikTok, and Snapchat: save the story card, then pick it from your camera roll when posting.</p>
-          <p>Pinterest or Feed: save the post card or paste the link.</p>
+          <p>Pinterest or Feed: save the post card, or paste the set link.</p>
         </div>
       </div>
     </div>,

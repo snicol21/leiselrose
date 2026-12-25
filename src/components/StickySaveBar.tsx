@@ -1,23 +1,71 @@
 'use client'
 
+import { useEffect, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import styles from './StudioSetUx.module.css'
+
+const PIN_QUERY = '(max-width: 768px), (display-mode: standalone)'
+
+function subscribePin(onStoreChange: () => void) {
+  const media = window.matchMedia(PIN_QUERY)
+  media.addEventListener('change', onStoreChange)
+  return () => media.removeEventListener('change', onStoreChange)
+}
+
+function getPinSnapshot() {
+  return window.matchMedia(PIN_QUERY).matches
+}
+
+function getServerPinSnapshot() {
+  return false
+}
 
 export function StickySaveBar({
   dirty,
   pending,
   label,
+  formId,
 }: {
   dirty: boolean
   pending: boolean
   label: string
+  formId: string
 }) {
+  const pinToShell = useSyncExternalStore(subscribePin, getPinSnapshot, getServerPinSnapshot)
+
+  useEffect(() => {
+    if (!dirty) return
+
+    const reveal = (node: EventTarget | null) => {
+      if (!(node instanceof HTMLElement)) return
+      if (node.closest('.sticky-save')) return
+      if (!node.matches('input, select, textarea')) return
+      node.scrollIntoView({ block: 'center', inline: 'nearest' })
+    }
+
+    const frame = window.requestAnimationFrame(() => reveal(document.activeElement))
+    const onFocus = (event: FocusEvent) => reveal(event.target)
+    document.addEventListener('focusin', onFocus)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      document.removeEventListener('focusin', onFocus)
+    }
+  }, [dirty, pinToShell])
+
   if (!dirty) return null
-  return (
-    <div className={styles.stickySave}>
+
+  const bar = (
+    <div className={`${styles.stickySave} sticky-save`}>
       <p className="meta">Unsaved changes</p>
-      <button className="btn btn-primary" type="submit" disabled={pending}>
+      <button className="btn btn-primary" type="submit" form={formId} disabled={pending}>
         {pending ? 'Saving...' : label}
       </button>
     </div>
   )
+
+  if (pinToShell) {
+    const shell = document.querySelector('.site-shell')
+    if (shell) return createPortal(bar, shell)
+  }
+  return bar
 }

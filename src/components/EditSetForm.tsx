@@ -545,11 +545,15 @@ export function EditSetForm({
             {error}
           </p>
         ) : null}
-        {notice ? <p className="notice">{notice}</p> : null}
+        {notice ? (
+          <p className="notice" role="status" aria-live="polite">
+            {notice}
+          </p>
+        ) : null}
         <button className="btn btn-primary" type="submit" disabled={pending}>
           {pending ? 'Saving...' : 'Save set'}
         </button>
-        <StickySaveBar dirty={dirty} pending={pending} label="Save set" />
+        <StickySaveBar dirty={dirty} pending={pending} label="Save set" formId="edit-set-form" />
       </form>
 
       <section className="panel stack">
