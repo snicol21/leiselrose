@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { formatDate, formatDuration } from '@/lib/analytics'
+import { isStaff } from '@/lib/access'
+import { getCurrentUser } from '@/lib/auth'
 import { nailSetTagLabel } from '@/lib/constants'
 import { getPublicLookbookSet } from '@/lib/queries'
 
@@ -12,8 +14,9 @@ export default async function LookbookDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const set = await getPublicLookbookSet(id)
+  const [set, user] = await Promise.all([getPublicLookbookSet(id), getCurrentUser()])
   if (!set) notFound()
+  const canEdit = isStaff(user)
 
   return (
     <article>
@@ -42,6 +45,11 @@ export default async function LookbookDetailPage({
         <Link className="btn btn-ghost" href="/lookbook">
           Back to lookbook
         </Link>
+        {canEdit ? (
+          <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
+            Edit
+          </Link>
+        ) : null}
       </div>
     </article>
   )

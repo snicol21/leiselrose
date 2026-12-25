@@ -285,6 +285,47 @@ input[type='checkbox'] {
 .card-grid { grid-template-columns: 1fr; }
 .stat-grid { grid-template-columns: 1fr 1fr; }
 
+.card-link { display: block; color: inherit; }
+.card-admin { padding: 0 16px 16px; }
+.client-history-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+.set-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.set-row-thumb {
+  width: 88px;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(244, 178, 161, 0.12), transparent 55%),
+    #09090b;
+}
+.photo-editor { display: grid; gap: 14px; }
+.photo-editor-card { display: grid; gap: 8px; }
+.photo-editor-thumb {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #09090b;
+}
+.history-thumbs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+.history-thumb {
+  width: 88px;
+  height: 112px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 16px;
+  background: #09090b;
+}
+
 .card, .panel, .receipt-card, .timeline-card {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 42%), var(--bg-elev);
   border: 1px solid var(--line);
@@ -451,6 +492,9 @@ th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--lin
   .nav-drawer { display: none; }
   .hero { grid-template-columns: 1.2fr 0.8fr; align-items: center; }
   .card-grid { grid-template-columns: repeat(3, 1fr); }
+  .photo-editor { grid-template-columns: repeat(2, 1fr); }
+  .set-row { grid-template-columns: 120px 1fr; }
+  .set-row-thumb { width: 120px; height: 152px; }
   .stat-grid { grid-template-columns: repeat(4, 1fr); }
   .filter-row { grid-template-columns: repeat(4, 1fr); }
   .studio-nav {

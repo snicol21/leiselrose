@@ -3,7 +3,15 @@ import type { PublicLookbookSet } from '@/lib/privacy'
 import { formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
 
-export function SetCard({ set, href }: { set: PublicLookbookSet; href?: string }) {
+export function SetCard({
+  set,
+  href,
+  editHref,
+}: {
+  set: PublicLookbookSet
+  href?: string
+  editHref?: string
+}) {
   const photo = set.photos[0]
   const content = (
     <>
@@ -30,13 +38,24 @@ export function SetCard({ set, href }: { set: PublicLookbookSet; href?: string }
     </>
   )
 
-  if (href) {
-    return (
-      <Link className="card" href={href}>
-        {content}
-      </Link>
-    )
-  }
+  const card = href ? (
+    <Link className="card-link" href={href}>
+      {content}
+    </Link>
+  ) : (
+    content
+  )
 
-  return <article className="card">{content}</article>
+  return (
+    <article className="card">
+      {card}
+      {editHref ? (
+        <div className="card-admin">
+          <Link className="btn btn-ghost" href={editHref}>
+            Edit
+          </Link>
+        </div>
+      ) : null}
+    </article>
+  )
 }

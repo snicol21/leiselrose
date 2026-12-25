@@ -2,16 +2,20 @@ import Link from 'next/link'
 import { BloomLogo } from '@/components/BloomLogo'
 import { EmptyState } from '@/components/EmptyState'
 import { SetCard } from '@/components/SetCard'
+import { isStaff } from '@/lib/access'
+import { getCurrentUser } from '@/lib/auth'
 import { getLeiselsPicks, getPublicLookbook, getSeasonalSpotlight } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const [picks, lookbook, seasonal] = await Promise.all([
+  const [picks, lookbook, seasonal, user] = await Promise.all([
     getLeiselsPicks(),
     getPublicLookbook(),
     getSeasonalSpotlight(),
+    getCurrentUser(),
   ])
+  const canEdit = isStaff(user)
 
   return (
     <>
@@ -50,7 +54,12 @@ export default async function HomePage() {
           </div>
           <div className="pick-strip">
             {seasonal.map((set) => (
-              <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+              <SetCard
+                key={set.id}
+                set={set}
+                href={`/lookbook/${set.id}`}
+                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+              />
             ))}
           </div>
         </section>
@@ -66,7 +75,12 @@ export default async function HomePage() {
         {picks.length ? (
           <div className="pick-strip">
             {picks.map((set) => (
-              <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+              <SetCard
+                key={set.id}
+                set={set}
+                href={`/lookbook/${set.id}`}
+                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+              />
             ))}
           </div>
         ) : (
@@ -84,7 +98,12 @@ export default async function HomePage() {
         {lookbook.length ? (
           <div className="card-grid">
             {lookbook.slice(0, 6).map((set) => (
-              <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+              <SetCard
+                key={set.id}
+                set={set}
+                href={`/lookbook/${set.id}`}
+                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+              />
             ))}
           </div>
         ) : (

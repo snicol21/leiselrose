@@ -1,0 +1,244 @@
+import {
+  isNailLength,
+  isNailSetTag,
+  isNailShape,
+  isNailTechnique,
+  type NailLength,
+  type NailSetTag,
+  type NailShape,
+  type NailTechnique,
+} from './constants'
+import { mediaUrl, type PublicPhoto } from './privacy'
+import type { Media, NailSet, User } from '@/payload-types'
+
+export type StudioPhoto = PublicPhoto & { id: number }
+
+export type StudioSetRecord = {
+  id: number
+  title: string
+  notes: string
+  paymentNotes: string
+  completedAt: string
+  shape: NailShape | ''
+  length: NailLength | ''
+  technique: NailTechnique | ''
+  tags: NailSetTag[]
+  featuredInLookbook: boolean
+  leiselsPick: boolean
+  clientId: number | null
+  clientName: string | null
+  priceCents: number
+  durationMinutes: number | null
+  photos: StudioPhoto[]
+}
+
+export type ClientHistoryMetrics = {
+  totalVisits: number
+  totalReceivedCents: number
+  lastVisitAt: string | null
+}
+
+export type ParsedSetUpdate = {
+  title: string
+  notes: string
+  paymentNotes: string
+  completedAt: string
+  shape: NailShape | null
+  length: NailLength | null
+  technique: NailTechnique | null
+  tags: NailSetTag[]
+  featuredInLookbook: boolean
+  leiselsPick: boolean
+  clientId: number | null
+  priceCents: number
+  durationMinutes: number | null
+}
+
+export function dollarsToCents(value: unknown): number | null {
+  if (value === '' || value == null) return 0
+  const amount = typeof value === 'number' ? value : Number(String(value).trim())
+  if (!Number.isFinite(amount) || amount < 0) return null
+  return Math.round(amount * 100)
+}
+
+export function centsToDollarsInput(cents: number | null | undefined): string {
+  return ((cents || 0) / 100).toFixed(2)
+}
+
+export function toDateInputValue(value: string | Date | null | undefined): string {
+  if (!value) return ''
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toISOString().slice(0, 10)
+}
+
+export function fromDateInputValue(value: string): string | null {
+  const trimmed = value.trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null
+  const date = new Date(`${trimmed}T12:00:00.000Z`)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toISOString()
+}
+
+export function relationId(value: unknown): number | null {
+  if (value == null || value === '') return null
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim() && !Number.isNaN(Number(value))) return Number(value)
+  if (typeof value === 'object' && value && 'id' in value) {
+    return relationId((value as { id: unknown }).id)
+  }
+  return null
+}
+
+export function photoIdsOf(set: Pick<NailSet, 'photos'>): number[] {
+  return (set.photos || [])
+    .map((photo) => relationId(photo))
+    .filter((id): id is number => id != null)
+}
+
+export function studioPhotosOf(set: Pick<NailSet, 'photos'>): StudioPhoto[] {
+  const photos: StudioPhoto[] = []
+  for (const photo of set.photos || []) {
+    const id = relationId(photo)
+    const media = mediaUrl(typeof photo === 'object' ? (photo as Media) : null)
+    if (id == null || !media) continue
+    photos.push({ id, ...media })
+  }
+  return photos
+}
+
+export function clientNameOf(set: Pick<NailSet, 'client'>): string | null {
+  if (set.client && typeof set.client === 'object') {
+    return (set.client as User).displayName || null
+  }
+  return null
+}
+
+export function toStudioSetRecord(set: NailSet): StudioSetRecord {
+  return {
+    id: set.id,
+    title: set.title,
+    notes: set.notes || '',
+    paymentNotes: set.paymentNotes || '',
+    completedAt: set.completedAt,
+    shape: set.shape || '',
+    length: set.length || '',
+    technique: set.technique || '',
+    tags: (set.tags || []).filter(isNailSetTag),
+    featuredInLookbook: Boolean(set.featuredInLookbook),
+    leiselsPick: Boolean(set.leiselsPick),
+    clientId: relationId(set.client),
+    clientName: clientNameOf(set),
+    priceCents: set.priceCents || 0,
+    durationMinutes: set.durationMinutes ?? null,
+    photos: studioPhotosOf(set),
+  }
+}
+
+export function clientHistoryMetrics(
+  sets: Array<{ completedAt: string; priceCents?: number | null }>,
+): ClientHistoryMetrics {
+  const sorted = [...sets].sort(
+    (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
+  )
+  return {
+    totalVisits: sets.length,
+    totalReceivedCents: sets.reduce((sum, set) => sum + (set.priceCents || 0), 0),
+    lastVisitAt: sorted[0]?.completedAt || null,
+  }
+}
+
+export function parseTagsInput(value: unknown): NailSetTag[] | null {
+  if (!Array.isArray(value)) return null
+  const tags = value.map((tag) => String(tag)).filter(isNailSetTag)
+  return tags
+}
+
+export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSetUpdate; error?: string } {
+  const title = String(body.title || '').trim()
+  if (!title) return { error: 'A set title is required.' }
+
+  const completedAt = fromDateInputValue(String(body.completedAt || body.performedAt || ''))
+  if (!completedAt) return { error: 'Choose a valid visit date.' }
+
+  const tags = parseTagsInput(body.tags ?? [])
+  if (!tags) return { error: 'Choose studio tags from the existing list.' }
+
+  const shapeRaw = String(body.shape || '').trim()
+  if (shapeRaw && !isNailShape(shapeRaw)) return { error: 'Choose a valid shape.' }
+  const lengthRaw = String(body.length || '').trim()
+  if (lengthRaw && !isNailLength(lengthRaw)) return { error: 'Choose a valid length.' }
+  const techniqueRaw = String(body.technique || '').trim()
+  if (techniqueRaw && !isNailTechnique(techniqueRaw)) return { error: 'Choose a valid technique.' }
+
+  const clientRaw = body.clientId
+  let clientId: number | null = null
+  if (clientRaw !== undefined && clientRaw !== null && String(clientRaw).trim() !== '') {
+    clientId = relationId(clientRaw)
+    if (clientId == null) return { error: 'Choose a valid client, or leave the client unassigned.' }
+  }
+
+  const priceSource = body.price !== undefined ? body.price : body.amountReceived
+  const priceCents =
+    body.priceCents !== undefined && body.price === undefined && body.amountReceived === undefined
+      ? Number(body.priceCents)
+      : dollarsToCents(priceSource ?? 0)
+  if (priceCents == null || !Number.isFinite(priceCents) || priceCents < 0) {
+    return { error: 'Enter the amount received in dollars.' }
+  }
+
+  let durationMinutes: number | null = null
+  if (body.durationMinutes !== undefined && body.durationMinutes !== null && String(body.durationMinutes) !== '') {
+    durationMinutes = Number(body.durationMinutes)
+    if (!Number.isFinite(durationMinutes) || durationMinutes < 0) {
+      return { error: 'Duration must be a positive number of minutes.' }
+    }
+  }
+
+  return {
+    data: {
+      title,
+      notes: String(body.notes || ''),
+      paymentNotes: String(body.paymentNotes || ''),
+      completedAt,
+      shape: shapeRaw ? (shapeRaw as NailShape) : null,
+      length: lengthRaw ? (lengthRaw as NailLength) : null,
+      technique: techniqueRaw ? (techniqueRaw as NailTechnique) : null,
+      tags,
+      featuredInLookbook: Boolean(body.featuredInLookbook),
+      leiselsPick: Boolean(body.leiselsPick),
+      clientId,
+      priceCents: Math.round(priceCents),
+      durationMinutes,
+    },
+  }
+}
+
+export function isTagsOnlyPatch(body: Record<string, unknown>): boolean {
+  const keys = Object.keys(body)
+  return keys.length === 1 && keys[0] === 'tags'
+}
+
+export function reorderPhotoIds(current: number[], next: unknown): number[] | null {
+  if (!Array.isArray(next)) return null
+  const ids = next.map((value) => relationId(value)).filter((id): id is number => id != null)
+  if (ids.length !== current.length) return null
+  const currentSet = new Set(current)
+  if (ids.some((id) => !currentSet.has(id))) return null
+  if (new Set(ids).size !== ids.length) return null
+  return ids
+}
+
+export function movePhoto(ids: number[], photoId: number, direction: 'left' | 'right' | 'cover'): number[] {
+  const index = ids.indexOf(photoId)
+  if (index < 0) return ids
+  if (direction === 'cover') {
+    if (index === 0) return ids
+    return [photoId, ...ids.filter((id) => id !== photoId)]
+  }
+  const swapWith = direction === 'left' ? index - 1 : index + 1
+  if (swapWith < 0 || swapWith >= ids.length) return ids
+  const next = [...ids]
+  ;[next[index], next[swapWith]] = [next[swapWith], next[index]]
+  return next
+}

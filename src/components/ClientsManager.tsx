@@ -1,9 +1,9 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { EmptyState } from './EmptyState'
-import { formatDate } from '@/lib/analytics'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { clientInviteStatus } from '@/lib/invite-status'
 
@@ -22,7 +22,6 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
   const router = useRouter()
   const [loginUrl, setLoginUrl] = useState('')
   const [message, setMessage] = useState('')
-  const [history, setHistory] = useState<string>('')
   const [editingId, setEditingId] = useState<number | null>(null)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
@@ -89,19 +88,6 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     setMessage('Login link ready to copy.')
   }
 
-  async function viewHistory(id: number) {
-    const response = await fetch(`/api/studio/clients/${id}`, { credentials: 'include' })
-    const data = await response.json()
-    setHistory(
-      (data.sets || [])
-        .map(
-          (set: { title: string; completedAt: string; technique?: string | null }) =>
-            `${set.title} · ${formatDate(set.completedAt)}${set.technique ? ` · ${set.technique}` : ''}`,
-        )
-        .join('\n') || 'No sets yet.',
-    )
-  }
-
   return (
     <div className="stack">
       <form className="panel stack" onSubmit={onCreate}>
@@ -148,7 +134,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
       <div className="stack">
         {clients.map((client) => (
           <article className="panel stack" key={client.id}>
-            <h3>{client.displayName}</h3>
+            <h3>
+              <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
+                {client.displayName}
+              </Link>
+            </h3>
             <p className="meta">
               {formatPhoneDisplay(client.phone) || 'No phone'}
               {client.email ? ` · ${client.email}` : ''}
@@ -231,18 +221,13 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
               <button className="btn btn-ghost" type="button" onClick={() => copyLoginLink(client.id)}>
                 Copy login link
               </button>
-              <button className="btn btn-ghost" type="button" onClick={() => viewHistory(client.id)}>
+              <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
                 View history
-              </button>
+              </Link>
             </div>
           </article>
         ))}
       </div>
-      {history ? (
-        <pre className="panel" style={{ whiteSpace: 'pre-wrap' }}>
-          {history}
-        </pre>
-      ) : null}
     </div>
   )
 }

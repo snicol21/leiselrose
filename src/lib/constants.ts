@@ -68,6 +68,18 @@ export function isNailSetTag(value: string): value is NailSetTag {
   return (NAIL_SET_TAGS as readonly string[]).includes(value)
 }
 
+export function isNailShape(value: string): value is NailShape {
+  return (SHAPES as readonly string[]).includes(value)
+}
+
+export function isNailLength(value: string): value is NailLength {
+  return (LENGTHS as readonly string[]).includes(value)
+}
+
+export function isNailTechnique(value: string): value is NailTechnique {
+  return (TECHNIQUES as readonly string[]).includes(value)
+}
+
 export function nailSetTagLabel(tag: string): string {
   return isNailSetTag(tag) ? NAIL_SET_TAG_LABELS[tag] : tag
 }

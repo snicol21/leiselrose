@@ -256,6 +256,10 @@ export interface NailSet {
   featuredInLookbook?: boolean | null;
   leiselsPick?: boolean | null;
   notes?: string | null;
+  /**
+   * Charged amount, tip, or other payment breakdown. Studio only.
+   */
+  paymentNotes?: string | null;
   aftercareTip?: string | null;
   receiptShareToken?: string | null;
   updatedAt: string;
@@ -505,6 +509,7 @@ export interface NailSetsSelect<T extends boolean = true> {
   featuredInLookbook?: T;
   leiselsPick?: T;
   notes?: T;
+  paymentNotes?: T;
   aftercareTip?: T;
   receiptShareToken?: T;
   updatedAt?: T;

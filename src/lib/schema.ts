@@ -11,6 +11,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "nail_sets" ALTER COLUMN "shape" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "length" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "technique" DROP NOT NULL`,
+  `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "payment_notes" varchar`,
   `ALTER TABLE "login_codes" ADD COLUMN IF NOT EXISTS "email" character varying`,
   `ALTER TABLE "login_codes" ALTER COLUMN "phone" DROP NOT NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "account_enabled" boolean DEFAULT false`,

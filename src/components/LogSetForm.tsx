@@ -7,7 +7,13 @@ import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 
 type ClientOption = { id: number; displayName: string }
 
-export function LogSetForm({ clients }: { clients: ClientOption[] }) {
+export function LogSetForm({
+  clients,
+  defaultClientId,
+}: {
+  clients: ClientOption[]
+  defaultClientId?: string
+}) {
   const router = useRouter()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -38,7 +44,7 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
     <form className="stack" onSubmit={onSubmit}>
       <div className="field">
         <label htmlFor="clientId">Client</label>
-        <select id="clientId" name="clientId">
+        <select id="clientId" name="clientId" defaultValue={defaultClientId || ''}>
           <option value="">Unassigned</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>

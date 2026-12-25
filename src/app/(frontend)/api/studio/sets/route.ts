@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { DEFAULT_AFTERCARE, isNailSetTag } from '@/lib/constants'
 import { jsonError, parseTags, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
+import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
 import { receiptSmsBody } from '@/lib/sms-templates'
 
@@ -77,5 +78,6 @@ export async function POST(request: Request) {
     smsStatus = sms.status
   }
 
+  revalidateStudioPaths({ setId: created.id, clientId })
   return NextResponse.json({ id: created.id, smsStatus })
 }
