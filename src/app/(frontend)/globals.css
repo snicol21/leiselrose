@@ -1034,6 +1034,32 @@ input[type='time']::-webkit-calendar-picker-indicator {
   min-width: 0;
 }
 .set-picker-copy .tag { justify-self: start; }
+.set-picker-copy strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.set-picker-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}
+.set-picker-reason {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 22px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(244 178 161 / 0.32);
+  background: rgb(244 178 161 / 0.16);
+  color: #fad4c8;
+  font-size: 0.72rem;
+  font-weight: 550;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 
 .timeline { display: grid; gap: 18px; margin-top: 16px; }
 .timeline-card .btn,

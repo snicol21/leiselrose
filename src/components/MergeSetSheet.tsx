@@ -35,14 +35,10 @@ export function MergeSetSheet({
   const [selected, setSelected] = useState<MergeCandidate | null>(null)
 
   const candidates = useMemo(() => sets.map(toMergeCandidate), [sets])
+  const currentCandidate = useMemo(() => toMergeCandidate(set), [set])
   const grouped = useMemo(
-    () =>
-      groupMergeCandidates(
-        { id: set.id, clientId: set.clientId, photoCount: set.photos.length },
-        candidates,
-        query,
-      ),
-    [candidates, query, set.clientId, set.id, set.photos.length],
+    () => groupMergeCandidates(currentCandidate, candidates, query),
+    [candidates, currentCandidate, query],
   )
   const visibleCount = grouped.reduce((sum, group) => sum + group.sets.length, 0)
   const selectedRecord = selected ? sets.find((item) => item.id === selected.id) || null : null
@@ -101,42 +97,55 @@ export function MergeSetSheet({
 
   function renderGroup(title: string, rows: MergeCandidate[]) {
     if (!rows.length) return null
+    const showReasons = title === 'Suggested matches'
     return (
       <section className="set-picker-group">
         <h3>{title}</h3>
         <div className="set-picker-list">
-          {rows.map((candidate) => (
-            <button
-              className={`set-picker-option${selected?.id === candidate.id ? ' is-current' : ''}`}
-              type="button"
-              key={candidate.id}
-              disabled={pending}
-              onClick={() => {
-                setSelected(candidate)
-                setError('')
-              }}
-            >
-              {candidate.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="set-picker-thumb" src={candidate.photoUrl} alt={candidate.photoAlt || candidate.title} />
-              ) : (
-                <span className="set-picker-thumb" aria-hidden="true" />
-              )}
-              <span className="set-picker-copy">
-                <strong>{candidate.title}</strong>
-                <span className="meta">
-                  {[
-                    candidate.clientName || 'Unassigned',
-                    formatDate(candidate.completedAt),
-                    candidate.priceCents > 0 ? formatMoney(candidate.priceCents) : '',
-                    candidate.photoCount === 1 ? '1 photo' : `${candidate.photoCount} photos`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+          {rows.map((candidate) => {
+            const reasons = showReasons ? (candidate.reasons || []).slice(0, 2) : []
+            return (
+              <button
+                className={`set-picker-option${selected?.id === candidate.id ? ' is-current' : ''}`}
+                type="button"
+                key={candidate.id}
+                disabled={pending}
+                onClick={() => {
+                  setSelected(candidate)
+                  setError('')
+                }}
+              >
+                {candidate.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="set-picker-thumb" src={candidate.photoUrl} alt={candidate.photoAlt || candidate.title} />
+                ) : (
+                  <span className="set-picker-thumb" aria-hidden="true" />
+                )}
+                <span className="set-picker-copy">
+                  <strong>{candidate.title}</strong>
+                  <span className="meta">
+                    {[
+                      candidate.clientName || 'Unassigned',
+                      formatDate(candidate.completedAt),
+                      candidate.priceCents > 0 ? formatMoney(candidate.priceCents) : '',
+                      candidate.photoCount === 1 ? '1 photo' : `${candidate.photoCount} photos`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  {reasons.length ? (
+                    <span className="set-picker-reasons">
+                      {reasons.map((reason) => (
+                        <span className="set-picker-reason" key={reason}>
+                          {reason}
+                        </span>
+                      ))}
+                    </span>
+                  ) : null}
                 </span>
-              </span>
-            </button>
-          ))}
+              </button>
+            )
+          })}
         </div>
       </section>
     )
@@ -229,7 +238,7 @@ export function MergeSetSheet({
                     id={`merge-set-search-${set.id}`}
                     className="search"
                     type="search"
-                    placeholder="Search by title, client, date, notes..."
+                    placeholder="Search by title, client, date, notes, reason..."
                     value={query}
                     enterKeyHint="search"
                     autoComplete="off"

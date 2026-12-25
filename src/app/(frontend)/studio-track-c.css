@@ -59,6 +59,15 @@
 .merge-set-panel .btn {
   justify-self: start;
 }
+.set-picker-panel .set-picker-option {
+  max-width: 100%;
+  min-width: 0;
+}
+.set-picker-panel .set-picker-copy,
+.set-picker-panel .set-picker-reasons {
+  max-width: 100%;
+  min-width: 0;
+}
 .merge-preview h3 {
   margin: 0;
   font-size: 1.05rem;
