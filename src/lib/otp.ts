@@ -11,6 +11,7 @@ import { EMAIL_UNAVAILABLE_ERROR, isEmailConfigured, normalizeEmail, sendLoginCo
 import { appUrl } from './invites'
 import { isPlaceholderEmail, normalizePhoneToE164 } from './phone'
 import { canClientSignIn } from './invite-status'
+import { recordSuccessfulLogin } from './login-activity'
 import { isSmsConfigured, sendStudioSms } from './sms'
 import { loginCodeSmsBody } from './sms-templates'
 
@@ -189,16 +190,8 @@ export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCod
     data: { consumedAt: new Date().toISOString() },
   })
 
-  if (client.role === 'client' && !client.inviteAcceptedAt) {
-    await payload.update({
-      collection: 'users',
-      id: client.id,
-      overrideAccess: true,
-      data: { inviteAcceptedAt: new Date().toISOString() },
-    })
-  }
-
-  return { ok: true as const, user: client }
+  const signedIn = await recordSuccessfulLogin(payload, client)
+  return { ok: true as const, user: signedIn }
 }
 
 export async function requestEmailLoginCode(payload: Payload, rawEmail: string) {
@@ -327,16 +320,8 @@ export async function verifyEmailLoginCode(payload: Payload, rawEmail: string, r
     data: { consumedAt: new Date().toISOString() },
   })
 
-  if (client.role === 'client' && !client.inviteAcceptedAt) {
-    await payload.update({
-      collection: 'users',
-      id: client.id,
-      overrideAccess: true,
-      data: { inviteAcceptedAt: new Date().toISOString() },
-    })
-  }
-
-  return { ok: true as const, user: client }
+  const signedIn = await recordSuccessfulLogin(payload, client)
+  return { ok: true as const, user: signedIn }
 }
 
 export function welcomeLoginUrl() {

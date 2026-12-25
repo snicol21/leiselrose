@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { hashInviteToken, isInviteExpired } from '@/lib/invites'
+import { recordSuccessfulLogin } from '@/lib/login-activity'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay } from '@/lib/phone'
 
@@ -56,6 +57,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     collection: 'users',
     data: { email: user.email, password },
   })
+  if (login.user) {
+    await recordSuccessfulLogin(payload, login.user as typeof user)
+  }
 
   const response = NextResponse.json({ ok: true })
   if (login.token) {

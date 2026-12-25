@@ -20,7 +20,7 @@ export async function SiteFooter() {
         <nav className="site-footer-nav" aria-label="Footer">
           <Link href="/">Home</Link>
           <Link href="/lookbook">Lookbook</Link>
-          {client ? <Link href="/my-nails">My Nails</Link> : null}
+          {client || staff ? <Link href="/my-nails">My Nails</Link> : null}
           {staff ? (
             <>
               <Link href="/studio">Studio</Link>

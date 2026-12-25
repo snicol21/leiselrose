@@ -59,6 +59,7 @@ export default async function HomePage() {
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
               />
             ))}
           </div>
@@ -80,6 +81,7 @@ export default async function HomePage() {
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
               />
             ))}
           </div>
@@ -103,6 +105,7 @@ export default async function HomePage() {
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
               />
             ))}
           </div>

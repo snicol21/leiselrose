@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { LookbookPhotos } from './LookbookPhotos'
 import { TagToggleChips } from './TagToggleChips'
+import { useToast } from './ToastProvider'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import {
   centsToDollarsInput,
@@ -22,6 +24,7 @@ export function EditSetForm({
   clients: ClientOption[]
 }) {
   const router = useRouter()
+  const { showToast } = useToast()
   const [title, setTitle] = useState(set.title)
   const [notes, setNotes] = useState(set.notes)
   const [paymentNotes, setPaymentNotes] = useState(set.paymentNotes)
@@ -77,6 +80,7 @@ export function EditSetForm({
       return
     }
     setNotice('Set saved.')
+    showToast(`Set saved · ${title}`)
     router.refresh()
   }
 
@@ -160,6 +164,19 @@ export function EditSetForm({
     <div className="stack">
       <section className="panel stack">
         <h2>Photos</h2>
+        {photos.length ? (
+          <LookbookPhotos
+            photos={photos}
+            share={{
+              title: set.title,
+              path: set.featuredInLookbook
+                ? `/sets/${set.id}`
+                : set.receiptShareToken
+                  ? `/sets/${set.id}?share=${set.receiptShareToken}`
+                  : `/sets/${set.id}`,
+            }}
+          />
+        ) : null}
         {photos.length ? (
           <div className="photo-editor">
             {photos.map((photo, index) => (

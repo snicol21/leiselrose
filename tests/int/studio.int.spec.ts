@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config'
-import { getPublicLookbook, getPublicReceipt } from '../../src/lib/queries'
+import { getPublicLookbook, getPublicReceipt, getPublicShareSet } from '../../src/lib/queries'
 import { findPiiLeaks } from '../../src/lib/privacy'
 import { sendStudioSms, optOutPhone } from '../../src/lib/sms'
 import { isStopMessage } from '../../src/lib/sms-templates'
@@ -49,6 +49,15 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
     expect(receipt).toBeTruthy()
     expect(findPiiLeaks(receipt)).toEqual([])
     expect(JSON.stringify(receipt)).not.toMatch(/@example\.com|\+1555/)
+
+    const share = await getPublicShareSet(String(featured.docs[0]?.id))
+    expect(share).toBeTruthy()
+    expect(findPiiLeaks(share)).toEqual([])
+    const shareSerialized = JSON.stringify(share)
+    expect(shareSerialized).not.toMatch(/@example\.com|\+1555/)
+    expect(shareSerialized).not.toMatch(/Avery Lane|Jordan Miles|Riley Chen/)
+    expect(shareSerialized).not.toMatch(/priceCents|paymentNotes|6500|\$65/)
+    expect(shareSerialized).not.toMatch(/Demo studio note|Private payment note|Charged \$65/)
   })
 
   it('logs dry-run SMS, enforces opt-out, and handles STOP', async () => {

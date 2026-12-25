@@ -1,11 +1,15 @@
 import Link from 'next/link'
+import { ActionIcon } from '@/components/ActionIcon'
 import { SetTagsEditor } from '@/components/SetTagsEditor'
+import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
+import { getRecentStudioActivity } from '@/lib/studio-activity-query'
 import type { NailSet } from '@/payload-types'
 
 export default async function StudioHomePage() {
   const payload = await getPayloadClient()
+  const activity = await getRecentStudioActivity()
   const sets = await payload.find({
     collection: 'nail-sets',
     overrideAccess: true,
@@ -34,6 +38,7 @@ export default async function StudioHomePage() {
   return (
     <>
       <h1 className="page-title">Business tracker</h1>
+      <StudioActivityFeed items={activity} />
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/studio/sets/new">
           Log set
@@ -110,6 +115,7 @@ export default async function StudioHomePage() {
                 </p>
                 <SetTagsEditor setId={set.id} tags={set.tags || []} />
                 <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
+                  <ActionIcon name="edit" />
                   Edit
                 </Link>
               </article>

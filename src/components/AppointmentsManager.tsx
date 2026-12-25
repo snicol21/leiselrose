@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { EmptyState } from './EmptyState'
+import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
 
 export type ClientOption = { id: number; displayName: string }
@@ -23,18 +24,22 @@ export function AppointmentsManager({
   appointments: AppointmentRow[]
 }) {
   const router = useRouter()
+  const { showToast } = useToast()
   const [message, setMessage] = useState('')
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    const scheduledFor = String(form.get('scheduledFor') || '')
+    const clientId = Number(form.get('clientId'))
+    const clientName = clients.find((client) => client.id === clientId)?.displayName || 'client'
     const response = await fetch('/api/studio/appointments', {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        clientId: Number(form.get('clientId')),
-        scheduledFor: form.get('scheduledFor'),
+        clientId,
+        scheduledFor,
         plannedStyle: form.get('plannedStyle'),
         estimatedMinutes: Number(form.get('estimatedMinutes') || 0) || undefined,
         notes: form.get('notes'),
@@ -43,18 +48,20 @@ export function AppointmentsManager({
     const data = await response.json()
     setMessage(response.ok ? 'Appointment saved.' : data.error || 'Could not save appointment.')
     if (response.ok) {
+      showToast(`Appointment scheduled for ${formatDateTime(scheduledFor)} · ${clientName}`)
       event.currentTarget.reset()
       router.refresh()
     }
   }
 
-  async function remind(id: number) {
+  async function remind(id: number, clientName: string) {
     const response = await fetch(`/api/studio/appointments/${id}/remind`, {
       method: 'POST',
       credentials: 'include',
     })
     const data = await response.json()
     setMessage(response.ok ? `Reminder ${data.status}` : data.error || 'Could not send reminder.')
+    if (response.ok) showToast(`Reminder text sent to ${clientName}`)
     router.refresh()
   }
 
@@ -108,15 +115,24 @@ export function AppointmentsManager({
           <h3>
             {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
           </h3>
-          <p className="meta">
-            {formatDateTime(appointment.scheduledFor)} · {appointment.status}
+          <p className="status-badge">
+            {appointment.status === 'completed'
+              ? 'Completed'
+              : appointment.status === 'canceled'
+                ? 'Canceled'
+                : 'Scheduled'}
+            {` · ${formatDateTime(appointment.scheduledFor)}`}
           </p>
-          <p className="meta">
+          <p className="status-badge">
             {appointment.reminderSentAt
               ? `Reminder sent ${formatDateTime(appointment.reminderSentAt)}`
               : 'No reminder yet'}
           </p>
-          <button className="btn btn-primary" type="button" onClick={() => remind(appointment.id)}>
+          <button
+            className="btn btn-primary"
+            type="button"
+            onClick={() => remind(appointment.id, appointment.clientName)}
+          >
             Send reminder SMS
           </button>
         </article>

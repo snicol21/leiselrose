@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { ActionIcon } from './ActionIcon'
+import { ShareButton } from './ShareButton'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import { formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
@@ -7,10 +9,12 @@ export function SetCard({
   set,
   href,
   editHref,
+  sharePath,
 }: {
   set: PublicLookbookSet
   href?: string
   editHref?: string
+  sharePath?: string
 }) {
   const photo = set.photos[0]
   const content = (
@@ -49,11 +53,15 @@ export function SetCard({
   return (
     <article className="card">
       {card}
-      {editHref ? (
+      {sharePath || editHref ? (
         <div className="card-admin">
-          <Link className="btn btn-ghost" href={editHref}>
-            Edit
-          </Link>
+          {sharePath ? <ShareButton title={set.title} text={`${set.title} by Leisel Rose`} path={sharePath} /> : null}
+          {editHref ? (
+            <Link className="btn btn-ghost" href={editHref}>
+              <ActionIcon name="edit" />
+              Edit
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </article>

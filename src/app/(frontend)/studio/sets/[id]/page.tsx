@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ActionIcon } from '@/components/ActionIcon'
 import { EditSetForm } from '@/components/EditSetForm'
 import { getPayloadClient } from '@/lib/payload'
 import { listStudioClients } from '@/lib/studio-clients'
@@ -31,10 +32,12 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
       <div className="hero-actions">
         <Link className="btn btn-ghost" href="/studio/sets">
+          <ActionIcon name="back" />
           Back to sets
         </Link>
         {record.clientId ? (
           <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
+            <ActionIcon name="history" />
             Client history
           </Link>
         ) : null}

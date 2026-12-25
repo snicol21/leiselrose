@@ -64,7 +64,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           <Link className="nav-link" href="/lookbook">
             Lookbook
           </Link>
-          {user?.role === 'client' ? (
+          {user ? (
             <Link className="nav-link nav-secondary" href="/my-nails">
               My Nails
             </Link>
@@ -106,7 +106,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           inert={!menuOpen ? true : undefined}
         >
           <div className="nav-drawer-inner">
-            {user.role === 'client' ? (
+            {user ? (
               <Link className="nav-link" href="/my-nails" onClick={closeMenu}>
                 My Nails
               </Link>

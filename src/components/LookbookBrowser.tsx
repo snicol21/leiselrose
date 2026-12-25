@@ -161,6 +161,7 @@ export function LookbookBrowser({
               set={set}
               href={`/lookbook/${set.id}`}
               editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+              sharePath={`/sets/${set.id}`}
             />
           ))}
         </div>

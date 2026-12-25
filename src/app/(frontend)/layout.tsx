@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Allura, Fraunces, Outfit } from 'next/font/google'
 import { BackToTop } from '@/components/BackToTop'
+import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { StudioNav } from '@/components/StudioNav'
@@ -61,13 +62,15 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} ${script.variable}`}>
       <body>
-        <div className="site-shell">
-          <SiteHeader />
-          <main className="site-main wrap">{children}</main>
-          <StudioNav />
-          <SiteFooter />
-          <BackToTop />
-        </div>
+        <ToastProvider>
+          <div className="site-shell">
+            <SiteHeader />
+            <main className="site-main wrap">{children}</main>
+            <StudioNav />
+            <SiteFooter />
+            <BackToTop />
+          </div>
+        </ToastProvider>
       </body>
     </html>
   )
