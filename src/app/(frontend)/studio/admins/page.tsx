@@ -15,7 +15,7 @@ export default async function StudioAdminsPage() {
 
   return (
     <>
-      <h1>Admins</h1>
+      <h1 className="page-title">Admins</h1>
       <p className="lede">Add another studio admin or promote a client. You cannot demote yourself or the last admin.</p>
       <AdminsManager
         currentUserId={user?.id || 0}

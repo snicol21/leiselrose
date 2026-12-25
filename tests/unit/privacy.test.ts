@@ -41,6 +41,20 @@ describe('public privacy sanitizers', () => {
     expect(JSON.stringify(receipt)).not.toContain('example.com')
   })
 
+  it('keeps lookbook payloads usable when optional set details are missing', () => {
+    const publicSet = toPublicLookbookSet({
+      ...sample,
+      shape: null,
+      length: null,
+      technique: null,
+      durationMinutes: null,
+      photos: [],
+    })
+    expect(publicSet.shape).toBe('')
+    expect(publicSet.photos).toEqual([])
+    expect(findPiiLeaks(publicSet)).toEqual([])
+  })
+
   it('flags street-address-like copy', () => {
     expect(looksLikeStreetAddress('123 Rose Street')).toBe(true)
     expect(looksLikeStreetAddress('Leisel Rose studio')).toBe(false)

@@ -36,8 +36,8 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
     <form className="stack" onSubmit={onSubmit}>
       <div className="field">
         <label htmlFor="clientId">Client</label>
-        <select id="clientId" name="clientId" required>
-          <option value="">Select a client</option>
+        <select id="clientId" name="clientId">
+          <option value="">Unassigned</option>
           {clients.map((client) => (
             <option key={client.id} value={client.id}>
               {client.displayName}
@@ -47,7 +47,7 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
       </div>
       <div className="field">
         <label htmlFor="photos">Photos</label>
-        <input id="photos" name="photos" type="file" accept="image/*" multiple required />
+        <input id="photos" name="photos" type="file" accept="image/*" multiple />
       </div>
       <div className="field">
         <label htmlFor="title">Set title</label>
@@ -60,7 +60,8 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
       <div className="filter-row">
         <div className="field">
           <label htmlFor="shape">Shape</label>
-          <select id="shape" name="shape" required>
+          <select id="shape" name="shape" defaultValue="">
+            <option value="">Not set</option>
             {SHAPES.map((shape) => (
               <option key={shape}>{shape}</option>
             ))}
@@ -68,7 +69,8 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
         </div>
         <div className="field">
           <label htmlFor="length">Length</label>
-          <select id="length" name="length" required>
+          <select id="length" name="length" defaultValue="">
+            <option value="">Not set</option>
             {LENGTHS.map((length) => (
               <option key={length}>{length}</option>
             ))}
@@ -76,7 +78,8 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
         </div>
         <div className="field">
           <label htmlFor="technique">Technique</label>
-          <select id="technique" name="technique" required>
+          <select id="technique" name="technique" defaultValue="">
+            <option value="">Not set</option>
             {TECHNIQUES.map((technique) => (
               <option key={technique}>{technique}</option>
             ))}
@@ -84,12 +87,12 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
         </div>
         <div className="field">
           <label htmlFor="durationMinutes">Duration (minutes)</label>
-          <input id="durationMinutes" name="durationMinutes" type="number" min={1} required />
+          <input id="durationMinutes" name="durationMinutes" type="number" min={0} />
         </div>
       </div>
       <div className="field">
         <label htmlFor="price">Price charged (USD)</label>
-        <input id="price" name="price" type="number" min={0} step="0.01" required />
+        <input id="price" name="price" type="number" min={0} step="0.01" defaultValue={0} />
       </div>
       <div className="field">
         <label htmlFor="colorTags">Color tags (comma separated)</label>
@@ -110,7 +113,7 @@ export function LogSetForm({ clients }: { clients: ClientOption[] }) {
         <input type="checkbox" name="leiselsPick" /> Leisel&apos;s Pick
       </label>
       <label>
-        <input type="checkbox" name="sendReceiptSms" defaultChecked /> Send receipt SMS
+        <input type="checkbox" name="sendReceiptSms" /> Send receipt SMS
       </label>
       {error ? <p className="error">{error}</p> : null}
       <button className="btn btn-primary" type="submit" disabled={pending}>

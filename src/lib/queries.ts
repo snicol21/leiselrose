@@ -29,7 +29,9 @@ export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<
     where: { featuredInLookbook: { equals: true } },
   })
 
-  let sets = result.docs.map((doc) => toPublicLookbookSet(doc as NailSet))
+  let sets = result.docs
+    .map((doc) => toPublicLookbookSet(doc as NailSet))
+    .filter((set) => set.photos.length > 0)
   if (filters.shape) sets = sets.filter((set) => set.shape === filters.shape)
   if (filters.length) sets = sets.filter((set) => set.length === filters.length)
   if (filters.technique) sets = sets.filter((set) => set.technique === filters.technique)
@@ -55,7 +57,9 @@ export async function getPublicLookbookSet(id: string): Promise<PublicLookbookSe
       depth: 1,
     })
     if (!doc?.featuredInLookbook) return null
-    return toPublicLookbookSet(doc as NailSet)
+    const set = toPublicLookbookSet(doc as NailSet)
+    if (!set.photos.length) return null
+    return set
   } catch {
     return null
   }

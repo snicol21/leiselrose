@@ -15,9 +15,9 @@ export function SetCard({ set, href }: { set: PublicLookbookSet; href?: string }
       <div className="card-body">
         <h3>{set.title}</h3>
         <p className="meta">
-          {set.shape} · {set.length} · {set.technique}
+          {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
         </p>
-        <p className="meta">{formatDuration(set.durationMinutes)}</p>
+        {set.durationMinutes ? <p className="meta">{formatDuration(set.durationMinutes)}</p> : null}
         <div className="tag-row">
           {[...set.colorTags, ...set.vibeTags].slice(0, 4).map((tag) => (
             <span className="tag" key={tag}>

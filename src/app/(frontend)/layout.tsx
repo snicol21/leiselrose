@@ -1,5 +1,5 @@
-import type { Metadata } from 'next'
-import { Fraunces, Outfit } from 'next/font/google'
+import type { Metadata, Viewport } from 'next'
+import { Allura, Fraunces, Outfit } from 'next/font/google'
 import { SiteHeader } from '@/components/SiteHeader'
 import './globals.css'
 
@@ -13,6 +13,12 @@ const sans = Outfit({
   variable: '--font-sans',
 })
 
+const script = Allura({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-script',
+})
+
 export const metadata: Metadata = {
   title: {
     default: 'Leisel Rose · Nail Art Studio',
@@ -20,15 +26,37 @@ export const metadata: Metadata = {
   },
   description:
     'Leisel Rose is an invite-only nail art studio. Browse the public lookbook of finished sets, shapes, and glossy color stories.',
-  icons: {
-    icon: '/favicon.svg',
-    apple: '/favicon.svg',
+  applicationName: 'Leisel Rose',
+  appleWebApp: {
+    capable: true,
+    title: 'Leisel Rose',
+    statusBarStyle: 'black-translucent',
   },
+  other: {
+    'apple-mobile-web-app-capable': 'yes',
+  },
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0B0A0C',
+  colorScheme: 'dark',
 }
 
 export default function FrontendLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${script.variable}`}>
       <body>
         <div className="site-shell">
           <SiteHeader />

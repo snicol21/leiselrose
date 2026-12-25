@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server'
-import { verifyLoginCode } from '@/lib/otp'
+import { verifyEmailLoginCode, verifyLoginCode } from '@/lib/otp'
 import { getPayloadClient } from '@/lib/payload'
 import { issueUserSession, sessionCookieOptions } from '@/lib/session'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
   const payload = await getPayloadClient()
-  const result = await verifyLoginCode(payload, String(body.phone || ''), String(body.code || ''))
+  const email = String(body.email || '').trim()
+  const result = email
+    ? await verifyEmailLoginCode(payload, email, String(body.code || ''))
+    : await verifyLoginCode(payload, String(body.phone || ''), String(body.code || ''))
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: 401 })
   }

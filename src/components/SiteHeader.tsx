@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Logo } from './Logo'
+import { LeiselRoseLogo } from './Logo'
 import { getCurrentUser } from '@/lib/auth'
 import { isStaff } from '@/lib/access'
 
@@ -9,7 +9,7 @@ export async function SiteHeader() {
   return (
     <header className="site-header">
       <Link href="/" aria-label="Leisel Rose home">
-        <Logo />
+        <LeiselRoseLogo size="nav" />
       </Link>
       <nav className="nav" aria-label="Primary">
         <Link className="nav-link" href="/lookbook">

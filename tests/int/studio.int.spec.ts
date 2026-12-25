@@ -107,4 +107,28 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
       data: { smsOptIn: true, smsOptedOutAt: null },
     })
   })
+
+  it('allows unassigned photo-less sets and keeps them out of the public lookbook', async () => {
+    const created = await payload.create({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      data: {
+        title: 'Paid visit without a photo',
+        completedAt: new Date().toISOString(),
+        priceCents: 5500,
+        featuredInLookbook: true,
+      },
+    })
+    expect(created.client).toBeFalsy()
+    expect(created.photos || []).toEqual([])
+
+    const lookbook = await getPublicLookbook()
+    expect(lookbook.some((set) => set.id === String(created.id))).toBe(false)
+
+    await payload.delete({
+      collection: 'nail-sets',
+      id: created.id,
+      overrideAccess: true,
+    })
+  })
 })

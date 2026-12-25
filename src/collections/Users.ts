@@ -57,11 +57,20 @@ export const Users: CollectionConfig = {
           }
           data.phone = normalized
         }
-        if (operation === 'create' && !data?.phone) {
-          throw new Error('A phone number is required.')
+        const email = String(data?.email || '')
+          .trim()
+          .toLowerCase()
+        if (data && email) data.email = email
+        const hasPhone = Boolean(data?.phone)
+        const hasRealEmail = Boolean(email)
+        if (operation === 'create' && !hasPhone && !hasRealEmail) {
+          throw new Error('A phone number or email address is required.')
         }
-        if (operation === 'create' && !data?.email && data?.phone) {
+        if (operation === 'create' && !hasRealEmail && data?.phone) {
           data.email = placeholderEmailForPhone(String(data.phone))
+        }
+        if (operation === 'update' && data && 'phone' in data && !data.phone) {
+          data.phone = null
         }
         return data
       },
