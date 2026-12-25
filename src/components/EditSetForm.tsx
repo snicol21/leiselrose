@@ -313,7 +313,7 @@ export function EditSetForm({
         <div className="field">
           <label htmlFor="clientId">Linked client</label>
           <select id="clientId" value={clientId} onChange={(event) => setClientId(event.target.value)}>
-            <option value="">None — Lookbook only</option>
+            <option value="">None (Lookbook only)</option>
             {clients.map((client) => (
               <option key={client.id} value={client.id}>
                 {client.displayName}

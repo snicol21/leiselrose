@@ -2,7 +2,7 @@
   "name": "leiselrose",
   "version": "0.1.0",
   "private": true,
-  "description": "Leisel Rose nail art studio — leiselrose.com",
+  "description": "Leisel Rose nail art studio, leiselrose.com",
   "type": "module",
   "packageManager": "pnpm@10.33.4",
   "scripts": {

@@ -23,14 +23,14 @@ pnpm dev
 
 Open:
 
-- `/` and `/lookbook` — public lookbook (no client PII)
-- `/login` — everyone uses a 6-digit code by phone (default) or email; admins land in `/studio`. Backup password sign-in stays available for admins.
-- `/studio/admins` — add or promote studio admins
-- `/invite/[token]` — redirects to `/login`
-- `/my-nails` — client history
-- `/receipt/[shareToken]` — shareable photo-card receipt
-- `/studio` — Leisel & Spencer dashboard
-- `/admin` — Payload admin
+- `/` and `/lookbook`: public lookbook (no client PII)
+- `/login`: everyone uses a 6-digit code by phone (default) or email; admins land in `/studio`. Backup password sign-in stays available for admins.
+- `/studio/admins`: add or promote studio admins
+- `/invite/[token]`: redirects to `/login`
+- `/my-nails`: client history
+- `/receipt/[shareToken]`: shareable photo-card receipt
+- `/studio`: Leisel & Spencer dashboard
+- `/admin`: Payload admin
 
 ## Admin bootstrap
 
