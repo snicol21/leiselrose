@@ -45,5 +45,14 @@ export const Appointments: CollectionConfig = {
     },
     { name: 'reminderSentAt', type: 'date', admin: { readOnly: true } },
     { name: 'notes', type: 'textarea' },
+    {
+      name: 'nailSet',
+      type: 'relationship',
+      relationTo: 'nail-sets',
+      required: false,
+      admin: {
+        description: 'Finished nail set linked to this appointment.',
+      },
+    },
   ],
 }

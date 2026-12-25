@@ -14,6 +14,7 @@ export function revalidateStudioPaths(opts?: {
   revalidatePath('/studio/sets/[id]', 'page')
   revalidatePath('/studio/clients')
   revalidatePath('/studio/clients/[id]', 'page')
+  revalidatePath('/studio/appointments')
   revalidatePath('/my-nails')
 
   if (opts?.setId != null) {

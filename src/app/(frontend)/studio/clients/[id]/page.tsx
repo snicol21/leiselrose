@@ -2,17 +2,19 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { CardPhotoActions } from '@/components/CardPhotoActions'
+import { ClientAppointmentHistory } from '@/components/ClientAppointmentHistory'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
-import { formatDate, formatMoney } from '@/lib/analytics'
+import { formatDate, formatDateTime, formatMoney } from '@/lib/analytics'
+import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
 import { nailSetTagLabel } from '@/lib/constants'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay, visibleEmail } from '@/lib/phone'
 import { clientHistoryMetrics, toStudioSetRecord } from '@/lib/studio-sets'
-import type { NailSet } from '@/payload-types'
+import type { Appointment, NailSet } from '@/payload-types'
 
 export default async function StudioClientHistoryPage({
   params,
@@ -34,16 +36,50 @@ export default async function StudioClientHistoryPage({
   }
   if (client.role !== 'client') notFound()
 
-  const sets = await payload.find({
-    collection: 'nail-sets',
-    overrideAccess: true,
-    depth: 1,
-    limit: 500,
-    sort: '-completedAt',
-    where: { client: { equals: client.id } },
-  })
+  const [sets, allSets, appointments, allAppointments] = await Promise.all([
+    payload.find({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      depth: 1,
+      limit: 500,
+      sort: '-completedAt',
+      where: { client: { equals: client.id } },
+    }),
+    payload.find({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      depth: 1,
+      limit: 1000,
+      sort: '-completedAt',
+    }),
+    payload.find({
+      collection: 'appointments',
+      overrideAccess: true,
+      depth: 2,
+      limit: 200,
+      sort: '-scheduledFor',
+      where: { client: { equals: client.id } },
+    }),
+    payload.find({
+      collection: 'appointments',
+      overrideAccess: true,
+      depth: 1,
+      limit: 200,
+      sort: '-scheduledFor',
+    }),
+  ])
   const records = sets.docs.map((doc) => toStudioSetRecord(doc as NailSet))
   const metrics = clientHistoryMetrics(records)
+  const appointmentRows = appointments.docs
+    .map((doc) => toStudioAppointmentRecord(doc as Appointment))
+    .filter((row): row is NonNullable<typeof row> => row != null)
+  const appointmentLabels = new Map(
+    allAppointments.docs
+      .map((doc) => toStudioAppointmentRecord(doc as Appointment))
+      .filter((row): row is NonNullable<typeof row> => row != null)
+      .map((row) => [row.id, `${row.clientName} · ${formatDateTime(row.scheduledFor)}`]),
+  )
+  const linkableSets = allSets.docs.map((doc) => toLinkableSetOption(doc as NailSet, appointmentLabels))
   const email = visibleEmail(client.email)
   const phone = formatPhoneDisplay(client.phone)
   const inviteStatus = clientInviteStatus(client)
@@ -108,6 +144,12 @@ export default async function StudioClientHistoryPage({
           <h2>{metrics.lastVisitAt ? formatDate(metrics.lastVisitAt) : 'None'}</h2>
         </div>
       </div>
+
+      <section className="section">
+        <h2>Appointments</h2>
+        <p className="lede">Open a past visit and link it to an existing nail set.</p>
+        <ClientAppointmentHistory appointments={appointmentRows} sets={linkableSets} />
+      </section>
 
       <section className="section">
         <h2>Visit & Nail History</h2>
