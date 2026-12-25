@@ -18,6 +18,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "welcome_sent_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "first_signed_in_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_login_at" timestamp(3) with time zone`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_activity_seen_at" timestamp(3) with time zone`,
   `UPDATE "users" SET "account_enabled" = true WHERE COALESCE("account_enabled", false) = false AND ("role" IN ('admin', 'co_admin') OR "invite_accepted_at" IS NOT NULL)`,
   `UPDATE "users" SET "first_signed_in_at" = "invite_accepted_at" WHERE "first_signed_in_at" IS NULL AND "invite_accepted_at" IS NOT NULL`,
   `UPDATE "users" SET "last_login_at" = COALESCE("last_login_at", "first_signed_in_at", "invite_accepted_at") WHERE "last_login_at" IS NULL AND ("first_signed_in_at" IS NOT NULL OR "invite_accepted_at" IS NOT NULL)`,

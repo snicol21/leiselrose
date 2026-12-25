@@ -1,6 +1,15 @@
+import type { Payload } from 'payload'
 import type { Appointment, NailSet, SmsMessage, User } from '@/payload-types'
 import { getPayloadClient } from './payload'
 import { buildStudioActivity, type StudioActivityItem } from './studio-activity'
+import {
+  nextLastActivitySeenAt,
+  paginateStudioActivity,
+  parseStudioActivityQuery,
+  type StudioActivityPage,
+} from './studio-activity-feed'
+
+const ACTIVITY_FETCH_LIMIT = 1000
 
 function clientNameOf(value: unknown): string {
   if (value && typeof value === 'object' && 'displayName' in value) {
@@ -9,13 +18,13 @@ function clientNameOf(value: unknown): string {
   return 'Client'
 }
 
-export async function getRecentStudioActivity(limit = 16): Promise<StudioActivityItem[]> {
-  const payload = await getPayloadClient()
+export async function loadStudioActivityItems(payloadClient?: Payload): Promise<StudioActivityItem[]> {
+  const payload = payloadClient || (await getPayloadClient())
   const [clients, appointments, sets, messages] = await Promise.all([
     payload.find({
       collection: 'users',
       overrideAccess: true,
-      limit: 200,
+      limit: ACTIVITY_FETCH_LIMIT,
       sort: '-updatedAt',
       where: { role: { equals: 'client' } },
     }),
@@ -23,21 +32,21 @@ export async function getRecentStudioActivity(limit = 16): Promise<StudioActivit
       collection: 'appointments',
       overrideAccess: true,
       depth: 1,
-      limit: 200,
+      limit: ACTIVITY_FETCH_LIMIT,
       sort: '-updatedAt',
     }),
     payload.find({
       collection: 'nail-sets',
       overrideAccess: true,
       depth: 1,
-      limit: 80,
+      limit: ACTIVITY_FETCH_LIMIT,
       sort: '-createdAt',
     }),
     payload.find({
       collection: 'sms-messages',
       overrideAccess: true,
       depth: 1,
-      limit: 80,
+      limit: ACTIVITY_FETCH_LIMIT,
       sort: '-sentAt',
     }),
   ])
@@ -86,5 +95,53 @@ export async function getRecentStudioActivity(limit = 16): Promise<StudioActivit
         status: message.status,
       }
     }),
-  }).slice(0, limit)
+  })
+}
+
+export async function getRecentStudioActivity(limit = 16): Promise<StudioActivityItem[]> {
+  return (await loadStudioActivityItems()).slice(0, limit)
+}
+
+export async function readLastActivitySeenAt(
+  payload: Payload,
+  userId: number,
+): Promise<string | null> {
+  const user = (await payload.findByID({
+    collection: 'users',
+    id: userId,
+    overrideAccess: true,
+  })) as User
+  return user.lastActivitySeenAt || null
+}
+
+export async function getStudioActivityPage(input: {
+  userId: number
+  filter?: unknown
+  page?: unknown
+  limit?: unknown
+  payloadClient?: Payload
+  now?: Date
+}): Promise<StudioActivityPage> {
+  const payload = input.payloadClient || (await getPayloadClient())
+  const query = parseStudioActivityQuery(input)
+  const [items, lastActivitySeenAt] = await Promise.all([
+    loadStudioActivityItems(payload),
+    readLastActivitySeenAt(payload, input.userId),
+  ])
+  return paginateStudioActivity(items, query, lastActivitySeenAt, input.now)
+}
+
+export async function markStudioActivitySeen(
+  payload: Payload,
+  userId: number,
+  now: Date = new Date(),
+): Promise<string> {
+  const lastActivitySeenAt = nextLastActivitySeenAt(now)
+  await payload.update({
+    collection: 'users',
+    id: userId,
+    overrideAccess: true,
+    data: { lastActivitySeenAt },
+  })
+  return lastActivitySeenAt
 }

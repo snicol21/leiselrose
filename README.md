@@ -30,6 +30,7 @@ Open:
 - `/my-nails`: client history
 - `/receipt/[shareToken]`: shareable photo-card receipt
 - `/studio`: Leisel & Spencer dashboard
+- `/studio/activity`: paginated studio activity with unread tracking
 - `/admin`: Payload admin
 
 ## Admin bootstrap
