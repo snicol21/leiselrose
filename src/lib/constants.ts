@@ -102,7 +102,7 @@ export const SESSION_MAX_AGE_SECONDS = 90 * 24 * 60 * 60
 export const AFTERCARE_TIPS = [
   'Wear gloves for dishes and cleaning for the first 48 hours so the gloss stays glassy.',
   'Cuticle oil twice a day keeps the set flexible and the shine looking fresh.',
-  'Skip picking or peeling — if a nail lifts, text the studio and Leisel will help.',
+  'Skip picking or peeling. If a nail lifts, text the studio and Leisel will help.',
   'Give the set a full hour after your appointment before heavy hand-washing.',
 ] as const
 

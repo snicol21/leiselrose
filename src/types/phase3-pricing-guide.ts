@@ -1,5 +1,5 @@
 /**
- * Phase 3 placeholder — PricingGuide is intentionally not part of the Phase 1 UI.
+ * Phase 3 placeholder: PricingGuide is intentionally not part of the Phase 1 UI.
  * Future collection sketch:
  *
  * PricingGuide

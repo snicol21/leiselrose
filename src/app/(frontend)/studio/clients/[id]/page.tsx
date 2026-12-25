@@ -104,7 +104,7 @@ export default async function StudioClientHistoryPage({
         </div>
         <div className="panel">
           <p className="meta">Last visit date</p>
-          <h2>{metrics.lastVisitAt ? formatDate(metrics.lastVisitAt) : '—'}</h2>
+          <h2>{metrics.lastVisitAt ? formatDate(metrics.lastVisitAt) : 'None'}</h2>
         </div>
       </div>
 

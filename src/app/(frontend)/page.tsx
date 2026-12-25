@@ -29,7 +29,7 @@ export default async function HomePage() {
           <p className="kicker">Custom nail studio</p>
           <h1>Hand-painted nails, made just for you.</h1>
           <p className="lede">
-            Welcome to Leisel Rose—custom Gel-X, builder gel, and fun hand-painted sets. Browse the
+            Welcome to Leisel Rose. Custom Gel-X, builder gel, and fun hand-painted sets. Browse the
             lookbook for inspo, or sign in to view your nail history.
           </p>
           <div className="hero-actions">
