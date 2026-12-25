@@ -1,5 +1,13 @@
 .setRow {
   position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-areas:
+    "media copy"
+    "footer footer"
+    "actions actions";
+  gap: 10px 12px;
+  align-items: start;
 }
 
 .hit {
@@ -15,22 +23,29 @@
 }
 
 .media,
-.body {
+.copy,
+.footer,
+.actions {
   position: relative;
   z-index: 2;
+}
+
+.media {
+  grid-area: media;
   pointer-events: none;
 }
 
-.body {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  align-content: start;
-}
-
 .copy {
+  grid-area: copy;
   display: grid;
   gap: 4px;
+  min-width: 0;
+  align-content: start;
+  pointer-events: none;
+}
+
+.footer {
+  grid-area: footer;
   min-width: 0;
 }
 
@@ -56,6 +71,7 @@
 }
 
 .actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -143,5 +159,15 @@
     bottom: 12px;
     flex-wrap: nowrap;
     padding: 12px 14px;
+  }
+}
+
+@media (min-width: 760px) {
+  .setRow {
+    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-areas:
+      "media copy"
+      "media footer"
+      "media actions";
   }
 }

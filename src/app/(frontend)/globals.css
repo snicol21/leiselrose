@@ -625,8 +625,7 @@ a.btn, button.btn, a.nav-link, button.nav-link {
 }
 .set-row {
   display: grid;
-  grid-template-columns: 88px 1fr;
-  gap: 12px;
+  gap: 10px;
   align-items: start;
   padding: 14px;
 }
@@ -2014,7 +2013,6 @@ body.has-studio-nav .toast-stack,
   .hero { grid-template-columns: 1.2fr 0.8fr; align-items: center; }
   .card-grid { grid-template-columns: repeat(3, 1fr); }
   .photo-editor { grid-template-columns: repeat(2, 1fr); }
-  .set-row { grid-template-columns: 120px 1fr; }
   .set-row-thumb { width: 120px; height: 152px; }
   .set-row-strip { width: 120px; }
   .nail-strip-tiles { grid-template-columns: repeat(2, 1fr); }

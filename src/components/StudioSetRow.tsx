@@ -35,22 +35,20 @@ export function StudioSetRow({
           <img className="set-row-strip" src={strip.url} alt={strip.alt} />
         ) : null}
       </div>
-      <div className={styles.body}>
-        <div className={styles.copy}>{children}</div>
-        {footer ? <div className={styles.interactive}>{footer}</div> : null}
-        <div className={`${styles.actions} ${styles.interactive}`}>
-          <ShareButton
-            className="btn btn-ghost set-row-share"
-            title={title}
-            text={`${title} by Leisel Rose`}
-            path={sharePath}
-            photoUrl={photo?.url}
-            stripUrl={strip?.url}
-          />
-          <Link className={styles.editCue} href={`/studio/sets/${id}`}>
-            Edit <span aria-hidden="true">›</span>
-          </Link>
-        </div>
+      <div className={`${styles.copy}`}>{children}</div>
+      {footer ? <div className={`${styles.footer} ${styles.interactive}`}>{footer}</div> : null}
+      <div className={`${styles.actions} ${styles.interactive}`}>
+        <ShareButton
+          className="btn btn-ghost set-row-share"
+          title={title}
+          text={`${title} by Leisel Rose`}
+          path={sharePath}
+          photoUrl={photo?.url}
+          stripUrl={strip?.url}
+        />
+        <Link className={styles.editCue} href={`/studio/sets/${id}`}>
+          Edit <span aria-hidden="true">›</span>
+        </Link>
       </div>
     </article>
   )
