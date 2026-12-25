@@ -132,6 +132,15 @@ export const NailSets: CollectionConfig = {
       access: { read: staffOrOwnerRead },
     },
     {
+      name: 'paymentNotes',
+      type: 'textarea',
+      label: 'Payment notes',
+      access: { read: ({ req }) => isStaff(req.user) },
+      admin: {
+        description: 'Charged amount, tip, or other payment breakdown. Studio only.',
+      },
+    },
+    {
       name: 'aftercareTip',
       type: 'textarea',
     },

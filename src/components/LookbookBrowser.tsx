@@ -28,9 +28,11 @@ function filtersFromParams(params: URLSearchParams): LookbookFilters {
 export function LookbookBrowser({
   sets,
   colorTags,
+  canEdit = false,
 }: {
   sets: PublicLookbookSet[]
   colorTags: string[]
+  canEdit?: boolean
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -154,7 +156,12 @@ export function LookbookBrowser({
       {visible.length ? (
         <div className="card-grid">
           {visible.map((set) => (
-            <SetCard key={set.id} set={set} href={`/lookbook/${set.id}`} />
+            <SetCard
+              key={set.id}
+              set={set}
+              href={`/lookbook/${set.id}`}
+              editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+            />
           ))}
         </div>
       ) : (

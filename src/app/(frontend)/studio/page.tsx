@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
@@ -33,6 +34,14 @@ export default async function StudioHomePage() {
   return (
     <>
       <h1 className="page-title">Business tracker</h1>
+      <div className="hero-actions">
+        <Link className="btn btn-primary" href="/studio/sets/new">
+          Log set
+        </Link>
+        <Link className="btn btn-ghost" href="/studio/sets">
+          Browse all sets
+        </Link>
+      </div>
       <div className="stat-grid section">
         <div className="panel">
           <p className="meta">All-time revenue</p>
@@ -82,7 +91,12 @@ export default async function StudioHomePage() {
       </section>
 
       <section className="section">
-        <h2>Recent sets</h2>
+        <div className="section-head">
+          <h2>Recent sets</h2>
+          <Link className="nav-link" href="/studio/sets">
+            See all
+          </Link>
+        </div>
         <div className="stack">
           {sets.docs.slice(0, 12).map((doc) => {
             const set = doc as NailSet
@@ -95,6 +109,9 @@ export default async function StudioHomePage() {
                   {clientName} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents || 0)}
                 </p>
                 <SetTagsEditor setId={set.id} tags={set.tags || []} />
+                <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
+                  Edit
+                </Link>
               </article>
             )
           })}

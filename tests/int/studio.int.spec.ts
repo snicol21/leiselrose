@@ -131,4 +131,83 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
       overrideAccess: true,
     })
   })
+
+  it('lets staff update a set and keeps each client limited to their own history', async () => {
+    const stamp = Date.now()
+    const clientA = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        displayName: 'History Client A',
+        email: `history-a-${stamp}@example.com`,
+        password: `history-a-password-${stamp}`,
+        role: 'client',
+        phone: `+1555${String(stamp).slice(-7)}`,
+        accountEnabled: true,
+      },
+    })
+    const clientB = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        displayName: 'History Client B',
+        email: `history-b-${stamp}@example.com`,
+        password: `history-b-password-${stamp}`,
+        role: 'client',
+        phone: `+1556${String(stamp).slice(-7)}`,
+        accountEnabled: true,
+      },
+    })
+    const setA = await payload.create({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      data: {
+        title: 'Client A set',
+        client: clientA.id,
+        completedAt: new Date().toISOString(),
+        priceCents: 5000,
+        notes: 'Private note A',
+      },
+    })
+    const setB = await payload.create({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      data: {
+        title: 'Client B set',
+        client: clientB.id,
+        completedAt: new Date().toISOString(),
+        priceCents: 7000,
+        notes: 'Private note B',
+      },
+    })
+
+    const updated = await payload.update({
+      collection: 'nail-sets',
+      id: setA.id,
+      overrideAccess: true,
+      data: {
+        title: 'Client A set edited',
+        priceCents: 6500,
+        paymentNotes: 'Charged $55, tip $10',
+        featuredInLookbook: false,
+      },
+    })
+    expect(updated.title).toBe('Client A set edited')
+    expect(updated.priceCents).toBe(6500)
+    expect(updated.paymentNotes).toBe('Charged $55, tip $10')
+
+    const ownHistory = await payload.find({
+      collection: 'nail-sets',
+      overrideAccess: false,
+      user: clientA,
+    })
+    expect(ownHistory.docs.every((doc) => doc.id !== setB.id)).toBe(true)
+    expect(ownHistory.docs.some((doc) => doc.id === setA.id)).toBe(true)
+    expect(JSON.stringify(ownHistory.docs)).not.toMatch(/Private note B|History Client B/)
+
+    await payload.delete({ collection: 'nail-sets', id: setA.id, overrideAccess: true })
+    await payload.delete({ collection: 'nail-sets', id: setB.id, overrideAccess: true })
+    await payload.delete({ collection: 'users', id: clientA.id, overrideAccess: true })
+    await payload.delete({ collection: 'users', id: clientB.id, overrideAccess: true })
+  })
 })

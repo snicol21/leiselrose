@@ -1,0 +1,98 @@
+'use client'
+
+import Link from 'next/link'
+import { useMemo, useState } from 'react'
+import { EmptyState } from './EmptyState'
+import { formatDate, formatMoney } from '@/lib/analytics'
+import { nailSetTagLabel } from '@/lib/constants'
+import type { StudioSetRecord } from '@/lib/studio-sets'
+
+export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
+  const [query, setQuery] = useState('')
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return sets
+    return sets.filter((set) => {
+      const haystack = [
+        set.title,
+        set.clientName || 'unassigned',
+        set.shape,
+        set.length,
+        set.technique,
+        set.notes,
+        ...set.tags,
+        set.featuredInLookbook ? 'lookbook' : '',
+      ]
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(needle)
+    })
+  }, [query, sets])
+
+  return (
+    <div className="stack">
+      <div className="field">
+        <label htmlFor="set-search">Search sets</label>
+        <input
+          id="set-search"
+          className="search"
+          type="search"
+          placeholder="Title, client, tag, shape..."
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+      <p className="meta">
+        {visible.length} of {sets.length} sets
+      </p>
+      {visible.length ? (
+        <div className="stack">
+          {visible.map((set) => {
+            const photo = set.photos[0]
+            return (
+              <article className="panel set-row" key={set.id}>
+                {photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
+                ) : (
+                  <div className="set-row-thumb" />
+                )}
+                <div className="stack">
+                  <h3>{set.title}</h3>
+                  <p className="meta">
+                    {[set.clientName || 'Unassigned', formatDate(set.completedAt), formatMoney(set.priceCents)]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p className="meta">
+                    {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
+                  </p>
+                  <div className="tag-row">
+                    {set.featuredInLookbook ? <span className="tag">Lookbook</span> : null}
+                    {set.tags.slice(0, 4).map((tag) => (
+                      <span className="tag" key={tag}>
+                        {nailSetTagLabel(tag)}
+                      </span>
+                    ))}
+                  </div>
+                  <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
+                    Edit
+                  </Link>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          title={sets.length ? 'No sets match that search' : 'No sets yet'}
+          body={
+            sets.length
+              ? 'Try a title, client name, tag, or shape.'
+              : 'Log a finished set to start the studio history.'
+          }
+        />
+      )}
+    </div>
+  )
+}
