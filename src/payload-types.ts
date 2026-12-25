@@ -143,6 +143,7 @@ export interface User {
   welcomeSentAt?: string | null;
   firstSignedInAt?: string | null;
   lastLoginAt?: string | null;
+  lastActivitySeenAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -423,6 +424,7 @@ export interface UsersSelect<T extends boolean = true> {
   welcomeSentAt?: T;
   firstSignedInAt?: T;
   lastLoginAt?: T;
+  lastActivitySeenAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

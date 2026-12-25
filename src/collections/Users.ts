@@ -89,6 +89,7 @@ export const Users: CollectionConfig = {
           if ('welcomeSentAt' in next) delete next.welcomeSentAt
           if ('firstSignedInAt' in next) delete next.firstSignedInAt
           if ('lastLoginAt' in next) delete next.lastLoginAt
+          if ('lastActivitySeenAt' in next) delete next.lastActivitySeenAt
           return next
         }
         if (data && (data.role === 'admin' || data.role === 'co_admin')) {
@@ -188,6 +189,15 @@ export const Users: CollectionConfig = {
     },
     {
       name: 'lastLoginAt',
+      type: 'date',
+      admin: { readOnly: true },
+      access: {
+        read: ({ req }) => isStaff(req.user),
+        update: ({ req }) => isStaff(req.user),
+      },
+    },
+    {
+      name: 'lastActivitySeenAt',
       type: 'date',
       admin: { readOnly: true },
       access: {

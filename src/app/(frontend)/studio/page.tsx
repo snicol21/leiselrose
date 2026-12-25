@@ -3,13 +3,21 @@ import { ActionIcon } from '@/components/ActionIcon'
 import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
+import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
-import { getRecentStudioActivity } from '@/lib/studio-activity-query'
+import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
+import { getStudioActivityPage } from '@/lib/studio-activity-query'
 import type { NailSet } from '@/payload-types'
 
 export default async function StudioHomePage() {
   const payload = await getPayloadClient()
-  const activity = await getRecentStudioActivity()
+  const user = await getCurrentUser()
+  const activity = await getStudioActivityPage({
+    userId: user!.id,
+    filter: 'all',
+    page: 1,
+    limit: STUDIO_ACTIVITY_DASHBOARD_LIMIT,
+  })
   const sets = await payload.find({
     collection: 'nail-sets',
     overrideAccess: true,
@@ -38,7 +46,7 @@ export default async function StudioHomePage() {
   return (
     <>
       <h1 className="page-title">Business tracker</h1>
-      <StudioActivityFeed items={activity} />
+      <StudioActivityFeed initial={activity} />
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/studio/sets/new">
           Log set
