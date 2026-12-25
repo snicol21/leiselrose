@@ -73,9 +73,15 @@ export function AppointmentsManager({
             ))}
           </select>
         </div>
-        <div className="field">
+        <div className="field date-field">
           <label htmlFor="scheduledFor">Date and time</label>
-          <input id="scheduledFor" name="scheduledFor" type="datetime-local" required />
+          <input
+            id="scheduledFor"
+            className="native-date-input"
+            name="scheduledFor"
+            type="datetime-local"
+            required
+          />
         </div>
         <div className="field">
           <label htmlFor="plannedStyle">Planned style</label>

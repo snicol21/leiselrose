@@ -61,9 +61,9 @@ export function LogSetForm({
         <label htmlFor="title">Set title</label>
         <input id="title" name="title" required />
       </div>
-      <div className="field">
+      <div className="field date-field">
         <label htmlFor="completedAt">Date</label>
-        <input id="completedAt" name="completedAt" type="date" required />
+        <input id="completedAt" className="native-date-input" name="completedAt" type="date" required />
       </div>
       <div className="filter-row">
         <div className="field">

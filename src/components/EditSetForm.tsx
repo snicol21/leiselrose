@@ -235,10 +235,11 @@ export function EditSetForm({
           <label htmlFor="notes">Description / notes</label>
           <textarea id="notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
         </div>
-        <div className="field">
+        <div className="field date-field">
           <label htmlFor="completedAt">Date performed</label>
           <input
             id="completedAt"
+            className="native-date-input"
             type="date"
             value={completedAt}
             onChange={(event) => setCompletedAt(event.target.value)}

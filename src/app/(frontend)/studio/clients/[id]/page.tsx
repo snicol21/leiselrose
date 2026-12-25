@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
+import { RoleSettings } from '@/components/RoleSettings'
 import { formatDate, formatMoney } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
 import { clientInviteStatus } from '@/lib/invite-status'
@@ -136,6 +137,15 @@ export default async function StudioClientHistoryPage({
             body={`Log the first finished set for ${client.displayName} to start this history.`}
           />
         ) : null}
+      </section>
+
+      <section className="section">
+        <RoleSettings
+          userId={client.id}
+          displayName={client.displayName}
+          action="promote"
+          redirectTo="/studio/admins"
+        />
       </section>
     </>
   )

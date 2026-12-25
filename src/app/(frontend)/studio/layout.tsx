@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation'
-import { StudioNav } from '@/components/StudioNav'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 
@@ -12,9 +11,8 @@ export default async function StudioLayout({ children }: { children: React.React
 
   return (
     <div className="studio-shell">
-      <p className="kicker">Studio admin</p>
+      <p className="kicker studio-kicker">Studio admin</p>
       {children}
-      <StudioNav />
     </div>
   )
 }
