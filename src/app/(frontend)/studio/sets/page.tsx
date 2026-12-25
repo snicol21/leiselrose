@@ -4,7 +4,13 @@ import { getPayloadClient } from '@/lib/payload'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
-export default async function StudioSetsPage() {
+export default async function StudioSetsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ clientId?: string }>
+}) {
+  const { clientId } = await searchParams
+  const requestedId = clientId ? Number(clientId) : NaN
   const payload = await getPayloadClient()
   const sets = await payload.find({
     collection: 'nail-sets',
@@ -23,7 +29,10 @@ export default async function StudioSetsPage() {
           Log set
         </Link>
       </div>
-      <StudioSetsBrowser sets={sets.docs.map((doc) => toStudioSetRecord(doc as NailSet))} />
+      <StudioSetsBrowser
+        sets={sets.docs.map((doc) => toStudioSetRecord(doc as NailSet))}
+        clientId={Number.isFinite(requestedId) && requestedId > 0 ? requestedId : null}
+      />
     </>
   )
 }

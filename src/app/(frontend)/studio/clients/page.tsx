@@ -2,17 +2,46 @@ import { ClientsManager } from '@/components/ClientsManager'
 import { isStaff } from '@/lib/access'
 import { getPayloadClient } from '@/lib/payload'
 import { visibleEmail } from '@/lib/phone'
+import {
+  emptyClientNailHistory,
+  groupClientNailHistory,
+} from '@/lib/studio-client-history'
 import { studioClientsWhere } from '@/lib/studio-clients'
+import { toStudioSetRecord } from '@/lib/studio-sets'
+import type { NailSet } from '@/payload-types'
 
 export default async function StudioClientsPage() {
   const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'users',
-    overrideAccess: true,
-    limit: 200,
-    sort: 'displayName',
-    where: studioClientsWhere(),
-  })
+  const [result, sets] = await Promise.all([
+    payload.find({
+      collection: 'users',
+      overrideAccess: true,
+      limit: 200,
+      sort: 'displayName',
+      where: studioClientsWhere(),
+    }),
+    payload.find({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      depth: 1,
+      limit: 1000,
+      sort: '-completedAt',
+    }),
+  ])
+  const historyByClient = groupClientNailHistory(
+    sets.docs.map((doc) => {
+      const record = toStudioSetRecord(doc as NailSet)
+      return {
+        id: record.id,
+        title: record.title,
+        completedAt: record.completedAt,
+        createdAt: doc.createdAt,
+        priceCents: record.priceCents,
+        thumbnailUrl: record.photos[0]?.url || record.detailStrip?.url || null,
+        clientId: record.clientId,
+      }
+    }),
+  )
 
   return (
     <>
@@ -31,6 +60,7 @@ export default async function StudioClientsPage() {
           firstSignedInAt: client.firstSignedInAt,
           lastLoginAt: client.lastLoginAt,
           isStudioAdmin: isStaff(client),
+          nailHistory: historyByClient.get(client.id) || emptyClientNailHistory(),
         }))}
       />
     </>
