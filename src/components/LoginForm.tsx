@@ -120,6 +120,7 @@ export function LoginForm() {
                 inputMode="tel"
                 autoComplete="tel"
                 placeholder="(801) 555-1234"
+                enterKeyHint="send"
                 required
               />
             </div>
@@ -133,6 +134,7 @@ export function LoginForm() {
                 inputMode="email"
                 autoComplete="email"
                 placeholder="you@example.com"
+                enterKeyHint="send"
                 required
               />
             </div>
@@ -169,6 +171,7 @@ export function LoginForm() {
                 autoComplete="one-time-code"
                 pattern="[0-9]{6}"
                 maxLength={6}
+                enterKeyHint="done"
                 required
                 autoFocus
                 value={code}
@@ -209,11 +212,11 @@ export function LoginForm() {
           <p className="meta">Backup password sign-in for studio admins.</p>
           <div className="field">
             <label htmlFor="email">Email</label>
-            <input id="email" name="email" type="email" autoComplete="email" required />
+            <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="next" required />
           </div>
           <div className="field">
             <label htmlFor="password">Password</label>
-            <input id="password" name="password" type="password" autoComplete="current-password" required />
+            <input id="password" name="password" type="password" autoComplete="current-password" enterKeyHint="done" required />
           </div>
           {error ? <p className="error">{error}</p> : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>

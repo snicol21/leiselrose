@@ -1,5 +1,18 @@
 export const FLOATING_BACK_STACK_KEY = 'lr-floating-back-stack'
 
+const TOP_LEVEL_PATHS = new Set([
+  '/',
+  '/lookbook',
+  '/my-nails',
+  '/studio',
+  '/studio/activity',
+  '/studio/sets',
+  '/studio/clients',
+  '/studio/admins',
+  '/studio/appointments',
+  '/studio/sms',
+])
+
 export function normalizePathname(pathname: string): string {
   const path = (pathname.split('?')[0] || '/').trim() || '/'
   if (path.length > 1 && path.endsWith('/')) return path.slice(0, -1)
@@ -7,16 +20,19 @@ export function normalizePathname(pathname: string): string {
 }
 
 export function shouldShowFloatingBack(pathname: string): boolean {
-  return normalizePathname(pathname) !== '/'
+  return !TOP_LEVEL_PATHS.has(normalizePathname(pathname))
 }
 
 export function parentRouteForPath(pathname: string): string {
   const path = normalizePathname(pathname)
   if (path.startsWith('/sets/')) return '/lookbook'
+  if (path.startsWith('/lookbook/')) return '/lookbook'
+  if (path === '/studio/sets/new' || path.startsWith('/studio/sets/')) return '/studio/sets'
+  if (path.endsWith('/preview') && path.startsWith('/studio/clients/')) {
+    return path.replace(/\/preview$/, '')
+  }
+  if (path.startsWith('/studio/clients/')) return '/studio/clients'
   if (path.startsWith('/studio/')) return '/studio'
-  if (path === '/studio') return '/'
-  if (path === '/lookbook') return '/'
-  if (path === '/my-nails') return '/'
   if (path === '/login') return '/'
   return '/'
 }
@@ -50,13 +66,48 @@ export function writeNavStack(
   }
 }
 
+export function dedupeNavStack(stack: readonly string[]): string[] {
+  const next: string[] = []
+  for (const entry of stack) {
+    const path = normalizePathname(entry)
+    if (!path) continue
+    if (next[next.length - 1] === path) continue
+    next.push(path)
+  }
+  return next
+}
+
+export function sanitizeNavStack(stack: readonly string[], currentPath: string): string[] {
+  const current = normalizePathname(currentPath)
+  const next = dedupeNavStack(stack)
+  while (next.length && next[next.length - 1] === current) next.pop()
+  return next
+}
+
+export function previousDistinctPath(stack: readonly string[], currentPath: string): string | null {
+  const current = normalizePathname(currentPath)
+  const clean = sanitizeNavStack(stack, current)
+  for (let index = clean.length - 1; index >= 0; index -= 1) {
+    if (clean[index] !== current) return clean[index] || null
+  }
+  return null
+}
+
+export function resolveBackTarget(stack: readonly string[], currentPath: string): string {
+  const current = normalizePathname(currentPath)
+  const previous = previousDistinctPath(stack, current)
+  if (previous && previous !== current) return previous
+  const parent = parentRouteForPath(current)
+  return parent === current ? '/' : parent
+}
+
 export function recordNavPush(stack: readonly string[], fromPath: string): string[] {
-  return [...stack, normalizePathname(fromPath)]
+  const path = normalizePathname(fromPath)
+  const next = dedupeNavStack(stack)
+  if (next[next.length - 1] === path) return next
+  return [...next, path]
 }
 
 export function recordNavPop(stack: readonly string[], nextPath: string): string[] {
-  if (!stack.length) return []
-  const previous = normalizePathname(stack[stack.length - 1] || '/')
-  if (previous === normalizePathname(nextPath)) return stack.slice(0, -1)
-  return [...stack]
+  return sanitizeNavStack(stack, nextPath)
 }

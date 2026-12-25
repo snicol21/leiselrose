@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { CardPhotoActions } from '@/components/CardPhotoActions'
+import { EmptyState } from '@/components/EmptyState'
 import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
@@ -148,7 +149,17 @@ export default async function StudioHomePage() {
               </article>
             )
           })}
-          {!sets.docs.length ? <p className="meta">Log a finished set to see it here.</p> : null}
+          {!sets.docs.length ? (
+            <EmptyState
+              title="No sets yet"
+              body="Log a finished set to start the studio history."
+              action={
+                <Link className="btn btn-primary" href="/studio/sets/new">
+                  Log set
+                </Link>
+              }
+            />
+          ) : null}
         </div>
       </section>
     </>

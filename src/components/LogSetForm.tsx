@@ -115,12 +115,12 @@ export function LogSetForm({
         </div>
         <div className="field">
           <label htmlFor="durationMinutes">Duration (minutes)</label>
-          <input id="durationMinutes" name="durationMinutes" type="number" min={0} />
+          <input id="durationMinutes" name="durationMinutes" type="number" inputMode="numeric" min={0} enterKeyHint="next" />
         </div>
       </div>
       <div className="field">
         <label htmlFor="price">Price charged (USD)</label>
-        <input id="price" name="price" type="number" min={0} step="0.01" defaultValue={0} />
+        <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" defaultValue={0} enterKeyHint="next" />
       </div>
       <div className="field">
         <span className="meta">Studio tags</span>

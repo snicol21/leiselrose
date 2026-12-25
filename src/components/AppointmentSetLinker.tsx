@@ -26,6 +26,7 @@ export function AppointmentSetLinker({
   const { showToast } = useToast()
   const titleId = useId()
   const closeRef = useRef<HTMLButtonElement>(null)
+  const previousFocus = useRef<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState(false)
@@ -35,6 +36,7 @@ export function AppointmentSetLinker({
 
   useEffect(() => {
     if (!open) return
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
@@ -45,6 +47,7 @@ export function AppointmentSetLinker({
     return () => {
       document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
+      previousFocus.current?.focus()
     }
   }, [open])
 

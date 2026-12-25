@@ -14,7 +14,15 @@ import {
   pinchDistance,
   zoomAroundPoint,
 } from '@/lib/photo-zoom'
-import { containedImageRect, isViewerDismissSwipe, pointInRect } from '@/lib/viewer-dismiss'
+import {
+  containedImageRect,
+  dismissVisuals,
+  isViewerDismissSwipe,
+  pointInRect,
+  shouldDismissViewer,
+  VIEWER_GESTURE_LOCK_PX,
+} from '@/lib/viewer-dismiss'
+import { useDialogFocus } from './useDialogFocus'
 
 export type ViewerPhoto = { url: string; alt: string }
 
@@ -33,6 +41,8 @@ export function PhotoViewer({
   share?: { title: string; path: string; text?: string; photoUrl?: string | null; stripUrl?: string | null }
   detailStrip?: ViewerPhoto | null
 }) {
+  const viewerRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
   const stageRect = useRef<DOMRect | null>(null)
@@ -47,6 +57,11 @@ export function PhotoViewer({
   const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null)
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
   const swipeDelta = useRef({ dx: 0, dy: 0 })
+  const gestureLock = useRef<'dismiss' | 'other' | null>(null)
+  const dismissY = useRef(0)
+  const dismissScale = useRef(1)
+  const lastMove = useRef<{ y: number; t: number } | null>(null)
+  const velocityY = useRef(0)
   const lastTap = useRef(0)
   const [nailIndex, setNailIndex] = useState<number | null>(null)
   const nailSlices = useNailStripSlices(detailStrip?.url)
@@ -76,6 +91,9 @@ export function PhotoViewer({
     pinchStart.current = null
     dragStart.current = null
     swipeStart.current = null
+    gestureLock.current = null
+    dismissY.current = 0
+    dismissScale.current = 1
     setScale(MIN_ZOOM)
     setPan({ x: 0, y: 0 })
     onIndexChange(nextIndex)
@@ -93,7 +111,7 @@ export function PhotoViewer({
     const img = imgRef.current
     if (!img) return
     img.classList.toggle('is-animating', animate)
-    img.style.transform = `translate(${nextPan.x}px, ${nextPan.y}px) scale(${nextScale})`
+    img.style.transform = `translate(${nextPan.x}px, ${nextPan.y + dismissY.current}px) scale(${nextScale * dismissScale.current})`
   }, [])
 
   const zoomAt = useCallback((nextScale: number, clientX: number, clientY: number, animate = false) => {
@@ -120,15 +138,36 @@ export function PhotoViewer({
     }
   }, [applyTransform])
 
+  const reducedMotion = useCallback(() => {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }, [])
+
+  const applyDismissVisuals = useCallback((dy: number, settling: boolean) => {
+    const viewer = viewerRef.current
+    const visuals = reducedMotion()
+      ? { offsetY: 0, scale: 1, backdropOpacity: 1 }
+      : dismissVisuals(dy, window.innerHeight)
+    dismissY.current = visuals.offsetY
+    dismissScale.current = visuals.scale
+    if (viewer) {
+      viewer.style.setProperty('--viewer-backdrop', String(visuals.backdropOpacity))
+      viewer.classList.toggle('is-dismissing', !settling && visuals.offsetY > 0)
+      viewer.classList.toggle('is-dismiss-settling', settling)
+    }
+    applyTransform(scaleRef.current, panRef.current, settling)
+  }, [applyTransform, reducedMotion])
+
   const requestClose = useCallback(() => {
     if (closing) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotion()) {
       onClose()
       return
     }
     setClosing(true)
     window.setTimeout(onClose, 180)
-  }, [closing, onClose])
+  }, [closing, onClose, reducedMotion])
+
+  useDialogFocus(true, closeRef)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -189,6 +228,8 @@ export function PhotoViewer({
       }
       dragStart.current = null
       swipeStart.current = null
+      gestureLock.current = null
+      applyDismissVisuals(0, false)
       return
     }
     if (scaleRef.current > 1.02) {
@@ -201,6 +242,9 @@ export function PhotoViewer({
     } else {
       swipeStart.current = { x: event.clientX, y: event.clientY }
       swipeDelta.current = { dx: 0, dy: 0 }
+      gestureLock.current = null
+      lastMove.current = { y: event.clientY, t: performance.now() }
+      velocityY.current = 0
     }
   }
 
@@ -228,9 +272,23 @@ export function PhotoViewer({
       applyTransform(scaleRef.current, nextPan, false)
     }
     if (swipeStart.current) {
-      swipeDelta.current = {
-        dx: event.clientX - swipeStart.current.x,
-        dy: event.clientY - swipeStart.current.y,
+      const dx = event.clientX - swipeStart.current.x
+      const dy = event.clientY - swipeStart.current.y
+      swipeDelta.current = { dx, dy }
+      if (
+        !gestureLock.current &&
+        (Math.abs(dx) > VIEWER_GESTURE_LOCK_PX || Math.abs(dy) > VIEWER_GESTURE_LOCK_PX)
+      ) {
+        gestureLock.current = dy > VIEWER_GESTURE_LOCK_PX && dy > Math.abs(dx) ? 'dismiss' : 'other'
+      }
+      if (gestureLock.current === 'dismiss' && scaleRef.current <= 1.02) {
+        const now = performance.now()
+        if (lastMove.current) {
+          const dt = now - lastMove.current.t
+          if (dt > 0) velocityY.current = (event.clientY - lastMove.current.y) / dt
+        }
+        lastMove.current = { y: event.clientY, t: now }
+        applyDismissVisuals(dy, false)
       }
     }
   }
@@ -240,32 +298,50 @@ export function PhotoViewer({
     if (pointers.current.size < 2) pinchStart.current = null
 
     const now = Date.now()
+    const swipeMoved =
+      swipeStart.current != null &&
+      (Math.abs(swipeDelta.current.dx) >= 8 || Math.abs(swipeDelta.current.dy) >= 8)
     const isTap =
-      dragStart.current == null ||
-      (Math.abs(event.clientX - (dragStart.current?.x || event.clientX)) < 8 &&
-        Math.abs(event.clientY - (dragStart.current?.y || event.clientY)) < 8)
+      !swipeMoved &&
+      (dragStart.current == null ||
+        (Math.abs(event.clientX - (dragStart.current?.x || event.clientX)) < 8 &&
+          Math.abs(event.clientY - (dragStart.current?.y || event.clientY)) < 8))
 
     if (swipeStart.current && scaleRef.current <= 1.02) {
       const moved = swipeDelta.current.dx !== 0 || swipeDelta.current.dy !== 0
       const dx = moved ? swipeDelta.current.dx : event.clientX - swipeStart.current.x
       const dy = moved ? swipeDelta.current.dy : event.clientY - swipeStart.current.y
-      if (isViewerDismissSwipe(dx, dy)) {
+      const lockedDismiss = gestureLock.current === 'dismiss'
+      if (
+        lockedDismiss &&
+        (shouldDismissViewer(dy, velocityY.current, dx) || (reducedMotion() && isViewerDismissSwipe(dx, dy)))
+      ) {
         swipeStart.current = null
         dragStart.current = null
+        gestureLock.current = null
         interacting.current = false
         requestClose()
+        return
+      }
+      if (lockedDismiss) {
+        applyDismissVisuals(0, !reducedMotion())
+        swipeStart.current = null
+        dragStart.current = null
+        gestureLock.current = null
+        interacting.current = false
         return
       }
       if (photos.length > 1 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy)) {
         changePhoto(dx < 0 ? (index + 1) % photos.length : (index - 1 + photos.length) % photos.length)
         swipeStart.current = null
         dragStart.current = null
+        gestureLock.current = null
         interacting.current = false
         return
       }
     }
 
-    if (isTap && pointers.current.size === 0) {
+    if (isTap && pointers.current.size === 0 && gestureLock.current !== 'dismiss') {
       const img = imgRef.current
       if (
         img &&
@@ -288,6 +364,7 @@ export function PhotoViewer({
 
     dragStart.current = null
     swipeStart.current = null
+    gestureLock.current = null
     if (pointers.current.size === 0) {
       interacting.current = false
       setScale(scaleRef.current)
@@ -298,7 +375,13 @@ export function PhotoViewer({
   if (!photo || typeof document === 'undefined') return null
 
   return createPortal(
-    <div className={`photo-viewer${closing ? ' is-closing' : ''}`} role="dialog" aria-modal="true" aria-label={photo.alt}>
+    <div
+      ref={viewerRef}
+      className={`photo-viewer${closing ? ' is-closing' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={photo.alt}
+    >
       <div className="photo-viewer-toolbar">
         <p className="photo-viewer-count">
           Photo {index + 1} of {photos.length}
@@ -332,7 +415,7 @@ export function PhotoViewer({
               <ViewerIcon name="plus" />
             </button>
           </div>
-          <ViewerCloseButton label="Close photo" onClick={requestClose} />
+          <ViewerCloseButton buttonRef={closeRef} label="Close photo" onClick={requestClose} />
         </div>
       </div>
 

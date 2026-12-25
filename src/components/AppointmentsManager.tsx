@@ -22,9 +22,13 @@ export function AppointmentsManager({
   const router = useRouter()
   const { showToast } = useToast()
   const [message, setMessage] = useState('')
+  const [pending, setPending] = useState(false)
+  const [remindId, setRemindId] = useState<number | null>(null)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
+    setPending(true)
     const form = new FormData(event.currentTarget)
     const scheduledFor = String(form.get('scheduledFor') || '')
     const clientId = Number(form.get('clientId'))
@@ -42,6 +46,7 @@ export function AppointmentsManager({
       }),
     })
     const data = await response.json()
+    setPending(false)
     setMessage(response.ok ? 'Appointment saved.' : data.error || 'Could not save appointment.')
     if (response.ok) {
       showToast(`Appointment scheduled for ${formatDateTime(scheduledFor)} · ${clientName}`)
@@ -51,11 +56,14 @@ export function AppointmentsManager({
   }
 
   async function remind(id: number, clientName: string) {
+    if (remindId) return
+    setRemindId(id)
     const response = await fetch(`/api/studio/appointments/${id}/remind`, {
       method: 'POST',
       credentials: 'include',
     })
     const data = await response.json()
+    setRemindId(null)
     setMessage(response.ok ? `Reminder ${data.status}` : data.error || 'Could not send reminder.')
     if (response.ok) showToast(`Reminder text sent to ${clientName}`)
     router.refresh()
@@ -88,18 +96,18 @@ export function AppointmentsManager({
         </div>
         <div className="field">
           <label htmlFor="plannedStyle">Planned style</label>
-          <input id="plannedStyle" name="plannedStyle" />
+          <input id="plannedStyle" name="plannedStyle" enterKeyHint="next" />
         </div>
         <div className="field">
           <label htmlFor="estimatedMinutes">Estimated minutes</label>
-          <input id="estimatedMinutes" name="estimatedMinutes" type="number" min={1} />
+          <input id="estimatedMinutes" name="estimatedMinutes" type="number" inputMode="numeric" min={1} enterKeyHint="next" />
         </div>
         <div className="field">
           <label htmlFor="notes">Notes</label>
           <textarea id="notes" name="notes" rows={3} />
         </div>
-        <button className="btn btn-primary" type="submit">
-          Save appointment
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          {pending ? 'Saving...' : 'Save appointment'}
         </button>
       </form>
       {message ? <p className="notice">{message}</p> : null}
@@ -143,9 +151,10 @@ export function AppointmentsManager({
             <button
               className="btn btn-primary"
               type="button"
+              disabled={remindId === appointment.id}
               onClick={() => remind(appointment.id, appointment.clientName)}
             >
-              Send reminder SMS
+              {remindId === appointment.id ? 'Sending...' : 'Send reminder SMS'}
             </button>
           </article>
         )
