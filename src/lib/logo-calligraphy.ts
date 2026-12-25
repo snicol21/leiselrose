@@ -1,11 +1,13 @@
 export const LOGO_SESSION_KEY = 'lr-logo-calligraphy'
-export const LOGO_WRITE_END_MS = 1740
-export const LOGO_VINE_START_MS = 1550
-export const LOGO_VINE_END_MS = 2400
-export const LOGO_BUD_START_MS = 2080
-export const LOGO_BUD_END_MS = 2850
+export const LOGO_WRITE_END_MS = 1500
+export const LOGO_VINE_START_MS = 1380
+export const LOGO_VINE_END_MS = 2480
+export const LOGO_BUD_START_MS = 2140
+export const LOGO_BUD_END_MS = 2860
 export const LOGO_SETTLE_MS = 2900
-export const LOGO_ANIMATION_MS = 3100
+export const LOGO_ANIMATION_MS = 3180
+export const LOGO_PEN_SPEED = 3.15
+export const LOGO_STROKE_OVERLAP_MS = 48
 
 export type CalligraphyPhase = 'write' | 'vine' | 'bloom' | 'settled'
 
@@ -71,6 +73,28 @@ export function easeInOutCubic(t: number) {
 export function progressBetween(elapsedMs: number, startMs: number, endMs: number) {
   if (endMs <= startMs) return elapsedMs >= endMs ? 1 : 0
   return easeInOutCubic((elapsedMs - startMs) / (endMs - startMs))
+}
+
+export function linearBetween(elapsedMs: number, startMs: number, endMs: number) {
+  if (endMs <= startMs) return elapsedMs >= endMs ? 1 : 0
+  return clamp01((elapsedMs - startMs) / (endMs - startMs))
+}
+
+export function easeOutCubic(t: number) {
+  const x = clamp01(t)
+  return 1 - (1 - x) ** 3
+}
+
+export function polylineLength(points: ReadonlyArray<readonly [number, number]>) {
+  let length = 0
+  for (let i = 1; i < points.length; i += 1) {
+    length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])
+  }
+  return length
+}
+
+export function strokeDurationMs(points: ReadonlyArray<readonly [number, number]>, speed = LOGO_PEN_SPEED) {
+  return Math.max(90, polylineLength(points) / speed)
 }
 
 export function pointAlong(

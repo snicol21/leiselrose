@@ -137,9 +137,13 @@ h1, h2, h3, .display {
   height: auto;
   aspect-ratio: 825 / 320;
   overflow: visible;
+  transform: translateZ(0);
+  will-change: transform;
 }
-.lr-logo-replay.is-writing {
-  filter: drop-shadow(0 0 10px rgba(244, 178, 161, 0.16));
+.lr-logo-stage path,
+.lr-logo-stage circle,
+.lr-logo-stage image {
+  will-change: stroke-dashoffset, opacity;
 }
 label { min-height: var(--tap); display: inline-flex; align-items: center; gap: 10px; }
 input[type='checkbox'] {
@@ -194,7 +198,12 @@ input[type='checkbox'] {
   font-size: 0.85rem;
 }
 @media (prefers-reduced-motion: reduce) {
-  .lr-logo-replay.is-writing { filter: none; }
+  .lr-logo-stage,
+  .lr-logo-stage path,
+  .lr-logo-stage circle,
+  .lr-logo-stage image {
+    will-change: auto;
+  }
 }
 .nav-link, .btn, .chip, .icon-btn {
   display: inline-flex;
