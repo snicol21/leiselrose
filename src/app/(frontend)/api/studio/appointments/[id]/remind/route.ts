@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { sendStudioSms } from '@/lib/sms'
+import { reminderResultMessage, smsStatusLabel } from '@/lib/sms-labels'
 import { reminderSmsBody } from '@/lib/sms-templates'
 import type { User } from '@/payload-types'
 
@@ -23,6 +24,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     return jsonError('Appointment not found.', 404)
   }
 
+  if (appointment.status === 'canceled') {
+    return jsonError('Canceled appointments cannot receive reminders.')
+  }
+
   const client = appointment.client as User
   if (!client?.id) return jsonError('Appointment client is missing.', 400)
 
@@ -42,5 +47,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     })
   }
 
-  return NextResponse.json({ status: sms.status })
+  const clientName = client.displayName || 'client'
+  return NextResponse.json({
+    status: sms.status,
+    label: smsStatusLabel(sms.status),
+    error: sms.error || null,
+    message: reminderResultMessage(sms.status, clientName, sms.error),
+  })
 }

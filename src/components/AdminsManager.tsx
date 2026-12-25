@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RoleSettings } from './RoleSettings'
 import { formatPhoneDisplay } from '@/lib/phone'
+import '@/app/(frontend)/studio-track-c.css'
 
 export type TeamRow = {
   id: number
@@ -16,13 +17,16 @@ export type TeamRow = {
 export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; currentUserId: number }) {
   const router = useRouter()
   const [message, setMessage] = useState('')
-  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending) return
-    setPending(true)
-    const form = new FormData(event.currentTarget)
+    if (saving) return
+    const formEl = event.currentTarget
+    const form = new FormData(formEl)
+    setSaving(true)
+    setError('')
     const response = await fetch('/api/studio/admins', {
       method: 'POST',
       credentials: 'include',
@@ -34,12 +38,15 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
       }),
     })
     const data = await response.json()
-    setPending(false)
-    setMessage(response.ok ? 'Admin added. They can sign in with a texted code.' : data.error || 'Could not add admin.')
-    if (response.ok) {
-      event.currentTarget.reset()
-      router.refresh()
+    setSaving(false)
+    if (!response.ok) {
+      setError(data.error || 'Could not add admin.')
+      setMessage('')
+      return
     }
+    setMessage('Admin added. They can sign in with a texted code.')
+    formEl.reset()
+    router.refresh()
   }
 
   const staff = users.filter((user) => user.role === 'admin' || user.role === 'co_admin')
@@ -61,10 +68,15 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
           <label htmlFor="email">Email address</label>
           <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" />
         </div>
-        <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Saving...' : 'Save admin'}
+        <button className="btn btn-primary" type="submit" disabled={saving}>
+          {saving ? 'Saving...' : 'Save admin'}
         </button>
       </form>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {message ? <p className="notice">{message}</p> : null}
 
       <section className="stack">

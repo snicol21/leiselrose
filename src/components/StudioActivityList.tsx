@@ -1,5 +1,21 @@
+import Link from 'next/link'
 import { formatDateTime } from '@/lib/analytics'
+import { studioActivityHref } from '@/lib/studio-activity-links'
 import type { StudioActivityFeedItem } from '@/lib/studio-activity-feed'
+import '@/app/(frontend)/studio-track-c.css'
+
+function ActivityCopy({ item }: { item: StudioActivityFeedItem }) {
+  return (
+    <div>
+      <p>
+        <strong>{item.title}</strong>
+      </p>
+      <p className="meta">
+        {item.detail} · {formatDateTime(item.at)}
+      </p>
+    </div>
+  )
+}
 
 export function StudioActivityList({ items }: { items: StudioActivityFeedItem[] }) {
   if (!items.length) {
@@ -10,23 +26,34 @@ export function StudioActivityList({ items }: { items: StudioActivityFeedItem[] 
 
   return (
     <ol className="activity-list">
-      {items.map((item) => (
-        <li className={`activity-item${item.unread ? ' is-unread' : ''}`} key={item.id}>
+      {items.map((item) => {
+        const href = studioActivityHref(item)
+        const unreadDot = (
           <span
             className={`activity-unread-dot${item.unread ? ' is-on' : ''}`}
             aria-hidden={item.unread ? undefined : true}
             aria-label={item.unread ? 'Unread' : undefined}
           />
-          <div>
-            <p>
-              <strong>{item.title}</strong>
-            </p>
-            <p className="meta">
-              {item.detail} · {formatDateTime(item.at)}
-            </p>
-          </div>
-        </li>
-      ))}
+        )
+        return (
+          <li className={`activity-item${item.unread ? ' is-unread' : ''}`} key={item.id}>
+            {href ? (
+              <Link className="activity-item-link" href={href}>
+                {unreadDot}
+                <ActivityCopy item={item} />
+                <span className="activity-chevron" aria-hidden="true">
+                  ›
+                </span>
+              </Link>
+            ) : (
+              <>
+                {unreadDot}
+                <ActivityCopy item={item} />
+              </>
+            )}
+          </li>
+        )
+      })}
     </ol>
   )
 }

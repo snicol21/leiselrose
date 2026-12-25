@@ -15,7 +15,7 @@ export default async function StudioClientsPage() {
   return (
     <>
       <h1 className="page-title">Clients & invites</h1>
-      <p className="lede">Add a name and phone number. Email stays tucked away unless a client has no phone.</p>
+      <p className="lede">Search by name, phone, or email. Add a client when you are ready to send an invite.</p>
       <ClientsManager
         clients={result.docs.map((client) => ({
           id: client.id,

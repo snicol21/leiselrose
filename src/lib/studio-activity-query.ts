@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import type { Appointment, NailSet, SmsMessage, User } from '@/payload-types'
 import { getPayloadClient } from './payload'
 import { buildStudioActivity, type StudioActivityItem } from './studio-activity'
+import { relationId } from './studio-sets'
 import {
   nextLastActivitySeenAt,
   paginateStudioActivity,
@@ -90,6 +91,7 @@ export async function loadStudioActivityItems(payloadClient?: Payload): Promise<
       return {
         id: message.id,
         kind: message.kind,
+        clientId: relationId(message.client),
         clientName: message.client ? clientNameOf(message.client) : null,
         sentAt: message.sentAt,
         status: message.status,

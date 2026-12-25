@@ -51,10 +51,27 @@ describe('studio activity and invite labels', () => {
         },
       ],
     })
-    expect(items[0]?.title).toContain('Reminder text sent to Millie')
+    expect(items[0]?.title).toContain('Reminder recorded for Millie')
     expect(items.some((item) => item.title.includes('signed in for the first time'))).toBe(true)
     expect(items.some((item) => item.title.includes('Appointment scheduled'))).toBe(true)
     expect(items.some((item) => item.title.includes('Saved Peach Glass Almonds'))).toBe(true)
+    expect(items.find((item) => item.kind === 'set_saved')?.href).toBe('/studio/sets/4')
+  })
+
+  it('omits opted-out reminder texts from the activity feed', () => {
+    const items = buildStudioActivity({
+      messages: [
+        {
+          id: 3,
+          kind: 'reminder',
+          clientId: 5,
+          clientName: 'Millie',
+          sentAt: '2026-12-25T18:15:00.000Z',
+          status: 'skipped_opt_out',
+        },
+      ],
+    })
+    expect(items).toHaveLength(0)
   })
 })
 

@@ -6,6 +6,22 @@ import { useRouter } from 'next/navigation'
 import { useToast } from './ToastProvider'
 import { formatDate } from '@/lib/analytics'
 import { groupLinkableSets, type LinkableSetOption, type LinkedSetSummary } from '@/lib/appointment-sets'
+import '@/app/(frontend)/studio-track-c.css'
+
+function setNeedsMoveConfirm(
+  set: LinkableSetOption,
+  clientId: number,
+  appointmentId: number,
+): boolean {
+  const assignedElsewhere = set.clientId != null && set.clientId !== clientId
+  const linkedElsewhere = set.appointmentId != null && set.appointmentId !== appointmentId
+  return assignedElsewhere || linkedElsewhere
+}
+
+function moveConfirmCopy(set: LinkableSetOption, clientName: string): string {
+  const from = set.clientName || set.linkedAppointmentLabel || 'another client'
+  return `This moves ${set.title} from ${from} to ${clientName}. Link anyway?`
+}
 
 export function AppointmentSetLinker({
   appointmentId,
@@ -31,6 +47,8 @@ export function AppointmentSetLinker({
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
+  const [pendingSet, setPendingSet] = useState<LinkableSetOption | null>(null)
+  const [unlinkConfirm, setUnlinkConfirm] = useState(false)
   const grouped = useMemo(() => groupLinkableSets(sets, clientId, query), [sets, clientId, query])
   const visibleCount = grouped.unassigned.length + grouped.thisClient.length + grouped.otherClients.length
 
@@ -41,7 +59,10 @@ export function AppointmentSetLinker({
     document.body.style.overflow = 'hidden'
     closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
+      if (event.key === 'Escape') {
+        setOpen(false)
+        setPendingSet(null)
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => {
@@ -74,7 +95,23 @@ export function AppointmentSetLinker({
     )
     setOpen(false)
     setQuery('')
+    setPendingSet(null)
+    setUnlinkConfirm(false)
     router.refresh()
+  }
+
+  function chooseSet(set: LinkableSetOption) {
+    if (pending) return
+    if (linkedSet?.id === set.id) {
+      setOpen(false)
+      setPendingSet(null)
+      return
+    }
+    if (setNeedsMoveConfirm(set, clientId, appointmentId)) {
+      setPendingSet(set)
+      return
+    }
+    void save(set.id)
   }
 
   function renderGroup(title: string, rows: LinkableSetOption[]) {
@@ -93,7 +130,7 @@ export function AppointmentSetLinker({
                 type="button"
                 key={set.id}
                 disabled={pending}
-                onClick={() => void save(set.id)}
+                onClick={() => chooseSet(set)}
               >
                 {set.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -146,17 +183,55 @@ export function AppointmentSetLinker({
       )}
       {disabled ? null : (
         <div className="chip-row">
-          <button className="btn btn-primary" type="button" onClick={() => setOpen(true)}>
+          <button
+            className="btn btn-primary"
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setUnlinkConfirm(false)
+              setPendingSet(null)
+              setOpen(true)
+            }}
+          >
             {linkedSet ? 'Change set' : 'Link existing set'}
           </button>
-          {linkedSet ? (
-            <button className="btn btn-ghost" type="button" disabled={pending} onClick={() => void save(null)}>
+          {linkedSet && !unlinkConfirm ? (
+            <button
+              className="btn btn-ghost"
+              type="button"
+              disabled={pending}
+              onClick={() => setUnlinkConfirm(true)}
+            >
               Unlink
             </button>
           ) : null}
         </div>
       )}
-      {error && !open ? <p className="error">{error}</p> : null}
+      {linkedSet && unlinkConfirm ? (
+        <div className="inline-confirm">
+          <p>
+            Unlink {linkedSet.title} from {clientName}?
+          </p>
+          <div className="chip-row">
+            <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void save(null)}>
+              {pending ? 'Saving...' : 'Unlink set'}
+            </button>
+            <button
+              className="btn btn-ghost"
+              type="button"
+              disabled={pending}
+              onClick={() => setUnlinkConfirm(false)}
+            >
+              Keep linked
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {error && !open ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {open && typeof document !== 'undefined'
         ? createPortal(
             <div className="share-sheet" role="presentation">
@@ -164,7 +239,10 @@ export function AppointmentSetLinker({
                 className="share-sheet-backdrop"
                 type="button"
                 aria-label="Close set picker"
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setOpen(false)
+                  setPendingSet(null)
+                }}
               />
               <div className="share-sheet-panel set-picker-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
                 <div className="share-sheet-head">
@@ -173,10 +251,41 @@ export function AppointmentSetLinker({
                     <h2 id={titleId}>{linkedSet ? 'Change set' : 'Link existing set'}</h2>
                     <p className="meta">Pick a finished set for {clientName}. Unassigned sets appear first.</p>
                   </div>
-                  <button ref={closeRef} className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>
+                  <button
+                    ref={closeRef}
+                    className="btn btn-ghost"
+                    type="button"
+                    onClick={() => {
+                      setOpen(false)
+                      setPendingSet(null)
+                    }}
+                  >
                     Close
                   </button>
                 </div>
+                {pendingSet ? (
+                  <div className="inline-confirm">
+                    <p>{moveConfirmCopy(pendingSet, clientName)}</p>
+                    <div className="chip-row">
+                      <button
+                        className="btn btn-primary"
+                        type="button"
+                        disabled={pending}
+                        onClick={() => void save(pendingSet.id)}
+                      >
+                        {pending ? 'Saving...' : 'Link anyway'}
+                      </button>
+                      <button
+                        className="btn btn-ghost"
+                        type="button"
+                        disabled={pending}
+                        onClick={() => setPendingSet(null)}
+                      >
+                        Keep current assignment
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="field">
                   <label htmlFor={`set-picker-search-${appointmentId}`}>Search sets</label>
                   <input
@@ -195,7 +304,11 @@ export function AppointmentSetLinker({
                 {renderGroup(`Sets for ${clientName}`, grouped.thisClient)}
                 {renderGroup('Assigned to another client', grouped.otherClients)}
                 {!visibleCount ? <p className="meta">No sets match that search.</p> : null}
-                {error ? <p className="error">{error}</p> : null}
+                {error ? (
+                  <p className="error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
               </div>
             </div>,
             document.body,

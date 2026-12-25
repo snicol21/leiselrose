@@ -1,7 +1,9 @@
 import { EmptyState } from '@/components/EmptyState'
 import { formatStudioDateTime } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
+import { smsKindLabel, smsStatusLabel } from '@/lib/sms-labels'
 import type { SmsMessage, User } from '@/payload-types'
+import '@/app/(frontend)/studio-track-c.css'
 
 function smsClientName(sms: SmsMessage): string {
   const client = typeof sms.client === 'object' && sms.client ? (sms.client as User) : null
@@ -31,8 +33,10 @@ export default async function StudioSmsPage() {
                 <div className="sms-card-top">
                   <strong>{smsClientName(sms)}</strong>
                   <div className="sms-card-pills">
-                    <span className="sms-pill">{sms.kind}</span>
-                    <span className={`sms-pill${sms.status === 'failed' ? ' is-failed' : ''}`}>{sms.status}</span>
+                    <span className="sms-pill">{smsKindLabel(sms.kind)}</span>
+                    <span className={`sms-pill${sms.status === 'failed' ? ' is-failed' : ''}`}>
+                      {smsStatusLabel(sms.status)}
+                    </span>
                   </div>
                 </div>
                 <p className="sms-card-time">{formatStudioDateTime(sms.sentAt)}</p>
@@ -55,9 +59,9 @@ export default async function StudioSmsPage() {
                 {messages.map((sms) => (
                   <tr key={sms.id}>
                     <td>{formatStudioDateTime(sms.sentAt)}</td>
-                    <td>{sms.kind}</td>
+                    <td>{smsKindLabel(sms.kind)}</td>
                     <td>{smsClientName(sms)}</td>
-                    <td>{sms.status}</td>
+                    <td>{smsStatusLabel(sms.status)}</td>
                     <td>{sms.body}</td>
                   </tr>
                 ))}

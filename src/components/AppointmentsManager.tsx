@@ -1,12 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
 import { EmptyState } from './EmptyState'
 import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
 import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
+import { reminderResultMessage } from '@/lib/sms-labels'
+import {
+  groupAppointmentsByTime,
+  reminderButtonLabel,
+  toDatetimeLocalValue,
+} from '@/lib/studio-appointments-ui'
+import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientOption = { id: number; displayName: string }
 
@@ -22,17 +29,21 @@ export function AppointmentsManager({
   const router = useRouter()
   const { showToast } = useToast()
   const [message, setMessage] = useState('')
-  const [pending, setPending] = useState(false)
-  const [remindId, setRemindId] = useState<number | null>(null)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [scheduleOpen, setScheduleOpen] = useState(!appointments.length)
+  const grouped = useMemo(() => groupAppointmentsByTime(appointments), [appointments])
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending) return
-    setPending(true)
-    const form = new FormData(event.currentTarget)
+    if (saving) return
+    const formEl = event.currentTarget
+    const form = new FormData(formEl)
     const scheduledFor = String(form.get('scheduledFor') || '')
     const clientId = Number(form.get('clientId'))
     const clientName = clients.find((client) => client.id === clientId)?.displayName || 'client'
+    setSaving(true)
+    setError('')
     const response = await fetch('/api/studio/appointments', {
       method: 'POST',
       credentials: 'include',
@@ -46,119 +57,345 @@ export function AppointmentsManager({
       }),
     })
     const data = await response.json()
-    setPending(false)
-    setMessage(response.ok ? 'Appointment saved.' : data.error || 'Could not save appointment.')
-    if (response.ok) {
-      showToast(`Appointment scheduled for ${formatDateTime(scheduledFor)} · ${clientName}`)
-      event.currentTarget.reset()
-      router.refresh()
+    setSaving(false)
+    if (!response.ok) {
+      setError(data.error || 'Could not save appointment.')
+      setMessage('')
+      return
     }
-  }
-
-  async function remind(id: number, clientName: string) {
-    if (remindId) return
-    setRemindId(id)
-    const response = await fetch(`/api/studio/appointments/${id}/remind`, {
-      method: 'POST',
-      credentials: 'include',
-    })
-    const data = await response.json()
-    setRemindId(null)
-    setMessage(response.ok ? `Reminder ${data.status}` : data.error || 'Could not send reminder.')
-    if (response.ok) showToast(`Reminder text sent to ${clientName}`)
+    setMessage('Appointment saved.')
+    showToast(`Appointment scheduled for ${formatDateTime(scheduledFor)} · ${clientName}`)
+    formEl.reset()
+    setScheduleOpen(false)
     router.refresh()
   }
 
   return (
     <div className="stack">
-      <form className="panel stack" onSubmit={onCreate}>
-        <h2>Schedule appointment</h2>
-        <div className="field">
-          <label htmlFor="clientId">Client</label>
-          <select id="clientId" name="clientId" required>
-            <option value="">Select a client</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.displayName}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field date-field">
-          <label htmlFor="scheduledFor">Date and time</label>
-          <input
-            id="scheduledFor"
-            className="native-date-input"
-            name="scheduledFor"
-            type="datetime-local"
-            required
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="plannedStyle">Planned style</label>
-          <input id="plannedStyle" name="plannedStyle" enterKeyHint="next" />
-        </div>
-        <div className="field">
-          <label htmlFor="estimatedMinutes">Estimated minutes</label>
-          <input id="estimatedMinutes" name="estimatedMinutes" type="number" inputMode="numeric" min={1} enterKeyHint="next" />
-        </div>
-        <div className="field">
-          <label htmlFor="notes">Notes</label>
-          <textarea id="notes" name="notes" rows={3} />
-        </div>
-        <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Saving...' : 'Save appointment'}
-        </button>
-      </form>
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
       {message ? <p className="notice">{message}</p> : null}
       {!appointments.length ? (
         <EmptyState title="No appointments yet" body="Schedule a set to start sending reminder texts." />
       ) : null}
-      {appointments.map((appointment) => {
-        const historical = isHistoricalAppointment(appointment)
-        return (
-          <article className="panel stack" key={appointment.id}>
-            <h3>
-              {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
-            </h3>
-            <p className="status-badge">
-              {appointment.status === 'completed'
-                ? 'Completed'
-                : appointment.status === 'canceled'
-                  ? 'Canceled'
-                  : historical
-                    ? 'Past appointment'
-                    : 'Scheduled'}
-              {` · ${formatDateTime(appointment.scheduledFor)}`}
-            </p>
-            <p className="status-badge">
-              {appointment.reminderSentAt
-                ? `Reminder sent ${formatDateTime(appointment.reminderSentAt)}`
-                : 'No reminder yet'}
-            </p>
-            {appointment.notes ? <p className="meta">{appointment.notes}</p> : null}
-            {appointment.status === 'canceled' ? (
-              <p className="meta">Canceled appointments stay unlinked from nail sets.</p>
-            ) : (
-              <AppointmentSetLinker
-                appointmentId={appointment.id}
-                clientId={appointment.clientId}
-                clientName={appointment.clientName}
-                linkedSet={appointment.nailSet}
-                sets={sets}
-              />
-            )}
+      {grouped.upcoming.length ? (
+        <section className="appointment-group">
+          <h2>Upcoming</h2>
+          {grouped.upcoming.map((appointment) => (
+            <AppointmentCard
+              key={appointment.id}
+              appointment={appointment}
+              sets={sets}
+              onMessage={setMessage}
+              onError={setError}
+            />
+          ))}
+        </section>
+      ) : appointments.length ? (
+        <p className="meta">No upcoming appointments.</p>
+      ) : null}
+      {grouped.past.length ? (
+        <section className="appointment-group">
+          <h2>Past</h2>
+          {grouped.past.map((appointment) => (
+            <AppointmentCard
+              key={appointment.id}
+              appointment={appointment}
+              sets={sets}
+              onMessage={setMessage}
+              onError={setError}
+            />
+          ))}
+        </section>
+      ) : null}
+      <button
+        className="btn btn-ghost"
+        type="button"
+        aria-expanded={scheduleOpen}
+        onClick={() => setScheduleOpen((open) => !open)}
+      >
+        {scheduleOpen ? 'Hide schedule appointment' : '+ Schedule appointment'}
+      </button>
+      {scheduleOpen ? (
+        <form className="panel stack" onSubmit={onCreate}>
+          <h2>Schedule appointment</h2>
+          <div className="field">
+            <label htmlFor="clientId">Client</label>
+            <select id="clientId" name="clientId" required>
+              <option value="">Select a client</option>
+              {clients.map((client) => (
+                <option key={client.id} value={client.id}>
+                  {client.displayName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field date-field">
+            <label htmlFor="scheduledFor">Date and time</label>
+            <input
+              id="scheduledFor"
+              className="native-date-input"
+              name="scheduledFor"
+              type="datetime-local"
+              required
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="plannedStyle">Planned style</label>
+            <input id="plannedStyle" name="plannedStyle" enterKeyHint="next" />
+          </div>
+          <div className="field">
+            <label htmlFor="estimatedMinutes">Estimated minutes</label>
+            <input id="estimatedMinutes" name="estimatedMinutes" type="number" inputMode="numeric" min={1} enterKeyHint="next" />
+          </div>
+          <div className="field">
+            <label htmlFor="notes">Notes</label>
+            <textarea id="notes" name="notes" rows={3} />
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save appointment'}
+          </button>
+        </form>
+      ) : null}
+    </div>
+  )
+}
+
+function AppointmentCard({
+  appointment,
+  sets,
+  onMessage,
+  onError,
+}: {
+  appointment: StudioAppointmentRecord
+  sets: LinkableSetOption[]
+  onMessage: (value: string) => void
+  onError: (value: string) => void
+}) {
+  const router = useRouter()
+  const { showToast } = useToast()
+  const historical = isHistoricalAppointment(appointment)
+  const canceled = appointment.status === 'canceled'
+  const canRemind = !canceled && !historical
+  const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const [cancelConfirm, setCancelConfirm] = useState(false)
+  const [remindConfirm, setRemindConfirm] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [canceling, setCanceling] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [cardMessage, setCardMessage] = useState('')
+
+  async function patchAppointment(body: Record<string, unknown>, success: string) {
+    const response = await fetch(`/api/studio/appointments/${appointment.id}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      onError(data.error || 'Could not update appointment.')
+      onMessage('')
+      return false
+    }
+    onError('')
+    onMessage(success)
+    setCardMessage(success)
+    showToast(success)
+    router.refresh()
+    return true
+  }
+
+  async function remind() {
+    if (sending) return
+    setSending(true)
+    onError('')
+    const response = await fetch(`/api/studio/appointments/${appointment.id}/remind`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    const data = await response.json().catch(() => ({}))
+    setSending(false)
+    setRemindConfirm(false)
+    if (!response.ok) {
+      onError(data.error || 'Could not send reminder.')
+      onMessage('')
+      return
+    }
+    const result = data.message || reminderResultMessage(data.status, appointment.clientName, data.error)
+    onMessage(result)
+    setCardMessage(result)
+    showToast(result)
+    router.refresh()
+  }
+
+  return (
+    <article className="panel stack">
+      <h3>
+        {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
+      </h3>
+      <p className="status-badge">
+        {appointment.status === 'completed'
+          ? 'Completed'
+          : canceled
+            ? 'Canceled'
+            : historical
+              ? 'Past appointment'
+              : 'Scheduled'}
+        {` · ${formatDateTime(appointment.scheduledFor)}`}
+      </p>
+      {canceled || historical ? null : (
+        <p className="status-badge">
+          {appointment.reminderSentAt
+            ? `Reminder recorded ${formatDateTime(appointment.reminderSentAt)}`
+            : 'No reminder yet'}
+        </p>
+      )}
+      {appointment.notes ? <p className="meta">{appointment.notes}</p> : null}
+      {canceled ? (
+        <p className="meta">Canceled appointments stay unlinked from nail sets.</p>
+      ) : (
+        <AppointmentSetLinker
+          appointmentId={appointment.id}
+          clientId={appointment.clientId}
+          clientName={appointment.clientName}
+          linkedSet={appointment.nailSet}
+          sets={sets}
+        />
+      )}
+      {canceled ? null : (
+        <div className="chip-row">
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={saving || canceling}
+            onClick={() => {
+              setCancelConfirm(false)
+              setRemindConfirm(false)
+              setRescheduleOpen((open) => !open)
+            }}
+          >
+            {rescheduleOpen ? 'Hide reschedule' : 'Reschedule'}
+          </button>
+          <button
+            className="btn btn-ghost"
+            type="button"
+            disabled={saving || canceling}
+            onClick={() => {
+              setRescheduleOpen(false)
+              setRemindConfirm(false)
+              setCancelConfirm(true)
+            }}
+          >
+            Cancel appointment
+          </button>
+        </div>
+      )}
+      {rescheduleOpen && !canceled ? (
+        <form
+          className="stack"
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if (saving) return
+            const form = new FormData(event.currentTarget)
+            setSaving(true)
+            const ok = await patchAppointment(
+              {
+                scheduledFor: String(form.get('scheduledFor') || ''),
+                plannedStyle: String(form.get('plannedStyle') || ''),
+                notes: String(form.get('notes') || ''),
+              },
+              'Appointment updated.',
+            )
+            setSaving(false)
+            if (ok) setRescheduleOpen(false)
+          }}
+        >
+          <div className="field date-field">
+            <label htmlFor={`reschedule-${appointment.id}`}>Date and time</label>
+            <input
+              id={`reschedule-${appointment.id}`}
+              className="native-date-input"
+              name="scheduledFor"
+              type="datetime-local"
+              required
+              defaultValue={toDatetimeLocalValue(appointment.scheduledFor)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`style-${appointment.id}`}>Planned style</label>
+            <input
+              id={`style-${appointment.id}`}
+              name="plannedStyle"
+              defaultValue={appointment.plannedStyle || ''}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`notes-${appointment.id}`}>Notes</label>
+            <textarea id={`notes-${appointment.id}`} name="notes" rows={3} defaultValue={appointment.notes || ''} />
+          </div>
+          <button className="btn btn-primary" type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save changes'}
+          </button>
+        </form>
+      ) : null}
+      {cancelConfirm && !canceled ? (
+        <div className="inline-confirm">
+          <p>
+            Cancel {appointment.clientName}&apos;s appointment on {formatDateTime(appointment.scheduledFor)}?
+          </p>
+          <div className="chip-row">
             <button
               className="btn btn-primary"
               type="button"
-              disabled={remindId === appointment.id}
-              onClick={() => remind(appointment.id, appointment.clientName)}
+              disabled={canceling}
+              onClick={async () => {
+                setCanceling(true)
+                const ok = await patchAppointment({ status: 'canceled' }, 'Appointment canceled.')
+                setCanceling(false)
+                if (ok) setCancelConfirm(false)
+              }}
             >
-              {remindId === appointment.id ? 'Sending...' : 'Send reminder SMS'}
+              {canceling ? 'Saving...' : 'Cancel appointment'}
             </button>
-          </article>
-        )
-      })}
-    </div>
+            <button className="btn btn-ghost" type="button" disabled={canceling} onClick={() => setCancelConfirm(false)}>
+              Keep appointment
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {cardMessage ? <p className="notice">{cardMessage}</p> : null}
+      {!canRemind ? null : remindConfirm ? (
+        <div className="inline-confirm">
+          <p>
+            Send a reminder text to {appointment.clientName} for {formatDateTime(appointment.scheduledFor)}?
+          </p>
+          <div className="chip-row">
+            <button className="btn btn-primary" type="button" disabled={sending} onClick={() => void remind()}>
+              {sending ? 'Sending...' : reminderButtonLabel(appointment.reminderSentAt)}
+            </button>
+            <button className="btn btn-ghost" type="button" disabled={sending} onClick={() => setRemindConfirm(false)}>
+              Not now
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          className="btn btn-primary"
+          type="button"
+          disabled={sending}
+          onClick={() => {
+            setRescheduleOpen(false)
+            setCancelConfirm(false)
+            setRemindConfirm(true)
+          }}
+        >
+          {sending ? 'Sending...' : reminderButtonLabel(appointment.reminderSentAt)}
+        </button>
+      )}
+    </article>
   )
 }
