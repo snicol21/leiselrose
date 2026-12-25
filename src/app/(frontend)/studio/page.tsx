@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ActionIcon } from '@/components/ActionIcon'
+import { CardEditLink } from '@/components/CardEditLink'
 import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
@@ -108,16 +108,13 @@ export default async function StudioHomePage() {
             const clientName =
               set.client && typeof set.client === 'object' ? set.client.displayName : 'Unassigned'
             return (
-              <article className="panel" key={set.id}>
+              <article className="panel has-card-edit" key={set.id}>
+                <CardEditLink href={`/studio/sets/${set.id}`} />
                 <h3>{set.title}</h3>
                 <p className="meta">
                   {clientName} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents || 0)}
                 </p>
                 <SetTagsEditor setId={set.id} tags={set.tags || []} />
-                <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
-                  <ActionIcon name="edit" />
-                  Edit
-                </Link>
               </article>
             )
           })}
