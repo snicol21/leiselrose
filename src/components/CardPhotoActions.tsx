@@ -7,10 +7,14 @@ import { ShareButton } from './ShareButton'
 export function CardPhotoActions({
   title,
   sharePath,
+  photoUrl,
+  stripUrl,
   editHref,
 }: {
   title: string
   sharePath?: string
+  photoUrl?: string | null
+  stripUrl?: string | null
   editHref?: string
 }) {
   if (!sharePath && !editHref) return null
@@ -31,6 +35,8 @@ export function CardPhotoActions({
           title={title}
           text={`${title} by Leisel Rose`}
           path={sharePath}
+          photoUrl={photoUrl}
+          stripUrl={stripUrl}
           iconOnly
         />
       ) : null}

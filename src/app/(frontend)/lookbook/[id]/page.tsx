@@ -8,8 +8,8 @@ import { formatDate, formatDuration } from '@/lib/analytics'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { nailSetTagLabel } from '@/lib/constants'
-import { appUrl } from '@/lib/invites'
 import { getPublicLookbookSet } from '@/lib/queries'
+import { SITE_NAME } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,22 +22,20 @@ export async function generateMetadata({
   const set = await getPublicLookbookSet(id)
   if (!set) return { title: 'Set not found' }
   const description = [set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished nail set'
-  const image = set.photos[0]?.url
-  const imageUrl = image ? (image.startsWith('http') ? image : appUrl(image)) : undefined
   return {
     title: set.title,
-    description: `${set.title} · ${description} · Leisel Rose`,
+    description: `${set.title} · ${description} · ${SITE_NAME}`,
     openGraph: {
-      title: `${set.title} · Leisel Rose`,
+      title: `${set.title} · ${SITE_NAME}`,
       description,
-      url: appUrl(`/sets/${set.id}`),
-      images: imageUrl ? [{ url: imageUrl, alt: set.photos[0]?.alt || set.title }] : undefined,
+      url: `/sets/${set.id}`,
+      type: 'website',
+      siteName: SITE_NAME,
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${set.title} · Leisel Rose`,
+      title: `${set.title} · ${SITE_NAME}`,
       description,
-      images: imageUrl ? [imageUrl] : undefined,
     },
   }
 }
@@ -65,7 +63,13 @@ export default async function LookbookDetailPage({
       <LookbookPhotos
         photos={set.photos}
         detailStrip={set.detailStrip}
-        share={{ title: set.title, path: `/sets/${set.id}`, text: `${set.title} by Leisel Rose` }}
+        share={{
+          title: set.title,
+          path: `/sets/${set.id}`,
+          text: `${set.title} by Leisel Rose`,
+          photoUrl: set.photos[0]?.url,
+          stripUrl: set.detailStrip?.url,
+        }}
       />
       <div className="tag-row">
         {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].map((tag) => (
@@ -80,6 +84,8 @@ export default async function LookbookDetailPage({
           title={set.title}
           text={`${set.title} by Leisel Rose`}
           path={`/sets/${set.id}`}
+          photoUrl={set.photos[0]?.url}
+          stripUrl={set.detailStrip?.url}
         />
         <Link className="btn btn-ghost" href="/lookbook">
           <ActionIcon name="back" />

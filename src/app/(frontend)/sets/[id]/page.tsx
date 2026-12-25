@@ -6,8 +6,8 @@ import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate, formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
-import { appUrl } from '@/lib/invites'
 import { getPublicShareSet } from '@/lib/queries'
+import { SITE_NAME } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,24 +32,28 @@ export async function generateMetadata({ params, searchParams }: SharePageProps)
   }
 
   const description = [set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished nail set'
-  const image = set.photos[0]?.url
-  const imageUrl = image ? (image.startsWith('http') ? image : appUrl(image)) : undefined
+  const ogImage = share
+    ? `/sets/${id}/opengraph-image?share=${encodeURIComponent(share)}`
+    : undefined
 
   return {
     title: set.title,
-    description: `${set.title} · ${description} · Leisel Rose`,
+    description: `${set.title} · ${description} · ${SITE_NAME}`,
     openGraph: {
-      title: `${set.title} · Leisel Rose`,
+      title: `${set.title} · ${SITE_NAME}`,
       description,
-      url: appUrl(sharePath(id, share)),
+      url: sharePath(id, share),
       type: 'website',
-      images: imageUrl ? [{ url: imageUrl, alt: set.photos[0]?.alt || set.title }] : undefined,
+      siteName: SITE_NAME,
+      ...(ogImage
+        ? { images: [{ url: ogImage, width: 1200, height: 630, alt: `${set.title} by ${SITE_NAME}` }] }
+        : {}),
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${set.title} · Leisel Rose`,
+      title: `${set.title} · ${SITE_NAME}`,
       description,
-      images: imageUrl ? [imageUrl] : undefined,
+      ...(ogImage ? { images: [ogImage] } : {}),
     },
   }
 }
@@ -73,7 +77,13 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
       <LookbookPhotos
         photos={set.photos}
         detailStrip={set.detailStrip}
-        share={{ title: set.title, path: set.sharePath, text: `${set.title} by Leisel Rose` }}
+        share={{
+          title: set.title,
+          path: set.sharePath,
+          text: `${set.title} by Leisel Rose`,
+          photoUrl: set.photos[0]?.url,
+          stripUrl: set.detailStrip?.url,
+        }}
       />
       <div className="tag-row">
         {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].map((tag) => (
@@ -88,6 +98,8 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
           title={set.title}
           text={`${set.title} by Leisel Rose`}
           path={set.sharePath}
+          photoUrl={set.photos[0]?.url}
+          stripUrl={set.detailStrip?.url}
         />
         <Link className="btn btn-ghost" href="/lookbook">
           <ActionIcon name="back" />

@@ -19,6 +19,9 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
   const [openForPath, setOpenForPath] = useState<string | null>(null)
   const menuOpen = openForPath === pathname
   const staff = user?.role === 'admin' || user?.role === 'co_admin'
+  const lookbookActive = pathname === '/lookbook' || pathname.startsWith('/lookbook/')
+  const nailsActive = pathname === '/my-nails' || pathname.startsWith('/my-nails/')
+  const studioActive = pathname === '/studio' || pathname.startsWith('/studio/')
 
   useEffect(() => {
     const marker = document.querySelector('[data-scroll-marker="header"]')
@@ -69,16 +72,28 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           <LeiselRoseLogo size="nav" />
         </Link>
         <nav className="nav" aria-label="Primary">
-          <Link className="nav-link" href="/lookbook">
+          <Link
+            className={`nav-link${lookbookActive ? ' is-active' : ''}`}
+            href="/lookbook"
+            aria-current={lookbookActive ? 'page' : undefined}
+          >
             Lookbook
           </Link>
           {user ? (
-            <Link className="nav-link nav-secondary" href="/my-nails">
+            <Link
+              className={`nav-link${user.role === 'client' ? '' : ' nav-secondary'}${nailsActive ? ' is-active' : ''}`}
+              href="/my-nails"
+              aria-current={nailsActive ? 'page' : undefined}
+            >
               My Nails
             </Link>
           ) : null}
           {staff ? (
-            <Link className="nav-link nav-secondary" href="/studio">
+            <Link
+              className={`nav-link nav-secondary${studioActive ? ' is-active' : ''}`}
+              href="/studio"
+              aria-current={studioActive ? 'page' : undefined}
+            >
               Studio
             </Link>
           ) : null}
@@ -100,7 +115,11 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               </button>
             </>
           ) : (
-            <Link className="nav-link" href="/login">
+            <Link
+              className={`nav-link${pathname === '/login' ? ' is-active' : ''}`}
+              href="/login"
+              aria-current={pathname === '/login' ? 'page' : undefined}
+            >
               Sign in
             </Link>
           )}
@@ -114,13 +133,23 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           inert={!menuOpen ? true : undefined}
         >
           <div className="nav-drawer-inner">
-            {user ? (
-              <Link className="nav-link" href="/my-nails" onClick={closeMenu}>
+            {user && user.role !== 'client' ? (
+              <Link
+                className={`nav-link${nailsActive ? ' is-active' : ''}`}
+                href="/my-nails"
+                aria-current={nailsActive ? 'page' : undefined}
+                onClick={closeMenu}
+              >
                 My Nails
               </Link>
             ) : null}
             {staff ? (
-              <Link className="nav-link" href="/studio" onClick={closeMenu}>
+              <Link
+                className={`nav-link${studioActive ? ' is-active' : ''}`}
+                href="/studio"
+                aria-current={studioActive ? 'page' : undefined}
+                onClick={closeMenu}
+              >
                 Studio
               </Link>
             ) : null}

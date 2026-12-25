@@ -284,6 +284,11 @@ input[type='checkbox'] {
     color 160ms var(--ease);
 }
 .nav-link:hover, .chip:hover, .btn:hover { border-color: var(--peach); }
+.nav-link.is-active {
+  border-color: var(--peach);
+  background: rgb(244 178 161 / 0.14);
+  color: var(--ivory);
+}
 .nav-link:active, .chip:active, .btn:active, .studio-nav-link:active {
   transform: scale(0.97);
 }
@@ -723,6 +728,81 @@ input[type='time']::-webkit-calendar-picker-indicator {
   color: var(--peach);
   filter: drop-shadow(0 0 12px rgba(244, 178, 161, 0.28));
 }
+
+.client-set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.client-set-actions .btn { margin-top: 0; }
+
+.share-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+}
+.share-sheet-backdrop {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: rgb(11 10 12 / 0.78);
+  cursor: pointer;
+}
+.share-sheet-panel {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 440px);
+  max-height: min(92dvh, 820px);
+  overflow: auto;
+  display: grid;
+  gap: 16px;
+  padding: 20px 18px 18px;
+  border: 1px solid var(--line);
+  border-radius: 24px 24px 18px 18px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(244, 178, 161, 0.14), transparent 46%),
+    rgb(20 20 24 / 0.98);
+  box-shadow: var(--shadow), var(--glow);
+}
+.share-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.share-sheet-head h2 { margin: 0 0 4px; font-size: 1.7rem; }
+.share-sheet-actions {
+  display: grid;
+  gap: 8px;
+}
+.share-sheet-actions .btn { width: 100%; }
+.share-sheet-preview {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.share-sheet-preview img {
+  width: 100%;
+  max-height: 280px;
+  object-fit: contain;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #0b0a0c;
+}
+.share-sheet-help {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+.share-sheet-help h3 { margin: 0; font-size: 1.05rem; }
+.share-sheet-help p { margin: 0; color: var(--muted); font-size: 0.94rem; }
 
 .timeline { display: grid; gap: 18px; margin-top: 16px; }
 .timeline-card .btn,
@@ -1217,6 +1297,11 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 }
 
 @media (min-width: 760px) {
+  .share-sheet {
+    align-items: center;
+    padding: 24px;
+  }
+  .share-sheet-panel { border-radius: 24px; }
   .site-header .nav-signout,
   .site-header .nav-secondary { display: inline-flex; }
   .site-header .nav-menu-btn,
