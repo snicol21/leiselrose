@@ -64,6 +64,7 @@ export default async function LookbookDetailPage({
       <p className="meta">{formatDate(set.completedAt)}</p>
       <LookbookPhotos
         photos={set.photos}
+        detailStrip={set.detailStrip}
         share={{ title: set.title, path: `/sets/${set.id}`, text: `${set.title} by Leisel Rose` }}
       />
       <div className="tag-row">

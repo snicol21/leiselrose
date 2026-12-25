@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { DetailStrip } from './DetailStrip'
 import { PhotoViewer } from './PhotoViewer'
 
 type Photo = { url: string; alt: string }
@@ -9,10 +10,12 @@ export function LookbookPhotos({
   photos,
   share,
   layout = 'grid',
+  detailStrip,
 }: {
   photos: Photo[]
   share?: { title: string; path: string; text?: string }
   layout?: 'grid' | 'thumbs' | 'single'
+  detailStrip?: Photo | null
 }) {
   const [active, setActive] = useState<number | null>(null)
 
@@ -44,12 +47,14 @@ export function LookbookPhotos({
           </button>
         ))}
       </div>
+      <DetailStrip photo={detailStrip} />
       {active != null ? (
         <PhotoViewer
           key={photos[active]?.url || active}
           photos={photos}
           index={active}
           share={share}
+          detailStrip={detailStrip}
           onClose={() => setActive(null)}
           onIndexChange={setActive}
         />

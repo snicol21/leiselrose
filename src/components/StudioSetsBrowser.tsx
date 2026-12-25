@@ -52,12 +52,18 @@ export function StudioSetsBrowser({ sets }: { sets: StudioSetRecord[] }) {
             return (
               <article className="panel set-row has-card-edit" key={set.id}>
                 <CardEditLink href={`/studio/sets/${set.id}`} />
-                {photo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
-                ) : (
-                  <div className="set-row-thumb" />
-                )}
+                <div className="set-row-media">
+                  {photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
+                  ) : (
+                    <div className="set-row-thumb" />
+                  )}
+                  {set.detailStrip ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="set-row-strip" src={set.detailStrip.url} alt={set.detailStrip.alt} />
+                  ) : null}
+                </div>
                 <div className="stack">
                   <h3>{set.title}</h3>
                   <p className="meta">

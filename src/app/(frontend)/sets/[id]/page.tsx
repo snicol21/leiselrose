@@ -72,6 +72,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
       <p className="meta">{formatDate(set.completedAt)}</p>
       <LookbookPhotos
         photos={set.photos}
+        detailStrip={set.detailStrip}
         share={{ title: set.title, path: set.sharePath, text: `${set.title} by Leisel Rose` }}
       />
       <div className="tag-row">
