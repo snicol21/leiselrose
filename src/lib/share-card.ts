@@ -5,7 +5,6 @@ export type ShareCardKind = 'story' | 'post'
 export type ShareCardInput = {
   title: string
   photoUrl?: string | null
-  stripUrl?: string | null
   kind: ShareCardKind
 }
 
@@ -130,21 +129,11 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
     }
   }
 
-  let strip: HTMLImageElement | null = null
-  if (input.stripUrl) {
-    try {
-      strip = await loadImage(input.stripUrl)
-    } catch {
-      strip = null
-    }
-  }
-
   const contentX = inset + 36
   const contentW = width - (inset + 36) * 2
   const photoTop = wordmarkY + wordmarkHeight + (input.kind === 'story' ? 48 : 28)
   const footerH = input.kind === 'story' ? 260 : 196
-  const stripH = strip ? (input.kind === 'story' ? 168 : 118) : 0
-  const photoBottom = height - inset - footerH - (strip ? stripH + 24 : 0)
+  const photoBottom = height - inset - footerH
   const photoH = Math.max(240, photoBottom - photoTop)
 
   ctx.save()
@@ -166,19 +155,6 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
   ctx.lineWidth = 2
   roundRect(ctx, contentX, photoTop, contentW, photoH, 28)
   ctx.stroke()
-
-  if (strip) {
-    const stripY = photoTop + photoH + 24
-    ctx.save()
-    roundRect(ctx, contentX, stripY, contentW, stripH, 20)
-    ctx.clip()
-    drawCover(ctx, strip, contentX, stripY, contentW, stripH)
-    ctx.restore()
-    ctx.strokeStyle = 'rgba(244, 178, 161, 0.55)'
-    ctx.lineWidth = 2
-    roundRect(ctx, contentX, stripY, contentW, stripH, 20)
-    ctx.stroke()
-  }
 
   ctx.fillStyle = WHITE
   ctx.textAlign = 'center'

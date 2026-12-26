@@ -12,7 +12,6 @@ export function StudioSetRow({
   id,
   title,
   photo,
-  strip,
   sharePhotoUrl,
   sharePath,
   priceCents,
@@ -25,7 +24,6 @@ export function StudioSetRow({
   id: number
   title: string
   photo?: { url: string; alt: string; mimeType?: string | null; filename?: string | null } | null
-  strip?: { url: string; alt: string } | null
   sharePhotoUrl?: string | null
   sharePath: string
   priceCents?: number | null
@@ -47,10 +45,6 @@ export function StudioSetRow({
         ) : (
           <div className="set-row-thumb" />
         )}
-        {strip ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="set-row-strip" src={strip.url} alt={strip.alt} />
-        ) : null}
       </div>
       <div className={`${styles.copy}`}>
         {children}
@@ -75,7 +69,6 @@ export function StudioSetRow({
           text={`${title} by Leisel Rose`}
           path={sharePath}
           photoUrl={sharePhotoUrl ?? (photo && !isVideoMedia(photo) ? photo.url : null)}
-          stripUrl={strip?.url}
           iconOnly
         />
         <Link className={styles.editCue} href={`/studio/sets/${id}`}>

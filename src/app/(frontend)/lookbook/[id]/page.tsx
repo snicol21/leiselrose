@@ -61,14 +61,11 @@ export default async function LookbookDetailPage({
       <p className="meta">{formatDate(set.completedAt)}</p>
       <LookbookPhotos
         photos={set.photos}
-        detailStrip={set.detailStrip}
-        detailStripSlices={set.detailStripSlices}
         share={{
           title: set.title,
           path: `/sets/${set.id}`,
           text: `${set.title} by Leisel Rose`,
           photoUrl: shareImageUrl(set.photos),
-          stripUrl: set.detailStrip?.url,
         }}
       />
       <div className="tag-row">
@@ -85,7 +82,6 @@ export default async function LookbookDetailPage({
           text={`${set.title} by Leisel Rose`}
           path={`/sets/${set.id}`}
           photoUrl={shareImageUrl(set.photos)}
-          stripUrl={set.detailStrip?.url}
         />
         <Link className="btn btn-ghost" href="/lookbook">
           <ActionIcon name="back" />

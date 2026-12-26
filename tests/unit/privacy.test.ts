@@ -23,7 +23,6 @@ const sample = {
     phone: '+15555550101',
   },
   photos: [{ url: '/api/media/file/demo.png', alt: 'Peach set' }],
-  detailStripImage: { url: '/api/media/file/strip.png', alt: 'Close-up nail strip' },
 }
 
 describe('public privacy sanitizers', () => {
@@ -55,18 +54,9 @@ describe('public privacy sanitizers', () => {
       length: null,
       technique: null,
       photos: [],
-      detailStripImage: null,
     })
     expect(publicSet.shape).toBe('')
     expect(publicSet.photos).toEqual([])
-    expect(publicSet.detailStrip).toBeNull()
-    expect(publicSet.detailStripSlices).toBeNull()
-    expect(findPiiLeaks(publicSet)).toEqual([])
-  })
-
-  it('keeps a saved close-up strip on public lookbook payloads', () => {
-    const publicSet = toPublicLookbookSet(sample)
-    expect(publicSet.detailStrip?.url).toBe('/api/media/file/strip.png')
     expect(findPiiLeaks(publicSet)).toEqual([])
   })
 

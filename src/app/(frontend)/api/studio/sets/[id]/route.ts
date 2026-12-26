@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server'
 import { clearAppointmentLinksForSet, unlinkSetAppointmentIfClientChanged } from '@/lib/appointment-sets'
 import { jsonError, requireStaffRequest } from '@/lib/http'
-import { detailStripGeneratingData, shouldAutoGenerateStrip } from '@/lib/nail-strip-generate'
-import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import {
@@ -100,22 +98,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     },
   })
 
-  let refreshed = (await payload.findByID({
+  const refreshed = (await payload.findByID({
     collection: 'nail-sets',
     id,
     overrideAccess: true,
     depth: 1,
   })) as NailSet
-  if (shouldAutoGenerateStrip(refreshed, false) && !refreshed.detailStripImage) {
-    refreshed = (await payload.update({
-      collection: 'nail-sets',
-      id,
-      overrideAccess: true,
-      depth: 1,
-      data: detailStripGeneratingData(),
-    })) as NailSet
-    scheduleDetailStripGeneration(id, {}, parsed.data.clientId)
-  }
 
   revalidateStudioPaths({
     setId: id,

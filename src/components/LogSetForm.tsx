@@ -121,7 +121,6 @@ export function LogSetForm({
           }}
         />
         <p className="meta">Add photos or short videos from your iPhone Camera Roll. Clips can be up to 25 MB.</p>
-        <p className="meta">A close-up nail strip is generated automatically after you save, from any clear nail photo.</p>
       </div>
       {photoPreviews.length ? (
         <div className={styles.previewGrid}>

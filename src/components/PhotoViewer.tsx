@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { NailStripViewer, useNailStripSlices } from './NailStripViewer'
 import { ShareButton } from './ShareButton'
 import { ViewerCloseButton } from './ViewerCloseButton'
 import { ViewerIcon } from './ViewerIcons'
@@ -24,7 +23,6 @@ import {
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
-import type { NailStripSlice } from '@/lib/nail-strip-slice'
 
 export type ViewerPhoto = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
 
@@ -34,16 +32,12 @@ export function PhotoViewer({
   onClose,
   onIndexChange,
   share,
-  detailStrip,
-  detailStripSlices,
 }: {
   photos: ViewerPhoto[]
   index: number
   onClose: () => void
   onIndexChange: (index: number) => void
-  share?: { title: string; path: string; text?: string; photoUrl?: string | null; stripUrl?: string | null }
-  detailStrip?: ViewerPhoto | null
-  detailStripSlices?: NailStripSlice[] | null
+  share?: { title: string; path: string; text?: string; photoUrl?: string | null }
 }) {
   const viewerRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -67,8 +61,6 @@ export function PhotoViewer({
   const lastMove = useRef<{ y: number; t: number } | null>(null)
   const velocityY = useRef(0)
   const lastTap = useRef(0)
-  const [nailIndex, setNailIndex] = useState<number | null>(null)
-  const nailSlices = useNailStripSlices(detailStrip?.url, detailStripSlices)
 
   const photo = photos[index]
   const viewingVideo = isVideoMedia(photo)
@@ -92,13 +84,12 @@ export function PhotoViewer({
 
   useEffect(() => {
     const urls = photos.filter((item) => !isVideoMedia(item)).map((item) => item.url)
-    if (detailStrip?.url) urls.push(detailStrip.url)
     for (const url of urls) {
       const image = new Image()
       image.decoding = 'async'
       image.src = url
     }
-  }, [detailStrip?.url, photos])
+  }, [photos])
 
   const changePhoto = useCallback((nextIndex: number) => {
     scaleRef.current = MIN_ZOOM
@@ -188,7 +179,6 @@ export function PhotoViewer({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (nailIndex != null) return
       if (event.key === 'Escape') requestClose()
       if (event.key === 'ArrowRight' && photos.length > 1) {
         changePhoto((index + 1) % photos.length)
@@ -211,7 +201,7 @@ export function PhotoViewer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [changePhoto, index, nailIndex, photos.length, requestClose, viewingVideo, zoomAt])
+  }, [changePhoto, index, photos.length, requestClose, viewingVideo, zoomAt])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -504,41 +494,12 @@ export function PhotoViewer({
       ) : null}
 
       <div className="photo-viewer-footer">
-        {detailStrip?.url ? (
-          <div className="photo-viewer-strip-wrap">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="photo-viewer-strip"
-              src={detailStrip.url}
-              alt={detailStrip.alt || 'Close-up nail strip'}
-              decoding="async"
-            />
-            <div className="detail-strip-hits">
-              {nailSlices.map((slice) => (
-                <button
-                  key={slice.index}
-                  className="detail-strip-hit"
-                  type="button"
-                  style={{
-                    left: `${slice.x * 100}%`,
-                    top: `${slice.y * 100}%`,
-                    width: `${slice.width * 100}%`,
-                    height: `${slice.height * 100}%`,
-                  }}
-                  aria-label={`Zoom nail ${slice.index + 1} of ${nailSlices.length}`}
-                  onClick={() => setNailIndex(slice.index)}
-                />
-              ))}
-            </div>
-          </div>
-        ) : null}
         {share ? (
           <ShareButton
             title={share.title}
             text={share.text}
             path={share.path}
             photoUrl={share.photoUrl || shareImageUrl(photos)}
-            stripUrl={share.stripUrl || detailStrip?.url}
           />
         ) : null}
         <p className="meta">
@@ -547,16 +508,6 @@ export function PhotoViewer({
             : 'Pinch, double-tap, or use the zoom buttons. Swipe or tap arrows to change photos. Swipe down or tap Close to exit.'}
         </p>
       </div>
-      {nailIndex != null && detailStrip?.url ? (
-        <NailStripViewer
-          src={detailStrip.url}
-          alt={detailStrip.alt || 'Close-up nail strip'}
-          slices={nailSlices}
-          index={nailIndex}
-          onClose={() => setNailIndex(null)}
-          onIndexChange={setNailIndex}
-        />
-      ) : null}
     </div>,
     document.body,
   )

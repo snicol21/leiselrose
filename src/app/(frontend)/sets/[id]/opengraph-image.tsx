@@ -22,6 +22,5 @@ export default async function Image({
   return renderBrandOgImage({
     title: set.title,
     photoUrl: shareImageUrl(set.photos),
-    stripUrl: set.detailStrip?.url,
   })
 }

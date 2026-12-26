@@ -9,12 +9,8 @@ import {
   type NailTechnique,
 } from './constants'
 import { getFullName } from './names'
-import { parseStripSlices, type NailStripSlice } from './nail-strip-slice'
-import { parseDetailStripTiles, type DetailStripTile } from './nail-strip-tiles'
 import { mediaUrl, type PublicPhoto } from './privacy'
 import type { Media, NailSet, User } from '@/payload-types'
-
-export type DetailStripStatus = 'idle' | 'generating' | 'ready' | 'failed'
 
 export type StudioPhoto = PublicPhoto & { id: number }
 
@@ -36,12 +32,6 @@ export type StudioSetRecord = {
   priceCents: number
   tipCents: number
   photos: StudioPhoto[]
-  detailStrip: StudioPhoto | null
-  detailStripStatus: DetailStripStatus
-  detailStripManual: boolean
-  detailStripSlices: NailStripSlice[] | null
-  detailStripTiles: DetailStripTile[] | null
-  detailStripStartedAt: string | null
   updatedAt: string
   receiptShareToken: string | null
 }
@@ -149,13 +139,6 @@ export function photoIdsOf(set: Pick<NailSet, 'photos'>): number[] {
     .filter((id): id is number => id != null)
 }
 
-export function studioStripOf(set: Pick<NailSet, 'detailStripImage'>): StudioPhoto | null {
-  const id = relationId(set.detailStripImage)
-  const media = mediaUrl(typeof set.detailStripImage === 'object' ? (set.detailStripImage as Media) : null)
-  if (id == null || !media) return null
-  return { id, ...media }
-}
-
 export function studioPhotosOf(set: Pick<NailSet, 'photos'>): StudioPhoto[] {
   const photos: StudioPhoto[] = []
   for (const photo of set.photos || []) {
@@ -193,20 +176,9 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     priceCents: set.priceCents || 0,
     tipCents: set.tipCents || 0,
     photos: studioPhotosOf(set),
-    detailStrip: studioStripOf(set),
-    detailStripStatus: studioStripStatusOf(set.detailStripStatus),
-    detailStripManual: Boolean(set.detailStripManual),
-    detailStripSlices: parseStripSlices(set.detailStripSlices),
-    detailStripTiles: parseDetailStripTiles(set.detailStripTiles),
-    detailStripStartedAt: set.detailStripStartedAt || null,
     updatedAt: set.updatedAt,
     receiptShareToken: set.receiptShareToken || null,
   }
-}
-
-export function studioStripStatusOf(value: unknown): DetailStripStatus {
-  if (value === 'generating' || value === 'ready' || value === 'failed' || value === 'idle') return value
-  return 'idle'
 }
 
 export function clientHistoryMetrics(

@@ -15,6 +15,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   return renderBrandOgImage({
     title: set.title,
     photoUrl: shareImageUrl(set.photos),
-    stripUrl: set.detailStrip?.url,
   })
 }
