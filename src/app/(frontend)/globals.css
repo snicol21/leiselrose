@@ -746,11 +746,22 @@ a.btn .btn-icon,
 .set-media video.card-photo,
 .set-media video.receipt-photo,
 .set-media video.detail-photo,
-.set-media video.history-thumb,
 .set-media video.set-row-thumb,
 .set-media video.photo-editor-thumb {
   object-fit: cover;
   width: 100%;
+}
+.history-thumbs .photo-open,
+.history-thumbs .set-media {
+  width: 88px;
+  flex: none;
+}
+.history-thumb,
+.set-media video.history-thumb,
+.set-media img.history-thumb {
+  width: 88px;
+  height: 112px;
+  object-fit: cover;
 }
 .video-badge {
   position: absolute;
