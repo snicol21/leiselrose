@@ -10,6 +10,7 @@ import {
 } from './constants'
 import { getFullName } from './names'
 import { parseStripSlices, type NailStripSlice } from './nail-strip-slice'
+import { parseDetailStripTiles, type DetailStripTile } from './nail-strip-tiles'
 import { mediaUrl, type PublicPhoto } from './privacy'
 import type { Media, NailSet, User } from '@/payload-types'
 
@@ -39,6 +40,9 @@ export type StudioSetRecord = {
   detailStripStatus: DetailStripStatus
   detailStripManual: boolean
   detailStripSlices: NailStripSlice[] | null
+  detailStripTiles: DetailStripTile[] | null
+  detailStripStartedAt: string | null
+  updatedAt: string
   receiptShareToken: string | null
 }
 
@@ -193,6 +197,9 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     detailStripStatus: studioStripStatusOf(set.detailStripStatus),
     detailStripManual: Boolean(set.detailStripManual),
     detailStripSlices: parseStripSlices(set.detailStripSlices),
+    detailStripTiles: parseDetailStripTiles(set.detailStripTiles),
+    detailStripStartedAt: set.detailStripStartedAt || null,
+    updatedAt: set.updatedAt,
     receiptShareToken: set.receiptShareToken || null,
   }
 }

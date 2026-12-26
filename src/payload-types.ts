@@ -250,6 +250,22 @@ export interface NailSet {
     | number
     | boolean
     | null;
+  /**
+   * Saved crop specs for each close-up strip tile.
+   */
+  detailStripTiles?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * When the current close-up strip generation run started.
+   */
+  detailStripStartedAt?: string | null;
   completedAt: string;
   priceCents?: number | null;
   tipCents?: number | null;
@@ -540,6 +556,8 @@ export interface NailSetsSelect<T extends boolean = true> {
   detailStripStatus?: T;
   detailStripManual?: T;
   detailStripSlices?: T;
+  detailStripTiles?: T;
+  detailStripStartedAt?: T;
   completedAt?: T;
   priceCents?: T;
   tipCents?: T;

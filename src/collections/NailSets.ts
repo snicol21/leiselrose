@@ -115,6 +115,22 @@ export const NailSets: CollectionConfig = {
         description: 'Exact normalized tile bounds for the saved close-up strip.',
       },
     },
+    {
+      name: 'detailStripTiles',
+      type: 'json',
+      required: false,
+      admin: {
+        description: 'Saved crop specs for each close-up strip tile.',
+      },
+    },
+    {
+      name: 'detailStripStartedAt',
+      type: 'date',
+      required: false,
+      admin: {
+        description: 'When the current close-up strip generation run started.',
+      },
+    },
     { name: 'completedAt', type: 'date', required: true },
     {
       name: 'priceCents',

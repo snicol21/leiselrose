@@ -86,6 +86,7 @@ export async function POST(request: Request) {
       detailStripImage,
       detailStripManual,
       detailStripStatus: detailStripManual ? 'ready' : shouldGenerate ? 'generating' : 'idle',
+      detailStripStartedAt: shouldGenerate ? new Date().toISOString() : null,
       completedAt: String(form.get('completedAt') || new Date().toISOString()),
       priceCents,
       tipCents,

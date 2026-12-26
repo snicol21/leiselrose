@@ -1,12 +1,20 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { NailStripTileEditor } from './NailStripTileEditor'
 import { isVideoMedia } from '@/lib/media'
 import type { NailStripSlice } from '@/lib/nail-strip-slice'
+import {
+  DETAIL_STRIP_STALE_MS,
+  isDetailStripGeneratingStale,
+  parseDetailStripTiles,
+  type DetailStripTile,
+} from '@/lib/nail-strip-tiles'
 import type { DetailStripStatus, StudioPhoto } from '@/lib/studio-sets'
 import styles from './StudioSetUx.module.css'
 
-function statusLabel(status: DetailStripStatus, hasStrip: boolean): string {
+function statusLabel(status: DetailStripStatus, hasStrip: boolean, stale: boolean): string {
+  if (stale) return 'Previous run timed out'
   if (status === 'generating') return 'Generating close-up strip...'
   if (status === 'failed') return 'Could not detect clear nails'
   if (status === 'ready' || hasStrip) return 'Ready'
@@ -20,6 +28,9 @@ export function NailStripEditor({
   status,
   manual = false,
   slices = null,
+  tiles = null,
+  startedAt = null,
+  updatedAt = null,
   disabled = false,
   onSetChange,
 }: {
@@ -29,12 +40,18 @@ export function NailStripEditor({
   status: DetailStripStatus
   manual?: boolean
   slices?: NailStripSlice[] | null
+  tiles?: DetailStripTile[] | null
+  startedAt?: string | null
+  updatedAt?: string | null
   disabled?: boolean
   onSetChange?: (next: {
     detailStripUrl: string | null
     status: DetailStripStatus
     manual: boolean
     slices: NailStripSlice[] | null
+    tiles: DetailStripTile[] | null
+    startedAt: string | null
+    updatedAt: string | null
   }) => void
 }) {
   const stillPhotos = useMemo(() => photos.filter((photo) => !isVideoMedia(photo)), [photos])
@@ -42,7 +59,17 @@ export function NailStripEditor({
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [editedTiles, setEditedTiles] = useState<DetailStripTile[] | null>(null)
+  const [now, setNow] = useState(() => Date.now())
   const stripUrl = existingUrl || ''
+  const stale = isDetailStripGeneratingStale(status, startedAt, updatedAt, now)
+  const draftTiles = editedTiles ?? tiles
+
+  useEffect(() => {
+    if (status !== 'generating') return
+    const timer = window.setInterval(() => setNow(Date.now()), 15000)
+    return () => window.clearInterval(timer)
+  }, [status])
 
   useEffect(() => {
     if (status !== 'generating') return
@@ -50,7 +77,7 @@ export function NailStripEditor({
     const started = Date.now()
 
     async function poll() {
-      while (!cancelled && Date.now() - started < 50000) {
+      while (!cancelled && Date.now() - started < DETAIL_STRIP_STALE_MS) {
         await new Promise((resolve) => setTimeout(resolve, 1500))
         if (cancelled) return
         const response = await fetch(`/api/studio/sets/${setId}`, { credentials: 'include' })
@@ -63,8 +90,14 @@ export function NailStripEditor({
           status: nextStatus,
           manual: Boolean(data.set?.detailStripManual),
           slices: data.set?.detailStripSlices || null,
+          tiles: parseDetailStripTiles(data.set?.detailStripTiles),
+          startedAt: data.set?.detailStripStartedAt || null,
+          updatedAt: data.set?.updatedAt || null,
         })
-        if (nextStatus !== 'generating') return
+        if (nextStatus !== 'generating') {
+          setEditedTiles(null)
+          return
+        }
       }
     }
 
@@ -74,6 +107,30 @@ export function NailStripEditor({
     }
   }, [setId, status, onSetChange])
 
+  function emitFromSet(data: {
+    set?: {
+      detailStrip?: { url?: string | null } | null
+      detailStripStatus?: DetailStripStatus
+      detailStripManual?: boolean
+      detailStripSlices?: NailStripSlice[] | null
+      detailStripTiles?: unknown
+      detailStripStartedAt?: string | null
+      updatedAt?: string | null
+    } | null
+    slices?: NailStripSlice[] | null
+    tiles?: DetailStripTile[] | null
+  }, fallbackStatus: DetailStripStatus) {
+    onSetChange?.({
+      detailStripUrl: data.set?.detailStrip?.url || stripUrl || null,
+      status: (data.set?.detailStripStatus || fallbackStatus) as DetailStripStatus,
+      manual: Boolean(data.set?.detailStripManual),
+      slices: data.set?.detailStripSlices || data.slices || slices,
+      tiles: parseDetailStripTiles(data.set?.detailStripTiles) || data.tiles || editedTiles || tiles,
+      startedAt: data.set?.detailStripStartedAt || null,
+      updatedAt: data.set?.updatedAt || null,
+    })
+  }
+
   async function regenerate() {
     setPending(true)
     setError('')
@@ -82,6 +139,9 @@ export function NailStripEditor({
       status: 'generating',
       manual,
       slices,
+      tiles: draftTiles,
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     })
     const response = await fetch(`/api/studio/sets/${setId}/detail-strip`, {
       method: 'POST',
@@ -95,21 +155,32 @@ export function NailStripEditor({
     const data = await response.json().catch(() => ({}))
     setPending(false)
     if (!response.ok) {
-      onSetChange?.({
-        detailStripUrl: data.set?.detailStrip?.url || stripUrl || null,
-        status: (data.set?.detailStripStatus || 'failed') as DetailStripStatus,
-        manual: Boolean(data.set?.detailStripManual),
-        slices: data.set?.detailStripSlices || slices,
-      })
+      emitFromSet(data, 'failed')
       setError(data.error || 'Could not detect clear nails.')
       return
     }
-    onSetChange?.({
-      detailStripUrl: data.set?.detailStrip?.url || null,
-      status: (data.set?.detailStripStatus || 'ready') as DetailStripStatus,
-      manual: Boolean(data.set?.detailStripManual),
-      slices: data.set?.detailStripSlices || data.slices || null,
+    setEditedTiles(null)
+    emitFromSet(data, (data.set?.detailStripStatus || 'ready') as DetailStripStatus)
+  }
+
+  async function saveTiles(nextTiles: DetailStripTile[]) {
+    setPending(true)
+    setError('')
+    const response = await fetch(`/api/studio/sets/${setId}/detail-strip`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tiles: nextTiles }),
     })
+    const data = await response.json().catch(() => ({}))
+    setPending(false)
+    if (!response.ok) {
+      emitFromSet(data, data.set?.detailStripStatus || status)
+      setError(data.error || 'Could not save the edited nail strip.')
+      return
+    }
+    setEditedTiles(null)
+    emitFromSet(data, 'ready')
   }
 
   async function uploadManual(file: File | null) {
@@ -134,6 +205,9 @@ export function NailStripEditor({
       status: 'ready',
       manual: true,
       slices: data.set?.detailStripSlices || null,
+      tiles: parseDetailStripTiles(data.set?.detailStripTiles),
+      startedAt: data.set?.detailStripStartedAt || null,
+      updatedAt: data.set?.updatedAt || null,
     })
   }
 
@@ -156,10 +230,13 @@ export function NailStripEditor({
       status: 'idle',
       manual: false,
       slices: null,
+      tiles: null,
+      startedAt: null,
+      updatedAt: data.set?.updatedAt || null,
     })
   }
 
-  const busy = disabled || pending || status === 'generating'
+  const busy = disabled || pending || (status === 'generating' && !stale)
 
   return (
     <section className="nail-strip-editor stack">
@@ -172,11 +249,17 @@ export function NailStripEditor({
           </p>
         </div>
         <p className="meta" role="status" aria-live="polite">
-          {statusLabel(status, Boolean(stripUrl))}
+          {statusLabel(status, Boolean(stripUrl), stale)}
         </p>
       </div>
 
       {manual ? <p className="meta">This strip was uploaded by hand. Regenerating will replace it.</p> : null}
+
+      {stale ? (
+        <p className="notice" role="status" aria-live="polite">
+          Previous run timed out. Tap to retry.
+        </p>
+      ) : null}
 
       {status === 'failed' && !error ? (
         <p className="notice" role="status" aria-live="polite">
@@ -187,6 +270,16 @@ export function NailStripEditor({
       {stripUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img className="detail-strip-preview" src={stripUrl} alt="Close-up nail strip preview" />
+      ) : null}
+
+      {stillPhotos.length ? (
+        <NailStripTileEditor
+          photos={stillPhotos}
+          tiles={draftTiles}
+          disabled={busy}
+          onTilesChange={setEditedTiles}
+          onSave={saveTiles}
+        />
       ) : null}
 
       {stillPhotos.length > 1 ? (

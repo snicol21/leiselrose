@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
-import { shouldAutoGenerateStrip } from '@/lib/nail-strip-generate'
+import { detailStripGeneratingData, shouldAutoGenerateStrip } from '@/lib/nail-strip-generate'
 import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
@@ -48,7 +48,7 @@ export async function DELETE(
       id,
       overrideAccess: true,
       depth: 1,
-      data: { detailStripStatus: 'generating' },
+      data: detailStripGeneratingData(),
     })) as NailSet
     scheduleDetailStripGeneration(id, {}, relationId(set.client))
   }

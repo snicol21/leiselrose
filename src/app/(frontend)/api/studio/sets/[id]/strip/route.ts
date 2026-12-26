@@ -54,6 +54,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       detailStripManual: true,
       detailStripStatus: 'ready',
       detailStripSlices: null,
+      detailStripTiles: null,
+      detailStripStartedAt: null,
     },
   })
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
@@ -77,6 +79,8 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
       detailStripManual: false,
       detailStripStatus: 'idle',
       detailStripSlices: null,
+      detailStripTiles: null,
+      detailStripStartedAt: null,
     },
   })
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })

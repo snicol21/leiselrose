@@ -21,6 +21,8 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "detail_strip_status" "public"."enum_nail_sets_detail_strip_status" DEFAULT 'idle'`,
   `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "detail_strip_manual" boolean DEFAULT false`,
   `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "detail_strip_slices" jsonb`,
+  `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "detail_strip_tiles" jsonb`,
+  `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "detail_strip_started_at" timestamp(3) with time zone`,
   `UPDATE "nail_sets" SET "detail_strip_status" = 'idle' WHERE "detail_strip_status" IS NULL`,
   `UPDATE "nail_sets" SET "detail_strip_manual" = false WHERE "detail_strip_manual" IS NULL`,
   `ALTER TABLE "appointments" ADD COLUMN IF NOT EXISTS "nail_set_id" integer`,
