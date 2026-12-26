@@ -177,10 +177,11 @@ export function NailStripEditor({
     if (!response.ok) {
       emitFromSet(data, data.set?.detailStripStatus || status)
       setError(data.error || 'Could not save the edited nail strip.')
-      return
+      return false
     }
     setEditedTiles(null)
     emitFromSet(data, 'ready')
+    return true
   }
 
   async function uploadManual(file: File | null) {

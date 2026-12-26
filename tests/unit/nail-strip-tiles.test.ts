@@ -4,6 +4,7 @@ import {
   defaultDetailStripTiles,
   detailStripFailureStatus,
   isDetailStripGeneratingStale,
+  panDetailStripTile,
   parseDetailStripTiles,
   resolveDetailStripTilePhotoIndex,
 } from '../../src/lib/nail-strip-tiles'
@@ -42,6 +43,18 @@ describe('detail strip tile specs', () => {
         photos,
       ),
     ).toBe(1)
+  })
+
+  it('pans the crop with the drag so the nail follows the finger', () => {
+    const tile = { photoIndex: 0, photoId: 4, cx: 0.5, cy: 0.5, cropSize: 0.28, zoom: 1, rotation: 0 }
+    const view = { canvasWidth: 240, canvasHeight: 304, imageWidth: 1000, imageHeight: 1200 }
+    const right = panDetailStripTile(tile, { dx: 24, dy: 0 }, view)
+    const down = panDetailStripTile(tile, { dx: 0, dy: 30 }, view)
+    expect(right.cx).toBeLessThan(tile.cx)
+    expect(right.cy).toBe(tile.cy)
+    expect(down.cy).toBeLessThan(tile.cy)
+    expect(down.cx).toBe(tile.cx)
+    expect(panDetailStripTile(tile, { dx: 0, dy: 0 }, view)).toEqual(tile)
   })
 })
 
