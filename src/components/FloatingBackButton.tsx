@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   parentRouteForPath,
   readNavStack,
@@ -26,7 +26,8 @@ export function FloatingBackButton() {
   const pathname = usePathname()
   const router = useRouter()
   const isClient = useIsClient()
-  const visible = shouldShowFloatingBack(pathname)
+  const [stack, setStack] = useState<string[]>([])
+  const visible = shouldShowFloatingBack(pathname, stack)
   const pathRef = useRef(pathname)
   const stackRef = useRef<string[]>([])
   const skipPushRef = useRef(false)
@@ -34,8 +35,13 @@ export function FloatingBackButton() {
   const navigatingRef = useRef(false)
   const unlockTimer = useRef(0)
 
+  function commitStack(next: string[]) {
+    stackRef.current = next
+    setStack(next)
+  }
+
   useEffect(() => {
-    stackRef.current = sanitizeNavStack(readNavStack(window.sessionStorage), pathRef.current)
+    commitStack(sanitizeNavStack(readNavStack(window.sessionStorage), pathRef.current))
   }, [])
 
   useEffect(() => {
@@ -51,23 +57,26 @@ export function FloatingBackButton() {
     navigatingRef.current = false
     window.clearTimeout(unlockTimer.current)
     if (previous === pathname) {
-      stackRef.current = sanitizeNavStack(stackRef.current, pathname)
-      writeNavStack(window.sessionStorage, stackRef.current)
+      const next = sanitizeNavStack(stackRef.current, pathname)
+      commitStack(next)
+      writeNavStack(window.sessionStorage, next)
       return
     }
 
+    let next: string[]
     if (pendingPopRef.current) {
       pendingPopRef.current = false
-      stackRef.current = recordNavPop(stackRef.current, pathname)
+      next = recordNavPop(stackRef.current, pathname)
     } else if (skipPushRef.current) {
       skipPushRef.current = false
-      stackRef.current = sanitizeNavStack(stackRef.current, pathname)
+      next = sanitizeNavStack(stackRef.current, pathname)
     } else {
-      stackRef.current = recordNavPush(stackRef.current, previous)
+      next = recordNavPush(stackRef.current, previous)
     }
 
     pathRef.current = pathname
-    writeNavStack(window.sessionStorage, stackRef.current)
+    commitStack(next)
+    writeNavStack(window.sessionStorage, next)
   }, [pathname])
 
   useEffect(() => {
@@ -79,17 +88,18 @@ export function FloatingBackButton() {
     navigatingRef.current = true
     requestRouteProgress()
 
-    const stack = sanitizeNavStack(
+    const currentStack = sanitizeNavStack(
       stackRef.current.length ? stackRef.current : readNavStack(window.sessionStorage),
       pathname,
     )
-    const target = resolveBackTarget(stack, pathname)
+    const target = resolveBackTarget(currentStack, pathname)
     const fallback = parentRouteForPath(pathname)
     const nextPath = target === pathname ? fallback : target
 
     skipPushRef.current = true
-    stackRef.current = sanitizeNavStack(stack, nextPath)
-    writeNavStack(window.sessionStorage, stackRef.current)
+    const nextStack = sanitizeNavStack(currentStack, nextPath)
+    commitStack(nextStack)
+    writeNavStack(window.sessionStorage, nextStack)
     router.replace(nextPath)
 
     unlockTimer.current = window.setTimeout(() => {
