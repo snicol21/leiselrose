@@ -7,7 +7,6 @@ import { DetailStrip } from './DetailStrip'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import type { PublicLookbookSet } from '@/lib/privacy'
-import { formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
 
@@ -33,7 +32,6 @@ export function SetCard({
       <p className="meta">
         {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
       </p>
-      {set.durationMinutes ? <p className="meta">{formatDuration(set.durationMinutes)}</p> : null}
       <div className="tag-row">
         {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].slice(0, 4).map((tag) => (
           <span className="tag" key={tag}>

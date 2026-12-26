@@ -228,7 +228,6 @@ export interface NailSet {
   completedAt: string;
   priceCents?: number | null;
   tipCents?: number | null;
-  durationMinutes?: number | null;
   shape?: ('Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval') | null;
   length?: ('Short' | 'Medium' | 'Long') | null;
   technique?: ('Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art') | null;
@@ -514,7 +513,6 @@ export interface NailSetsSelect<T extends boolean = true> {
   completedAt?: T;
   priceCents?: T;
   tipCents?: T;
-  durationMinutes?: T;
   shape?: T;
   length?: T;
   technique?: T;

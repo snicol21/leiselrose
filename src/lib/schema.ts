@@ -12,7 +12,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `UPDATE "nail_sets" SET "tip_cents" = 0 WHERE "tip_cents" IS NULL`,
   `ALTER TABLE "nail_sets" DROP COLUMN IF EXISTS "payment_notes"`,
   `ALTER TABLE "nail_sets" DROP COLUMN IF EXISTS "aftercare_tip"`,
-  `ALTER TABLE "nail_sets" ALTER COLUMN "duration_minutes" DROP NOT NULL`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'nail_sets' AND column_name = 'duration_minutes') THEN ALTER TABLE "nail_sets" ALTER COLUMN "duration_minutes" DROP NOT NULL; END IF; END $$;`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "shape" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "length" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "technique" DROP NOT NULL`,

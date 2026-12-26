@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
 import { SetMedia } from '@/components/SetMedia'
-import { formatDate, formatDuration, formatDisplayMoney } from '@/lib/analytics'
+import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { getPublicReceipt } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
@@ -34,9 +34,6 @@ export default async function ReceiptPage({
           {[receipt.technique, receipt.shape, receipt.length].filter(Boolean).join(' · ') || 'Finished set'}
         </p>
         <p className="meta">{formatDate(receipt.completedAt)}</p>
-        {receipt.durationMinutes ? (
-          <p className="meta">Duration {formatDuration(receipt.durationMinutes)}</p>
-        ) : null}
         {charged ? (
           <p className="display" style={{ fontSize: '2rem', margin: '12px 0' }}>
             {charged}

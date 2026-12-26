@@ -30,7 +30,6 @@ export type StudioSetRecord = {
   clientName: string | null
   priceCents: number
   tipCents: number
-  durationMinutes: number | null
   photos: StudioPhoto[]
   detailStrip: StudioPhoto | null
   receiptShareToken: string | null
@@ -57,7 +56,6 @@ export type ParsedSetUpdate = {
   clientId: number | null
   priceCents: number
   tipCents: number
-  durationMinutes: number | null
 }
 
 export function dollarsToCents(value: unknown): number | null {
@@ -183,7 +181,6 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     clientName: clientNameOf(set),
     priceCents: set.priceCents || 0,
     tipCents: set.tipCents || 0,
-    durationMinutes: set.durationMinutes ?? null,
     photos: studioPhotosOf(set),
     detailStrip: studioStripOf(set),
     receiptShareToken: set.receiptShareToken || null,
@@ -252,14 +249,6 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
     return { error: 'Enter the tip in dollars.' }
   }
 
-  let durationMinutes: number | null = null
-  if (body.durationMinutes !== undefined && body.durationMinutes !== null && String(body.durationMinutes) !== '') {
-    durationMinutes = Number(body.durationMinutes)
-    if (!Number.isFinite(durationMinutes) || durationMinutes < 0) {
-      return { error: 'Duration must be a positive number of minutes.' }
-    }
-  }
-
   return {
     data: {
       title,
@@ -276,7 +265,6 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
       clientId,
       priceCents: Math.round(priceCents),
       tipCents: Math.round(tipCents),
-      durationMinutes,
     },
   }
 }

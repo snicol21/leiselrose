@@ -101,7 +101,6 @@ export const NailSets: CollectionConfig = {
       defaultValue: 0,
       access: { read: ({ req }) => isStaff(req.user) },
     },
-    { name: 'durationMinutes', type: 'number', required: false, min: 0 },
     {
       name: 'shape',
       type: 'select',

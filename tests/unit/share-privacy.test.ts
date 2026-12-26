@@ -10,7 +10,6 @@ const sample = {
   colorTags: [{ tag: 'peachy' }],
   vibeTags: [{ tag: 'glossy' }],
   tags: ['pastel'],
-  durationMinutes: 90,
   completedAt: '2026-12-20T00:00:00.000Z',
   leiselsPick: true,
   featuredInLookbook: true,

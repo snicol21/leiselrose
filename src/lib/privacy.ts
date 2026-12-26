@@ -18,7 +18,6 @@ export type PublicLookbookSet = {
   colorTags: string[]
   vibeTags: string[]
   tags: string[]
-  durationMinutes: number
   completedAt: string
   leiselsPick: boolean
   photos: PublicPhoto[]
@@ -33,7 +32,6 @@ export type PublicReceipt = {
   technique: string
   colorTags: string[]
   vibeTags: string[]
-  durationMinutes: number
   completedAt: string
   priceCents: number
   aftercareTip: string
@@ -58,7 +56,6 @@ type SetLike = {
   colorTags?: { tag?: string | null }[] | string[] | null
   vibeTags?: { tag?: string | null }[] | string[] | null
   tags?: string[] | null
-  durationMinutes?: number | null
   completedAt?: string | null
   leiselsPick?: boolean | null
   featuredInLookbook?: boolean | null
@@ -124,7 +121,6 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
     colorTags: tagsOf(doc.colorTags),
     vibeTags: tagsOf(doc.vibeTags),
     tags: (doc.tags || []).map((tag) => String(tag).trim()).filter(Boolean),
-    durationMinutes: doc.durationMinutes || 0,
     completedAt: doc.completedAt || '',
     leiselsPick: Boolean(doc.leiselsPick),
     photos,
@@ -145,7 +141,6 @@ export function toPublicReceipt(doc: SetLike, aftercareTip: string): PublicRecei
     technique: doc.technique || '',
     colorTags: tagsOf(doc.colorTags),
     vibeTags: tagsOf(doc.vibeTags),
-    durationMinutes: doc.durationMinutes || 0,
     completedAt: doc.completedAt || '',
     priceCents: doc.priceCents || 0,
     aftercareTip,

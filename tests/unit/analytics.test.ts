@@ -17,28 +17,22 @@ describe('studio analytics', () => {
       completedAt: '2026-12-02T12:00:00.000Z',
       priceCents: 5000,
       tipCents: 1000,
-      durationMinutes: 60,
-      technique: 'Gel Polish',
     },
     {
       clientId: '1',
       completedAt: '2026-12-20T12:00:00.000Z',
       priceCents: 8000,
       tipCents: 1500,
-      durationMinutes: 120,
-      technique: 'Gel-X',
     },
     {
       clientId: '2',
       completedAt: '2026-11-10T12:00:00.000Z',
       priceCents: 7000,
       tipCents: 500,
-      durationMinutes: 90,
-      technique: 'Gel-X',
     },
   ]
 
-  it('calculates revenue, frequency, repeat clients, and average duration by technique', () => {
+  it('calculates revenue, frequency, and repeat clients', () => {
     const analytics = computeStudioAnalytics(sets, now)
     expect(analytics.chargedAllTimeCents).toBe(20000)
     expect(analytics.tipsAllTimeCents).toBe(3000)
@@ -51,10 +45,6 @@ describe('studio analytics', () => {
     expect(analytics.repeatClients).toBe(1)
     expect(analytics.setsPerWeek).toBeGreaterThan(0)
     expect(analytics.setsPerMonth).toBeGreaterThan(0)
-    expect(analytics.averageDurationByTechnique).toEqual([
-      { technique: 'Gel Polish', averageMinutes: 60, setCount: 1 },
-      { technique: 'Gel-X', averageMinutes: 105, setCount: 2 },
-    ])
   })
 
   it('counts unassigned sets toward revenue without treating them as a client', () => {
@@ -66,8 +56,6 @@ describe('studio analytics', () => {
           completedAt: '2026-12-21T12:00:00.000Z',
           priceCents: 4000,
           tipCents: 0,
-          durationMinutes: 0,
-          technique: 'Unknown',
         },
       ],
       now,
@@ -86,7 +74,6 @@ describe('studio analytics', () => {
     expect(analytics.totalSets).toBe(0)
     expect(analytics.setsPerWeek).toBe(0)
     expect(analytics.setsPerMonth).toBe(0)
-    expect(analytics.averageDurationByTechnique).toEqual([])
     expect(formatMoney(Number.NaN)).toBe('$0.00')
     expect(totalReceivedCents(6500, 1000)).toBe(7500)
     expect(formatStudioSetMoney(6500, 1000)).toBe('$65 + $10 tip')

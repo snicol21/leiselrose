@@ -9,7 +9,6 @@ type DemoSet = {
   technique: 'Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art'
   colorTags: string[]
   vibeTags: string[]
-  durationMinutes: number
   priceCents: number
   tipCents: number
   daysAgo: number
@@ -46,7 +45,6 @@ const DEMO_SETS: DemoSet[] = [
     technique: 'Gel-X',
     colorTags: ['peachy', 'sheer'],
     vibeTags: ['glossy', 'soft'],
-    durationMinutes: 95,
     priceCents: 6500,
     tipCents: 1000,
     daysAgo: 2,
@@ -62,7 +60,6 @@ const DEMO_SETS: DemoSet[] = [
     technique: 'Builder Gel',
     colorTags: ['cherry', 'black'],
     vibeTags: ['dramatic', 'glossy'],
-    durationMinutes: 120,
     priceCents: 8000,
     tipCents: 1500,
     daysAgo: 6,
@@ -77,7 +74,6 @@ const DEMO_SETS: DemoSet[] = [
     technique: 'Gel Polish',
     colorTags: ['milky', 'white'],
     vibeTags: ['clean', 'minimal'],
-    durationMinutes: 55,
     priceCents: 4000,
     tipCents: 500,
     daysAgo: 9,
@@ -91,7 +87,6 @@ const DEMO_SETS: DemoSet[] = [
     technique: 'Nail Art',
     colorTags: ['rose', 'gold'],
     vibeTags: ['romantic', 'detailed'],
-    durationMinutes: 140,
     priceCents: 9000,
     tipCents: 2000,
     daysAgo: 12,
@@ -106,7 +101,6 @@ const DEMO_SETS: DemoSet[] = [
     technique: 'Gel Polish',
     colorTags: ['blush', 'cream'],
     vibeTags: ['everyday', 'soft'],
-    durationMinutes: 50,
     priceCents: 3800,
     tipCents: 0,
     daysAgo: 16,
@@ -120,7 +114,6 @@ const DEMO_SETS: DemoSet[] = [
     technique: 'Acrylic',
     colorTags: ['cocoa', 'nude'],
     vibeTags: ['warm', 'classic'],
-    durationMinutes: 110,
     priceCents: 7000,
     tipCents: 1000,
     daysAgo: 20,
@@ -209,7 +202,6 @@ async function main() {
         completedAt,
         priceCents: demo.priceCents,
         tipCents: demo.tipCents,
-        durationMinutes: demo.durationMinutes,
         shape: demo.shape,
         length: demo.length,
         technique: demo.technique,

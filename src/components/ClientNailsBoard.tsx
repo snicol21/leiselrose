@@ -3,7 +3,7 @@ import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
 import { LookbookPhotos } from './LookbookPhotos'
 import { ShareButton } from './ShareButton'
-import { formatDate, formatDuration, formatDisplayMoney } from '@/lib/analytics'
+import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { shareImageUrl } from '@/lib/media'
 import { mediaUrl } from '@/lib/privacy'
 import { sharePathForSet } from '@/lib/share'
@@ -36,12 +36,6 @@ export function ClientNailsBoard({
             receiptShareToken: set.receiptShareToken,
           })
           const charged = formatDisplayMoney(set.priceCents)
-          const visitMeta = [
-            set.durationMinutes ? formatDuration(set.durationMinutes) : '',
-            charged || '',
-          ]
-            .filter(Boolean)
-            .join(' · ')
           return (
             <article className="timeline-card" key={set.id}>
               {photos.length ? (
@@ -66,7 +60,7 @@ export function ClientNailsBoard({
               <p className="meta">
                 {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
               </p>
-              {visitMeta ? <p className="meta">{visitMeta}</p> : null}
+              {charged ? <p className="meta">{charged}</p> : null}
               <div className="chip-row client-set-actions">
                 <ShareButton
                   className="btn btn-primary"

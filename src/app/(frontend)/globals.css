@@ -857,7 +857,7 @@ form:has(.sticky-save) {
   box-sizing: border-box;
   font-size: 16px;
 }
-.field, .date-field, .stack, .panel, .filter-row {
+.field, .date-field, .stack, .panel, .filter-row, .set-detail-row {
   min-width: 0;
 }
 .field { display: grid; gap: 8px; }
@@ -866,6 +866,15 @@ form:has(.sticky-save) {
 .filter-row {
   grid-template-columns: 1fr 1fr;
   align-items: end;
+}
+.set-detail-row {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+}
+.set-detail-row > :last-child {
+  grid-column: 1 / -1;
 }
 .money-row {
   display: grid;
@@ -1427,14 +1436,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
     overflow-wrap: anywhere;
   }
 }
-.bar {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--bg-soft);
-  overflow: hidden;
-}
-.bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--peach), var(--peach-soft)); }
-
 .role-settings {
   display: grid;
   gap: 0;
@@ -2211,6 +2212,8 @@ body.has-studio-nav .toast-stack,
   .nail-strip-tiles { grid-template-columns: repeat(2, 1fr); }
   .stat-grid { grid-template-columns: repeat(4, 1fr); }
   .filter-row { grid-template-columns: repeat(4, 1fr); }
+  .set-detail-row { grid-template-columns: repeat(3, 1fr); }
+  .set-detail-row > :last-child { grid-column: auto; }
   .site-footer-inner {
     grid-template-columns: 1.1fr 1fr;
     align-items: start;
