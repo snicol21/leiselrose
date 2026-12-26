@@ -24,14 +24,6 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
 
   const record = toStudioSetRecord(set)
   const clients = await listStudioClients({ includeIds: [record.clientId] })
-  const allSets = await payload.find({
-    collection: 'nail-sets',
-    overrideAccess: true,
-    limit: 1000,
-    depth: 1,
-    sort: '-completedAt',
-  })
-  const mergeSets = allSets.docs.map((doc) => toStudioSetRecord(doc as NailSet))
   const editorKey = [
     record.id,
     record.title,
@@ -59,7 +51,7 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
           </Link>
         ) : null}
       </div>
-      <EditSetForm key={editorKey} set={record} clients={clients} mergeSets={mergeSets} />
+      <EditSetForm key={editorKey} set={record} clients={clients} />
     </>
   )
 }

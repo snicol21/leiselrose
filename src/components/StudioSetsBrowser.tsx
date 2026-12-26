@@ -10,7 +10,7 @@ import {
   filterStudioSets,
   studioSetTriageCounts,
   type StudioSetTriageFilter,
-} from '@/lib/merge-sets'
+} from '@/lib/studio-set-triage'
 import type { StudioSetRecord } from '@/lib/studio-sets'
 
 function studioSharePath(set: StudioSetRecord) {
