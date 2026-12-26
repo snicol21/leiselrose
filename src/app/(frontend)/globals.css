@@ -324,6 +324,7 @@ button.nav-link.nav-home {
   padding: 0 16px;
   min-height: var(--tap);
   height: var(--tap);
+  margin: 0;
   font-size: 0.92rem;
   font-weight: 550;
   line-height: 1;
@@ -498,28 +499,6 @@ a.btn .btn-icon,
 }
 .share-sheet-actions {
   align-items: stretch;
-}
-.hero-actions .btn,
-.hero-actions .btn + .btn,
-.activity-card-actions .btn,
-.activity-card-actions .btn + .btn,
-.client-set-actions .btn,
-.client-set-actions .btn + .btn,
-.chip-row .btn,
-.chip-row .btn + .btn,
-.receipt-actions .btn,
-.receipt-actions .btn + .btn,
-.panel .chip-row .btn,
-.panel .chip-row .btn + .btn,
-.photo-editor .btn,
-.photo-editor .btn + .btn,
-.nail-strip-editor .btn,
-.nail-strip-editor .btn + .btn,
-.nail-nudge .btn,
-.nail-nudge .btn + .btn,
-.nail-nudge-zoom .btn,
-.nail-nudge-zoom .btn + .btn {
-  margin: 0;
 }
 .hero-emblem {
   display: grid;
@@ -1075,12 +1054,9 @@ input[type='time']::-webkit-calendar-picker-indicator {
   margin-top: 14px;
 }
 .client-set-actions .btn,
-.client-set-actions .btn + .btn,
 .timeline-card .client-set-actions .btn,
-.timeline-card .client-set-actions .btn + .btn,
 .timeline-card .chip-row .btn,
 .timeline-card .hero-actions .btn {
-  margin: 0;
   height: var(--tap);
   min-height: var(--tap);
   align-items: center;
@@ -1210,23 +1186,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .timeline { display: grid; gap: 18px; margin-top: 16px; }
-.timeline-card .btn,
-.panel .btn,
-.stack > .btn { margin-top: 4px; }
-.panel .btn + .btn,
-.timeline-card .btn { margin-top: 12px; }
-.panel .chip-row .btn,
-.panel .chip-row .btn + .btn,
-.panel .photo-editor .btn,
-.panel .photo-editor .btn + .btn,
-.panel .nail-strip-editor .btn,
-.panel .nail-strip-editor .btn + .btn,
-.panel .nail-nudge .btn,
-.panel .nail-nudge .btn + .btn,
-.panel .nail-nudge-zoom .btn,
-.panel .nail-nudge-zoom .btn + .btn {
-  margin: 0;
-}
 .receipt-card { padding: 22px 20px; }
 .receipt-card .lr-logo { margin-bottom: 14px; }
 .receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
@@ -1913,16 +1872,9 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 }
 .nail-strip-tile-head .meta { margin: 0; }
 .nail-strip-tile .btn,
-.nail-strip-tile .btn + .btn,
 .nail-nudge .btn,
-.nail-nudge .btn + .btn,
 .nail-nudge-zoom .btn,
-.nail-nudge-zoom .btn + .btn,
-.nail-strip-editor .btn,
-.nail-strip-editor .btn + .btn,
-.panel .nail-strip-tile .btn,
-.panel .nail-strip-tile .btn + .btn {
-  margin: 0;
+.nail-strip-editor .btn {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
@@ -1994,11 +1946,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-.panel .activity-card-actions .btn,
-.panel .activity-card-actions .btn + .btn,
-.hero-actions .btn + .btn {
-  margin-top: 0;
 }
 .activity-filters,
 .studio-set-filters {
