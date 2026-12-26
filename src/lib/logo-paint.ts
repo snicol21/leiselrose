@@ -75,7 +75,7 @@ function buildStrokeCues(): StrokeCue[] {
   LOGO_STROKES.R.forEach((stroke, index) => pushStroke(`R${index}`, stroke, 32, 'R'))
   LOGO_STROKES.ose.forEach((stroke, index) => pushStroke(`o${index}`, stroke, 32, 'ose'))
 
-  const creamStart = Math.max(cursor - 20, LOGO_VINE_START_MS - 80)
+  const creamStart = Math.max(0, cursor - 20)
   const creamDuration = strokeDurationMs(LOGO_STROKES.cream[0].points, 2.4)
   cues.push({
     id: 'cream',
@@ -328,7 +328,15 @@ export function paintLogoFrame(
     const stroke = activeStroke(assets, elapsed)
     if (stroke) {
       const raw = linearBetween(elapsed, stroke.start, stroke.end)
-      const opacity = penOpacityAt(raw) * layerOpacity
+      const writingStroke = stroke.group !== 'cream' && stroke.group !== 'vine'
+      const laterWriting = assets.strokes.some(
+        (candidate) =>
+          candidate.group !== 'cream' &&
+          candidate.group !== 'vine' &&
+          candidate.start > stroke.start &&
+          candidate.start < stroke.end + 24,
+      )
+      const opacity = penOpacityAt(raw, !(writingStroke && laterWriting)) * layerOpacity
       if (opacity > 0) {
         const point =
           stroke.id === 'dot'

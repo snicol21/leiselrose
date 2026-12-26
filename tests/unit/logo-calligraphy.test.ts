@@ -12,19 +12,21 @@ import {
   cubicBezier,
   easeStroke,
   penOpacityAt,
+  polylineLength,
   shouldPlayCalligraphy,
   strokeProgress,
 } from '../../src/lib/logo-calligraphy'
+import { STROKE_CUES } from '../../src/lib/logo-paint'
 import { LOGO_LEAVES, LOGO_ROSEBUD, LOGO_STROKES, LOGO_VIEWBOX } from '../../src/components/logoWritePaths'
 
 describe('hero calligraphy animation', () => {
   it('writes letters first, then vine and rosebud, then settles on the original artwork', () => {
     expect(calligraphyPhaseAt(400)).toBe('write')
-    expect(calligraphyPhaseAt(1000)).toBe('write')
+    expect(calligraphyPhaseAt(700)).toBe('write')
     expect(calligraphyPhaseAt(LOGO_VINE_START_MS + 20)).toBe('vine')
-    expect(calligraphyPhaseAt(1800)).toBe('vine')
-    expect(calligraphyPhaseAt(2200)).toBe('bloom')
-    expect(calligraphyPhaseAt(2600)).toBe('bloom')
+    expect(calligraphyPhaseAt(1200)).toBe('vine')
+    expect(calligraphyPhaseAt(1700)).toBe('bloom')
+    expect(calligraphyPhaseAt(2100)).toBe('bloom')
     expect(calligraphyPhaseAt(LOGO_SETTLE_MS)).toBe('settled')
     expect(LOGO_WRITE_END_MS).toBeLessThan(LOGO_SETTLE_MS)
     expect(LOGO_ANIMATION_MS).toBeGreaterThan(LOGO_SETTLE_MS)
@@ -61,7 +63,7 @@ describe('hero calligraphy animation', () => {
     expect(LOGO_VIEWBOX).toBe('0 0 825 320')
     expect(LOGO_STROKES.L.length).toBeGreaterThanOrEqual(4)
     expect(LOGO_STROKES.eisel.length).toBe(5)
-    expect(LOGO_STROKES.R.length).toBeGreaterThanOrEqual(3)
+    expect(LOGO_STROKES.R.length).toBeGreaterThanOrEqual(2)
     expect(LOGO_STROKES.ose.length).toBe(3)
     expect(LOGO_STROKES.vine[0].d.startsWith('M ')).toBe(true)
     expect(LOGO_STROKES.dot[0].points[0]).toEqual([284, 108])
@@ -70,16 +72,38 @@ describe('hero calligraphy animation', () => {
   })
 
   it('eases stroke progress with a continuous cubic curve and soft pen fades', () => {
-    expect(cubicBezier(0, 0.33, 0, 0.2, 1)).toBe(0)
-    expect(cubicBezier(1, 0.33, 0, 0.2, 1)).toBe(1)
-    expect(easeStroke(0.5)).toBeGreaterThan(0.5)
+    expect(cubicBezier(0, 0.22, 0.18, 0.78, 0.82)).toBe(0)
+    expect(cubicBezier(1, 0.22, 0.18, 0.78, 0.82)).toBe(1)
+    expect(easeStroke(0.5)).toBeGreaterThan(0.45)
+    expect(easeStroke(0.5)).toBeLessThan(0.55)
+    expect(easeStroke(0.95) - easeStroke(0.9)).toBeGreaterThan(0.03)
     expect(strokeProgress(0, 0, 200)).toBe(0)
     expect(strokeProgress(200, 0, 200)).toBe(1)
-    expect(strokeProgress(100, 0, 200)).toBeGreaterThan(0.5)
+    expect(strokeProgress(100, 0, 200)).toBeGreaterThan(0.45)
     expect(penOpacityAt(0)).toBe(0)
     expect(penOpacityAt(1)).toBe(0)
     expect(penOpacityAt(0.5)).toBe(1)
     expect(penOpacityAt(0.05)).toBeGreaterThan(0)
     expect(penOpacityAt(0.05)).toBeLessThan(1)
+    expect(penOpacityAt(0.95, false)).toBe(1)
+  })
+
+  it('keeps letter cues overlapping so R flows into ose without a dead stall', () => {
+    const letterCues = STROKE_CUES.filter((cue) =>
+      cue.group === 'L' || cue.group === 'eisel' || cue.group === 'dot' || cue.group === 'R' || cue.group === 'ose',
+    )
+    expect(letterCues.length).toBeGreaterThan(8)
+    for (let i = 1; i < letterCues.length; i += 1) {
+      expect(letterCues[i].start).toBeLessThanOrEqual(letterCues[i - 1].end)
+    }
+    const rCues = letterCues.filter((cue) => cue.group === 'R')
+    const oseStart = letterCues.find((cue) => cue.group === 'ose')
+    const rEnd = Math.max(...rCues.map((cue) => cue.end))
+    expect(rCues.length).toBe(2)
+    expect(polylineLength(LOGO_STROKES.R[0].points)).toBeLessThan(1000)
+    expect(oseStart).toBeDefined()
+    expect(oseStart!.start).toBeLessThan(rEnd)
+    expect(rEnd - oseStart!.start).toBeGreaterThan(24)
+    expect(letterCues[letterCues.length - 1].end).toBeLessThan(LOGO_WRITE_END_MS)
   })
 })
