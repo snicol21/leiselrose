@@ -5,9 +5,11 @@ import { useState } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
 import { DetailStrip } from './DetailStrip'
 import { PhotoViewer } from './PhotoViewer'
+import { SetMedia } from './SetMedia'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import { formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
+import { shareImageUrl } from '@/lib/media'
 
 export function SetCard({
   set,
@@ -52,8 +54,7 @@ export function SetCard({
             onClick={() => setActive(0)}
             aria-label={`View photos for ${set.title}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="card-photo" src={photo.url} alt={photo.alt} />
+            <SetMedia media={photo} className="card-photo" alt={photo.alt} />
           </button>
         ) : (
           <div className="card-photo" />
@@ -61,7 +62,7 @@ export function SetCard({
         <CardPhotoActions
           title={set.title}
           sharePath={sharePath}
-          photoUrl={photo?.url}
+          photoUrl={shareImageUrl(set.photos)}
           stripUrl={set.detailStrip?.url}
           editHref={editHref}
         />
@@ -84,7 +85,7 @@ export function SetCard({
                   title: set.title,
                   path: sharePath,
                   text: `${set.title} by Leisel Rose`,
-                  photoUrl: set.photos[0]?.url,
+                  photoUrl: shareImageUrl(set.photos),
                   stripUrl: set.detailStrip?.url,
                 }
               : undefined

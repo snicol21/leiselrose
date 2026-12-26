@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
+import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
 import { photoIdsOf, relationId, reorderPhotoIds, toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
@@ -29,7 +30,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const form = await request.formData()
   const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
-  if (!files.length) return jsonError('Choose at least one photo to upload.')
+  if (!files.length) return jsonError('Choose at least one photo or short video to upload.')
+  const mediaError = validateStudioMediaFiles(files)
+  if (mediaError) return jsonError(mediaError)
 
   const photoIds = photoIdsOf(set)
   for (const file of files) {
@@ -40,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       data: { alt: `${set.title} nail set by Leisel Rose` },
       file: {
         data: buffer,
-        mimetype: file.type || 'image/jpeg',
+        mimetype: mimeTypeFromUpload(file),
         name: file.name || 'set.jpg',
         size: file.size,
       },

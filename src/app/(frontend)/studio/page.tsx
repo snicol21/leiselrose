@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
 import { getStudioActivityPage } from '@/lib/studio-activity-query'
+import { shareImageUrl } from '@/lib/media'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
@@ -129,6 +130,7 @@ export default async function StudioHomePage() {
                 id={set.id}
                 title={set.title}
                 photo={set.photos[0]}
+                sharePhotoUrl={shareImageUrl(set.photos)}
                 strip={set.detailStrip}
                 sharePath={
                   set.featuredInLookbook

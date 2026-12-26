@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
 import { StudioSetRow } from './StudioSetRow'
 import { formatDate } from '@/lib/analytics'
+import { shareImageUrl } from '@/lib/media'
 import {
   filterStudioSets,
   studioSetTriageCounts,
@@ -154,6 +155,7 @@ export function StudioSetsBrowser({
               id={set.id}
               title={set.title}
               photo={set.photos[0]}
+              sharePhotoUrl={shareImageUrl(set.photos)}
               strip={set.detailStrip}
               sharePath={studioSharePath(set)}
               priceCents={set.priceCents}

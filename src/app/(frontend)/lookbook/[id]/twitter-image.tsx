@@ -1,4 +1,5 @@
 import { renderBrandOgImage } from '@/lib/og-card'
+import { shareImageUrl } from '@/lib/media'
 import { getPublicLookbookSet } from '@/lib/queries'
 
 export const runtime = 'nodejs'
@@ -13,7 +14,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   if (!set) return renderBrandOgImage({ title: 'Finished sets from the Leisel Rose lookbook' })
   return renderBrandOgImage({
     title: set.title,
-    photoUrl: set.photos[0]?.url,
+    photoUrl: shareImageUrl(set.photos),
     stripUrl: set.detailStrip?.url,
   })
 }

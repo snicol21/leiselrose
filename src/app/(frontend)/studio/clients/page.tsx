@@ -39,6 +39,7 @@ export default async function StudioClientsPage() {
         priceCents: record.priceCents,
         tipCents: record.tipCents,
         thumbnailUrl: record.photos[0]?.url || record.detailStrip?.url || null,
+        thumbnailMimeType: record.photos[0]?.mimeType || null,
         clientId: record.clientId,
       }
     }),

@@ -1,3 +1,5 @@
+import { isVideoMedia } from './media'
+
 export type ShareCardKind = 'story' | 'post'
 
 export type ShareCardInput = {
@@ -120,7 +122,7 @@ export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
   ctx.drawImage(wordmark, wordmarkX, wordmarkY, wordmarkWidth, wordmarkHeight)
 
   let photo: HTMLImageElement | null = null
-  if (input.photoUrl) {
+  if (input.photoUrl && !isVideoMedia({ url: input.photoUrl })) {
     try {
       photo = await loadImage(input.photoUrl)
     } catch {

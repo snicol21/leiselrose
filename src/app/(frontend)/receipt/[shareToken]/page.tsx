@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
+import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDuration, formatDisplayMoney } from '@/lib/analytics'
 import { getPublicReceipt } from '@/lib/queries'
 
@@ -24,10 +25,7 @@ export default async function ReceiptPage({
     <div className="receipt-wrap">
       <article className="receipt-card">
         <Logo />
-        {receipt.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="receipt-photo" src={receipt.photo.url} alt={receipt.photo.alt} />
-        ) : null}
+        {receipt.photo ? <SetMedia media={receipt.photo} className="receipt-photo" alt={receipt.photo.alt} /> : null}
         <p className="kicker" style={{ marginTop: 16 }}>
           Photo-card receipt
         </p>

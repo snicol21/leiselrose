@@ -5,6 +5,8 @@ export type PublicPhoto = {
   alt: string
   width?: number | null
   height?: number | null
+  mimeType?: string | null
+  filename?: string | null
 }
 
 export type PublicLookbookSet = {
@@ -44,6 +46,7 @@ type MediaLike = {
   width?: number | null
   height?: number | null
   filename?: string | null
+  mimeType?: string | null
 }
 
 type SetLike = {
@@ -74,6 +77,8 @@ export function mediaUrl(media: MediaLike | string | number | null | undefined):
     alt: media.alt || 'Finished nail set by Leisel Rose',
     width: media.width,
     height: media.height,
+    mimeType: media.mimeType || null,
+    filename: media.filename || null,
   }
 }
 

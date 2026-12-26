@@ -4,6 +4,7 @@ import { EmptyState } from './EmptyState'
 import { LookbookPhotos } from './LookbookPhotos'
 import { ShareButton } from './ShareButton'
 import { formatDate, formatDuration, formatDisplayMoney } from '@/lib/analytics'
+import { shareImageUrl } from '@/lib/media'
 import { mediaUrl } from '@/lib/privacy'
 import { sharePathForSet } from '@/lib/share'
 import type { Media, NailSet } from '@/payload-types'
@@ -52,7 +53,7 @@ export function ClientNailsBoard({
                     title: set.title,
                     path: sharePath,
                     text: `${set.title} by Leisel Rose`,
-                    photoUrl: photos[0]?.url,
+                    photoUrl: shareImageUrl(photos),
                     stripUrl: detailStrip?.url,
                   }}
                 />
@@ -72,7 +73,7 @@ export function ClientNailsBoard({
                   title={set.title}
                   text={`${set.title} by Leisel Rose`}
                   path={sharePath}
-                  photoUrl={photos[0]?.url}
+                  photoUrl={shareImageUrl(photos)}
                   stripUrl={detailStrip?.url}
                 />
                 {set.receiptShareToken ? (

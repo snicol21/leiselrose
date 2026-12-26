@@ -1,4 +1,5 @@
 import { renderBrandOgImage } from '@/lib/og-card'
+import { shareImageUrl } from '@/lib/media'
 import { getPublicShareSet } from '@/lib/queries'
 
 export const runtime = 'nodejs'
@@ -20,7 +21,7 @@ export default async function Image({
   if (!set) return renderBrandOgImage()
   return renderBrandOgImage({
     title: set.title,
-    photoUrl: set.photos[0]?.url,
+    photoUrl: shareImageUrl(set.photos),
     stripUrl: set.detailStrip?.url,
   })
 }

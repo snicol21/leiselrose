@@ -6,6 +6,7 @@ import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate, formatDuration } from '@/lib/analytics'
 import { nailSetTagLabel } from '@/lib/constants'
+import { shareImageUrl } from '@/lib/media'
 import { getPublicShareSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
 
@@ -81,7 +82,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
           title: set.title,
           path: set.sharePath,
           text: `${set.title} by Leisel Rose`,
-          photoUrl: set.photos[0]?.url,
+          photoUrl: shareImageUrl(set.photos),
           stripUrl: set.detailStrip?.url,
         }}
       />
@@ -98,7 +99,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
           title={set.title}
           text={`${set.title} by Leisel Rose`}
           path={set.sharePath}
-          photoUrl={set.photos[0]?.url}
+          photoUrl={shareImageUrl(set.photos)}
           stripUrl={set.detailStrip?.url}
         />
         <Link className="btn btn-ghost" href="/lookbook">

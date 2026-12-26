@@ -728,6 +728,75 @@ a.btn .btn-icon,
   object-fit: cover;
   width: 100%;
 }
+.set-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.set-media video,
+.photo-editor-thumb,
+.set-row-thumb,
+.history-thumb,
+.card-photo,
+.receipt-photo,
+.detail-photo {
+  display: block;
+}
+.set-media video.card-photo,
+.set-media video.receipt-photo,
+.set-media video.detail-photo,
+.set-media video.history-thumb,
+.set-media video.set-row-thumb,
+.set-media video.photo-editor-thumb {
+  object-fit: cover;
+  width: 100%;
+}
+.video-badge {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 999px;
+  background: rgb(11 10 12 / 0.72);
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  pointer-events: none;
+}
+.video-badge-icon {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 7px;
+  border-color: transparent transparent transparent #ffffff;
+}
+.video-badge.is-compact,
+.set-media.is-compact .video-badge {
+  left: 4px;
+  bottom: 4px;
+  padding: 4px;
+  gap: 0;
+}
+.video-badge.is-compact .video-badge-label,
+.set-media.is-compact .video-badge-label {
+  display: none;
+}
+.client-set-thumb .set-media,
+.client-set-thumb video {
+  width: 100%;
+  height: 100%;
+}
+.client-set-thumb video {
+  object-fit: cover;
+  max-width: none;
+}
 .card-body, .panel, .timeline-card { padding: 20px; }
 .panel.set-row { padding: 10px; }
 .card h2, .card h3, .timeline-card h2, .timeline-card h3 { margin: 0 0 8px; font-size: 1.2rem; }
@@ -1562,9 +1631,27 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   pointer-events: none;
   will-change: transform;
 }
-.photo-viewer-stage img.is-inactive {
+.photo-viewer-stage img.is-inactive,
+.photo-viewer-stage video.is-inactive {
   opacity: 0;
   visibility: hidden;
+}
+.photo-viewer-stage video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center center;
+  background: #000;
+  pointer-events: auto;
+}
+.photo-viewer-stage.is-video {
+  touch-action: auto;
 }
 .photo-viewer-stage img.is-animating,
 .photo-viewer.is-dismiss-settling .photo-viewer-stage img.is-active,

@@ -181,6 +181,10 @@
   gap: 8px;
 }
 
+.previewMedia {
+  display: block;
+}
+
 .previewThumb {
   width: 100%;
   aspect-ratio: 3 / 4;

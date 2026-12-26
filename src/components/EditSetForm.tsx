@@ -10,6 +10,7 @@ import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
+import { isVideoFile, isVideoMedia, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
@@ -101,7 +102,9 @@ export function EditSetForm({
   )
 
   const photoIds = useMemo(() => photos.map((photo) => photo.id), [photos])
-  const stripSources = pendingStripFiles.length ? pendingStripFiles : photos.map((photo) => photo.url)
+  const stripSources = pendingStripFiles.length
+    ? pendingStripFiles.filter((file) => !isVideoFile(file))
+    : photos.filter((photo) => !isVideoMedia(photo)).map((photo) => photo.url)
   const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
   const currentSnapshot = detailsSnapshot({
     title,
@@ -208,6 +211,13 @@ export function EditSetForm({
 
   async function uploadPhotos(files: FileList | null) {
     if (!files?.length) return
+    const selected = [...files]
+    const mediaError = validateStudioMediaFiles(selected)
+    if (mediaError) {
+      setError(mediaError)
+      setPendingStripFiles([])
+      return
+    }
     setPending(true)
     setError('')
     const form = new FormData()
@@ -323,9 +333,27 @@ export function EditSetForm({
           <div className="photo-editor">
             {photos.map((photo, index) => (
               <article className="photo-editor-card" key={photo.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="photo-editor-thumb" src={photo.url} alt={photo.alt} />
-                <p className="meta">{index === 0 ? 'Cover photo' : `Photo ${index + 1}`}</p>
+                {isVideoMedia(photo) ? (
+                  <span className="set-media">
+                    <video
+                      className="photo-editor-thumb"
+                      src={photo.url}
+                      muted
+                      playsInline
+                      loop
+                      preload="metadata"
+                      aria-label={photo.alt}
+                    />
+                    <span className="video-badge" aria-hidden="true">
+                      <span className="video-badge-icon" />
+                      <span className="video-badge-label">Video</span>
+                    </span>
+                  </span>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="photo-editor-thumb" src={photo.url} alt={photo.alt} />
+                )}
+                <p className="meta">{index === 0 ? 'Cover photo' : isVideoMedia(photo) ? `Clip ${index + 1}` : `Photo ${index + 1}`}</p>
                 <div className="chip-row">
                   {index > 0 ? (
                     <button
@@ -390,20 +418,27 @@ export function EditSetForm({
           <p className="meta">No photos on this set yet. Paid visits can stay photo-less.</p>
         )}
         <div className="field">
-          <label htmlFor="add-photos">Add photos</label>
+          <label htmlFor="add-photos">Add photos or short videos</label>
           <input
             id="add-photos"
             type="file"
-            accept="image/*"
+            accept={MEDIA_FILE_ACCEPT}
             multiple
             disabled={pending}
             onChange={(event) => {
               const files = [...(event.target.files || [])]
-              setPendingStripFiles(files)
+              const mediaError = validateStudioMediaFiles(files)
+              if (mediaError) {
+                setError(mediaError)
+                event.currentTarget.value = ''
+                return
+              }
+              setPendingStripFiles(files.filter((file) => !isVideoFile(file)))
               void uploadPhotos(event.target.files)
               event.currentTarget.value = ''
             }}
           />
+          <p className="meta">Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
         </div>
       </section>
 
