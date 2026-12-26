@@ -25,6 +25,9 @@ export type MediaLike = {
   filename?: string | null
   url?: string | null
   name?: string | null
+  focalX?: number | null
+  focalY?: number | null
+  focalZoom?: number | null
 }
 
 export type MediaFileLike = {

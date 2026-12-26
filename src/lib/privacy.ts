@@ -7,6 +7,9 @@ export type PublicPhoto = {
   height?: number | null
   mimeType?: string | null
   filename?: string | null
+  focalX?: number | null
+  focalY?: number | null
+  focalZoom?: number | null
 }
 
 export type PublicLookbookSet = {
@@ -44,6 +47,9 @@ type MediaLike = {
   height?: number | null
   filename?: string | null
   mimeType?: string | null
+  focalX?: number | null
+  focalY?: number | null
+  focalZoom?: number | null
 }
 
 type SetLike = {
@@ -74,6 +80,9 @@ export function mediaUrl(media: MediaLike | string | number | null | undefined):
     height: media.height,
     mimeType: media.mimeType || null,
     filename: media.filename || null,
+    focalX: media.focalX ?? null,
+    focalY: media.focalY ?? null,
+    focalZoom: media.focalZoom ?? null,
   }
 }
 

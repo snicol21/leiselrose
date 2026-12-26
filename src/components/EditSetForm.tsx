@@ -3,18 +3,18 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
-import { SetMedia } from './SetMedia'
+import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
 import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
-import { isVideoMedia, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
+import { validateStudioMediaFiles } from '@/lib/media'
+import type { PhotoFraming } from '@/lib/photo-framing'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
-  movePhoto,
   toDateInputValue,
   type StudioPhoto,
   type StudioSetRecord,
@@ -73,7 +73,6 @@ export function EditSetForm({
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [confirmRemovePhotoId, setConfirmRemovePhotoId] = useState<number | null>(null)
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
     detailsSnapshot({
       title: set.title,
@@ -93,7 +92,6 @@ export function EditSetForm({
     }),
   )
 
-  const photoIds = useMemo(() => photos.map((photo) => photo.id), [photos])
   const currentSnapshot = detailsSnapshot({
     title,
     notes,
@@ -151,9 +149,9 @@ export function EditSetForm({
     router.refresh()
   }
 
-  async function uploadPhotos(files: FileList | null) {
-    if (!files?.length) return
-    const selected = [...files]
+  async function uploadPhotos(files: File[]) {
+    if (!files.length) return
+    const selected = files
     const mediaError = validateStudioMediaFiles(selected)
     if (mediaError) {
       setError(mediaError)
@@ -193,28 +191,55 @@ export function EditSetForm({
       return
     }
     setPhotos(data.set?.photos || [])
-    setConfirmRemovePhotoId(null)
     setNotice('Photo removed from this set.')
     router.refresh()
   }
 
-  async function savePhotoOrder(nextIds: number[]) {
-    setPending(true)
+  async function savePhotoOrder(nextIds: string[]) {
+    const previous = photos
+    const nextPhotos = nextIds
+      .map((id) => previous.find((photo) => String(photo.id) === id))
+      .filter((photo): photo is StudioPhoto => Boolean(photo))
+    if (nextPhotos.length !== previous.length) return
+    setPhotos(nextPhotos)
     setError('')
     const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
       method: 'PATCH',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ photoIds: nextIds }),
+      body: JSON.stringify({ photoIds: nextPhotos.map((photo) => photo.id) }),
     })
     const data = await response.json().catch(() => ({}))
-    setPending(false)
     if (!response.ok) {
+      setPhotos(previous)
       setError(data.error || 'Could not reorder photos.')
       return
     }
-    setPhotos(data.set?.photos || [])
+    setPhotos(data.set?.photos || nextPhotos)
     router.refresh()
+  }
+
+  async function savePhotoFraming(photoId: string, framing: PhotoFraming) {
+    const previous = photos
+    setPhotos((current) =>
+      current.map((photo) => (String(photo.id) === photoId ? { ...photo, ...framing } : photo)),
+    )
+    setError('')
+    const response = await fetch(`/api/studio/sets/${set.id}/photos/${photoId}`, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(framing),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) {
+      setPhotos(previous)
+      setError(data.error || 'Could not save photo framing.')
+      return false
+    }
+    setPhotos(data.set?.photos || previous)
+    router.refresh()
+    return true
   }
 
   async function deleteSet() {
@@ -251,97 +276,22 @@ export function EditSetForm({
             }}
           />
         ) : null}
-        {photos.length ? (
-          <div className="photo-editor">
-            {photos.map((photo, index) => (
-              <article className="photo-editor-card" key={photo.id}>
-                <SetMedia media={photo} className="photo-editor-thumb" alt={photo.alt} />
-                <p className="meta">{index === 0 ? 'Cover photo' : isVideoMedia(photo) ? `Clip ${index + 1}` : `Photo ${index + 1}`}</p>
-                <div className="chip-row">
-                  {index > 0 ? (
-                    <button
-                      className="btn btn-ghost"
-                      type="button"
-                      disabled={pending}
-                      onClick={() => savePhotoOrder(movePhoto(photoIds, photo.id, 'cover'))}
-                    >
-                      Make cover
-                    </button>
-                  ) : null}
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    disabled={pending || index === 0}
-                    onClick={() => savePhotoOrder(movePhoto(photoIds, photo.id, 'left'))}
-                  >
-                    Move left
-                  </button>
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    disabled={pending || index === photos.length - 1}
-                    onClick={() => savePhotoOrder(movePhoto(photoIds, photo.id, 'right'))}
-                  >
-                    Move right
-                  </button>
-                  {confirmRemovePhotoId === photo.id ? (
-                    <div className={styles.confirmRow}>
-                      <button
-                        className={`btn ${styles.danger}`}
-                        type="button"
-                        disabled={pending}
-                        onClick={() => void removePhoto(photo.id)}
-                      >
-                        Confirm remove
-                      </button>
-                      <button
-                        className="btn btn-ghost"
-                        type="button"
-                        disabled={pending}
-                        onClick={() => setConfirmRemovePhotoId(null)}
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      className="btn btn-ghost"
-                      type="button"
-                      disabled={pending}
-                      onClick={() => setConfirmRemovePhotoId(photo.id)}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
+        {photos.length ? null : (
           <p className="meta">No photos on this set yet. Paid visits can stay photo-less.</p>
         )}
-        <div className="field">
-          <label htmlFor="add-photos">Add photos or short videos</label>
-          <input
-            id="add-photos"
-            type="file"
-            accept={MEDIA_FILE_ACCEPT}
-            multiple
-            disabled={pending}
-            onChange={(event) => {
-              const files = [...(event.target.files || [])]
-              const mediaError = validateStudioMediaFiles(files)
-              if (mediaError) {
-                setError(mediaError)
-                event.currentTarget.value = ''
-                return
-              }
-              void uploadPhotos(event.target.files)
-              event.currentTarget.value = ''
-            }}
-          />
-          <p className="meta">Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
-        </div>
+        <SetPhotoGrid
+          items={photos.map((photo) => ({ id: String(photo.id), media: photo }))}
+          disabled={pending}
+          addInputId="add-photos"
+          onReorder={(nextIds) => void savePhotoOrder(nextIds)}
+          onRemove={(id) => void removePhoto(Number(id))}
+          onAddFiles={(files) => {
+            void uploadPhotos(files)
+          }}
+          onSaveFraming={savePhotoFraming}
+          onAddError={setError}
+        />
+        <p className="meta">Tap a photo to reposition the crop. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
       </section>
 
       <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>

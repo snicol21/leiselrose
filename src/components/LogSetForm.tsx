@@ -1,18 +1,32 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { SetMedia } from './SetMedia'
+import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
 import { persistToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
-import { isVideoFile, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
+import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
+import { framingIsDefault, type PhotoFraming } from '@/lib/photo-framing'
 import { receiptSmsBlockReason, type StudioClientOption } from '@/lib/receipt-sms'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import { todayLocalDateInputValue } from '@/lib/studio-sets'
+
+type DraftPhoto = {
+  id: string
+  file: File
+  url: string
+  focalX: number
+  focalY: number
+  focalZoom: number
+}
+
+function draftPhotoId(file: File) {
+  return `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`
+}
 
 function subscribeNoop() {
   return () => undefined
@@ -36,7 +50,7 @@ export function LogSetForm({
   const [tags, setTags] = useState<NailSetTag[]>([])
   const [colorTags, setColorTags] = useState<string[]>([])
   const [vibeTags, setVibeTags] = useState<string[]>([])
-  const [photos, setPhotos] = useState<File[]>([])
+  const [photos, setPhotos] = useState<DraftPhoto[]>([])
   const [clientId, setClientId] = useState(defaultClientId || '')
   const localToday = useLocalToday()
   const [completedAtOverride, setCompletedAtOverride] = useState<string | null>(null)
@@ -47,16 +61,12 @@ export function LogSetForm({
   const selectedClient = clients.find((client) => String(client.id) === clientId)
   const smsBlockReason = receiptSmsBlockReason(selectedClient)
   const receiptSmsChecked = Boolean(sendReceiptSms && !smsBlockReason)
-  const photoPreviews = useMemo(
-    () => photos.map((file) => ({ file, url: URL.createObjectURL(file) })),
-    [photos],
-  )
-
+  const objectUrlsRef = useRef<string[]>([])
   useEffect(() => {
     return () => {
-      for (const preview of photoPreviews) URL.revokeObjectURL(preview.url)
+      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
     }
-  }, [photoPreviews])
+  }, [])
 
   function markDirty() {
     setDirty(true)
@@ -69,10 +79,10 @@ export function LogSetForm({
     const form = event.currentTarget
     const data = new FormData(form)
     data.delete('photos')
-    for (const file of photos) data.append('photos', file)
+    for (const photo of photos) data.append('photos', photo.file)
     if (!receiptSmsChecked) data.delete('sendReceiptSms')
     const title = String(data.get('title') || 'set')
-    const mediaError = validateStudioMediaFiles(photos)
+    const mediaError = validateStudioMediaFiles(photos.map((photo) => photo.file))
     if (mediaError) {
       setPending(false)
       setError(mediaError)
@@ -89,67 +99,94 @@ export function LogSetForm({
       setError(payload.error || 'Could not save this set.')
       return
     }
+    const createdId = payload.id
+    if (createdId && photos.some((photo) => !framingIsDefault(photo))) {
+      const detail = await fetch(`/api/studio/sets/${createdId}`, { credentials: 'include' })
+      const detailPayload = await detail.json().catch(() => ({}))
+      const savedPhotos = Array.isArray(detailPayload.set?.photos) ? detailPayload.set.photos : []
+      for (const [index, photo] of photos.entries()) {
+        if (framingIsDefault(photo) || !savedPhotos[index]?.id) continue
+        await fetch(`/api/studio/sets/${createdId}/photos/${savedPhotos[index].id}`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            focalX: photo.focalX,
+            focalY: photo.focalY,
+            focalZoom: photo.focalZoom,
+          }),
+        })
+      }
+    }
     setDirty(false)
     persistToast(`Set saved · ${title}`)
-    router.push(`/studio/sets/${payload.id}`)
+    router.push(`/studio/sets/${createdId}`)
     router.refresh()
   }
 
   return (
     <form id="log-set-form" className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
       <div className="field">
-        <label htmlFor="photos">Photos & clips</label>
-        <input
-          id="photos"
-          type="file"
-          accept={MEDIA_FILE_ACCEPT}
-          multiple
-          onChange={(event) => {
-            const next = [...(event.target.files || [])]
-            const mediaError = validateStudioMediaFiles(next)
-            if (mediaError) {
-              setError(mediaError)
-              event.currentTarget.value = ''
-              return
-            }
-            if (next.length) {
-              setError('')
-              setPhotos((current) => [...current, ...next])
-              markDirty()
-            }
-            event.currentTarget.value = ''
+        <p className="meta">Photos & clips</p>
+        <SetPhotoGrid
+          items={photos.map((photo, index) => ({
+            id: photo.id,
+            media: {
+              url: photo.url,
+              mimeType: photo.file.type,
+              filename: photo.file.name,
+              name: photo.file.name,
+              alt: isVideoFile(photo.file) ? `Selected clip ${index + 1}` : `Selected photo ${index + 1}`,
+              focalX: photo.focalX,
+              focalY: photo.focalY,
+              focalZoom: photo.focalZoom,
+            },
+          }))}
+          disabled={pending}
+          addInputId="photos"
+          onReorder={(nextIds) => {
+            setPhotos((current) => nextIds.map((id) => current.find((photo) => photo.id === id)).filter((photo): photo is DraftPhoto => Boolean(photo)))
+            markDirty()
           }}
+          onRemove={(id) => {
+            setPhotos((current) => {
+              const removed = current.find((photo) => photo.id === id)
+              if (removed) {
+                URL.revokeObjectURL(removed.url)
+                objectUrlsRef.current = objectUrlsRef.current.filter((url) => url !== removed.url)
+              }
+              return current.filter((photo) => photo.id !== id)
+            })
+            markDirty()
+          }}
+          onAddFiles={(files) => {
+            setError('')
+            setPhotos((current) => [
+              ...current,
+              ...files.map((file) => {
+                const url = URL.createObjectURL(file)
+                objectUrlsRef.current.push(url)
+                return {
+                  id: draftPhotoId(file),
+                  file,
+                  url,
+                  focalX: 50,
+                  focalY: 50,
+                  focalZoom: 1,
+                }
+              }),
+            ])
+            markDirty()
+          }}
+          onSaveFraming={(id, framing: PhotoFraming) => {
+            setPhotos((current) => current.map((photo) => (photo.id === id ? { ...photo, ...framing } : photo)))
+            markDirty()
+            return true
+          }}
+          onAddError={setError}
         />
-        <p className="meta">Add photos or short videos from your iPhone Camera Roll. Clips can be up to 25 MB.</p>
+        <p className="meta">Add photos or short videos from your iPhone Camera Roll. Tap a photo to reposition the crop. Drag the grip to reorder. Slot 1 is the cover. Clips can be up to 25 MB.</p>
       </div>
-      {photoPreviews.length ? (
-        <div className={styles.previewGrid}>
-          {photoPreviews.map((preview, index) => (
-            <article className={styles.previewCard} key={`${preview.file.name}-${preview.file.size}-${preview.file.lastModified}-${index}`}>
-              <SetMedia
-                media={{
-                  url: preview.url,
-                  mimeType: preview.file.type,
-                  filename: preview.file.name,
-                  name: preview.file.name,
-                }}
-                className={styles.previewThumb}
-                alt={isVideoFile(preview.file) ? `Selected clip ${index + 1}` : `Selected photo ${index + 1}`}
-              />
-              <button
-                className="btn btn-ghost"
-                type="button"
-                onClick={() => {
-                  setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))
-                  markDirty()
-                }}
-              >
-                Remove
-              </button>
-            </article>
-          ))}
-        </div>
-      ) : null}
       <div className="field">
         <label htmlFor="clientId">Client</label>
         <select

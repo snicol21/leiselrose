@@ -31,5 +31,15 @@ export const Media: CollectionConfig = {
       required: true,
       defaultValue: 'Finished nail set by Leisel Rose',
     },
+    {
+      name: 'focalZoom',
+      type: 'number',
+      min: 1,
+      max: 1.8,
+      defaultValue: 1,
+      admin: {
+        description: 'Crop zoom for Lookbook cards. 1 keeps the original framing.',
+      },
+    },
   ],
 }

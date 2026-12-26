@@ -733,6 +733,7 @@ a.btn .btn-icon,
   display: block;
   width: 100%;
   min-width: 0;
+  overflow: hidden;
 }
 .set-media video,
 .photo-editor-thumb,

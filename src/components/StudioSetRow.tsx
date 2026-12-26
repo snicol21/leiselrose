@@ -23,7 +23,15 @@ export function StudioSetRow({
 }: {
   id: number
   title: string
-  photo?: { url: string; alt: string; mimeType?: string | null; filename?: string | null } | null
+  photo?: {
+    url: string
+    alt: string
+    mimeType?: string | null
+    filename?: string | null
+    focalX?: number | null
+    focalY?: number | null
+    focalZoom?: number | null
+  } | null
   sharePhotoUrl?: string | null
   sharePath: string
   priceCents?: number | null
