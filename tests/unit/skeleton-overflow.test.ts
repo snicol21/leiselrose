@@ -77,6 +77,7 @@ function pageHtml(markup: string, studio: boolean) {
   const css = [
     readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8'),
     readFileSync(path.join(ROOT, 'src/app/(frontend)/studio-track-c.css'), 'utf8'),
+    readFileSync(path.join(ROOT, 'src/components/back-breadcrumb.css'), 'utf8'),
   ].join('\n')
   const inner = studio
     ? `<div class="studio-shell"><p class="kicker studio-kicker">Studio admin</p><div class="route-pending-skeleton">${markup}</div></div>`

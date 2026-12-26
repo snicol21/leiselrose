@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
+import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { EditSetForm } from '@/components/EditSetForm'
 import { getPayloadClient } from '@/lib/payload'
 import { listStudioClients } from '@/lib/studio-clients'
@@ -37,20 +38,17 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
 
   return (
     <>
+      <BackBreadcrumbBar currentLabel={record.title} fallbackHref="/studio/sets" />
       <h1 className="page-title">Edit {record.title}</h1>
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
-      <div className="hero-actions">
-        <Link className="btn btn-ghost" href="/studio/sets">
-          <ActionIcon name="back" />
-          Back to sets
-        </Link>
-        {record.clientId ? (
+      {record.clientId ? (
+        <div className="hero-actions">
           <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
             <ActionIcon name="history" />
             Client history
           </Link>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <EditSetForm key={editorKey} set={record} clients={clients} />
     </>
   )

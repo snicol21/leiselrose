@@ -1,6 +1,5 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ActionIcon } from '@/components/ActionIcon'
+import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { getPayloadClient } from '@/lib/payload'
 import { getFullName, greetingFirstName } from '@/lib/names'
@@ -40,12 +39,9 @@ export default async function PreviewClientPage({
 
   return (
     <>
+      <BackBreadcrumbBar currentLabel={getFullName(client)} fallbackHref={`/studio/clients/${client.id}`} />
       <div className="preview-banner" role="status">
         <p>Previewing client view for {getFullName(client)}</p>
-        <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
-          <ActionIcon name="back" />
-          Back to Studio
-        </Link>
       </div>
       <p className="kicker">Your Leisel Rose sets</p>
       <h1 className="page-title">Hi {greetingFirstName(client)}</h1>
