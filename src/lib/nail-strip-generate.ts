@@ -26,16 +26,16 @@ export type DetailStripGenerateResult = {
 export function friendlyStripError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error || '')
   const cleaned = raw.replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').trim()
-  if (/unauthenticated|AI_GATEWAY_API_KEY|VERCEL_OIDC_TOKEN|api key/i.test(cleaned)) {
-    return 'Nail detection is not configured. Upload a strip, or try again after AI Gateway is available.'
+  if (/credit card|credits|billing|quota|402|payment required|insufficient/i.test(cleaned)) {
+    return 'AI Gateway needs credits or a billing method enabled on Vercel before nail detection can run.'
+  }
+  if (/unauthenticated|AI_GATEWAY_API_KEY|VERCEL_OIDC_TOKEN|api key|401|403/i.test(cleaned)) {
+    return 'Nail detection is not configured. Add an AI Gateway or Gemini API key on Vercel.'
   }
   if (/could not detect clear nails|need at least 2 clear nail/i.test(cleaned)) {
     return 'Could not detect clear nails. Try a sharper front-facing photo of the finished set.'
   }
-  if (cleaned && cleaned.length <= 180 && !/gateway|vercel|token|oidc/i.test(cleaned)) {
-    return cleaned
-  }
-  return 'Could not detect clear nails. Try a sharper front-facing photo of the finished set.'
+  return 'Nail detection hit a temporary error. Please try again.'
 }
 
 function appOrigin(): string {
@@ -188,6 +188,11 @@ export async function generateAndStoreDetailStrip(
       mediaId: media.id,
     }
   } catch (error) {
+    console.error('[detail-strip] generation failed:', {
+      setId,
+      name: error instanceof Error ? error.name : undefined,
+      message: error instanceof Error ? error.message : String(error),
+    })
     const message = friendlyStripError(error)
     await payload.update({
       collection: 'nail-sets',

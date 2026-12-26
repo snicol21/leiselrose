@@ -1,4 +1,4 @@
-import { generateText, Output } from 'ai'
+import { generateText, JSONParseError, NoObjectGeneratedError, Output, TypeValidationError } from 'ai'
 import sharp from 'sharp'
 import { z } from 'zod'
 import { STRIP_BACKGROUND, STRIP_DIVIDER, stripLayout } from './nail-strip'
@@ -222,6 +222,171 @@ export async function prepareVisionJpeg(image: Buffer): Promise<{ jpeg: Buffer; 
   return { jpeg, width: out.width || width, height: out.height || height }
 }
 
+const GEMINI_GENERATE_CONTENT_URL =
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+
+type VisionUserMessage = {
+  role: 'user'
+  content: Array<
+    | { type: 'text'; text: string }
+    | { type: 'file'; mediaType: 'image/jpeg'; data: Buffer }
+  >
+}
+
+export function stripJsonCodeFences(text: string): string {
+  const trimmed = text.trim()
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i)
+  if (fenced?.[1]) return fenced[1].trim()
+  return trimmed
+}
+
+export function parseNailDetectionJson(text: string): z.infer<typeof nailDetectionSchema> {
+  const stripped = stripJsonCodeFences(text)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stripped)
+  } catch {
+    throw new Error('Nail detection returned invalid JSON.')
+  }
+  const payload = Array.isArray(parsed) ? { nails: parsed } : parsed
+  const result = nailDetectionSchema.safeParse(payload)
+  if (!result.success) {
+    throw new Error('Nail detection returned an unexpected JSON shape.')
+  }
+  return result.data
+}
+
+function isVisionParseError(error: unknown): boolean {
+  if (NoObjectGeneratedError.isInstance(error)) return true
+  if (JSONParseError.isInstance(error)) return true
+  if (TypeValidationError.isInstance(error)) return true
+  if (!(error instanceof Error)) return false
+  return /no object generated|invalid json|unexpected json|json parse|schema|type validation/i.test(
+    `${error.name} ${error.message}`,
+  )
+}
+
+function visionUserMessages(prepared: PreparedVisionPhoto[]): VisionUserMessage[] {
+  return [
+    {
+      role: 'user',
+      content: [
+        { type: 'text', text: VISION_PROMPT },
+        ...prepared.flatMap((photo) => [
+          { type: 'text' as const, text: `Photo ${photo.photoIndex}` },
+          { type: 'file' as const, mediaType: 'image/jpeg' as const, data: photo.jpeg },
+        ]),
+      ],
+    },
+  ]
+}
+
+function shouldUseDirectGemini(): boolean {
+  return Boolean(process.env.GEMINI_API_KEY) && !process.env.AI_GATEWAY_API_KEY
+}
+
+function geminiModelId(): string {
+  return NAIL_STRIP_VISION_MODEL.replace(/^google\//, '') || 'gemini-2.5-flash'
+}
+
+async function detectNailsWithGateway(prepared: PreparedVisionPhoto[]): Promise<DetectedNail[]> {
+  const messages = visionUserMessages(prepared)
+  try {
+    const { output } = await generateText({
+      model: NAIL_STRIP_VISION_MODEL,
+      output: Output.object({
+        name: 'NailPlateDetections',
+        description: 'Painted nail plates detected across the provided photos.',
+        schema: nailDetectionSchema,
+      }),
+      messages,
+    })
+    if (output?.nails) return output.nails
+    throw new Error('No object generated: the model did not return nail detections.')
+  } catch (error) {
+    if (!isVisionParseError(error)) throw error
+    const fallback = await generateText({
+      model: NAIL_STRIP_VISION_MODEL,
+      messages,
+    })
+    return parseNailDetectionJson(fallback.text || '').nails
+  }
+}
+
+async function detectNailsWithGemini(prepared: PreparedVisionPhoto[]): Promise<DetectedNail[]> {
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY is not set.')
+  }
+
+  const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
+    { text: VISION_PROMPT },
+  ]
+  for (const photo of prepared) {
+    parts.push({ text: `Photo ${photo.photoIndex}` })
+    parts.push({
+      inlineData: {
+        mimeType: 'image/jpeg',
+        data: photo.jpeg.toString('base64'),
+      },
+    })
+  }
+
+  const modelId = geminiModelId()
+  const url =
+    modelId === 'gemini-2.5-flash'
+      ? GEMINI_GENERATE_CONTENT_URL
+      : `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`
+
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: { responseMimeType: 'application/json' },
+    }),
+  })
+
+  const rawBody = await response.text()
+  type GeminiGenerateContentResponse = {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
+    error?: { message?: string; status?: string; code?: number }
+  }
+  let payload: GeminiGenerateContentResponse | null = null
+  try {
+    payload = JSON.parse(rawBody) as GeminiGenerateContentResponse
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok) {
+    const detail = payload?.error?.message || payload?.error?.status || ''
+    throw new Error(
+      detail
+        ? `Gemini vision request failed (${response.status}): ${detail}`
+        : `Gemini vision request failed (${response.status}).`,
+    )
+  }
+
+  if (!payload) {
+    throw new Error('Gemini vision returned invalid JSON.')
+  }
+
+  if (payload.error?.message) {
+    throw new Error(payload.error.message)
+  }
+
+  const text =
+    payload.candidates?.[0]?.content?.parts?.map((part) => part.text || '').join('') || ''
+  if (!text.trim()) {
+    throw new Error('Gemini vision returned an empty response.')
+  }
+  return parseNailDetectionJson(text).nails
+}
+
 export async function detectNailsFromPhotos(photos: Buffer[]): Promise<DetectedNail[]> {
   if (!photos.length) return []
   const prepared: PreparedVisionPhoto[] = []
@@ -233,31 +398,20 @@ export async function detectNailsFromPhotos(photos: Buffer[]): Promise<DetectedN
   }
   if (!prepared.length) return []
 
-  const { output } = await generateText({
-    model: NAIL_STRIP_VISION_MODEL,
-    output: Output.object({
-      name: 'NailPlateDetections',
-      description: 'Painted nail plates detected across the provided photos.',
-      schema: nailDetectionSchema,
-    }),
-    messages: [
-      {
-        role: 'user',
-        content: [
-          { type: 'text', text: VISION_PROMPT },
-          ...prepared.flatMap((photo) => [
-            { type: 'text' as const, text: `Photo ${photo.photoIndex}` },
-            { type: 'file' as const, mediaType: 'image/jpeg', data: photo.jpeg },
-          ]),
-        ],
-      },
-    ],
-  })
+  const rawNails = shouldUseDirectGemini()
+    ? await detectNailsWithGemini(prepared)
+    : await detectNailsWithGateway(prepared)
 
-  const nails = output?.nails || []
-  return nails
+  const nails = rawNails
     .map((nail) => normalizeDetectedNail(nail, photos.length))
     .filter((nail): nail is DetectedNail => Boolean(nail))
+  const selected = selectBestNails(nails)
+  console.info('[detail-strip] detected', {
+    photoCount: photos.length,
+    rawCount: rawNails.length,
+    selectedCount: selected.length,
+  })
+  return nails
 }
 
 function parseHexColor(hex: string): { r: number; g: number; b: number } {
@@ -495,5 +649,10 @@ export async function generateNailStripFromImages(
 }
 
 export function nailStripVisionConfigured(): boolean {
-  return Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || process.env.VERCEL)
+  return Boolean(
+    process.env.AI_GATEWAY_API_KEY ||
+      process.env.VERCEL_OIDC_TOKEN ||
+      process.env.VERCEL ||
+      process.env.GEMINI_API_KEY,
+  )
 }
