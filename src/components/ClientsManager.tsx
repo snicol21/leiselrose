@@ -8,7 +8,7 @@ import { EmptyState } from './EmptyState'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
-import { formatPhoneDisplay } from '@/lib/phone'
+import { formatPhoneDisplay, hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
 import { composeFullName, getFullName, nameFormDefaults } from '@/lib/names'
@@ -118,8 +118,8 @@ export function ClientsManager({
     router.refresh()
   }
 
-  async function sendWelcomeInvite(id: number, name: string) {
-    if (sendingId != null) return
+  async function sendWelcomeInvite(id: number, name: string, canSendWelcome: boolean) {
+    if (sendingId != null || !canSendWelcome) return
     setSendingId(id)
     setError('')
     const response = await fetch(`/api/studio/clients/${id}/welcome`, {
@@ -289,6 +289,8 @@ export function ClientsManager({
           const nailHistory = client.nailHistory || emptyClientNailHistory()
           const clientName = getFullName(client) || client.displayName
           const nameDefaults = nameFormDefaults(client)
+          const canSendWelcome = hasWelcomeInviteContact(client)
+          const contactHintId = `welcome-contact-hint-${client.id}`
           const overflowHref =
             nailHistory.recentSets[0] != null
               ? `/studio/sets?clientId=${client.id}`
@@ -479,8 +481,10 @@ export function ClientsManager({
                 <button
                   className="btn btn-primary client-card-invite"
                   type="button"
-                  disabled={sendingId != null}
-                  onClick={() => sendWelcomeInvite(client.id, clientName)}
+                  disabled={sendingId != null || !canSendWelcome}
+                  title={canSendWelcome ? undefined : WELCOME_INVITE_CONTACT_HINT}
+                  aria-describedby={canSendWelcome ? undefined : contactHintId}
+                  onClick={() => sendWelcomeInvite(client.id, clientName, canSendWelcome)}
                 >
                   {sendingId === client.id
                     ? 'Sending...'
@@ -488,6 +492,11 @@ export function ClientsManager({
                       ? 'Resend invite'
                       : 'Enable & send welcome invite'}
                 </button>
+                {canSendWelcome ? null : (
+                  <p className="meta" id={contactHintId}>
+                    {WELCOME_INVITE_CONTACT_HINT}
+                  </p>
+                )}
                 {copiedId === client.id ? (
                   <p className="notice" role="status" aria-live="polite">
                     Login link copied.

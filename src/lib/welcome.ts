@@ -1,7 +1,12 @@
 import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { isEmailConfigured, sendWelcomeEmail } from './email'
-import { normalizePhoneToE164, visibleEmail } from './phone'
+import {
+  hasWelcomeInviteContact,
+  normalizePhoneToE164,
+  visibleEmail,
+  WELCOME_INVITE_CONTACT_HINT,
+} from './phone'
 import { sendStudioSms } from './sms'
 import { welcomeInviteSmsBody } from './sms-templates'
 import { welcomeInviteMessage } from './invite-status'
@@ -25,6 +30,10 @@ export async function enableAndSendWelcomeInvite(opts: {
   welcomeMessage: string
   note?: string
 }> {
+  if (!hasWelcomeInviteContact(opts.client)) {
+    throw new Error(WELCOME_INVITE_CONTACT_HINT)
+  }
+
   const welcomeSentAt = new Date().toISOString()
   const welcomeMessage = welcomeInviteMessage({
     phone: opts.client.phone,

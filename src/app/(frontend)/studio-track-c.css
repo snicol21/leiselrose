@@ -185,3 +185,7 @@
   opacity: 0.62;
   cursor: not-allowed;
 }
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'] {
+  opacity: 1;
+}

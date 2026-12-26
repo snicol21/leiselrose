@@ -47,6 +47,15 @@ export function visibleEmail(email?: string | null): string | null {
   return email
 }
 
+export const WELCOME_INVITE_CONTACT_HINT = 'Add a phone or email first'
+
+export function hasWelcomeInviteContact(contact: {
+  phone?: string | null
+  email?: string | null
+}): boolean {
+  return Boolean(normalizePhoneToE164(contact.phone) || visibleEmail(contact.email)?.trim())
+}
+
 export function formatPhoneDisplay(value?: string | null): string {
   const normalized = normalizePhoneToE164(value)
   if (!normalized) return value?.trim() || ''

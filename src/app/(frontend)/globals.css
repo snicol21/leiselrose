@@ -376,6 +376,15 @@ a.btn, button.btn, a.nav-link, button.nav-link, a.chip, button.chip {
 .btn-primary {
   box-shadow: 0 8px 24px rgba(244, 178, 161, 0.22);
 }
+.btn-primary:disabled,
+.btn-primary[aria-disabled='true'] {
+  background: rgb(244 178 161 / 0.22);
+  color: rgb(247 243 238 / 0.72);
+  border-color: rgb(244 178 161 / 0.28);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
 .chip.is-active {
   box-shadow: 0 0 16px rgba(244, 178, 161, 0.28);
 }
