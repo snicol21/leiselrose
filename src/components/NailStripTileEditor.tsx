@@ -131,7 +131,7 @@ export function NailStripTileEditor({
       {open ? (
         <div className="nail-strip-tile-panel stack">
           <p className="meta">Tap a nail to adjust it, then save the strip. This does not use AI.</p>
-          <div className="nail-strip-tile-row" role="list" aria-label="Nail strip tiles">
+          <div className="nail-strip-tile-row" aria-label="Nail strip tiles">
             {editorTiles.map((tile, index) => {
               const photoIndex = resolveDetailStripTilePhotoIndex(
                 tile,
@@ -143,7 +143,6 @@ export function NailStripTileEditor({
                   key={`${tile.photoId || 'photo'}-${index}`}
                   className="nail-strip-tile-slot"
                   type="button"
-                  role="listitem"
                   disabled={disabled}
                   aria-label={`Edit tile ${index + 1}`}
                   onClick={() => openTile(index)}
@@ -153,8 +152,8 @@ export function NailStripTileEditor({
                       photoUrl={photo.url}
                       tile={tile}
                       label={`Tile ${index + 1} preview`}
-                      width={56}
-                      height={72}
+                      width={48}
+                      height={62}
                     />
                   ) : null}
                 </button>
