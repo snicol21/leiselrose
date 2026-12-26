@@ -19,8 +19,11 @@ export const STRIP_TILE_NAIL_HEIGHT_RATIO = 0.7
 export const NAIL_BOX_MAX_FRACTION = 0.45
 export const NAIL_BOX_MIN_FRACTION = 0.015
 export const NAIL_KEYPOINT_MAX_DIAGONAL = 0.6
-export const NAIL_TILE_HEIGHT_FILL = 0.65
-export const NAIL_TILE_WIDTH_FILL = 0.58
+export const NAIL_TILE_HEIGHT_FILL = 0.75
+export const NAIL_TILE_WIDTH_FILL = 0.8
+export const NAIL_ELONGATED_ASPECT = 2.4
+export const NAIL_TILE_VIGNETTE_CLEAR = 0.58
+export const NAIL_TILE_VIGNETTE_OPACITY = 0.45
 export const NAIL_ZOOM_CROP_PADDING = 0.25
 export const NAIL_ZOOM_SMALL_BOX = 120
 export const NAIL_ZOOM_HUGE_BOX_HEIGHT = 260
@@ -173,16 +176,19 @@ For every tile index return:
   centered_nail: a painted fingernail plate is clearly visible and well-framed in the tile.
   clipped_nail: a painted fingernail is present, but mostly cut off at the edge.
   mostly_finger_or_skin: shows mostly bare finger shaft, knuckle, or hand skin with no glossy nail plate visible.
-  background_or_fabric: shows clothing, sweater, table, mat, or background with no real fingernail.
+  background_or_fabric: shows clothing, sweater, table, floor, mat, or background with no real fingernail.
+  A tile showing mostly empty floor, sweater, or background with only a tiny sliver of nail at the corner MUST be classified as background_or_fabric.
   Sheer, clear, milky, pale pink, or glossy nude manicures ARE real painted nails. Label them centered_nail or clipped_nail, NEVER mostly_finger_or_skin.
   Only use mostly_finger_or_skin when there is no glossy nail plate visible, such as a bare knuckle, finger shaft, or palm.
 - fingerSide: bottom, top, left, right, or unclear. This is physically where the finger or knuckle extends from the nail inside THAT rendered tile.
+  In two-hand photos, one hand may point up while the other points down, so judge fingerSide and tipDirection for EACH numbered tile independently.
   bottom: finger extends downward toward the BOTTOM edge of the tile, nail tip points UP.
   top: finger extends upward toward the TOP edge of the tile, nail tip points DOWN.
   left: finger extends toward the LEFT edge, nail tip points RIGHT.
   right: finger extends toward the RIGHT edge, nail tip points LEFT.
   unclear: the finger attachment side cannot be determined.
 - tipDirection: up, down, left, right, or unclear. This is the edge of THAT rendered tile that the rounded free edge or tip of the nail points toward.
+  Judge tipDirection independently for each numbered tile. Do not copy the direction from a neighboring tile or assume every nail in the sheet points the same way.
   up: the free edge points toward the TOP of the tile.
   down: the free edge points toward the BOTTOM of the tile.
   left: the free edge points toward the LEFT of the tile.
@@ -1275,6 +1281,21 @@ async function applyRoundedMask(image: Buffer, width: number, height: number, ra
     .toBuffer()
 }
 
+function nailTileVignetteSvg(width: number, height: number): Buffer {
+  const clearStop = `${Math.round(NAIL_TILE_VIGNETTE_CLEAR * 100)}%`
+  return Buffer.from(
+    `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="nailTileVignette" cx="50%" cy="50%" r="75%" fx="50%" fy="50%"><stop offset="0%" stop-color="${STRIP_BACKGROUND}" stop-opacity="0"/><stop offset="${clearStop}" stop-color="${STRIP_BACKGROUND}" stop-opacity="0"/><stop offset="100%" stop-color="${STRIP_BACKGROUND}" stop-opacity="${NAIL_TILE_VIGNETTE_OPACITY}"/></radialGradient></defs><rect x="0" y="0" width="${width}" height="${height}" fill="url(#nailTileVignette)"/></svg>`,
+  )
+}
+
+export async function applyNailTileVignette(image: Buffer, width: number, height: number): Promise<Buffer> {
+  return sharp(image)
+    .ensureAlpha()
+    .composite([{ input: nailTileVignetteSvg(width, height), blend: 'over' }])
+    .png()
+    .toBuffer()
+}
+
 function toPixel(value: number, size: number): number {
   return (normalizeCoord(value) / 1000) * size
 }
@@ -1316,16 +1337,94 @@ async function extractCenteredSquare(
     .toBuffer()
 }
 
+export function orientedNailBoxSize(
+  box: { xmin: number; ymin: number; xmax: number; ymax: number },
+  cuticle: NailPoint,
+  tip: NailPoint,
+): { nailLength: number; nailWidth: number } {
+  const boxW = Math.max(8, box.xmax - box.xmin)
+  const boxH = Math.max(8, box.ymax - box.ymin)
+  const dx = tip.x - cuticle.x
+  const dy = tip.y - cuticle.y
+  const axis = Math.hypot(dx, dy)
+  if (axis < 1) {
+    return { nailLength: Math.max(boxW, boxH), nailWidth: Math.min(boxW, boxH) }
+  }
+  const ux = dx / axis
+  const uy = dy / axis
+  const px = -uy
+  const py = ux
+  const corners = [
+    { x: box.xmin, y: box.ymin },
+    { x: box.xmax, y: box.ymin },
+    { x: box.xmin, y: box.ymax },
+    { x: box.xmax, y: box.ymax },
+  ]
+  let minAlong = Infinity
+  let maxAlong = -Infinity
+  let minAcross = Infinity
+  let maxAcross = -Infinity
+  for (const corner of corners) {
+    const along = corner.x * ux + corner.y * uy
+    const across = corner.x * px + corner.y * py
+    minAlong = Math.min(minAlong, along)
+    maxAlong = Math.max(maxAlong, along)
+    minAcross = Math.min(minAcross, across)
+    maxAcross = Math.max(maxAcross, across)
+  }
+  return {
+    nailLength: Math.max(8, maxAlong - minAlong),
+    nailWidth: Math.max(8, maxAcross - minAcross),
+  }
+}
+
+export function isElongatedNailBox(nailLength: number, nailWidth: number): boolean {
+  return nailLength > NAIL_ELONGATED_ASPECT * nailWidth
+}
+
+export function nailTileCropCenter(
+  box: { xmin: number; ymin: number; xmax: number; ymax: number },
+  cuticle: NailPoint,
+  tip: NailPoint,
+): NailPoint {
+  const { nailLength, nailWidth } = orientedNailBoxSize(box, cuticle, tip)
+  if (!isElongatedNailBox(nailLength, nailWidth)) {
+    return { x: (box.xmin + box.xmax) / 2, y: (box.ymin + box.ymax) / 2 }
+  }
+  return {
+    x: clamp((cuticle.x + tip.x) / 2, box.xmin, box.xmax),
+    y: clamp((cuticle.y + tip.y) / 2, box.ymin, box.ymax),
+  }
+}
+
+export function nailPlateLength(cuticle: NailPoint, tip: NailPoint): number {
+  return Math.hypot(tip.x - cuticle.x, tip.y - cuticle.y)
+}
+
+function reliableNailPlateLength(plateLength: number | undefined, nailLength: number, nailWidth: number): number | null {
+  if (plateLength == null || !Number.isFinite(plateLength)) return null
+  if (plateLength < nailWidth * 0.85) return null
+  if (plateLength > nailLength * 1.08) return null
+  return plateLength
+}
+
 export function nailTileCropSize(
   boxW: number,
   boxH: number,
   tileWidth: number,
   tileHeight: number,
+  oriented?: { nailLength: number; nailWidth: number; plateLength?: number },
 ): { cropW: number; cropH: number; nailLength: number; nailWidth: number } {
-  const nailLength = Math.max(8, Math.max(boxW, boxH))
-  const nailWidth = Math.max(8, Math.min(boxW, boxH))
+  const nailLength = Math.max(8, oriented?.nailLength ?? Math.max(boxW, boxH))
+  const nailWidth = Math.max(8, oriented?.nailWidth ?? Math.min(boxW, boxH))
+  const plateLength = reliableNailPlateLength(oriented?.plateLength, nailLength, nailWidth)
+  const fingerShaft =
+    isElongatedNailBox(nailLength, nailWidth) && (plateLength == null || plateLength < nailLength * 0.75)
+  const lengthForCrop = fingerShaft
+    ? (plateLength ?? Math.min(nailLength, NAIL_ELONGATED_ASPECT * nailWidth))
+    : (plateLength ?? nailLength)
   const cropH = Math.max(
-    nailLength / NAIL_TILE_HEIGHT_FILL,
+    lengthForCrop / NAIL_TILE_HEIGHT_FILL,
     (nailWidth / NAIL_TILE_WIDTH_FILL) * (tileHeight / tileWidth),
   )
   const cropW = cropH * (tileWidth / tileHeight)
@@ -1357,8 +1456,12 @@ export async function renderNormalizedNailTile(
   }
   const boxW = Math.max(8, box.xmax - box.xmin)
   const boxH = Math.max(8, box.ymax - box.ymin)
-  const { cropW, cropH } = nailTileCropSize(boxW, boxH, tileWidth, tileHeight)
-  const center = { x: (box.xmin + box.xmax) / 2, y: (box.ymin + box.ymax) / 2 }
+  const orientedSize = orientedNailBoxSize(box, cuticle, tip)
+  const { cropW, cropH } = nailTileCropSize(boxW, boxH, tileWidth, tileHeight, {
+    ...orientedSize,
+    plateLength: nailPlateLength(cuticle, tip),
+  })
+  const center = nailTileCropCenter(box, cuticle, tip)
   const extractSize = Math.max(16, Math.ceil(Math.hypot(cropW, cropH) + 8))
   const rotation = uprightRotationDegrees(cuticle, tip) + (nail.extraRotation || 0)
 
@@ -1382,7 +1485,8 @@ export async function renderNormalizedNailTile(
     .png()
     .toBuffer()
 
-  return applyRoundedMask(cropped, tileWidth, tileHeight, tileRadius)
+  const vignetted = await applyNailTileVignette(cropped, tileWidth, tileHeight)
+  return applyRoundedMask(vignetted, tileWidth, tileHeight, tileRadius)
 }
 
 function qaBadgeSvg(index: number, size: number): Buffer {

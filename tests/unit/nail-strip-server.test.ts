@@ -4,14 +4,21 @@ import { friendlyStripError } from '../../src/lib/nail-strip-generate'
 import { stripLayout } from '../../src/lib/nail-strip'
 import {
   applyNailQaCorrections,
+  applyNailTileVignette,
   compositeNailStrip,
   generateNailStripFromImages,
+  isElongatedNailBox,
   mapZoomedCropBoxToFullImage,
+  NAIL_ELONGATED_ASPECT,
   NAIL_STRIP_FALLBACK_VISION_MODEL,
   NAIL_STRIP_VISION_MODEL,
+  NAIL_TILE_HEIGHT_FILL,
   nailStripVisionConfigured,
+  nailPlateLength,
+  nailTileCropCenter,
   nailTileCropSize,
   normalizeDetectedNail,
+  orientedNailBoxSize,
   parseNailDetectionJson,
   parseNailQaJson,
   pickBetterNailStripPass,
@@ -481,10 +488,44 @@ describe('nail box normalization', () => {
 })
 
 describe('box-centered full-bleed tiles', () => {
-  it('sizes the crop to the tile aspect ratio so a narrow nail still fills the tile', () => {
-    const crop = nailTileCropSize(28, 90, 220, 280)
+  it('sizes a tighter crop so the nail plate fills most of the tile height', () => {
+    const crop = nailTileCropSize(40, 80, 220, 280)
     expect(crop.cropW / crop.cropH).toBeCloseTo(220 / 280, 5)
-    expect(crop.cropH).toBeGreaterThanOrEqual(90 / 0.65)
+    expect(NAIL_TILE_HEIGHT_FILL).toBeGreaterThanOrEqual(0.72)
+    expect(NAIL_TILE_HEIGHT_FILL).toBeLessThanOrEqual(0.78)
+    expect(crop.cropH).toBeCloseTo(80 / NAIL_TILE_HEIGHT_FILL, 5)
+    expect(80 / crop.cropH).toBeGreaterThanOrEqual(0.72)
+    expect(80 / crop.cropH).toBeLessThanOrEqual(0.78)
+
+    const plateCrop = nailTileCropSize(68, 164, 220, 280, {
+      nailLength: 164,
+      nailWidth: 68,
+      plateLength: 96,
+    })
+    expect(plateCrop.cropH).toBeCloseTo(96 / NAIL_TILE_HEIGHT_FILL, 5)
+    expect(96 / plateCrop.cropH).toBeGreaterThanOrEqual(0.72)
+    expect(96 / plateCrop.cropH).toBeLessThanOrEqual(0.78)
+    expect(nailPlateLength({ x: 100, y: 148 }, { x: 100, y: 52 })).toBeCloseTo(96, 5)
+  })
+
+  it('clamps an over-tall finger-shaft box relative to nail width', () => {
+    const crop = nailTileCropSize(36, 180, 220, 280)
+    expect(isElongatedNailBox(crop.nailLength, crop.nailWidth)).toBe(true)
+    expect(crop.nailLength).toBeGreaterThan(NAIL_ELONGATED_ASPECT * crop.nailWidth)
+    expect(crop.cropH).toBeCloseTo((NAIL_ELONGATED_ASPECT * 36) / NAIL_TILE_HEIGHT_FILL, 5)
+    expect(crop.cropH).toBeLessThan(180 / NAIL_TILE_HEIGHT_FILL)
+  })
+
+  it('measures elongation in the nail oriented frame and biases the crop center', () => {
+    const box = { xmin: 80, ymin: 20, xmax: 120, ymax: 220 }
+    const cuticle = { x: 100, y: 70 }
+    const tip = { x: 100, y: 40 }
+    const oriented = orientedNailBoxSize(box, cuticle, tip)
+    expect(oriented.nailLength).toBeCloseTo(200, 5)
+    expect(oriented.nailWidth).toBeCloseTo(40, 5)
+    expect(isElongatedNailBox(oriented.nailLength, oriented.nailWidth)).toBe(true)
+    expect(nailTileCropCenter(box, cuticle, tip)).toEqual({ x: 100, y: 55 })
+    expect(nailTileCropCenter(box, { x: 100, y: 250 }, { x: 100, y: 230 })).toEqual({ x: 100, y: 220 })
   })
 
   it('renders a narrow nail without dark vertical padding bars', async () => {
@@ -503,6 +544,23 @@ describe('box-centered full-bleed tiles', () => {
     const layout = stripLayout(2)
     const tile = await renderNormalizedNailTile(photo, detection, layout.tileWidth, layout.tileHeight, layout.tileRadius)
     const { data, info } = await sharp(tile).raw().toBuffer({ resolveWithObject: true })
+    let paintedMinY = info.height
+    let paintedMaxY = 0
+    for (let y = 0; y < info.height; y += 1) {
+      for (let x = 0; x < info.width; x += 1) {
+        const i = (y * info.width + x) * info.channels
+        const r = data[i] || 0
+        const g = data[i + 1] || 0
+        const b = data[i + 2] || 0
+        const painted = (r > 180 && g < 90 && b > 70) || (r > 200 && g > 200 && b > 200) || (g > 140 && r < 90)
+        if (!painted) continue
+        paintedMinY = Math.min(paintedMinY, y)
+        paintedMaxY = Math.max(paintedMaxY, y)
+      }
+    }
+    const paintedFill = (paintedMaxY - paintedMinY + 1) / info.height
+    expect(paintedFill).toBeGreaterThanOrEqual(0.72)
+    expect(paintedFill).toBeLessThanOrEqual(0.82)
 
     const sample = (x: number, y: number) => {
       const i = (y * info.width + x) * info.channels
@@ -514,11 +572,11 @@ describe('box-centered full-bleed tiles', () => {
       pixel.a > 200 && pixel.r < 24 && pixel.g < 24 && pixel.b < 24
     expect(isDarkBar(left)).toBe(false)
     expect(isDarkBar(right)).toBe(false)
-    expect(left.r).toBeGreaterThan(80)
-    expect(right.r).toBeGreaterThan(80)
+    expect(left.r).toBeGreaterThan(70)
+    expect(right.r).toBeGreaterThan(70)
 
-    const tip = await centroid(tile, (r, g, b) => r > 240 && g > 240 && b > 240)
-    const cuticleMark = await centroid(tile, (r, g, b) => g > 180 && r < 80 && b < 90)
+    const tip = await centroid(tile, (r, g, b) => r > 200 && g > 200 && b > 200)
+    const cuticleMark = await centroid(tile, (r, g, b) => g > 140 && r < 90 && b < 100)
     expect(tip.count).toBeGreaterThan(8)
     expect(cuticleMark.count).toBeGreaterThan(8)
     expect(tip.y).toBeLessThan(cuticleMark.y)
@@ -541,6 +599,76 @@ describe('box-centered full-bleed tiles', () => {
     expect(painted.count).toBeGreaterThan(20)
     expect(Math.abs(painted.x - layout.tileWidth / 2)).toBeLessThan(36)
     expect(Math.abs(painted.y - layout.tileHeight / 2)).toBeLessThan(48)
+  })
+
+  it('zooms an elongated finger-shaft box onto the painted nail plate', async () => {
+    const width = 240
+    const height = 360
+    const raw = Buffer.alloc(width * height * 3)
+    for (let i = 0; i < raw.length; i += 3) {
+      raw[i] = 176
+      raw[i + 1] = 138
+      raw[i + 2] = 122
+    }
+    const spec: MarkerNail = { cx: 120, cy: 70, length: 72, width: 28, angleDeg: -90 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detection = detectionFromSpec(0, spec, width, height, 'index')
+    detection.box = { xmin: 380, ymin: 80, xmax: 620, ymax: 860 }
+    const layout = stripLayout(2)
+    const tile = await renderNormalizedNailTile(photo, detection, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const painted = await centroid(tile, (r, g, b) => r > 160 && g < 90 && b > 70)
+    expect(painted.count).toBeGreaterThan(40)
+    expect(Math.abs(painted.x - layout.tileWidth / 2)).toBeLessThan(36)
+    expect(Math.abs(painted.y - layout.tileHeight / 2)).toBeLessThan(56)
+  })
+
+  it('renders a vignetted PNG at the exact tile dimensions', async () => {
+    const width = 320
+    const height = 320
+    const raw = Buffer.alloc(width * height * 3, 210)
+    const spec: MarkerNail = { cx: 160, cy: 160, length: 88, width: 34, angleDeg: -90 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detection = detectionFromSpec(0, spec, width, height, 'middle')
+    const layout = stripLayout(2)
+    const tile = await renderNormalizedNailTile(photo, detection, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const meta = await sharp(tile).metadata()
+    expect(meta.format).toBe('png')
+    expect(meta.width).toBe(layout.tileWidth)
+    expect(meta.height).toBe(layout.tileHeight)
+
+    const { data, info } = await sharp(tile).raw().toBuffer({ resolveWithObject: true })
+    const sample = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels
+      return { r: data[i] || 0, g: data[i + 1] || 0, b: data[i + 2] || 0, a: data[i + 3] ?? 255 }
+    }
+    const center = sample(Math.round(info.width / 2), Math.round(info.height / 2))
+    const corner = sample(2, 2)
+    expect(center.a).toBeGreaterThan(200)
+    expect(center.r).toBeGreaterThan(160)
+    expect(corner.a).toBeLessThan(40)
+
+    const flat = await sharp({
+      create: { width: layout.tileWidth, height: layout.tileHeight, channels: 3, background: { r: 220, g: 220, b: 220 } },
+    })
+      .png()
+      .toBuffer()
+    const vignetted = await applyNailTileVignette(flat, layout.tileWidth, layout.tileHeight)
+    const vignettePixels = await sharp(vignetted).raw().toBuffer({ resolveWithObject: true })
+    const vignetteSample = (x: number, y: number) => {
+      const i = (y * vignettePixels.info.width + x) * vignettePixels.info.channels
+      return {
+        r: vignettePixels.data[i] || 0,
+        g: vignettePixels.data[i + 1] || 0,
+        b: vignettePixels.data[i + 2] || 0,
+      }
+    }
+    const vignetteCenter = vignetteSample(Math.round(layout.tileWidth / 2), Math.round(layout.tileHeight / 2))
+    const vignetteCorner = vignetteSample(0, 0)
+    expect(vignetteCenter.r).toBeGreaterThan(214)
+    expect(vignetteCorner.r).toBeLessThan(vignetteCenter.r - 40)
+    expect(vignetteCorner.r).toBeGreaterThan(90)
   })
 })
 
