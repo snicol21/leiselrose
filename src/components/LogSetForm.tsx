@@ -142,7 +142,7 @@ export function LogSetForm({
                     preload="metadata"
                     aria-label={`Selected clip ${index + 1}`}
                   />
-                  <span className="video-badge is-compact" aria-hidden="true">
+                  <span className="video-badge" aria-hidden="true">
                     <span className="video-badge-icon" />
                     <span className="video-badge-label">Video</span>
                   </span>

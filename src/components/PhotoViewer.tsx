@@ -398,7 +398,7 @@ export function PhotoViewer({
     >
       <div className="photo-viewer-toolbar">
         <p className="photo-viewer-count">
-          Photo {index + 1} of {photos.length}
+          {viewingVideo ? 'Clip' : 'Photo'} {index + 1} of {photos.length}
         </p>
         <div className="photo-viewer-toolbar-actions">
           {viewingVideo ? null : (
@@ -431,7 +431,7 @@ export function PhotoViewer({
             </button>
           </div>
           )}
-          <ViewerCloseButton buttonRef={closeRef} label="Close photo" onClick={requestClose} />
+          <ViewerCloseButton buttonRef={closeRef} label={viewingVideo ? 'Close clip' : 'Close photo'} onClick={requestClose} />
         </div>
       </div>
 
@@ -484,7 +484,7 @@ export function PhotoViewer({
           <button
             className="photo-viewer-nav photo-viewer-prev"
             type="button"
-            aria-label="Previous photo"
+            aria-label="Previous item"
             onClick={() => changePhoto((index - 1 + photos.length) % photos.length)}
           >
             <ViewerIcon name="prev" />
@@ -492,7 +492,7 @@ export function PhotoViewer({
           <button
             className="photo-viewer-nav photo-viewer-next"
             type="button"
-            aria-label="Next photo"
+            aria-label="Next item"
             onClick={() => changePhoto((index + 1) % photos.length)}
           >
             <ViewerIcon name="next" />
