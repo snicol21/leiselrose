@@ -65,7 +65,7 @@ describe('client nail history aggregation', () => {
       },
     ])
     expect(formatClientNailHistorySummary(history)).toBe('Last set Dec 1 · 1 set')
-    expect(formatClientSpend(0)).toBe('$0')
+    expect(formatClientSpend(0)).toBeNull()
     expect(formatClientSpend(16050)).toBe('$160.50')
   })
 

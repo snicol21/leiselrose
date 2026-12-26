@@ -444,7 +444,7 @@ export function EditSetForm({
               inputMode="decimal"
               min={0}
               step="0.01"
-              placeholder="0.00"
+              placeholder="Amount"
               value={price}
               onChange={(event) => setPrice(event.target.value)}
             />
@@ -457,7 +457,7 @@ export function EditSetForm({
               inputMode="decimal"
               min={0}
               step="0.01"
-              placeholder="0.00"
+              placeholder="Amount"
               value={tip}
               onChange={(event) => setTip(event.target.value)}
             />

@@ -24,6 +24,8 @@ describe('studio set editing helpers', () => {
     expect(dollarsToCents('')).toBe(0)
     expect(dollarsToCents('-1')).toBeNull()
     expect(centsToDollarsInput(6550)).toBe('65.50')
+    expect(centsToDollarsInput(0)).toBe('')
+    expect(centsToDollarsInput(null)).toBe('')
   })
 
   it('keeps visit dates on the chosen calendar day', () => {

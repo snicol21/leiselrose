@@ -1,9 +1,8 @@
 import Link from 'next/link'
 import { EmptyState } from '@/components/EmptyState'
-import { SetTagsEditor } from '@/components/SetTagsEditor'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { StudioSetRow } from '@/components/StudioSetRow'
-import { computeStudioAnalytics, formatDate, formatDuration, formatMoney } from '@/lib/analytics'
+import { computeStudioAnalytics, formatDate, formatDisplayMoney, formatDuration } from '@/lib/analytics'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
@@ -61,19 +60,19 @@ export default async function StudioHomePage() {
       <div className="stat-grid section">
         <div className="panel">
           <p className="meta">All-time received</p>
-          <h2>{formatMoney(analytics.revenueAllTimeCents)}</h2>
+          <h2>{formatDisplayMoney(analytics.revenueAllTimeCents) || 'None'}</h2>
         </div>
         <div className="panel">
           <p className="meta">This month received</p>
-          <h2>{formatMoney(analytics.revenueThisMonthCents)}</h2>
+          <h2>{formatDisplayMoney(analytics.revenueThisMonthCents) || 'None'}</h2>
         </div>
         <div className="panel">
           <p className="meta">All-time charged</p>
-          <h2>{formatMoney(analytics.chargedAllTimeCents)}</h2>
+          <h2>{formatDisplayMoney(analytics.chargedAllTimeCents) || 'None'}</h2>
         </div>
         <div className="panel">
           <p className="meta">All-time tips</p>
-          <h2>{formatMoney(analytics.tipsAllTimeCents)}</h2>
+          <h2>{formatDisplayMoney(analytics.tipsAllTimeCents) || 'None'}</h2>
         </div>
         <div className="panel">
           <p className="meta">Sets done</p>
@@ -140,14 +139,9 @@ export default async function StudioHomePage() {
                 }
                 priceCents={set.priceCents}
                 tipCents={set.tipCents}
-                footer={
-                  <SetTagsEditor
-                    setId={set.id}
-                    tags={set.tags}
-                    colorTags={set.colorTags}
-                    vibeTags={set.vibeTags}
-                  />
-                }
+                tags={set.tags}
+                colorTags={set.colorTags}
+                vibeTags={set.vibeTags}
               >
                 <h3>{set.title}</h3>
                 <p className="meta">

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
-import { formatDate, formatDuration, formatMoney } from '@/lib/analytics'
+import { formatDate, formatDuration, formatDisplayMoney } from '@/lib/analytics'
 import { getPublicReceipt } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
@@ -18,6 +18,7 @@ export default async function ReceiptPage({
   const { shareToken } = await params
   const receipt = await getPublicReceipt(shareToken)
   if (!receipt) notFound()
+  const charged = formatDisplayMoney(receipt.priceCents)
 
   return (
     <div className="receipt-wrap">
@@ -38,9 +39,11 @@ export default async function ReceiptPage({
         {receipt.durationMinutes ? (
           <p className="meta">Duration {formatDuration(receipt.durationMinutes)}</p>
         ) : null}
-        <p className="display" style={{ fontSize: '2rem', margin: '12px 0' }}>
-          {formatMoney(receipt.priceCents)}
-        </p>
+        {charged ? (
+          <p className="display" style={{ fontSize: '2rem', margin: '12px 0' }}>
+            {charged}
+          </p>
+        ) : null}
         <p>{receipt.aftercareTip}</p>
         <div className="tag-row">
           {[...receipt.colorTags, ...receipt.vibeTags].map((tag) => (

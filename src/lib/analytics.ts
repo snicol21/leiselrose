@@ -109,11 +109,29 @@ export function formatMoney(cents: number): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(safe / 100)
 }
 
-export function formatStudioSetMoney(priceCents?: number | null, tipCents?: number | null): string {
-  const charged = formatMoney(priceCents || 0)
+export function formatCompactMoney(cents: number): string {
+  const safe = Math.max(0, Math.round(cents || 0))
+  if (safe % 100 === 0) return `$${safe / 100}`
+  return formatMoney(safe)
+}
+
+export function formatDisplayMoney(cents?: number | null): string | null {
+  const safe = Math.max(0, Math.round(cents || 0))
+  if (!safe) return null
+  return formatCompactMoney(safe)
+}
+
+export function formatStudioSetMoney(priceCents?: number | null, tipCents?: number | null): string | null {
+  const charged = Math.max(0, Math.round(priceCents || 0))
   const tip = Math.max(0, Math.round(tipCents || 0))
-  if (!tip) return `Charged ${charged}`
-  return `Charged ${charged} · Tip ${formatMoney(tip)} · Total ${formatMoney(totalReceivedCents(priceCents, tip))}`
+  if (!charged && !tip) return null
+  if (!tip) return formatCompactMoney(charged)
+  if (!charged) return `${formatCompactMoney(tip)} tip`
+  return `${formatCompactMoney(charged)} + ${formatCompactMoney(tip)} tip`
+}
+
+export function formatStudioSetListMoney(priceCents?: number | null, tipCents?: number | null): string | null {
+  return formatStudioSetMoney(priceCents, tipCents)
 }
 
 export function formatDuration(minutes: number): string {

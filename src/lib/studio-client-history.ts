@@ -99,8 +99,9 @@ export function groupClientNailHistory(
   return result
 }
 
-export function formatClientSpend(cents: number): string {
+export function formatClientSpend(cents: number): string | null {
   const safe = Math.max(0, Math.round(cents || 0))
+  if (!safe) return null
   if (safe % 100 === 0) return `$${safe / 100}`
   return `$${(safe / 100).toFixed(2)}`
 }
@@ -116,6 +117,7 @@ export function formatClientNailHistorySummary(
     if (shortDate) parts.push(`Last set ${shortDate}`)
   }
   parts.push(history.setCount === 1 ? '1 set' : `${history.setCount} sets`)
-  if (history.totalCents > 0) parts.push(formatClientSpend(history.totalCents))
+  const spend = formatClientSpend(history.totalCents)
+  if (spend) parts.push(spend)
   return parts.join(' · ')
 }

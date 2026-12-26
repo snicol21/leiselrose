@@ -1,12 +1,11 @@
 .setRow {
   position: relative;
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-columns: 72px minmax(0, 1fr);
   grid-template-areas:
     "media copy"
-    "footer footer"
     "actions actions";
-  gap: 10px 12px;
+  gap: 8px 10px;
   align-items: start;
 }
 
@@ -24,7 +23,6 @@
 
 .media,
 .copy,
-.footer,
 .actions {
   position: relative;
   z-index: 2;
@@ -38,15 +36,10 @@
 .copy {
   grid-area: copy;
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
   align-content: start;
   pointer-events: none;
-}
-
-.footer {
-  grid-area: footer;
-  min-width: 0;
 }
 
 .copy :global(h2),
@@ -73,26 +66,100 @@
 .actions {
   grid-area: actions;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
+.share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  min-width: var(--tap);
+  height: var(--tap);
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  line-height: 1;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.share:focus-visible {
+  outline: 2px solid #f4b2a1;
+  outline-offset: 2px;
+}
+
+.money {
+  color: var(--ivory);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 7px;
+  border: 1px solid rgb(244 178 161 / 0.16);
+  border-radius: 999px;
+  background: rgb(244 178 161 / 0.08);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  border-radius: 999px;
+  border: 1px solid rgb(247 243 238 / 0.28);
+}
+
 .editCue {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  height: var(--tap);
   min-height: var(--tap);
   margin: 0;
   padding: 0 4px;
+  border: 1px solid transparent;
   color: #f4b2a1;
   font-weight: 650;
+  line-height: 1;
+  box-sizing: border-box;
 }
 
 .danger {
   background: #7a1f24;
-  border-color: #ff8a8a;
+  border: 1px solid #ff8a8a;
   color: #ffffff;
   font-weight: 650;
   box-shadow: none;
@@ -164,10 +231,9 @@
 
 @media (min-width: 760px) {
   .setRow {
-    grid-template-columns: 120px minmax(0, 1fr);
+    grid-template-columns: 96px minmax(0, 1fr);
     grid-template-areas:
       "media copy"
-      "media footer"
       "media actions";
   }
 }

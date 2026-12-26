@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
-import { SetTagsEditor } from './SetTagsEditor'
 import { StudioSetRow } from './StudioSetRow'
 import { formatDate } from '@/lib/analytics'
 import {
@@ -159,14 +158,9 @@ export function StudioSetsBrowser({
               sharePath={studioSharePath(set)}
               priceCents={set.priceCents}
               tipCents={set.tipCents}
-              footer={
-                <SetTagsEditor
-                  setId={set.id}
-                  tags={set.tags}
-                  colorTags={set.colorTags}
-                  vibeTags={set.vibeTags}
-                />
-              }
+              tags={set.tags}
+              colorTags={set.colorTags}
+              vibeTags={set.vibeTags}
             >
               <>
                 <h2>{set.title}</h2>

@@ -2,7 +2,9 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ShareButton } from './ShareButton'
 import styles from './StudioSetUx.module.css'
-import { formatStudioSetMoney } from '@/lib/analytics'
+import { formatStudioSetListMoney } from '@/lib/analytics'
+import type { NailSetTag } from '@/lib/constants'
+import { activeTagItems } from '@/lib/set-tags'
 
 export function StudioSetRow({
   id,
@@ -12,19 +14,26 @@ export function StudioSetRow({
   sharePath,
   priceCents,
   tipCents,
+  tags = [],
+  colorTags = [],
+  vibeTags = [],
   children,
-  footer,
 }: {
   id: number
   title: string
   photo?: { url: string; alt: string } | null
   strip?: { url: string; alt: string } | null
   sharePath: string
-  priceCents?: number
-  tipCents?: number
+  priceCents?: number | null
+  tipCents?: number | null
+  tags?: NailSetTag[]
+  colorTags?: string[]
+  vibeTags?: string[]
   children: ReactNode
-  footer?: ReactNode
 }) {
+  const money = formatStudioSetListMoney(priceCents, tipCents)
+  const tagItems = activeTagItems({ tags, colorTags, vibeTags })
+
   return (
     <article className={`panel set-row ${styles.setRow}`}>
       <Link className={styles.hit} href={`/studio/sets/${id}`} aria-label={`Edit ${title}`} />
@@ -42,19 +51,29 @@ export function StudioSetRow({
       </div>
       <div className={`${styles.copy}`}>
         {children}
-        {priceCents != null || tipCents != null ? (
-          <p className="meta">{formatStudioSetMoney(priceCents, tipCents)}</p>
+        {money ? <p className={`meta ${styles.money}`}>{money}</p> : null}
+        {tagItems.length ? (
+          <ul className={styles.tags} aria-label="Set tags">
+            {tagItems.map((item) => (
+              <li key={`${item.kind}-${item.value}`} className={styles.tag}>
+                {item.swatch ? (
+                  <span className={styles.swatch} style={{ background: item.swatch }} aria-hidden="true" />
+                ) : null}
+                <span>{item.label}</span>
+              </li>
+            ))}
+          </ul>
         ) : null}
       </div>
-      {footer ? <div className={`${styles.footer} ${styles.interactive}`}>{footer}</div> : null}
       <div className={`${styles.actions} ${styles.interactive}`}>
         <ShareButton
-          className="btn btn-ghost set-row-share"
+          className={styles.share}
           title={title}
           text={`${title} by Leisel Rose`}
           path={sharePath}
           photoUrl={photo?.url}
           stripUrl={strip?.url}
+          iconOnly
         />
         <Link className={styles.editCue} href={`/studio/sets/${id}`}>
           Edit <span aria-hidden="true">›</span>
