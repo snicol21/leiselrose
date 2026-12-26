@@ -557,6 +557,14 @@ a.btn .btn-icon,
 .card-media {
   position: relative;
 }
+.card .photo-open,
+.card .card-media > .card-photo,
+.card .photo-open .set-media,
+.card .photo-open .card-photo,
+.card .photo-open img,
+.card .photo-open video {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
 .card-photo-actions {
   position: absolute;
   top: 10px;
