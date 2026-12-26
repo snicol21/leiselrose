@@ -3,14 +3,22 @@ import sharp from 'sharp'
 import { friendlyStripError } from '../../src/lib/nail-strip-generate'
 import { stripLayout } from '../../src/lib/nail-strip'
 import {
+  applyNailQaCorrections,
   compositeNailStrip,
   generateNailStripFromImages,
   nailStripVisionConfigured,
+  nailTileCropSize,
+  normalizeDetectedNail,
   parseNailDetectionJson,
+  parseNailQaJson,
+  renderNormalizedNailTile,
   selectBestNails,
+  selectQaRefinedNails,
   stripJsonCodeFences,
   uprightRotationDegrees,
+  verifyAndRefineNails,
   type DetectedNail,
+  type NailQaTile,
 } from '../../src/lib/nail-strip-server'
 
 function nail(partial: Partial<DetectedNail> & Pick<DetectedNail, 'photoIndex' | 'finger'>): DetectedNail {
@@ -397,5 +405,260 @@ describe('sharp nail strip compositing', () => {
     const generated = await compositeNailStrip([photo], nails)
     expect(generated.png.length).toBeGreaterThan(100)
     expect(generated.slices).toHaveLength(2)
+  })
+})
+
+describe('nail box normalization', () => {
+  it('parses Gemini native box_2d detections', () => {
+    const parsed = parseNailDetectionJson(
+      JSON.stringify({
+        nails: [
+          {
+            box_2d: [100, 120, 220, 190],
+            cuticle: { x: 155, y: 210 },
+            tip: { x: 155, y: 110 },
+            finger: 'index',
+            hand: 'left',
+            clarity: 0.91,
+          },
+        ],
+      }),
+    )
+    expect(parsed.nails[0]?.box).toEqual({ ymin: 100, xmin: 120, ymax: 220, xmax: 190 })
+  })
+
+  it('rejects boxes that are too large or too small', () => {
+    expect(
+      normalizeDetectedNail(
+        nail({
+          photoIndex: 0,
+          finger: 'index',
+          box: { ymin: 10, xmin: 10, ymax: 520, xmax: 80 },
+        }),
+        1,
+      ),
+    ).toBeNull()
+    expect(
+      normalizeDetectedNail(
+        nail({
+          photoIndex: 0,
+          finger: 'index',
+          box: { ymin: 100, xmin: 100, ymax: 110, xmax: 110 },
+        }),
+        1,
+      ),
+    ).toBeNull()
+  })
+
+  it('clamps drifted cuticle and tip keypoints onto the nail box', () => {
+    const normalized = normalizeDetectedNail(
+      nail({
+        photoIndex: 0,
+        finger: 'middle',
+        box: { ymin: 100, xmin: 100, ymax: 220, xmax: 180 },
+        cuticle: { x: 920, y: 940 },
+        tip: { x: 140, y: 110 },
+      }),
+      1,
+    )
+    expect(normalized).not.toBeNull()
+    expect(normalized?.cuticle.x).toBeGreaterThanOrEqual(100)
+    expect(normalized?.cuticle.x).toBeLessThanOrEqual(180)
+    expect(normalized?.cuticle.y).toBeGreaterThanOrEqual(100)
+    expect(normalized?.cuticle.y).toBeLessThanOrEqual(220)
+    expect(normalized?.tip).toEqual({ x: 140, y: 110 })
+  })
+})
+
+describe('box-centered full-bleed tiles', () => {
+  it('sizes the crop to the tile aspect ratio so a narrow nail still fills the tile', () => {
+    const crop = nailTileCropSize(28, 90, 220, 280)
+    expect(crop.cropW / crop.cropH).toBeCloseTo(220 / 280, 5)
+    expect(crop.cropH).toBeGreaterThanOrEqual(90 / 0.65)
+  })
+
+  it('renders a narrow nail without dark vertical padding bars', async () => {
+    const width = 360
+    const height = 360
+    const raw = Buffer.alloc(width * height * 3)
+    for (let i = 0; i < raw.length; i += 3) {
+      raw[i] = 168
+      raw[i + 1] = 132
+      raw[i + 2] = 118
+    }
+    const spec: MarkerNail = { cx: 180, cy: 180, length: 96, width: 22, angleDeg: -90 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detection = detectionFromSpec(0, spec, width, height, 'index')
+    const layout = stripLayout(2)
+    const tile = await renderNormalizedNailTile(photo, detection, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const { data, info } = await sharp(tile).raw().toBuffer({ resolveWithObject: true })
+
+    const sample = (x: number, y: number) => {
+      const i = (y * info.width + x) * info.channels
+      return { r: data[i] || 0, g: data[i + 1] || 0, b: data[i + 2] || 0, a: data[i + 3] ?? 255 }
+    }
+    const left = sample(8, Math.round(info.height / 2))
+    const right = sample(info.width - 9, Math.round(info.height / 2))
+    const isDarkBar = (pixel: { r: number; g: number; b: number; a: number }) =>
+      pixel.a > 200 && pixel.r < 24 && pixel.g < 24 && pixel.b < 24
+    expect(isDarkBar(left)).toBe(false)
+    expect(isDarkBar(right)).toBe(false)
+    expect(left.r).toBeGreaterThan(80)
+    expect(right.r).toBeGreaterThan(80)
+
+    const tip = await centroid(tile, (r, g, b) => r > 240 && g > 240 && b > 240)
+    const cuticleMark = await centroid(tile, (r, g, b) => g > 180 && r < 80 && b < 90)
+    expect(tip.count).toBeGreaterThan(8)
+    expect(cuticleMark.count).toBeGreaterThan(8)
+    expect(tip.y).toBeLessThan(cuticleMark.y)
+    expect(Math.abs((tip.x + cuticleMark.x) / 2 - layout.tileWidth / 2)).toBeLessThan(24)
+  })
+
+  it('keeps the crop on the box center even when keypoints drift', async () => {
+    const width = 400
+    const height = 300
+    const raw = Buffer.alloc(width * height * 3, 40)
+    const spec: MarkerNail = { cx: 200, cy: 150, length: 88, width: 34, angleDeg: -90 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detection = detectionFromSpec(0, spec, width, height, 'ring')
+    detection.cuticle = { x: 40, y: 40 }
+    detection.tip = { x: 60, y: 20 }
+    const layout = stripLayout(2)
+    const tile = await renderNormalizedNailTile(photo, detection, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const painted = await centroid(tile, (r, g, b) => r > 180 && g < 80 && b > 80)
+    expect(painted.count).toBeGreaterThan(20)
+    expect(Math.abs(painted.x - layout.tileWidth / 2)).toBeLessThan(36)
+    expect(Math.abs(painted.y - layout.tileHeight / 2)).toBeLessThan(48)
+  })
+})
+
+describe('QA refinement', () => {
+  it('parses numbered QA tile results', () => {
+    const parsed = parseNailQaJson(
+      JSON.stringify({
+        tiles: [
+          { index: 0, isPaintedNail: true, orientation: 'upright', score: 0.93 },
+          { index: 1, isPaintedNail: false, orientation: 'rotated_left', score: 0.12 },
+        ],
+      }),
+    )
+    expect(parsed).toHaveLength(2)
+    expect(parsed[1]?.isPaintedNail).toBe(false)
+  })
+
+  it('drops non-nail tiles and applies orientation corrections', () => {
+    const candidates = [
+      nail({ photoIndex: 0, finger: 'thumb' }),
+      nail({ photoIndex: 0, finger: 'index', box: { ymin: 100, xmin: 220, ymax: 220, xmax: 300 } }),
+      nail({ photoIndex: 0, finger: 'middle', box: { ymin: 100, xmin: 340, ymax: 220, xmax: 420 } }),
+      nail({ photoIndex: 0, finger: 'ring', box: { ymin: 100, xmin: 460, ymax: 220, xmax: 540 } }),
+    ]
+    const qa: NailQaTile[] = [
+      { index: 0, isPaintedNail: false, orientation: 'upright', score: 0.1 },
+      { index: 1, isPaintedNail: true, orientation: 'upside_down', score: 0.91 },
+      { index: 2, isPaintedNail: true, orientation: 'rotated_left', score: 0.88 },
+      { index: 3, isPaintedNail: true, orientation: 'rotated_right', score: 0.86 },
+    ]
+    const corrected = applyNailQaCorrections(candidates, qa)
+    expect(corrected.map((item) => item.finger)).toEqual(['index', 'middle', 'ring'])
+    expect(corrected[0]?.extraRotation).toBe(180)
+    expect(corrected[1]?.extraRotation).toBe(90)
+    expect(corrected[2]?.extraRotation).toBe(-90)
+
+    const selected = selectQaRefinedNails(corrected)
+    expect(selected).toHaveLength(3)
+    expect(selected.map((item) => item.finger)).toEqual(['index', 'middle', 'ring'])
+  })
+
+  it('flips an upside-down tile 180 degrees after QA', async () => {
+    const width = 320
+    const height = 320
+    const raw = Buffer.alloc(width * height * 3, 36)
+    const spec: MarkerNail = { cx: 160, cy: 160, length: 90, width: 34, angleDeg: -90 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const upright = detectionFromSpec(0, spec, width, height, 'index')
+    const swapped: DetectedNail = {
+      ...upright,
+      cuticle: upright.tip,
+      tip: upright.cuticle,
+    }
+    const layout = stripLayout(2)
+    const before = await renderNormalizedNailTile(photo, swapped, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const beforeTip = await centroid(before, (r, g, b) => r > 240 && g > 240 && b > 240)
+    const beforeCuticle = await centroid(before, (r, g, b) => g > 180 && r < 80 && b < 90)
+    expect(beforeTip.y).toBeGreaterThan(beforeCuticle.y)
+
+    const [corrected] = applyNailQaCorrections(
+      [swapped, nail({ photoIndex: 0, finger: 'middle' })],
+      [
+        { index: 0, isPaintedNail: true, orientation: 'upside_down', score: 0.9 },
+        { index: 1, isPaintedNail: true, orientation: 'upright', score: 0.8 },
+      ],
+    )
+    const after = await renderNormalizedNailTile(
+      photo,
+      corrected!,
+      layout.tileWidth,
+      layout.tileHeight,
+      layout.tileRadius,
+    )
+    const afterTip = await centroid(after, (r, g, b) => r > 240 && g > 240 && b > 240)
+    const afterCuticle = await centroid(after, (r, g, b) => g > 180 && r < 80 && b < 90)
+    expect(afterTip.y).toBeLessThan(afterCuticle.y)
+  })
+
+  it('rotates sideways QA tiles upright', async () => {
+    const width = 320
+    const height = 320
+    const raw = Buffer.alloc(width * height * 3, 36)
+    const spec: MarkerNail = { cx: 160, cy: 160, length: 90, width: 34, angleDeg: 0 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const sideways = detectionFromSpec(0, spec, width, height, 'index')
+    sideways.cuticle = { x: ((spec.cx) / width) * 1000, y: ((spec.cy + 20) / height) * 1000 }
+    sideways.tip = { x: ((spec.cx) / width) * 1000, y: ((spec.cy - 20) / height) * 1000 }
+    const layout = stripLayout(2)
+    const before = await renderNormalizedNailTile(photo, sideways, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const beforeTip = await centroid(before, (r, g, b) => r > 240 && g > 240 && b > 240)
+    expect(beforeTip.x).toBeGreaterThan(layout.tileWidth / 2)
+
+    const [corrected] = applyNailQaCorrections(
+      [sideways],
+      [{ index: 0, isPaintedNail: true, orientation: 'rotated_right', score: 0.9 }],
+    )
+    const after = await renderNormalizedNailTile(
+      photo,
+      corrected!,
+      layout.tileWidth,
+      layout.tileHeight,
+      layout.tileRadius,
+    )
+    const afterTip = await centroid(after, (r, g, b) => r > 240 && g > 240 && b > 240)
+    const afterCuticle = await centroid(after, (r, g, b) => g > 180 && r < 80 && b < 90)
+    expect(afterTip.y).toBeLessThan(afterCuticle.y)
+    expect(Math.abs(afterTip.x - layout.tileWidth / 2)).toBeLessThan(28)
+  })
+
+  it('falls back to the initial selection when the QA call fails', async () => {
+    const width = 300
+    const height = 300
+    const raw = Buffer.alloc(width * height * 3, 24)
+    const specs: MarkerNail[] = [
+      { cx: 90, cy: 150, length: 80, width: 32, angleDeg: -90 },
+      { cx: 210, cy: 150, length: 80, width: 32, angleDeg: -90 },
+    ]
+    for (const spec of specs) paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detections = [
+      detectionFromSpec(0, specs[0]!, width, height, 'thumb'),
+      detectionFromSpec(0, specs[1]!, width, height, 'index'),
+    ]
+    const refined = await verifyAndRefineNails([photo], detections, async () => {
+      throw new Error('temporary QA timeout')
+    })
+    expect(refined).toEqual(selectBestNails(detections))
   })
 })

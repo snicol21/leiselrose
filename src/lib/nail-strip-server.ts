@@ -8,13 +8,21 @@ export const NAIL_STRIP_VISION_MODEL = process.env.NAIL_STRIP_VISION_MODEL || 'g
 export const NAIL_CLARITY_MIN = 0.45
 export const NAIL_SELECT_MIN = 2
 export const NAIL_SELECT_MAX = 5
+export const NAIL_QA_CANDIDATE_MAX = 8
+export const NAIL_DETECT_PHOTO_MAX = 4
 export const NAIL_CROP_PADDING = 0.2
 export const VISION_MAX_WIDTH = 1024
 export const STRIP_TILE_NAIL_HEIGHT_RATIO = 0.7
+export const NAIL_BOX_MAX_FRACTION = 0.45
+export const NAIL_BOX_MIN_FRACTION = 0.015
+export const NAIL_KEYPOINT_MAX_DIAGONAL = 0.6
+export const NAIL_TILE_HEIGHT_FILL = 0.65
+export const NAIL_TILE_WIDTH_FILL = 0.58
 
 export const FINGER_ORDER = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const
 export type DetectedFinger = (typeof FINGER_ORDER)[number] | 'unknown'
 export type DetectedHand = 'left' | 'right' | 'unknown'
+export type NailQaOrientation = 'upright' | 'upside_down' | 'rotated_left' | 'rotated_right'
 
 export type NailPoint = { x: number; y: number }
 export type NailBox = { ymin: number; xmin: number; ymax: number; xmax: number }
@@ -27,6 +35,15 @@ export type DetectedNail = {
   finger: DetectedFinger
   hand: DetectedHand
   clarity: number
+  extraRotation?: number
+  qaScore?: number
+}
+
+export type NailQaTile = {
+  index: number
+  isPaintedNail: boolean
+  orientation: NailQaOrientation
+  score: number
 }
 
 export type PreparedVisionPhoto = {
@@ -44,8 +61,11 @@ export type GeneratedNailStrip = {
   height: number
 }
 
+export type NailQaInspector = (contactSheet: Buffer, tileCount: number) => Promise<NailQaTile[]>
+
 const fingerSchema = z.enum(['thumb', 'index', 'middle', 'ring', 'pinky', 'unknown'])
 const handSchema = z.enum(['left', 'right', 'unknown'])
+const orientationSchema = z.enum(['upright', 'upside_down', 'rotated_left', 'rotated_right'])
 
 const detectedNailSchema = z.object({
   photoIndex: z.number(),
@@ -66,21 +86,46 @@ export const nailDetectionSchema = z.object({
   nails: z.array(detectedNailSchema),
 })
 
-const VISION_PROMPT = `You are inspecting close-up photos of painted fingernails.
+const nailQaTileSchema = z.object({
+  index: z.number(),
+  isPaintedNail: z.boolean(),
+  orientation: orientationSchema,
+  score: z.number(),
+})
+
+export const nailQaSchema = z.object({
+  tiles: z.array(nailQaTileSchema),
+})
+
+const VISION_PROMPT = `You are inspecting one close-up photo of painted fingernails.
 Detect every clearly visible painted nail plate. Return JSON only.
 
-Coordinates are normalized 0 to 1000 on each photo, origin top-left.
+Use Gemini native bounding boxes in 0-1000 normalized coordinates, origin top-left:
+box_2d: [ymin, xmin, ymax, xmax]
+Each box must tightly frame ONLY the painted nail plate itself, not the whole finger, knuckle, or surrounding skin.
 
-For each nail:
-- photoIndex: 0-based index of the photo in the order provided
-- box: tight box around the nail plate itself, not the whole finger
-- cuticle: center of the cuticle / nail base
-- tip: center of the free edge / tip
+For each nail also return:
+- cuticle: {x, y} on the cuticle edge of that same nail plate, 0-1000
+- tip: {x, y} on the free-edge / tip of that same nail plate, 0-1000
 - finger: thumb, index, middle, ring, pinky, or unknown
 - hand: left, right, or unknown
 - clarity: 0 to 1 quality score. Lower the score for blur, edge-on or side-profile nails, heavy occlusion, or skin-only regions.
 
-Skip jewelry-only, fully hidden, or skin-only regions. Prefer front-facing nail plates.`
+Skip jewelry-only, fully hidden, skin-only, fabric, knuckle, and background regions. Prefer front-facing painted nail plates.`
+
+const QA_PROMPT = `You are inspecting a labeled contact sheet of candidate close-up nail tiles.
+Each tile is numbered 0, 1, 2, ... with a white badge at the top-left of the tile.
+Return JSON only with a tiles array. Include one entry for every numbered tile.
+
+For every tile index return:
+- index: the tile number
+- isPaintedNail: true ONLY if a painted fingernail plate is clearly visible and reasonably centered in the tile. False if the tile shows mostly bare skin, knuckles, fabric, or background, or if the nail is mostly cut off.
+- orientation: upright, upside_down, rotated_left, or rotated_right.
+  upright means the nail tip / free edge points UP toward the top of the tile and the cuticle / finger base is at the bottom.
+  upside_down means the nail tip points DOWN toward the bottom of the tile.
+  rotated_left means the tip points left.
+  rotated_right means the tip points right.
+- score: 0 to 1 visual quality score for inclusion in a portfolio close-up strip.`
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
@@ -92,32 +137,100 @@ export function normalizeCoord(value: number): number {
   return clamp(value, 0, 1000)
 }
 
+export function boxCenter(box: NailBox): NailPoint {
+  return {
+    x: (box.xmin + box.xmax) / 2,
+    y: (box.ymin + box.ymax) / 2,
+  }
+}
+
+export function boxDiagonal(box: NailBox): number {
+  return Math.hypot(box.xmax - box.xmin, box.ymax - box.ymin)
+}
+
+export function clampPointToBox(point: NailPoint, box: NailBox): NailPoint {
+  return {
+    x: clamp(point.x, box.xmin, box.xmax),
+    y: clamp(point.y, box.ymin, box.ymax),
+  }
+}
+
+export function constrainNailKeypoint(point: NailPoint, box: NailBox): NailPoint {
+  const center = boxCenter(box)
+  const maxDistance = boxDiagonal(box) * NAIL_KEYPOINT_MAX_DIAGONAL
+  if (Math.hypot(point.x - center.x, point.y - center.y) <= maxDistance) {
+    return point
+  }
+  return clampPointToBox(point, box)
+}
+
+function orderedBox(box: NailBox): NailBox {
+  return {
+    ymin: Math.min(box.ymin, box.ymax),
+    xmin: Math.min(box.xmin, box.xmax),
+    ymax: Math.max(box.ymin, box.ymax),
+    xmax: Math.max(box.xmin, box.xmax),
+  }
+}
+
+export function isReasonableNailBox(box: NailBox): boolean {
+  const width = box.xmax - box.xmin
+  const height = box.ymax - box.ymin
+  const maxSpan = NAIL_BOX_MAX_FRACTION * 1000
+  const minSpan = NAIL_BOX_MIN_FRACTION * 1000
+  if (width > maxSpan || height > maxSpan) return false
+  if (width < minSpan || height < minSpan) return false
+  return true
+}
+
+function fallbackAxisPoints(box: NailBox): { cuticle: NailPoint; tip: NailPoint } {
+  const center = boxCenter(box)
+  if (box.ymax - box.ymin >= box.xmax - box.xmin) {
+    return {
+      cuticle: { x: center.x, y: box.ymax },
+      tip: { x: center.x, y: box.ymin },
+    }
+  }
+  return {
+    cuticle: { x: box.xmin, y: center.y },
+    tip: { x: box.xmax, y: center.y },
+  }
+}
+
 export function normalizeDetectedNail(raw: DetectedNail, photoCount: number): DetectedNail | null {
   const photoIndex = Math.round(raw.photoIndex)
   if (photoIndex < 0 || photoIndex >= photoCount) return null
-  const box = {
+  const box = orderedBox({
     ymin: normalizeCoord(raw.box.ymin),
     xmin: normalizeCoord(raw.box.xmin),
     ymax: normalizeCoord(raw.box.ymax),
     xmax: normalizeCoord(raw.box.xmax),
+  })
+  if (!isReasonableNailBox(box)) return null
+
+  let cuticle = constrainNailKeypoint(
+    { x: normalizeCoord(raw.cuticle.x), y: normalizeCoord(raw.cuticle.y) },
+    box,
+  )
+  let tip = constrainNailKeypoint(
+    { x: normalizeCoord(raw.tip.x), y: normalizeCoord(raw.tip.y) },
+    box,
+  )
+  if (Math.hypot(tip.x - cuticle.x, tip.y - cuticle.y) < 4) {
+    const fallback = fallbackAxisPoints(box)
+    cuticle = fallback.cuticle
+    tip = fallback.tip
   }
-  if (box.xmax - box.xmin < 4 || box.ymax - box.ymin < 4) return null
-  const cuticle = { x: normalizeCoord(raw.cuticle.x), y: normalizeCoord(raw.cuticle.y) }
-  const tip = { x: normalizeCoord(raw.tip.x), y: normalizeCoord(raw.tip.y) }
-  if (Math.hypot(tip.x - cuticle.x, tip.y - cuticle.y) < 4) return null
   return {
     photoIndex,
-    box: {
-      ymin: Math.min(box.ymin, box.ymax),
-      xmin: Math.min(box.xmin, box.xmax),
-      ymax: Math.max(box.ymin, box.ymax),
-      xmax: Math.max(box.xmin, box.xmax),
-    },
+    box,
     cuticle,
     tip,
     finger: raw.finger,
     hand: raw.hand,
     clarity: clamp(raw.clarity, 0, 1),
+    extraRotation: raw.extraRotation,
+    qaScore: raw.qaScore,
   }
 }
 
@@ -132,6 +245,13 @@ export function uprightRotationRadians(cuticle: NailPoint, tip: NailPoint): numb
 
 export function uprightRotationDegrees(cuticle: NailPoint, tip: NailPoint): number {
   return (uprightRotationRadians(cuticle, tip) * 180) / Math.PI
+}
+
+export function qaOrientationRotationDegrees(orientation: NailQaOrientation): number {
+  if (orientation === 'upside_down') return 180
+  if (orientation === 'rotated_left') return 90
+  if (orientation === 'rotated_right') return -90
+  return 0
 }
 
 export function boxIoU(a: NailBox, b: NailBox): number {
@@ -164,6 +284,18 @@ function nailCenterX(nail: DetectedNail): number {
 
 function sortLeftToRight(nails: DetectedNail[]): DetectedNail[] {
   return [...nails].sort((a, b) => {
+    if (a.photoIndex !== b.photoIndex) return a.photoIndex - b.photoIndex
+    return nailCenterX(a) - nailCenterX(b)
+  })
+}
+
+function sortByFingerOrder(nails: DetectedNail[]): DetectedNail[] {
+  return [...nails].sort((a, b) => {
+    const aIndex = FINGER_ORDER.indexOf(a.finger as (typeof FINGER_ORDER)[number])
+    const bIndex = FINGER_ORDER.indexOf(b.finger as (typeof FINGER_ORDER)[number])
+    const aRank = aIndex === -1 ? FINGER_ORDER.length : aIndex
+    const bRank = bIndex === -1 ? FINGER_ORDER.length : bIndex
+    if (aRank !== bRank) return aRank - bRank
     if (a.photoIndex !== b.photoIndex) return a.photoIndex - b.photoIndex
     return nailCenterX(a) - nailCenterX(b)
   })
@@ -204,6 +336,71 @@ export function selectBestNails(detections: DetectedNail[]): DetectedNail[] {
   return sortLeftToRight(fallback)
 }
 
+export function selectNailQaCandidates(detections: DetectedNail[]): DetectedNail[] {
+  const clear = detections.filter((nail) => nail.clarity >= NAIL_CLARITY_MIN)
+  const deduped = dedupeOverlappingNails(clear)
+  if (deduped.length < NAIL_SELECT_MIN) return []
+
+  const bestByFinger = new Map<DetectedFinger, DetectedNail>()
+  const extras: DetectedNail[] = []
+  for (const nail of [...deduped].sort((a, b) => b.clarity - a.clarity)) {
+    if (nail.finger === 'unknown') {
+      extras.push(nail)
+      continue
+    }
+    if (!bestByFinger.has(nail.finger)) bestByFinger.set(nail.finger, nail)
+    else extras.push(nail)
+  }
+
+  const selected = [
+    ...FINGER_ORDER.map((finger) => bestByFinger.get(finger)).filter((nail): nail is DetectedNail => Boolean(nail)),
+    ...extras,
+  ]
+  return selected.slice(0, NAIL_QA_CANDIDATE_MAX)
+}
+
+export function applyNailQaCorrections(candidates: DetectedNail[], qaTiles: NailQaTile[]): DetectedNail[] {
+  const byIndex = new Map(qaTiles.map((tile) => [Math.round(tile.index), tile]))
+  const kept: DetectedNail[] = []
+  candidates.forEach((nail, index) => {
+    const qa = byIndex.get(index)
+    if (!qa) {
+      kept.push(nail)
+      return
+    }
+    if (!qa.isPaintedNail) return
+    kept.push({
+      ...nail,
+      extraRotation: (nail.extraRotation || 0) + qaOrientationRotationDegrees(qa.orientation),
+      qaScore: clamp(qa.score, 0, 1),
+    })
+  })
+  return kept
+}
+
+export function selectQaRefinedNails(nails: DetectedNail[]): DetectedNail[] {
+  if (nails.length < NAIL_SELECT_MIN) return []
+  const ranked = [...nails].sort((a, b) => (b.qaScore ?? b.clarity) - (a.qaScore ?? a.clarity))
+  const picked: DetectedNail[] = []
+  const usedFingers = new Set<DetectedFinger>()
+
+  for (const nail of ranked) {
+    if (picked.length >= NAIL_SELECT_MAX) break
+    if (nail.finger !== 'unknown' && usedFingers.has(nail.finger)) continue
+    picked.push(nail)
+    if (nail.finger !== 'unknown') usedFingers.add(nail.finger)
+  }
+
+  for (const nail of ranked) {
+    if (picked.length >= NAIL_SELECT_MAX) break
+    if (picked.includes(nail)) continue
+    picked.push(nail)
+  }
+
+  if (picked.length < NAIL_SELECT_MIN) return []
+  return sortByFingerOrder(picked)
+}
+
 export async function prepareVisionJpeg(image: Buffer): Promise<{ jpeg: Buffer; width: number; height: number }> {
   const oriented = sharp(image, { failOn: 'none' }).rotate()
   const meta = await oriented.metadata()
@@ -220,6 +417,52 @@ export async function prepareVisionJpeg(image: Buffer): Promise<{ jpeg: Buffer; 
     .toBuffer()
   const out = await sharp(jpeg).metadata()
   return { jpeg, width: out.width || width, height: out.height || height }
+}
+
+export async function photoSharpnessScore(image: Buffer): Promise<number> {
+  const { data, info } = await sharp(image, { failOn: 'none' })
+    .rotate()
+    .resize(256, 256, { fit: 'inside', withoutEnlargement: true })
+    .greyscale()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const width = info.width
+  const height = info.height
+  if (width < 3 || height < 3) return 0
+  let sum = 0
+  let sumSq = 0
+  let count = 0
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const i = y * width + x
+      const lap = -4 * (data[i] || 0) + (data[i - 1] || 0) + (data[i + 1] || 0) + (data[i - width] || 0) + (data[i + width] || 0)
+      sum += lap
+      sumSq += lap * lap
+      count += 1
+    }
+  }
+  if (!count) return 0
+  const mean = sum / count
+  return sumSq / count - mean * mean
+}
+
+export async function pickSharpestPhotoIndexes(photos: Buffer[], limit = NAIL_DETECT_PHOTO_MAX): Promise<number[]> {
+  const scored = await Promise.all(
+    photos.map(async (photo, photoIndex) => {
+      if (!photo) return { photoIndex, score: -1 }
+      try {
+        return { photoIndex, score: await photoSharpnessScore(photo) }
+      } catch {
+        return { photoIndex, score: 0 }
+      }
+    }),
+  )
+  return scored
+    .filter((item) => item.score >= 0)
+    .sort((a, b) => b.score - a.score || a.photoIndex - b.photoIndex)
+    .slice(0, Math.max(1, limit))
+    .map((item) => item.photoIndex)
+    .sort((a, b) => a - b)
 }
 
 const GEMINI_GENERATE_CONTENT_URL =
@@ -240,7 +483,80 @@ export function stripJsonCodeFences(text: string): string {
   return trimmed
 }
 
-export function parseNailDetectionJson(text: string): z.infer<typeof nailDetectionSchema> {
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
+}
+
+function asNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null
+}
+
+function asPoint(value: unknown): NailPoint | null {
+  const record = asRecord(value)
+  if (!record) return null
+  const x = asNumber(record.x)
+  const y = asNumber(record.y)
+  if (x == null || y == null) return null
+  return { x, y }
+}
+
+function asFinger(value: unknown): DetectedFinger {
+  return fingerSchema.safeParse(value).success ? (value as DetectedFinger) : 'unknown'
+}
+
+function asHand(value: unknown): DetectedHand {
+  return handSchema.safeParse(value).success ? (value as DetectedHand) : 'unknown'
+}
+
+export function coerceDetectedNail(raw: unknown, fallbackPhotoIndex = 0): DetectedNail | null {
+  const record = asRecord(raw)
+  if (!record) return null
+
+  let box: NailBox | null = null
+  const boxRecord = asRecord(record.box)
+  if (boxRecord) {
+    const ymin = asNumber(boxRecord.ymin)
+    const xmin = asNumber(boxRecord.xmin)
+    const ymax = asNumber(boxRecord.ymax)
+    const xmax = asNumber(boxRecord.xmax)
+    if (ymin != null && xmin != null && ymax != null && xmax != null) {
+      box = { ymin, xmin, ymax, xmax }
+    }
+  }
+  if (!box && Array.isArray(record.box_2d) && record.box_2d.length >= 4) {
+    const ymin = asNumber(record.box_2d[0])
+    const xmin = asNumber(record.box_2d[1])
+    const ymax = asNumber(record.box_2d[2])
+    const xmax = asNumber(record.box_2d[3])
+    if (ymin != null && xmin != null && ymax != null && xmax != null) {
+      box = { ymin, xmin, ymax, xmax }
+    }
+  }
+  if (!box) {
+    const ymin = asNumber(record.ymin)
+    const xmin = asNumber(record.xmin)
+    const ymax = asNumber(record.ymax)
+    const xmax = asNumber(record.xmax)
+    if (ymin != null && xmin != null && ymax != null && xmax != null) {
+      box = { ymin, xmin, ymax, xmax }
+    }
+  }
+  const cuticle = asPoint(record.cuticle)
+  const tip = asPoint(record.tip)
+  if (!box || !cuticle || !tip) return null
+
+  return {
+    photoIndex: asNumber(record.photoIndex) ?? fallbackPhotoIndex,
+    box,
+    cuticle,
+    tip,
+    finger: asFinger(record.finger),
+    hand: asHand(record.hand),
+    clarity: asNumber(record.clarity) ?? 0.7,
+  }
+}
+
+export function parseNailDetectionJson(text: string, fallbackPhotoIndex = 0): z.infer<typeof nailDetectionSchema> {
   const stripped = stripJsonCodeFences(text)
   let parsed: unknown
   try {
@@ -249,11 +565,67 @@ export function parseNailDetectionJson(text: string): z.infer<typeof nailDetecti
     throw new Error('Nail detection returned invalid JSON.')
   }
   const payload = Array.isArray(parsed) ? { nails: parsed } : parsed
-  const result = nailDetectionSchema.safeParse(payload)
-  if (!result.success) {
+  const record = asRecord(payload)
+  const rawNails = Array.isArray(record?.nails) ? record.nails : Array.isArray(parsed) ? parsed : null
+  if (!rawNails) {
     throw new Error('Nail detection returned an unexpected JSON shape.')
   }
-  return result.data
+  const nails = rawNails
+    .map((item) => coerceDetectedNail(item, fallbackPhotoIndex))
+    .filter((nail): nail is DetectedNail => Boolean(nail))
+  if (!nails.length && rawNails.length) {
+    throw new Error('Nail detection returned an unexpected JSON shape.')
+  }
+  return { nails }
+}
+
+function asOrientation(value: unknown): NailQaOrientation | null {
+  if (typeof value !== 'string') return null
+  const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_')
+  return orientationSchema.safeParse(normalized).success ? (normalized as NailQaOrientation) : null
+}
+
+function asBoolean(value: unknown): boolean | null {
+  if (typeof value === 'boolean') return value
+  if (value === 'true' || value === 1 || value === '1') return true
+  if (value === 'false' || value === 0 || value === '0') return false
+  return null
+}
+
+export function parseNailQaJson(text: string): NailQaTile[] {
+  const stripped = stripJsonCodeFences(text)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(stripped)
+  } catch {
+    throw new Error('Nail QA returned invalid JSON.')
+  }
+  const payload = Array.isArray(parsed) ? { tiles: parsed } : parsed
+  const record = asRecord(payload)
+  const rawTiles = Array.isArray(record?.tiles) ? record.tiles : Array.isArray(parsed) ? parsed : null
+  if (!rawTiles) {
+    throw new Error('Nail QA returned an unexpected JSON shape.')
+  }
+  const tiles: NailQaTile[] = []
+  for (const item of rawTiles) {
+    const tile = asRecord(item)
+    if (!tile) continue
+    const index = asNumber(tile.index)
+    const isPaintedNail = asBoolean(tile.isPaintedNail)
+    const orientation = asOrientation(tile.orientation)
+    const score = asNumber(tile.score)
+    if (index == null || isPaintedNail == null || !orientation || score == null) continue
+    tiles.push({
+      index: Math.round(index),
+      isPaintedNail,
+      orientation,
+      score: clamp(score, 0, 1),
+    })
+  }
+  if (!tiles.length) {
+    throw new Error('Nail QA returned an unexpected JSON shape.')
+  }
+  return tiles
 }
 
 function isVisionParseError(error: unknown): boolean {
@@ -266,16 +638,14 @@ function isVisionParseError(error: unknown): boolean {
   )
 }
 
-function visionUserMessages(prepared: PreparedVisionPhoto[]): VisionUserMessage[] {
+function visionUserMessages(prompt: string, jpeg: Buffer, label: string): VisionUserMessage[] {
   return [
     {
       role: 'user',
       content: [
-        { type: 'text', text: VISION_PROMPT },
-        ...prepared.flatMap((photo) => [
-          { type: 'text' as const, text: `Photo ${photo.photoIndex}` },
-          { type: 'file' as const, mediaType: 'image/jpeg' as const, data: photo.jpeg },
-        ]),
+        { type: 'text', text: prompt },
+        { type: 'text', text: label },
+        { type: 'file', mediaType: 'image/jpeg', data: jpeg },
       ],
     },
   ]
@@ -289,48 +659,52 @@ function geminiModelId(): string {
   return NAIL_STRIP_VISION_MODEL.replace(/^google\//, '') || 'gemini-2.5-flash'
 }
 
-async function detectNailsWithGateway(prepared: PreparedVisionPhoto[]): Promise<DetectedNail[]> {
-  const messages = visionUserMessages(prepared)
+async function generateVisionTextWithGateway(
+  prompt: string,
+  jpeg: Buffer,
+  label: string,
+  schema: z.ZodTypeAny,
+  name: string,
+  description: string,
+): Promise<{ output: unknown; text: string }> {
+  const messages = visionUserMessages(prompt, jpeg, label)
   try {
-    const { output } = await generateText({
+    const { output, text } = await generateText({
       model: NAIL_STRIP_VISION_MODEL,
       output: Output.object({
-        name: 'NailPlateDetections',
-        description: 'Painted nail plates detected across the provided photos.',
-        schema: nailDetectionSchema,
+        name,
+        description,
+        schema,
       }),
       messages,
     })
-    if (output?.nails) return output.nails
-    throw new Error('No object generated: the model did not return nail detections.')
+    return { output, text: text || '' }
   } catch (error) {
     if (!isVisionParseError(error)) throw error
     const fallback = await generateText({
       model: NAIL_STRIP_VISION_MODEL,
       messages,
     })
-    return parseNailDetectionJson(fallback.text || '').nails
+    return { output: null, text: fallback.text || '' }
   }
 }
 
-async function detectNailsWithGemini(prepared: PreparedVisionPhoto[]): Promise<DetectedNail[]> {
+async function generateVisionTextWithGemini(prompt: string, jpeg: Buffer, label: string): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not set.')
   }
 
   const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
-    { text: VISION_PROMPT },
-  ]
-  for (const photo of prepared) {
-    parts.push({ text: `Photo ${photo.photoIndex}` })
-    parts.push({
+    { text: prompt },
+    { text: label },
+    {
       inlineData: {
         mimeType: 'image/jpeg',
-        data: photo.jpeg.toString('base64'),
+        data: jpeg.toString('base64'),
       },
-    })
-  }
+    },
+  ]
 
   const modelId = geminiModelId()
   const url =
@@ -384,33 +758,78 @@ async function detectNailsWithGemini(prepared: PreparedVisionPhoto[]): Promise<D
   if (!text.trim()) {
     throw new Error('Gemini vision returned an empty response.')
   }
-  return parseNailDetectionJson(text).nails
+  return text
+}
+
+async function runVisionJson(prompt: string, jpeg: Buffer, label: string, schema: z.ZodTypeAny, name: string, description: string): Promise<{ output: unknown; text: string }> {
+  if (shouldUseDirectGemini()) {
+    return { output: null, text: await generateVisionTextWithGemini(prompt, jpeg, label) }
+  }
+  return generateVisionTextWithGateway(prompt, jpeg, label, schema, name, description)
+}
+
+export async function detectNailsInSinglePhoto(photo: Buffer, photoIndex: number): Promise<DetectedNail[]> {
+  const prepared = await prepareVisionJpeg(photo)
+  const result = await runVisionJson(
+    VISION_PROMPT,
+    prepared.jpeg,
+    'Photo 0',
+    nailDetectionSchema,
+    'NailPlateDetections',
+    'Painted nail plates detected in one photo using box_2d [ymin, xmin, ymax, xmax].',
+  )
+
+  let rawNails: DetectedNail[] = []
+  const outputRecord = asRecord(result.output)
+  if (Array.isArray(outputRecord?.nails)) {
+    rawNails = outputRecord.nails
+      .map((item) => coerceDetectedNail(item, 0))
+      .filter((nail): nail is DetectedNail => Boolean(nail))
+  }
+  if (!rawNails.length) {
+    rawNails = parseNailDetectionJson(result.text, 0).nails
+  }
+
+  return rawNails
+    .map((nail) => normalizeDetectedNail({ ...nail, photoIndex }, photoIndex + 1))
+    .filter((nail): nail is DetectedNail => Boolean(nail))
 }
 
 export async function detectNailsFromPhotos(photos: Buffer[]): Promise<DetectedNail[]> {
   if (!photos.length) return []
-  const prepared: PreparedVisionPhoto[] = []
-  for (let photoIndex = 0; photoIndex < photos.length; photoIndex += 1) {
-    const photo = photos[photoIndex]
-    if (!photo) continue
-    const resized = await prepareVisionJpeg(photo)
-    prepared.push({ photoIndex, ...resized })
-  }
-  if (!prepared.length) return []
+  const selectedIndexes = await pickSharpestPhotoIndexes(photos, NAIL_DETECT_PHOTO_MAX)
+  const errors: unknown[] = []
+  const batches = await Promise.all(
+    selectedIndexes.map(async (photoIndex) => {
+      const photo = photos[photoIndex]
+      if (!photo) return [] as DetectedNail[]
+      try {
+        return await detectNailsInSinglePhoto(photo, photoIndex)
+      } catch (error) {
+        errors.push(error)
+        console.warn('[detail-strip] single photo detection failed', {
+          photoIndex,
+          message: error instanceof Error ? error.message : String(error),
+        })
+        return [] as DetectedNail[]
+      }
+    }),
+  )
 
-  const rawNails = shouldUseDirectGemini()
-    ? await detectNailsWithGemini(prepared)
-    : await detectNailsWithGateway(prepared)
-
-  const nails = rawNails
-    .map((nail) => normalizeDetectedNail(nail, photos.length))
-    .filter((nail): nail is DetectedNail => Boolean(nail))
+  const nails = batches.flat()
   const selected = selectBestNails(nails)
   console.info('[detail-strip] detected', {
     photoCount: photos.length,
-    rawCount: rawNails.length,
+    inspectedCount: selectedIndexes.length,
+    rawCount: nails.length,
     selectedCount: selected.length,
   })
+  if (!nails.length && errors.length === selectedIndexes.length && errors.length) {
+    throw errors[errors.length - 1]
+  }
+  if (!nails.length && selectedIndexes.length) {
+    throw new Error('Could not detect clear nails. Try a sharper front-facing photo of the finished set.')
+  }
   return nails
 }
 
@@ -444,6 +863,59 @@ function toPixel(value: number, size: number): number {
   return (normalizeCoord(value) / 1000) * size
 }
 
+async function extractCenteredSquare(
+  image: Buffer,
+  width: number,
+  height: number,
+  centerX: number,
+  centerY: number,
+  size: number,
+): Promise<Buffer> {
+  const half = size / 2
+  const left = Math.floor(centerX - half)
+  const top = Math.floor(centerY - half)
+  const padLeft = Math.max(0, -left)
+  const padTop = Math.max(0, -top)
+  const padRight = Math.max(0, left + size - width)
+  const padBottom = Math.max(0, top + size - height)
+  let source = image
+  if (padLeft || padTop || padRight || padBottom) {
+    source = await sharp(image)
+      .extend({
+        left: padLeft,
+        top: padTop,
+        right: padRight,
+        bottom: padBottom,
+        extendWith: 'mirror',
+      })
+      .toBuffer()
+  }
+  return sharp(source)
+    .extract({
+      left: left + padLeft,
+      top: top + padTop,
+      width: size,
+      height: size,
+    })
+    .toBuffer()
+}
+
+export function nailTileCropSize(
+  boxW: number,
+  boxH: number,
+  tileWidth: number,
+  tileHeight: number,
+): { cropW: number; cropH: number; nailLength: number; nailWidth: number } {
+  const nailLength = Math.max(8, Math.max(boxW, boxH))
+  const nailWidth = Math.max(8, Math.min(boxW, boxH))
+  const cropH = Math.max(
+    nailLength / NAIL_TILE_HEIGHT_FILL,
+    (nailWidth / NAIL_TILE_WIDTH_FILL) * (tileHeight / tileWidth),
+  )
+  const cropW = cropH * (tileWidth / tileHeight)
+  return { cropW, cropH, nailLength, nailWidth }
+}
+
 export async function renderNormalizedNailTile(
   image: Buffer,
   nail: DetectedNail,
@@ -467,54 +939,15 @@ export async function renderNormalizedNailTile(
     xmax: toPixel(nail.box.xmax, width),
     ymax: toPixel(nail.box.ymax, height),
   }
-  const nailLength = Math.max(8, Math.hypot(tip.x - cuticle.x, tip.y - cuticle.y))
   const boxW = Math.max(8, box.xmax - box.xmin)
   const boxH = Math.max(8, box.ymax - box.ymin)
-  const nailWidth = Math.max(Math.min(boxW, boxH), nailLength * 0.52)
-  const pad = 1 + NAIL_CROP_PADDING * 2
-  const cropW = Math.max(12, nailWidth * pad)
-  const cropH = Math.max(12, nailLength * pad)
-  const center = { x: (cuticle.x + tip.x) / 2, y: (cuticle.y + tip.y) / 2 }
-  const extractSize = Math.ceil(Math.hypot(cropW, cropH) + 16)
-  const rotation = uprightRotationDegrees(cuticle, tip)
+  const { cropW, cropH } = nailTileCropSize(boxW, boxH, tileWidth, tileHeight)
+  const center = { x: (box.xmin + box.xmax) / 2, y: (box.ymin + box.ymax) / 2 }
+  const extractSize = Math.max(16, Math.ceil(Math.hypot(cropW, cropH) + 8))
+  const rotation = uprightRotationDegrees(cuticle, tip) + (nail.extraRotation || 0)
 
-  const srcLeft = Math.floor(center.x - extractSize / 2)
-  const srcTop = Math.floor(center.y - extractSize / 2)
-  const extractLeft = clamp(srcLeft, 0, Math.max(0, width - 1))
-  const extractTop = clamp(srcTop, 0, Math.max(0, height - 1))
-  const extractRight = clamp(srcLeft + extractSize, 1, width)
-  const extractBottom = clamp(srcTop + extractSize, 1, height)
-  const extractWidth = Math.max(1, extractRight - extractLeft)
-  const extractHeight = Math.max(1, extractBottom - extractTop)
-
-  const extracted = await sharp(oriented)
-    .extract({
-      left: Math.round(extractLeft),
-      top: Math.round(extractTop),
-      width: Math.round(extractWidth),
-      height: Math.round(extractHeight),
-    })
-    .toBuffer()
-
-  const padded = await sharp({
-    create: {
-      width: extractSize,
-      height: extractSize,
-      channels: 3,
-      background: TILE_BG,
-    },
-  })
-    .composite([
-      {
-        input: extracted,
-        left: Math.round(extractLeft - srcLeft),
-        top: Math.round(extractTop - srcTop),
-      },
-    ])
-    .png()
-    .toBuffer()
-
-  const rotated = await sharp(padded)
+  const square = await extractCenteredSquare(oriented, width, height, center.x, center.y, extractSize)
+  const rotated = await sharp(square)
     .rotate(rotation, { background: TILE_BG })
     .png()
     .toBuffer()
@@ -522,47 +955,122 @@ export async function renderNormalizedNailTile(
   const rotatedW = rotatedMeta.width || extractSize
   const rotatedH = rotatedMeta.height || extractSize
 
-  const cropLeft = clamp(Math.round(rotatedW / 2 - cropW / 2), 0, Math.max(0, rotatedW - 1))
-  const cropTop = clamp(Math.round(rotatedH / 2 - cropH / 2), 0, Math.max(0, rotatedH - 1))
-  const cropWidth = Math.max(1, Math.min(Math.round(cropW), rotatedW - cropLeft))
-  const cropHeight = Math.max(1, Math.min(Math.round(cropH), rotatedH - cropTop))
+  const cropWidth = Math.max(1, Math.min(Math.round(cropW), rotatedW))
+  const cropHeight = Math.max(1, Math.min(Math.round(cropH), rotatedH))
+  const cropLeft = clamp(Math.round(rotatedW / 2 - cropWidth / 2), 0, Math.max(0, rotatedW - cropWidth))
+  const cropTop = clamp(Math.round(rotatedH / 2 - cropHeight / 2), 0, Math.max(0, rotatedH - cropHeight))
 
   const cropped = await sharp(rotated)
     .extract({ left: cropLeft, top: cropTop, width: cropWidth, height: cropHeight })
+    .resize(tileWidth, tileHeight, { fit: 'cover' })
+    .png()
     .toBuffer()
 
-  const targetNailHeight = Math.round(tileHeight * STRIP_TILE_NAIL_HEIGHT_RATIO)
-  const scale = targetNailHeight / nailLength
-  let outW = Math.max(1, Math.round(cropWidth * scale))
-  let outH = Math.max(1, Math.round(cropHeight * scale))
-  const maxW = Math.max(8, tileWidth - 18)
-  const maxH = Math.max(8, tileHeight - 18)
-  if (outW > maxW || outH > maxH) {
-    const fit = Math.min(maxW / outW, maxH / outH)
-    outW = Math.max(1, Math.round(outW * fit))
-    outH = Math.max(1, Math.round(outH * fit))
+  return applyRoundedMask(cropped, tileWidth, tileHeight, tileRadius)
+}
+
+function qaBadgeSvg(index: number, size: number): Buffer {
+  const label = String(index)
+  return Buffer.from(
+    `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="${size}" height="${size}" rx="6" ry="6" fill="#ffffff"/><text x="${size / 2}" y="${size * 0.72}" text-anchor="middle" font-size="${Math.round(size * 0.62)}" font-family="Arial, sans-serif" font-weight="700" fill="#111111">${label}</text></svg>`,
+  )
+}
+
+export async function buildNailQaContactSheet(tiles: Buffer[]): Promise<Buffer> {
+  if (!tiles.length) {
+    throw new Error('Need candidate tiles to build a QA contact sheet.')
+  }
+  const metas = await Promise.all(tiles.map((tile) => sharp(tile).metadata()))
+  const tileWidth = metas[0]?.width || 220
+  const tileHeight = metas[0]?.height || 280
+  const gap = 10
+  const padding = 12
+  const cols = Math.min(4, tiles.length)
+  const rows = Math.ceil(tiles.length / cols)
+  const width = padding * 2 + cols * tileWidth + (cols - 1) * gap
+  const height = padding * 2 + rows * tileHeight + (rows - 1) * gap
+  const badge = Math.max(22, Math.round(tileWidth * 0.14))
+
+  const overlays: sharp.OverlayOptions[] = []
+  for (let index = 0; index < tiles.length; index += 1) {
+    const tile = tiles[index]
+    if (!tile) continue
+    const col = index % cols
+    const row = Math.floor(index / cols)
+    const left = padding + col * (tileWidth + gap)
+    const top = padding + row * (tileHeight + gap)
+    overlays.push({ input: tile, left, top })
+    overlays.push({ input: qaBadgeSvg(index, badge), left: left + 6, top: top + 6 })
   }
 
-  const scaled = await sharp(cropped).resize(outW, outH, { fit: 'fill' }).png().toBuffer()
-  const tile = await sharp({
+  return sharp({
     create: {
-      width: tileWidth,
-      height: tileHeight,
+      width,
+      height,
       channels: 4,
       background: { ...TILE_BG, alpha: 1 },
     },
   })
-    .composite([
-      {
-        input: scaled,
-        left: Math.round((tileWidth - outW) / 2),
-        top: Math.round((tileHeight - outH) / 2),
-      },
-    ])
-    .png()
+    .composite(overlays)
+    .jpeg({ quality: 82, mozjpeg: true })
     .toBuffer()
+}
 
-  return applyRoundedMask(tile, tileWidth, tileHeight, tileRadius)
+export async function inspectNailTilesWithVision(contactSheet: Buffer, tileCount: number): Promise<NailQaTile[]> {
+  const jpeg = await sharp(contactSheet).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
+  const result = await runVisionJson(
+    QA_PROMPT,
+    jpeg,
+    `Inspect tiles 0 through ${Math.max(0, tileCount - 1)}.`,
+    nailQaSchema,
+    'NailTileQa',
+    'Visual QA results for numbered candidate nail tiles.',
+  )
+  const outputRecord = asRecord(result.output)
+  if (Array.isArray(outputRecord?.tiles) && outputRecord.tiles.length) {
+    const parsed = nailQaSchema.safeParse({ tiles: outputRecord.tiles })
+    if (parsed.success) {
+      return parsed.data.tiles.map((tile) => ({
+        ...tile,
+        index: Math.round(tile.index),
+        score: clamp(tile.score, 0, 1),
+      }))
+    }
+  }
+  return parseNailQaJson(result.text)
+}
+
+export async function verifyAndRefineNails(
+  photos: Buffer[],
+  detections: DetectedNail[],
+  inspect: NailQaInspector = inspectNailTilesWithVision,
+): Promise<DetectedNail[]> {
+  const fallback = selectBestNails(detections)
+  const candidates = selectNailQaCandidates(detections)
+  if (candidates.length < NAIL_SELECT_MIN) return fallback
+
+  try {
+    const layout = stripLayout(Math.max(candidates.length, NAIL_SELECT_MIN))
+    const tiles: Buffer[] = []
+    for (const nail of candidates) {
+      const photo = photos[nail.photoIndex]
+      if (!photo) continue
+      tiles.push(await renderNormalizedNailTile(photo, nail, layout.tileWidth, layout.tileHeight, layout.tileRadius))
+    }
+    if (tiles.length < NAIL_SELECT_MIN) return fallback
+
+    const sheet = await buildNailQaContactSheet(tiles)
+    const qaTiles = await inspect(sheet, tiles.length)
+    const corrected = applyNailQaCorrections(candidates.slice(0, tiles.length), qaTiles)
+    const refined = selectQaRefinedNails(corrected)
+    if (refined.length >= NAIL_SELECT_MIN) return refined
+    return fallback
+  } catch (error) {
+    console.warn('[detail-strip] QA refinement failed, using initial selection.', {
+      message: error instanceof Error ? error.message : String(error),
+    })
+    return fallback
+  }
 }
 
 export async function compositeNailStrip(
@@ -640,8 +1148,16 @@ export async function generateNailStripFromImages(
   photos: Buffer[],
   detections?: DetectedNail[],
 ): Promise<GeneratedNailStrip> {
-  const found = detections ?? (await detectNailsFromPhotos(photos))
-  const selected = selectBestNails(found)
+  if (detections) {
+    const selected = selectBestNails(detections)
+    if (selected.length < NAIL_SELECT_MIN) {
+      throw new Error('Could not detect clear nails. Try a sharper front-facing photo of the finished set.')
+    }
+    return compositeNailStrip(photos, selected)
+  }
+
+  const found = await detectNailsFromPhotos(photos)
+  const selected = await verifyAndRefineNails(photos, found)
   if (selected.length < NAIL_SELECT_MIN) {
     throw new Error('Could not detect clear nails. Try a sharper front-facing photo of the finished set.')
   }
