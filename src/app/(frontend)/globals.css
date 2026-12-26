@@ -2004,7 +2004,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  background: rgb(20 20 24 / 0.98);
 }
 .nail-tile-modal-count {
   margin: 0;
@@ -2040,7 +2039,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   display: grid;
   gap: 10px;
   min-width: 0;
-  background: rgb(20 20 24 / 0.98);
 }
 .nail-tile-modal-controls .field { gap: 6px; }
 .nail-tile-modal-controls input[type='range'] {
@@ -2074,7 +2072,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: rgb(20 20 24 / 0.98);
 }
 .nail-tile-modal-foot .btn {
   min-width: 0;
