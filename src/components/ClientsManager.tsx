@@ -5,8 +5,8 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
+import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
-import { isVideoMedia } from '@/lib/media'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
 import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
@@ -274,17 +274,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     href={`/studio/sets/${set.id}`}
                     aria-label={`Open ${set.title}`}
                   >
-                    {isVideoMedia({ url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }) ? (
-                      <span className="set-media is-compact">
-                        <video src={set.thumbnailUrl} muted loop playsInline autoPlay preload="metadata" />
-                        <span className="video-badge is-compact" aria-hidden="true">
-                          <span className="video-badge-icon" />
-                        </span>
-                      </span>
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={set.thumbnailUrl} alt="" />
-                    )}
+                    <SetMedia
+                      media={{ url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }}
+                      alt=""
+                      compactBadge
+                    />
                   </Link>
                 ))}
                 {nailHistory.remainingCount > 0 ? (

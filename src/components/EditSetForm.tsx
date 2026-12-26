@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { SetMedia } from './SetMedia'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
 import { useToast } from './ToastProvider'
@@ -333,26 +334,7 @@ export function EditSetForm({
           <div className="photo-editor">
             {photos.map((photo, index) => (
               <article className="photo-editor-card" key={photo.id}>
-                {isVideoMedia(photo) ? (
-                  <span className="set-media">
-                    <video
-                      className="photo-editor-thumb"
-                      src={photo.url}
-                      muted
-                      playsInline
-                      loop
-                      preload="metadata"
-                      aria-label={photo.alt}
-                    />
-                    <span className="video-badge" aria-hidden="true">
-                      <span className="video-badge-icon" />
-                      <span className="video-badge-label">Video</span>
-                    </span>
-                  </span>
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="photo-editor-thumb" src={photo.url} alt={photo.alt} />
-                )}
+                <SetMedia media={photo} className="photo-editor-thumb" alt={photo.alt} />
                 <p className="meta">{index === 0 ? 'Cover photo' : isVideoMedia(photo) ? `Clip ${index + 1}` : `Photo ${index + 1}`}</p>
                 <div className="chip-row">
                   {index > 0 ? (

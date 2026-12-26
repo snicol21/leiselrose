@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { SetMedia } from './SetMedia'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
 import { persistToast } from './ToastProvider'
@@ -131,26 +132,16 @@ export function LogSetForm({
         <div className={styles.previewGrid}>
           {photoPreviews.map((preview, index) => (
             <article className={styles.previewCard} key={`${preview.file.name}-${preview.file.size}-${preview.file.lastModified}-${index}`}>
-              {isVideoFile(preview.file) ? (
-                <span className={`set-media ${styles.previewMedia}`}>
-                  <video
-                    className={styles.previewThumb}
-                    src={preview.url}
-                    muted
-                    playsInline
-                    loop
-                    preload="metadata"
-                    aria-label={`Selected clip ${index + 1}`}
-                  />
-                  <span className="video-badge" aria-hidden="true">
-                    <span className="video-badge-icon" />
-                    <span className="video-badge-label">Video</span>
-                  </span>
-                </span>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className={styles.previewThumb} src={preview.url} alt={`Selected photo ${index + 1}`} />
-              )}
+              <SetMedia
+                media={{
+                  url: preview.url,
+                  mimeType: preview.file.type,
+                  filename: preview.file.name,
+                  name: preview.file.name,
+                }}
+                className={styles.previewThumb}
+                alt={isVideoFile(preview.file) ? `Selected clip ${index + 1}` : `Selected photo ${index + 1}`}
+              />
               <button
                 className="btn btn-ghost"
                 type="button"

@@ -1169,6 +1169,15 @@ input[type='time']::-webkit-calendar-picker-indicator {
     radial-gradient(circle at 50% 40%, rgba(244, 178, 161, 0.12), transparent 55%),
     #09090b;
 }
+.set-picker-option .set-media,
+.linked-set-row .set-media,
+.set-picker-option .set-media video,
+.linked-set-row .set-media video,
+.set-picker-option .set-media img,
+.linked-set-row .set-media img {
+  width: 56px;
+  height: 72px;
+}
 .set-picker-copy {
   display: grid;
   gap: 4px;
