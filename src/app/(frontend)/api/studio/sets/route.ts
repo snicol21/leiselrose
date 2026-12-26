@@ -79,7 +79,6 @@ export async function POST(request: Request) {
       completedAt: String(form.get('completedAt') || new Date().toISOString()),
       priceCents,
       tipCents,
-      durationMinutes: form.get('durationMinutes') ? Number(form.get('durationMinutes')) : null,
       shape: (String(form.get('shape') || '') || null) as 'Almond' | null,
       length: (String(form.get('length') || '') || null) as 'Short' | null,
       technique: (String(form.get('technique') || '') || null) as 'Gel-X' | null,

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
-import { formatDate, formatDuration } from '@/lib/analytics'
+import { formatDate } from '@/lib/analytics'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { nailSetTagLabel } from '@/lib/constants'
@@ -56,9 +56,7 @@ export default async function LookbookDetailPage({
       <p className="kicker">Lookbook set</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">
-        {[set.shape, set.length, set.technique, set.durationMinutes ? formatDuration(set.durationMinutes) : '']
-          .filter(Boolean)
-          .join(' · ') || 'Finished set'}
+        {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished set'}
       </p>
       <p className="meta">{formatDate(set.completedAt)}</p>
       <LookbookPhotos

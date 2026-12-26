@@ -235,7 +235,7 @@ export function LogSetForm({
               onDraftChange={onStripDraft}
             />
           ) : null}
-          <div className="filter-row">
+          <div className="set-detail-row">
             <div className="field">
               <label htmlFor="shape">Shape</label>
               <select id="shape" name="shape" defaultValue="">
@@ -262,10 +262,6 @@ export function LogSetForm({
                   <option key={technique}>{technique}</option>
                 ))}
               </select>
-            </div>
-            <div className="field">
-              <label htmlFor="durationMinutes">Duration (minutes)</label>
-              <input id="durationMinutes" name="durationMinutes" type="number" inputMode="numeric" min={0} enterKeyHint="next" />
             </div>
           </div>
           <SetTagsField

@@ -3,14 +3,6 @@ export type AnalyticsSet = {
   completedAt: string
   priceCents: number
   tipCents?: number
-  durationMinutes: number
-  technique: string
-}
-
-export type DurationByTechnique = {
-  technique: string
-  averageMinutes: number
-  setCount: number
 }
 
 export type StudioAnalytics = {
@@ -25,7 +17,6 @@ export type StudioAnalytics = {
   repeatClients: number
   setsPerWeek: number
   setsPerMonth: number
-  averageDurationByTechnique: DurationByTechnique[]
 }
 
 export function totalReceivedCents(priceCents?: number | null, tipCents?: number | null): number {
@@ -71,23 +62,6 @@ export function computeStudioAnalytics(
     setsPerMonth = totalSets / Math.max(months, 1 / 30)
   }
 
-  const byTechnique = new Map<string, { total: number; count: number }>()
-  for (const set of sets) {
-    const key = set.technique || 'Unknown'
-    const current = byTechnique.get(key) || { total: 0, count: 0 }
-    current.total += set.durationMinutes || 0
-    current.count += 1
-    byTechnique.set(key, current)
-  }
-
-  const averageDurationByTechnique = [...byTechnique.entries()]
-    .map(([technique, value]) => ({
-      technique,
-      averageMinutes: value.count ? Math.round((value.total / value.count) * 10) / 10 : 0,
-      setCount: value.count,
-    }))
-    .sort((a, b) => a.technique.localeCompare(b.technique))
-
   return {
     chargedAllTimeCents,
     tipsAllTimeCents,
@@ -100,7 +74,6 @@ export function computeStudioAnalytics(
     repeatClients,
     setsPerWeek: Math.round(setsPerWeek * 100) / 100,
     setsPerMonth: Math.round(setsPerMonth * 100) / 100,
-    averageDurationByTechnique,
   }
 }
 
@@ -132,15 +105,6 @@ export function formatStudioSetMoney(priceCents?: number | null, tipCents?: numb
 
 export function formatStudioSetListMoney(priceCents?: number | null, tipCents?: number | null): string | null {
   return formatStudioSetMoney(priceCents, tipCents)
-}
-
-export function formatDuration(minutes: number): string {
-  const safe = Math.max(0, Math.round(minutes || 0))
-  const hours = Math.floor(safe / 60)
-  const mins = safe % 60
-  if (hours && mins) return `${hours} hr ${mins} min`
-  if (hours) return `${hours} hr`
-  return `${mins} min`
 }
 
 export function formatDate(value: string | Date): string {

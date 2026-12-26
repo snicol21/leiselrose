@@ -38,7 +38,6 @@ function detailsSnapshot(values: {
   clientId: string
   price: string
   tip: string
-  durationMinutes: string
 }) {
   return JSON.stringify(values)
 }
@@ -70,9 +69,6 @@ export function EditSetForm({
   }, [clients, set.clientId, set.clientName])
   const [price, setPrice] = useState(centsToDollarsInput(set.priceCents))
   const [tip, setTip] = useState(centsToDollarsInput(set.tipCents))
-  const [durationMinutes, setDurationMinutes] = useState(
-    set.durationMinutes != null ? String(set.durationMinutes) : '',
-  )
   const [photos, setPhotos] = useState<StudioPhoto[]>(set.photos)
   const [detailStrip, setDetailStrip] = useState(set.detailStrip)
   const [stripDraft, setStripDraft] = useState<NailStripDraft>({ blob: null, include: false })
@@ -98,7 +94,6 @@ export function EditSetForm({
       clientId: set.clientId ? String(set.clientId) : '',
       price: centsToDollarsInput(set.priceCents),
       tip: centsToDollarsInput(set.tipCents),
-      durationMinutes: set.durationMinutes != null ? String(set.durationMinutes) : '',
     }),
   )
 
@@ -122,7 +117,6 @@ export function EditSetForm({
     clientId,
     price,
     tip,
-    durationMinutes,
   })
   const dirty = currentSnapshot !== savedSnapshot
   useUnsavedChanges(dirty && !pending)
@@ -151,7 +145,6 @@ export function EditSetForm({
         clientId: clientId || null,
         price,
         tip,
-        durationMinutes,
       }),
     })
     const data = await response.json().catch(() => ({}))
@@ -491,7 +484,7 @@ export function EditSetForm({
         <details className="set-more">
           <summary>More details</summary>
           <div className="stack">
-            <div className="filter-row">
+            <div className="set-detail-row">
               <div className="field">
                 <label htmlFor="shape">Shape</label>
                 <select id="shape" value={shape} onChange={(event) => setShape(event.target.value as typeof shape)}>
@@ -522,17 +515,6 @@ export function EditSetForm({
                     <option key={item}>{item}</option>
                   ))}
                 </select>
-              </div>
-              <div className="field">
-                <label htmlFor="durationMinutes">Duration (minutes)</label>
-                <input
-                  id="durationMinutes"
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  value={durationMinutes}
-                  onChange={(event) => setDurationMinutes(event.target.value)}
-                />
               </div>
             </div>
             <SetTagsField

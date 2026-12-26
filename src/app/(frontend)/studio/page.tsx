@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { EmptyState } from '@/components/EmptyState'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { StudioSetRow } from '@/components/StudioSetRow'
-import { computeStudioAnalytics, formatDate, formatDisplayMoney, formatDuration } from '@/lib/analytics'
+import { computeStudioAnalytics, formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
@@ -38,13 +38,9 @@ export default async function StudioHomePage() {
         completedAt: set.completedAt,
         priceCents: set.priceCents || 0,
         tipCents: set.tipCents || 0,
-        durationMinutes: set.durationMinutes || 0,
-        technique: set.technique || 'Unknown',
       }
     }),
   )
-
-  const maxAvg = Math.max(...analytics.averageDurationByTechnique.map((row) => row.averageMinutes), 1)
 
   return (
     <>
@@ -94,25 +90,6 @@ export default async function StudioHomePage() {
           <h2>{analytics.setsPerMonth}</h2>
         </div>
       </div>
-
-      <section className="section">
-        <h2>Average duration by technique</h2>
-        <div className="stack">
-          {analytics.averageDurationByTechnique.map((row) => (
-            <div className="panel" key={row.technique}>
-              <p>
-                <strong>{row.technique}</strong> · {formatDuration(row.averageMinutes)} · {row.setCount} sets
-              </p>
-              <div className="bar" aria-hidden="true">
-                <span style={{ width: `${(row.averageMinutes / maxAvg) * 100}%` }} />
-              </div>
-            </div>
-          ))}
-          {!analytics.averageDurationByTechnique.length ? (
-            <p className="meta">Log a finished set to see timing by technique.</p>
-          ) : null}
-        </div>
-      </section>
 
       <section className="section">
         <div className="section-head">

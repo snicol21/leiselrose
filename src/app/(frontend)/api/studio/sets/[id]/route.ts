@@ -93,7 +93,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       client: parsed.data.clientId,
       priceCents: parsed.data.priceCents,
       tipCents: parsed.data.tipCents,
-      durationMinutes: parsed.data.durationMinutes,
     },
   })
 
