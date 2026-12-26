@@ -4,6 +4,7 @@ import { isStaff } from '@/lib/access'
 import { sendWelcomeText } from '@/lib/client-invites'
 import { normalizeEmail } from '@/lib/email'
 import { jsonError, requireStaffRequest } from '@/lib/http'
+import { getFullName, parsePersonNameInput } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
 import { normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
 import { isAlsoClient, studioClientsWhere } from '@/lib/studio-clients'
@@ -22,7 +23,9 @@ export async function GET() {
   return NextResponse.json({
     clients: result.docs.map((client) => ({
       id: client.id,
-      displayName: client.displayName,
+      firstName: client.firstName,
+      lastName: client.lastName,
+      displayName: getFullName(client) || client.displayName,
       email: visibleEmail(client.email),
       phone: client.phone,
       smsOptIn: client.smsOptIn,
@@ -41,12 +44,12 @@ export async function POST(request: Request) {
   const auth = await requireStaffRequest()
   if (auth.error) return auth.error
   const body = await request.json().catch(() => ({}))
-  const displayName = String(body.displayName || '').trim()
+  const parsedName = parsePersonNameInput(body)
   const phoneInput = String(body.phone || '').trim()
   const phone = phoneInput ? normalizePhoneToE164(phoneInput) : null
   const email = normalizeEmail(body.email)
-  if (!displayName || (!phone && !email)) {
-    return jsonError('Name and a phone number or email address are required.')
+  if ('error' in parsedName || (!phone && !email)) {
+    return jsonError('First name and a phone number or email address are required.')
   }
   if (phoneInput && !phone) return jsonError('Enter a valid phone number.')
 
@@ -75,7 +78,9 @@ export async function POST(request: Request) {
       collection: 'users',
       overrideAccess: true,
       data: {
-        displayName,
+        firstName: parsedName.firstName,
+        lastName: parsedName.lastName,
+        displayName: parsedName.displayName,
         email: email || placeholderEmailForPhone(phone!),
         password: randomBytes(18).toString('base64url'),
         role: 'client',

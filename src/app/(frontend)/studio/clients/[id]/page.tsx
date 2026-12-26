@@ -12,6 +12,7 @@ import { formatDate, formatDateTime, formatDisplayMoney, formatStudioSetMoney } 
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
 import { nailSetTagLabel } from '@/lib/constants'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
+import { getFullName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay, visibleEmail } from '@/lib/phone'
 import { canOpenStudioClientHistory } from '@/lib/studio-clients'
@@ -87,11 +88,12 @@ export default async function StudioClientHistoryPage({
   const phone = formatPhoneDisplay(client.phone)
   const inviteStatus = clientInviteStatus(client)
   const inviteLabel = clientInviteStatusLabel(client)
+  const clientName = getFullName(client)
 
   return (
     <>
       <p className="kicker">Client history</p>
-      <h1 className="page-title">{client.displayName}</h1>
+      <h1 className="page-title">{clientName}</h1>
       <div className="client-contact">
         <p className="meta">{phone || 'No phone'}</p>
         {email ? <p className="meta">{email}</p> : null}
@@ -120,7 +122,7 @@ export default async function StudioClientHistoryPage({
           <p className="meta">This client cannot sign in until you enable the account and send the welcome invite.</p>
           <ClientWelcomeActions
             clientId={client.id}
-            clientName={client.displayName}
+            clientName={clientName}
             welcomeSentAt={client.welcomeSentAt}
             accountEnabled={client.accountEnabled}
           />
@@ -129,7 +131,7 @@ export default async function StudioClientHistoryPage({
         <section className="section">
           <ClientWelcomeActions
             clientId={client.id}
-            clientName={client.displayName}
+            clientName={clientName}
             welcomeSentAt={client.welcomeSentAt}
             accountEnabled={client.accountEnabled}
           />
@@ -228,7 +230,7 @@ export default async function StudioClientHistoryPage({
         {!records.length ? (
           <EmptyState
             title="No visits yet"
-            body={`Log the first finished set for ${client.displayName} to start this history.`}
+            body={`Log the first finished set for ${clientName} to start this history.`}
           />
         ) : null}
       </section>
@@ -237,7 +239,7 @@ export default async function StudioClientHistoryPage({
         <section className="section">
           <RoleSettings
             userId={client.id}
-            displayName={client.displayName}
+            displayName={clientName}
             action="promote"
             redirectTo="/studio/admins"
           />

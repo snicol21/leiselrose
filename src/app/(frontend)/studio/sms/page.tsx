@@ -2,12 +2,13 @@ import { EmptyState } from '@/components/EmptyState'
 import { formatStudioDateTime } from '@/lib/analytics'
 import { getPayloadClient } from '@/lib/payload'
 import { smsKindLabel, smsStatusLabel } from '@/lib/sms-labels'
+import { getFullName } from '@/lib/names'
 import type { SmsMessage, User } from '@/payload-types'
 import '@/app/(frontend)/studio-track-c.css'
 
 function smsClientName(sms: SmsMessage): string {
   const client = typeof sms.client === 'object' && sms.client ? (sms.client as User) : null
-  return client?.displayName || sms.toPhone
+  return (client ? getFullName(client) : '') || sms.toPhone
 }
 
 export default async function StudioSmsPage() {

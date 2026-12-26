@@ -1,6 +1,7 @@
 import { ClientsManager } from '@/components/ClientsManager'
 import { isStaff } from '@/lib/access'
 import { getPayloadClient } from '@/lib/payload'
+import { getFullName } from '@/lib/names'
 import { visibleEmail } from '@/lib/phone'
 import {
   emptyClientNailHistory,
@@ -52,7 +53,9 @@ export default async function StudioClientsPage() {
       <ClientsManager
         clients={result.docs.map((client) => ({
           id: client.id,
-          displayName: client.displayName,
+          firstName: client.firstName,
+          lastName: client.lastName,
+          displayName: getFullName(client) || client.displayName,
           email: visibleEmail(client.email),
           phone: client.phone,
           smsOptIn: client.smsOptIn,

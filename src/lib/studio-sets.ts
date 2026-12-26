@@ -8,6 +8,7 @@ import {
   type NailShape,
   type NailTechnique,
 } from './constants'
+import { getFullName } from './names'
 import { mediaUrl, type PublicPhoto } from './privacy'
 import type { Media, NailSet, User } from '@/payload-types'
 
@@ -158,7 +159,7 @@ export function studioPhotosOf(set: Pick<NailSet, 'photos'>): StudioPhoto[] {
 
 export function clientNameOf(set: Pick<NailSet, 'client'>): string | null {
   if (set.client && typeof set.client === 'object') {
-    return (set.client as User).displayName || null
+    return getFullName(set.client as User) || (set.client as User).displayName || null
   }
   return null
 }

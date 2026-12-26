@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
+import { getFullName } from '@/lib/names'
 import { changeStudioRole, createStudioAdmin, updateStudioAdminAlsoClient } from '@/lib/admins'
 import { getPayloadClient } from '@/lib/payload'
 import { visibleEmail } from '@/lib/phone'
@@ -19,7 +20,7 @@ export async function GET() {
   return NextResponse.json({
     users: result.docs.map((user) => ({
       id: user.id,
-      displayName: user.displayName,
+      displayName: getFullName(user) || user.displayName,
       phone: user.phone,
       email: visibleEmail(user.email),
       role: user.role,

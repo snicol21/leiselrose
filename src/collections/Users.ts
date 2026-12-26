@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { isStaff } from '../lib/access'
+import { syncUserNameFields } from '../lib/names'
 import { normalizePhoneToE164, placeholderEmailForPhone } from '../lib/phone'
 
 export const Users: CollectionConfig = {
@@ -10,7 +11,7 @@ export const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'displayName',
-    defaultColumns: ['displayName', 'phone', 'role', 'smsOptIn'],
+    defaultColumns: ['firstName', 'lastName', 'displayName', 'phone', 'role', 'smsOptIn'],
     group: 'Studio',
   },
   auth: {
@@ -39,7 +40,8 @@ export const Users: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      async ({ data, operation, req }) => {
+      async ({ data, operation, req, originalDoc }) => {
+        syncUserNameFields(data as Record<string, unknown> | undefined, originalDoc)
         if (operation === 'create') {
           const existing = await req.payload.count({ collection: 'users', overrideAccess: true })
           if (existing.totalDocs === 0) {
@@ -76,7 +78,7 @@ export const Users: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, req, operation }) => {
+      ({ data, req, operation, originalDoc }) => {
         const seeding = Boolean(req.context && (req.context as { seed?: boolean }).seed)
         if (!seeding && req.user && !isStaff(req.user) && operation === 'update') {
           const next = { ...data }
@@ -91,8 +93,10 @@ export const Users: CollectionConfig = {
           if ('lastLoginAt' in next) delete next.lastLoginAt
           if ('lastActivitySeenAt' in next) delete next.lastActivitySeenAt
           if ('alsoClient' in next) delete next.alsoClient
+          syncUserNameFields(next as Record<string, unknown>, originalDoc)
           return next
         }
+        syncUserNameFields(data as Record<string, unknown> | undefined, originalDoc)
         if (data && (data.role === 'admin' || data.role === 'co_admin')) {
           data.accountEnabled = true
         }
@@ -102,9 +106,23 @@ export const Users: CollectionConfig = {
   },
   fields: [
     {
+      name: 'firstName',
+      type: 'text',
+      label: 'First name',
+    },
+    {
+      name: 'lastName',
+      type: 'text',
+      label: 'Last name',
+    },
+    {
       name: 'displayName',
       type: 'text',
       required: true,
+      admin: {
+        readOnly: true,
+        description: 'Full name, kept in sync with first name and last name.',
+      },
     },
     {
       name: 'role',

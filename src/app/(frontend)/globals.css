@@ -840,6 +840,21 @@ form:has(.sticky-save) {
   min-width: 0;
 }
 .field { display: grid; gap: 8px; }
+.name-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+}
+.name-fields .field input {
+  min-height: 44px;
+  height: 44px;
+}
+@media (max-width: 639px) {
+  .name-fields {
+    grid-template-columns: 1fr;
+  }
+}
 .date-field { overflow: hidden; }
 .field label { font-size: 0.9rem; color: var(--muted); }
 .filter-row {

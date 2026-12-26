@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { normalizeEmail } from '@/lib/email'
 import { jsonError, requireStaffRequest } from '@/lib/http'
+import { getFullName, parsePersonNameInput } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
 import { isPlaceholderEmail, normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
 import { canOpenStudioClientHistory } from '@/lib/studio-clients'
@@ -27,7 +28,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({
       client: {
         id: client.id,
-        displayName: client.displayName,
+        firstName: client.firstName,
+        lastName: client.lastName,
+        displayName: getFullName(client) || client.displayName,
         email: visibleEmail(client.email),
         phone: client.phone,
         smsOptIn: client.smsOptIn,
@@ -59,15 +62,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     })
     if (client.role !== 'client') return jsonError('Client not found.', 404)
 
-    const displayName = String(body.displayName ?? client.displayName).trim()
+    const parsedName = parsePersonNameInput({
+      firstName: body.firstName ?? client.firstName,
+      lastName: body.lastName === undefined ? client.lastName : body.lastName,
+      displayName: body.displayName ?? client.displayName,
+    })
     const phoneInput = body.phone === undefined ? client.phone || '' : String(body.phone || '').trim()
     const phone = phoneInput ? normalizePhoneToE164(phoneInput) : null
     const emailInput =
       body.email === undefined ? visibleEmail(client.email) || '' : String(body.email || '')
     const email = normalizeEmail(emailInput)
 
-    if (!displayName || (!phone && !email)) {
-      return jsonError('Name and a phone number or email address are required.')
+    if ('error' in parsedName || (!phone && !email)) {
+      return jsonError('First name and a phone number or email address are required.')
     }
     if (phoneInput && !phone) return jsonError('Enter a valid phone number.')
 
@@ -92,7 +99,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const nextEmail = email || (phone ? placeholderEmailForPhone(phone) : client.email)
     if (!nextEmail || (isPlaceholderEmail(nextEmail) && !phone)) {
-      return jsonError('Name and a phone number or email address are required.')
+      return jsonError('First name and a phone number or email address are required.')
     }
 
     const updated = await payload.update({
@@ -100,7 +107,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       id: client.id,
       overrideAccess: true,
       data: {
-        displayName,
+        firstName: parsedName.firstName,
+        lastName: parsedName.lastName,
+        displayName: parsedName.displayName,
         phone: phone,
         email: nextEmail,
         smsOptIn: Boolean(phone) && (body.smsOptIn ?? client.smsOptIn),
@@ -109,7 +118,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     return NextResponse.json({
       id: updated.id,
-      displayName: updated.displayName,
+      firstName: updated.firstName,
+      lastName: updated.lastName,
+      displayName: getFullName(updated) || updated.displayName,
       email: visibleEmail(updated.email),
       phone: updated.phone,
       smsOptIn: updated.smsOptIn,

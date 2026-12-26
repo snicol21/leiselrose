@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import type { Appointment, NailSet, SmsMessage, User } from '@/payload-types'
+import { getFullName } from './names'
 import { getPayloadClient } from './payload'
 import { buildStudioActivity, type StudioActivityItem } from './studio-activity'
 import { relationId } from './studio-sets'
@@ -14,7 +15,7 @@ const ACTIVITY_FETCH_LIMIT = 1000
 
 function clientNameOf(value: unknown): string {
   if (value && typeof value === 'object' && 'displayName' in value) {
-    return String((value as User).displayName || 'Client')
+    return getFullName(value as User) || 'Client'
   }
   return 'Client'
 }
@@ -57,7 +58,7 @@ export async function loadStudioActivityItems(payloadClient?: Payload): Promise<
       const client = doc as User
       return {
         id: client.id,
-        displayName: client.displayName,
+        displayName: getFullName(client) || client.displayName,
         createdAt: client.createdAt,
         welcomeSentAt: client.welcomeSentAt,
         inviteAcceptedAt: client.inviteAcceptedAt,

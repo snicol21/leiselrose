@@ -113,6 +113,8 @@ export const PII_KEYS = [
   'phone',
   'toPhone',
   'displayName',
+  'firstName',
+  'lastName',
   'clientName',
   'fullName',
   'address',

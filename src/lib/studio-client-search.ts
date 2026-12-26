@@ -1,5 +1,9 @@
+import { getFullName } from './names'
+
 export type SearchableClient = {
   displayName: string
+  firstName?: string | null
+  lastName?: string | null
   email?: string | null
   phone?: string | null
 }
@@ -7,7 +11,16 @@ export type SearchableClient = {
 export function clientMatchesQuery(client: SearchableClient, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (!needle) return true
-  const haystack = [client.displayName, client.email || '', client.phone || ''].join(' ').toLowerCase()
+  const haystack = [
+    getFullName(client),
+    client.displayName,
+    client.firstName || '',
+    client.lastName || '',
+    client.email || '',
+    client.phone || '',
+  ]
+    .join(' ')
+    .toLowerCase()
   if (haystack.includes(needle)) return true
   const digits = needle.replace(/\D/g, '')
   if (digits && (client.phone || '').replace(/\D/g, '').includes(digits)) return true
