@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
+import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
@@ -273,8 +274,11 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
                     href={`/studio/sets/${set.id}`}
                     aria-label={`Open ${set.title}`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={set.thumbnailUrl} alt="" />
+                    <SetMedia
+                      media={{ url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }}
+                      alt=""
+                      compactBadge
+                    />
                   </Link>
                 ))}
                 {nailHistory.remainingCount > 0 ? (

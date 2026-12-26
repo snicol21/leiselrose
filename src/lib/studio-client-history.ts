@@ -10,7 +10,8 @@ export type ClientNailHistorySetInput = {
   priceCents?: number | null
   tipCents?: number | null
   thumbnailUrl?: string | null
-  photos?: Array<{ url?: string | null } | null> | null
+  thumbnailMimeType?: string | null
+  photos?: Array<{ url?: string | null; mimeType?: string | null; filename?: string | null } | null> | null
   clientId?: number | null
 }
 
@@ -18,6 +19,7 @@ export type ClientRecentSetThumb = {
   id: number
   title: string
   thumbnailUrl: string
+  thumbnailMimeType?: string | null
 }
 
 export type ClientNailHistory = {
@@ -39,10 +41,11 @@ function setTimestamp(set: ClientNailHistorySetInput): number {
   return Number.isNaN(time) ? 0 : time
 }
 
-function thumbnailOf(set: ClientNailHistorySetInput): string | null {
-  if (set.thumbnailUrl) return set.thumbnailUrl
+function thumbnailOf(set: ClientNailHistorySetInput): { url: string; mimeType?: string | null } | null {
+  if (set.thumbnailUrl) return { url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }
   const photo = (set.photos || []).find((item) => item?.url)
-  return photo?.url || null
+  if (!photo?.url) return null
+  return { url: photo.url, mimeType: photo.mimeType }
 }
 
 export function emptyClientNailHistory(): ClientNailHistory {
@@ -60,12 +63,13 @@ export function clientNailHistory(sets: ClientNailHistorySetInput[]): ClientNail
   const recentSets: ClientRecentSetThumb[] = []
   for (const set of sorted) {
     if (recentSets.length >= CLIENT_RECENT_SET_THUMB_LIMIT) break
-    const thumbnailUrl = thumbnailOf(set)
-    if (!thumbnailUrl) continue
+    const thumbnail = thumbnailOf(set)
+    if (!thumbnail) continue
     recentSets.push({
       id: set.id,
       title: set.title,
-      thumbnailUrl,
+      thumbnailUrl: thumbnail.url,
+      ...(thumbnail.mimeType ? { thumbnailMimeType: thumbnail.mimeType } : {}),
     })
   }
 

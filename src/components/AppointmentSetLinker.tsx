@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
 import { useDialogFocus } from './useDialogFocus'
 import { formatDate } from '@/lib/analytics'
@@ -133,8 +134,12 @@ export function AppointmentSetLinker({
                 onClick={() => chooseSet(set)}
               >
                 {set.photoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="set-picker-thumb" src={set.photoUrl} alt={set.photoAlt || set.title} />
+                  <SetMedia
+                    media={{ url: set.photoUrl, alt: set.photoAlt || set.title }}
+                    className="set-picker-thumb"
+                    alt={set.photoAlt || set.title}
+                    compactBadge
+                  />
                 ) : (
                   <span className="set-picker-thumb" aria-hidden="true" />
                 )}
@@ -165,8 +170,12 @@ export function AppointmentSetLinker({
       {linkedSet ? (
         <div className="linked-set-row">
           {linkedSet.photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="set-picker-thumb" src={linkedSet.photoUrl} alt={linkedSet.photoAlt || linkedSet.title} />
+            <SetMedia
+              media={{ url: linkedSet.photoUrl, alt: linkedSet.photoAlt || linkedSet.title }}
+              className="set-picker-thumb"
+              alt={linkedSet.photoAlt || linkedSet.title}
+              compactBadge
+            />
           ) : (
             <span className="set-picker-thumb" aria-hidden="true" />
           )}

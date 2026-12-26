@@ -8,6 +8,7 @@ import { formatDate, formatDuration } from '@/lib/analytics'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { nailSetTagLabel } from '@/lib/constants'
+import { shareImageUrl } from '@/lib/media'
 import { getPublicLookbookSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
 
@@ -67,7 +68,7 @@ export default async function LookbookDetailPage({
           title: set.title,
           path: `/sets/${set.id}`,
           text: `${set.title} by Leisel Rose`,
-          photoUrl: set.photos[0]?.url,
+          photoUrl: shareImageUrl(set.photos),
           stripUrl: set.detailStrip?.url,
         }}
       />
@@ -84,7 +85,7 @@ export default async function LookbookDetailPage({
           title={set.title}
           text={`${set.title} by Leisel Rose`}
           path={`/sets/${set.id}`}
-          photoUrl={set.photos[0]?.url}
+          photoUrl={shareImageUrl(set.photos)}
           stripUrl={set.detailStrip?.url}
         />
         <Link className="btn btn-ghost" href="/lookbook">

@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { SetMedia } from './SetMedia'
 import { ShareButton } from './ShareButton'
 import styles from './StudioSetUx.module.css'
 import { formatStudioSetListMoney } from '@/lib/analytics'
 import type { NailSetTag } from '@/lib/constants'
+import { isVideoMedia } from '@/lib/media'
 import { activeTagItems } from '@/lib/set-tags'
 
 export function StudioSetRow({
@@ -11,6 +13,7 @@ export function StudioSetRow({
   title,
   photo,
   strip,
+  sharePhotoUrl,
   sharePath,
   priceCents,
   tipCents,
@@ -21,8 +24,9 @@ export function StudioSetRow({
 }: {
   id: number
   title: string
-  photo?: { url: string; alt: string } | null
+  photo?: { url: string; alt: string; mimeType?: string | null; filename?: string | null } | null
   strip?: { url: string; alt: string } | null
+  sharePhotoUrl?: string | null
   sharePath: string
   priceCents?: number | null
   tipCents?: number | null
@@ -39,8 +43,7 @@ export function StudioSetRow({
       <Link className={styles.hit} href={`/studio/sets/${id}`} aria-label={`Edit ${title}`} />
       <div className={`card-media set-row-media ${styles.media}`}>
         {photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="set-row-thumb" src={photo.url} alt={photo.alt} />
+          <SetMedia media={photo} className="set-row-thumb" alt={photo.alt} compactBadge />
         ) : (
           <div className="set-row-thumb" />
         )}
@@ -71,7 +74,7 @@ export function StudioSetRow({
           title={title}
           text={`${title} by Leisel Rose`}
           path={sharePath}
-          photoUrl={photo?.url}
+          photoUrl={sharePhotoUrl ?? (photo && !isVideoMedia(photo) ? photo.url : null)}
           stripUrl={strip?.url}
           iconOnly
         />

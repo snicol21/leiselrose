@@ -23,8 +23,9 @@ import {
   VIEWER_GESTURE_LOCK_PX,
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
+import { isVideoMedia, shareImageUrl } from '@/lib/media'
 
-export type ViewerPhoto = { url: string; alt: string }
+export type ViewerPhoto = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
 
 export function PhotoViewer({
   photos,
@@ -67,6 +68,7 @@ export function PhotoViewer({
   const nailSlices = useNailStripSlices(detailStrip?.url)
 
   const photo = photos[index]
+  const viewingVideo = isVideoMedia(photo)
 
   useEffect(() => {
     scaleRef.current = scale
@@ -74,7 +76,19 @@ export function PhotoViewer({
   }, [scale, pan])
 
   useEffect(() => {
-    const urls = photos.map((item) => item.url)
+    const stage = stageRef.current
+    if (!stage) return
+    for (const node of stage.querySelectorAll('video')) {
+      if (node.classList.contains('is-active')) {
+        void node.play().catch(() => undefined)
+      } else {
+        node.pause()
+      }
+    }
+  }, [index, photos])
+
+  useEffect(() => {
+    const urls = photos.filter((item) => !isVideoMedia(item)).map((item) => item.url)
     if (detailStrip?.url) urls.push(detailStrip.url)
     for (const url of urls) {
       const image = new Image()
@@ -179,13 +193,13 @@ export function PhotoViewer({
       if (event.key === 'ArrowLeft' && photos.length > 1) {
         changePhoto((index - 1 + photos.length) % photos.length)
       }
-      if (event.key === '+' || event.key === '=') {
+      if (!viewingVideo && (event.key === '+' || event.key === '=')) {
         const stage = stageRef.current
         if (!stage) return
         const rect = stage.getBoundingClientRect()
         zoomAt(scaleRef.current + 0.4, rect.left + rect.width / 2, rect.top + rect.height / 2, true)
       }
-      if (event.key === '-' || event.key === '_') {
+      if (!viewingVideo && (event.key === '-' || event.key === '_')) {
         const stage = stageRef.current
         if (!stage) return
         const rect = stage.getBoundingClientRect()
@@ -194,11 +208,11 @@ export function PhotoViewer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [changePhoto, index, nailIndex, photos.length, requestClose, zoomAt])
+  }, [changePhoto, index, nailIndex, photos.length, requestClose, viewingVideo, zoomAt])
 
   useEffect(() => {
     const stage = stageRef.current
-    if (!stage) return
+    if (!stage || viewingVideo) return
     const onWheel = (event: WheelEvent) => {
       event.preventDefault()
       const delta = event.deltaY > 0 ? -0.2 : 0.2
@@ -206,7 +220,7 @@ export function PhotoViewer({
     }
     stage.addEventListener('wheel', onWheel, { passive: false })
     return () => stage.removeEventListener('wheel', onWheel)
-  }, [zoomAt])
+  }, [viewingVideo, zoomAt])
 
   function pointerList() {
     return [...pointers.current.values()]
@@ -384,9 +398,10 @@ export function PhotoViewer({
     >
       <div className="photo-viewer-toolbar">
         <p className="photo-viewer-count">
-          Photo {index + 1} of {photos.length}
+          {viewingVideo ? 'Clip' : 'Photo'} {index + 1} of {photos.length}
         </p>
         <div className="photo-viewer-toolbar-actions">
+          {viewingVideo ? null : (
           <div className="photo-viewer-zoom">
             <button
               className="photo-viewer-icon"
@@ -415,20 +430,37 @@ export function PhotoViewer({
               <ViewerIcon name="plus" />
             </button>
           </div>
-          <ViewerCloseButton buttonRef={closeRef} label="Close photo" onClick={requestClose} />
+          )}
+          <ViewerCloseButton buttonRef={closeRef} label={viewingVideo ? 'Close clip' : 'Close photo'} onClick={requestClose} />
         </div>
       </div>
 
       <div
         ref={stageRef}
-        className="photo-viewer-stage"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        className={`photo-viewer-stage${viewingVideo ? ' is-video' : ''}`}
+        onPointerDown={viewingVideo ? undefined : onPointerDown}
+        onPointerMove={viewingVideo ? undefined : onPointerMove}
+        onPointerUp={viewingVideo ? undefined : onPointerUp}
+        onPointerCancel={viewingVideo ? undefined : onPointerUp}
       >
         {photos.map((item, itemIndex) => {
           const active = itemIndex === index
+          if (isVideoMedia(item)) {
+            return (
+              <video
+                key={`${item.url}-${itemIndex}`}
+                className={active ? 'is-active' : 'is-inactive'}
+                src={item.url}
+                controls={active}
+                autoPlay={active}
+                loop
+                playsInline
+                preload="metadata"
+                aria-hidden={!active}
+                aria-label={active ? item.alt : undefined}
+              />
+            )
+          }
           return (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -452,7 +484,7 @@ export function PhotoViewer({
           <button
             className="photo-viewer-nav photo-viewer-prev"
             type="button"
-            aria-label="Previous photo"
+            aria-label="Previous item"
             onClick={() => changePhoto((index - 1 + photos.length) % photos.length)}
           >
             <ViewerIcon name="prev" />
@@ -460,7 +492,7 @@ export function PhotoViewer({
           <button
             className="photo-viewer-nav photo-viewer-next"
             type="button"
-            aria-label="Next photo"
+            aria-label="Next item"
             onClick={() => changePhoto((index + 1) % photos.length)}
           >
             <ViewerIcon name="next" />
@@ -502,11 +534,15 @@ export function PhotoViewer({
             title={share.title}
             text={share.text}
             path={share.path}
-            photoUrl={share.photoUrl || photos[0]?.url}
+            photoUrl={share.photoUrl || shareImageUrl(photos)}
             stripUrl={share.stripUrl || detailStrip?.url}
           />
         ) : null}
-        <p className="meta">Pinch, double-tap, or use the zoom buttons. Swipe or tap arrows to change photos. Swipe down or tap Close to exit.</p>
+        <p className="meta">
+          {viewingVideo
+            ? 'Use the clip controls to play, pause, or scrub. Tap arrows to change items. Tap Close to exit.'
+            : 'Pinch, double-tap, or use the zoom buttons. Swipe or tap arrows to change photos. Swipe down or tap Close to exit.'}
+        </p>
       </div>
       {nailIndex != null && detailStrip?.url ? (
         <NailStripViewer

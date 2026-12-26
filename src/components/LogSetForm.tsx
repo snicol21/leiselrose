@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
 import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { SetMedia } from './SetMedia'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
 import { persistToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
+import { isVideoFile, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
 import { receiptSmsBlockReason, type StudioClientOption } from '@/lib/receipt-sms'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import { todayLocalDateInputValue } from '@/lib/studio-sets'
@@ -76,6 +78,12 @@ export function LogSetForm({
       data.set('detailStrip', stripDraft.blob, 'nail-strip.png')
     }
     const title = String(data.get('title') || 'set')
+    const mediaError = validateStudioMediaFiles(photos)
+    if (mediaError) {
+      setPending(false)
+      setError(mediaError)
+      return
+    }
     const response = await fetch('/api/studio/sets', {
       method: 'POST',
       credentials: 'include',
@@ -96,28 +104,44 @@ export function LogSetForm({
   return (
     <form id="log-set-form" className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
       <div className="field">
-        <label htmlFor="photos">Photos</label>
+        <label htmlFor="photos">Photos & clips</label>
         <input
           id="photos"
           type="file"
-          accept="image/*"
+          accept={MEDIA_FILE_ACCEPT}
           multiple
           onChange={(event) => {
             const next = [...(event.target.files || [])]
+            const mediaError = validateStudioMediaFiles(next)
+            if (mediaError) {
+              setError(mediaError)
+              event.currentTarget.value = ''
+              return
+            }
             if (next.length) {
+              setError('')
               setPhotos((current) => [...current, ...next])
               markDirty()
             }
             event.currentTarget.value = ''
           }}
         />
+        <p className="meta">Add photos or short videos from your iPhone Camera Roll. Clips can be up to 25 MB.</p>
       </div>
       {photoPreviews.length ? (
         <div className={styles.previewGrid}>
           {photoPreviews.map((preview, index) => (
             <article className={styles.previewCard} key={`${preview.file.name}-${preview.file.size}-${preview.file.lastModified}-${index}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className={styles.previewThumb} src={preview.url} alt={`Selected photo ${index + 1}`} />
+              <SetMedia
+                media={{
+                  url: preview.url,
+                  mimeType: preview.file.type,
+                  filename: preview.file.name,
+                  name: preview.file.name,
+                }}
+                className={styles.previewThumb}
+                alt={isVideoFile(preview.file) ? `Selected clip ${index + 1}` : `Selected photo ${index + 1}`}
+              />
               <button
                 className="btn btn-ghost"
                 type="button"
@@ -205,7 +229,11 @@ export function LogSetForm({
         <summary>More details</summary>
         <div className="stack">
           {photos.length ? (
-            <NailStripEditor sources={photos} disabled={pending} onDraftChange={onStripDraft} />
+            <NailStripEditor
+              sources={photos.filter((file) => !isVideoFile(file))}
+              disabled={pending}
+              onDraftChange={onStripDraft}
+            />
           ) : null}
           <div className="filter-row">
             <div className="field">

@@ -6,6 +6,7 @@ import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
 import { receiptSmsBody } from '@/lib/sms-templates'
+import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
 
 export async function POST(request: Request) {
@@ -17,6 +18,8 @@ export async function POST(request: Request) {
   const clientId = clientRaw ? Number(clientRaw) : null
   const title = String(form.get('title') || '').trim()
   const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
+  const mediaError = validateStudioMediaFiles(files)
+  if (mediaError) return jsonError(mediaError)
   if (!title) return jsonError('A set title is required.')
   if (clientRaw && (!clientId || Number.isNaN(clientId))) return jsonError('Choose a valid client, or leave the client unassigned.')
 
@@ -39,7 +42,7 @@ export async function POST(request: Request) {
       data: { alt: `${title} nail set by Leisel Rose` },
       file: {
         data: buffer,
-        mimetype: file.type || 'image/jpeg',
+        mimetype: mimeTypeFromUpload(file),
         name: file.name || 'set.jpg',
         size: file.size,
       },
