@@ -2,10 +2,64 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import {
-  detailStripTileCropPixels,
+  detailStripPreviewDrawTransform,
+  detailStripPreviewSourceWindow,
   panDetailStripTile,
+  type DetailStripPreviewDrawTransform,
   type DetailStripTile,
 } from '@/lib/nail-strip-tiles'
+
+function drawMirroredSourceTile(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  ix: number,
+  iy: number,
+) {
+  const imageWidth = image.naturalWidth
+  const imageHeight = image.naturalHeight
+  ctx.save()
+  ctx.translate(ix * imageWidth, iy * imageHeight)
+  if (Math.abs(ix) % 2 === 1) {
+    ctx.translate(imageWidth, 0)
+    ctx.scale(-1, 1)
+  }
+  if (Math.abs(iy) % 2 === 1) {
+    ctx.translate(0, imageHeight)
+    ctx.scale(1, -1)
+  }
+  ctx.drawImage(image, 0, 0)
+  ctx.restore()
+}
+
+function drawDetailStripPreviewSource(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  transform: DetailStripPreviewDrawTransform,
+) {
+  const imageWidth = image.naturalWidth
+  const imageHeight = image.naturalHeight
+  const window = detailStripPreviewSourceWindow(transform)
+  const needsMirror =
+    window.left < 0 || window.top < 0 || window.right > imageWidth || window.bottom > imageHeight
+
+  if (!needsMirror || !(imageWidth > 0) || !(imageHeight > 0)) {
+    ctx.drawImage(image, -transform.cx, -transform.cy)
+    return
+  }
+
+  ctx.save()
+  ctx.translate(-transform.cx, -transform.cy)
+  const ix0 = Math.floor(window.left / imageWidth)
+  const ix1 = Math.floor((window.right - Number.EPSILON) / imageWidth)
+  const iy0 = Math.floor(window.top / imageHeight)
+  const iy1 = Math.floor((window.bottom - Number.EPSILON) / imageHeight)
+  for (let iy = iy0; iy <= iy1; iy += 1) {
+    for (let ix = ix0; ix <= ix1; ix += 1) {
+      drawMirroredSourceTile(ctx, image, ix, iy)
+    }
+  }
+  ctx.restore()
+}
 
 function drawRoundedTile(
   ctx: CanvasRenderingContext2D,
@@ -17,15 +71,13 @@ function drawRoundedTile(
   ctx.fillStyle = '#0B0A0C'
   ctx.fillRect(0, 0, width, height)
 
-  const { cropW, cropH } = detailStripTileCropPixels(
+  const transform = detailStripPreviewDrawTransform(
     tile,
     image.naturalWidth,
     image.naturalHeight,
     width,
     height,
   )
-  const cx = tile.cx * image.naturalWidth
-  const cy = tile.cy * image.naturalHeight
   const radius = Math.max(10, Math.round(Math.min(width, height) * 0.12))
 
   ctx.save()
@@ -38,8 +90,9 @@ function drawRoundedTile(
   ctx.closePath()
   ctx.clip()
   ctx.translate(width / 2, height / 2)
-  ctx.rotate((tile.rotation * Math.PI) / 180)
-  ctx.drawImage(image, cx - cropW / 2, cy - cropH / 2, cropW, cropH, -width / 2, -height / 2, width, height)
+  ctx.rotate(transform.rotationRad)
+  ctx.scale(transform.scaleX, transform.scaleY)
+  drawDetailStripPreviewSource(ctx, image, transform)
   ctx.restore()
 
   const gradient = ctx.createRadialGradient(
