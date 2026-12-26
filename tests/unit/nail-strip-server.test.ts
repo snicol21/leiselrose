@@ -5,7 +5,10 @@ import { stripLayout } from '../../src/lib/nail-strip'
 import {
   compositeNailStrip,
   generateNailStripFromImages,
+  nailStripVisionConfigured,
+  parseNailDetectionJson,
   selectBestNails,
+  stripJsonCodeFences,
   uprightRotationDegrees,
   type DetectedNail,
 } from '../../src/lib/nail-strip-server'
@@ -26,9 +29,107 @@ describe('strip error messages', () => {
     const message = friendlyStripError(
       new Error('\u001b[31mUnauthenticated request to AI Gateway.\u001b[0m Set AI_GATEWAY_API_KEY.'),
     )
-    expect(message).toMatch(/not configured/)
+    expect(message).toBe('Nail detection is not configured. Add an AI Gateway or Gemini API key on Vercel.')
     expect(message).not.toMatch(/AI_GATEWAY_API_KEY/)
     expect(message).not.toMatch(/\u001b/)
+  })
+
+  it('maps billing and credit errors to a Vercel credits message', () => {
+    expect(friendlyStripError(new Error('Payment required: add a credit card to continue.'))).toBe(
+      'AI Gateway needs credits or a billing method enabled on Vercel before nail detection can run.',
+    )
+    expect(friendlyStripError(new Error('Insufficient credits for this request. Quota exceeded (402).'))).toBe(
+      'AI Gateway needs credits or a billing method enabled on Vercel before nail detection can run.',
+    )
+  })
+
+  it('maps auth and missing key errors to a configuration message', () => {
+    expect(friendlyStripError(new Error('Request failed with 401 Unauthorized'))).toBe(
+      'Nail detection is not configured. Add an AI Gateway or Gemini API key on Vercel.',
+    )
+    expect(friendlyStripError(new Error('403 Forbidden: VERCEL_OIDC_TOKEN rejected'))).toBe(
+      'Nail detection is not configured. Add an AI Gateway or Gemini API key on Vercel.',
+    )
+  })
+
+  it('maps actual low-detection errors to the sharper photo message', () => {
+    expect(
+      friendlyStripError(
+        new Error('Could not detect clear nails. Try a sharper front-facing photo of the finished set.'),
+      ),
+    ).toBe('Could not detect clear nails. Try a sharper front-facing photo of the finished set.')
+    expect(friendlyStripError(new Error('Need at least 2 clear nail plates to build a close-up strip.'))).toBe(
+      'Could not detect clear nails. Try a sharper front-facing photo of the finished set.',
+    )
+  })
+
+  it('maps unknown provider and parse failures to a temporary error', () => {
+    const longGatewayError = `Gateway request failed: ${'x'.repeat(200)}`
+    expect(friendlyStripError(new Error(longGatewayError))).toBe(
+      'Nail detection hit a temporary error. Please try again.',
+    )
+    expect(friendlyStripError(new Error('No object generated: could not parse the response.'))).toBe(
+      'Nail detection hit a temporary error. Please try again.',
+    )
+    expect(friendlyStripError(new Error(longGatewayError))).not.toMatch(/Could not detect clear nails/)
+  })
+})
+
+describe('nail detection JSON fence fallback', () => {
+  const sample = {
+    nails: [
+      {
+        photoIndex: 0,
+        box: { ymin: 100, xmin: 120, ymax: 220, xmax: 190 },
+        cuticle: { x: 155, y: 210 },
+        tip: { x: 155, y: 110 },
+        finger: 'index',
+        hand: 'left',
+        clarity: 0.91,
+      },
+    ],
+  }
+
+  it('strips markdown json fences before parsing', () => {
+    const fenced = ['```json', JSON.stringify(sample), '```'].join('\n')
+    expect(stripJsonCodeFences(fenced)).toBe(JSON.stringify(sample))
+    expect(parseNailDetectionJson(fenced)).toEqual(sample)
+  })
+
+  it('parses unfenced JSON and a bare nails array', () => {
+    expect(parseNailDetectionJson(JSON.stringify(sample))).toEqual(sample)
+    expect(parseNailDetectionJson(['```', JSON.stringify(sample.nails), '```'].join('\n'))).toEqual(sample)
+  })
+
+  it('rejects invalid JSON after fence stripping', () => {
+    expect(() => parseNailDetectionJson('```json\nnot-json\n```')).toThrow(/invalid JSON/)
+  })
+})
+
+describe('vision configuration', () => {
+  it('treats a Gemini API key as configured vision', () => {
+    const previous = {
+      gateway: process.env.AI_GATEWAY_API_KEY,
+      oidc: process.env.VERCEL_OIDC_TOKEN,
+      vercel: process.env.VERCEL,
+      gemini: process.env.GEMINI_API_KEY,
+    }
+    delete process.env.AI_GATEWAY_API_KEY
+    delete process.env.VERCEL_OIDC_TOKEN
+    delete process.env.VERCEL
+    process.env.GEMINI_API_KEY = 'test-gemini-key'
+    try {
+      expect(nailStripVisionConfigured()).toBe(true)
+    } finally {
+      if (previous.gateway == null) delete process.env.AI_GATEWAY_API_KEY
+      else process.env.AI_GATEWAY_API_KEY = previous.gateway
+      if (previous.oidc == null) delete process.env.VERCEL_OIDC_TOKEN
+      else process.env.VERCEL_OIDC_TOKEN = previous.oidc
+      if (previous.vercel == null) delete process.env.VERCEL
+      else process.env.VERCEL = previous.vercel
+      if (previous.gemini == null) delete process.env.GEMINI_API_KEY
+      else process.env.GEMINI_API_KEY = previous.gemini
+    }
   })
 })
 
