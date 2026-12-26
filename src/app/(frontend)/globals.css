@@ -1359,6 +1359,14 @@ button.studio-nav-link {
 .studio-more-link.is-active .studio-nav-dot {
   background: #1a0d0b;
 }
+.studio-more-links form { display: grid; }
+button.studio-more-link {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); font-size: 0.92rem; }
@@ -1927,6 +1935,14 @@ body.has-studio-nav .toast-stack,
     flex-direction: column;
     justify-content: flex-end;
     padding: 12px 12px 10px;
+  }
+  .site-header.is-studio .nav-home,
+  .site-header.is-studio .nav-menu-btn,
+  .site-header.is-studio .nav-drawer {
+    display: none;
+  }
+  .site-header.is-studio .nav-lookbook {
+    padding: 0 14px;
   }
 }
 

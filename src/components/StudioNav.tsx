@@ -6,11 +6,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/useDialogFocus'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
 import {
+  STUDIO_MOBILE_ACCOUNT_LINKS,
   STUDIO_MOBILE_MORE_LINKS,
   STUDIO_MOBILE_PRIMARY_LINKS,
   STUDIO_NAV_LINKS,
   isStudioMorePath,
   isStudioNavLinkActive,
+  isStudioPath,
   type StudioNavLink,
 } from '@/lib/studio-nav'
 
@@ -47,7 +49,7 @@ export function StudioNav() {
   const pathname = usePathname()
   const [unreadCount, setUnreadCount] = useState(0)
   const [moreOpenForPath, setMoreOpenForPath] = useState<string | null>(null)
-  const onStudio = pathname.startsWith('/studio')
+  const onStudio = isStudioPath(pathname)
   const moreOpen = moreOpenForPath === pathname
   const moreActive = isStudioMorePath(pathname)
   const moreSheetId = useId()
@@ -153,6 +155,16 @@ export function StudioNav() {
                   </Link>
                 )
               })}
+              {STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => (
+                <Link key={link.href} href={link.href} className="studio-more-link">
+                  <span>{link.label}</span>
+                </Link>
+              ))}
+              <form action="/api/auth/logout" method="post">
+                <button className="studio-more-link studio-more-signout" type="submit">
+                  Sign out
+                </button>
+              </form>
             </div>
           </div>
         </div>

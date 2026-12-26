@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { shouldCloseMenuOnScroll } from '@/lib/menu'
 import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
 import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
+import { isStudioPath } from '@/lib/studio-nav'
 import { ActionIcon } from './ActionIcon'
 import { LeiselRoseLogo } from './Logo'
 
@@ -19,12 +20,13 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
   const menuScrollStart = useRef(0)
   const [scrolled, setScrolled] = useState(false)
   const [openForPath, setOpenForPath] = useState<string | null>(null)
-  const menuOpen = openForPath === pathname
   const staff = user?.role === 'admin' || user?.role === 'co_admin'
   const homeActive = pathname === '/'
   const lookbookActive = pathname === '/lookbook' || pathname.startsWith('/lookbook/')
   const nailsActive = pathname === '/my-nails' || pathname.startsWith('/my-nails/')
-  const studioActive = pathname === '/studio' || pathname.startsWith('/studio/')
+  const studioActive = isStudioPath(pathname)
+  const showMenu = Boolean(user) && !studioActive
+  const menuOpen = showMenu && openForPath === pathname
 
   useEffect(() => {
     return subscribeScrollThreshold(12, setScrolled)
@@ -67,7 +69,10 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
   }
 
   return (
-    <header ref={headerRef} className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
+    <header
+      ref={headerRef}
+      className={`site-header${scrolled ? ' is-scrolled' : ''}${studioActive ? ' is-studio' : ''}`}
+    >
       <div className="site-header-inner">
         <Link href="/" aria-label="Leisel Rose home">
           <LeiselRoseLogo size="nav" />
@@ -82,7 +87,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
             <ActionIcon name="home" />
           </Link>
           <Link
-            className={`nav-link${lookbookActive ? ' is-active' : ''}`}
+            className={`nav-link nav-lookbook${lookbookActive ? ' is-active' : ''}`}
             href="/lookbook"
             aria-current={lookbookActive ? 'page' : undefined}
           >
@@ -113,15 +118,17 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
                   Sign out
                 </button>
               </form>
-              <button
-                className="nav-link nav-menu-btn"
-                type="button"
-                aria-expanded={menuOpen}
-                aria-controls="site-menu"
-                onClick={() => setOpenForPath((current) => (current === pathname ? null : pathname))}
-              >
-                Menu
-              </button>
+              {showMenu ? (
+                <button
+                  className="nav-link nav-menu-btn"
+                  type="button"
+                  aria-expanded={menuOpen}
+                  aria-controls="site-menu"
+                  onClick={() => setOpenForPath((current) => (current === pathname ? null : pathname))}
+                >
+                  Menu
+                </button>
+              ) : null}
             </>
           ) : (
             <Link
@@ -134,7 +141,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           )}
         </nav>
       </div>
-      {user ? (
+      {showMenu ? (
         <div
           className={`nav-drawer${menuOpen ? ' is-open' : ''}`}
           id="site-menu"
