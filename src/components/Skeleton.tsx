@@ -52,7 +52,7 @@ export function SetCardSkeleton() {
       <div className="card-body skeleton-card-body">
         <Skeleton className="skeleton-line skeleton-line-lg" />
         <Skeleton className="skeleton-line" />
-        <div className="skeleton-chip-row">
+        <div className="skeleton-chip-row card-tag-row">
           <Skeleton className="skeleton-chip" />
           <Skeleton className="skeleton-chip" />
         </div>

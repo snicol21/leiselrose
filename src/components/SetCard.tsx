@@ -3,10 +3,11 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
+import { CardTagRow } from './CardTagRow'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
+import { lookbookSetTagLabels } from '@/lib/card-tags'
 import type { PublicLookbookSet } from '@/lib/privacy'
-import { nailSetTagLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
 
 export function SetCard({
@@ -31,13 +32,7 @@ export function SetCard({
       <p className="meta">
         {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
       </p>
-      <div className="tag-row">
-        {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].slice(0, 4).map((tag) => (
-          <span className="tag" key={tag}>
-            {tag}
-          </span>
-        ))}
-      </div>
+      <CardTagRow tags={lookbookSetTagLabels(set)} />
     </div>
   )
 
