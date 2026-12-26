@@ -3,8 +3,10 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
+import { FetchErrorState, SkeletonScreen, StudioSetListSkeleton } from './Skeleton'
 import { StudioSetRow } from './StudioSetRow'
 import { formatDate } from '@/lib/analytics'
+import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
 import {
   filterStudioSets,
@@ -28,9 +30,13 @@ const TRIAGE_FILTERS: Array<{ id: StudioSetTriageFilter; label: string }> = [
 export function StudioSetsBrowser({
   sets,
   clientId = null,
+  loaded = true,
+  error = null,
 }: {
   sets: StudioSetRecord[]
   clientId?: number | null
+  loaded?: boolean
+  error?: string | null
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StudioSetTriageFilter>('all')
@@ -100,9 +106,27 @@ export function StudioSetsBrowser({
   }
 
   const empty = emptyCopy()
+  const view = resolveListViewState({ loaded, error, count: visible.length })
 
   const scopedClientName =
     clientId == null ? null : scopedSets.find((set) => set.clientName)?.clientName || 'this client'
+
+  if (view === 'loading') {
+    return (
+      <SkeletonScreen label="Loading sets">
+        <StudioSetListSkeleton />
+      </SkeletonScreen>
+    )
+  }
+
+  if (view === 'error') {
+    return (
+      <FetchErrorState
+        title="Could not load sets"
+        body={error || 'Give it another try in a moment.'}
+      />
+    )
+  }
 
   return (
     <div className="stack">
@@ -183,9 +207,9 @@ export function StudioSetsBrowser({
             </StudioSetRow>
           ))}
         </div>
-      ) : (
+      ) : view === 'empty' ? (
         <EmptyState title={empty.title} body={empty.body} />
-      )}
+      ) : null}
     </div>
   )
 }

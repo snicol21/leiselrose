@@ -46,6 +46,7 @@ export default async function StudioAppointmentsPage() {
         }))}
         appointments={appointmentRows}
         sets={sets.docs.map((doc) => toLinkableSetOption(doc as NailSet, appointmentLabels))}
+        loaded
       />
     </>
   )

@@ -62,7 +62,7 @@ export function StudioActivityFeed({ initial }: { initial: StudioActivityPage })
           </Link>
         </div>
       </div>
-      <StudioActivityList items={feed.items} />
+      <StudioActivityList items={feed.items} loaded />
     </section>
   )
 }

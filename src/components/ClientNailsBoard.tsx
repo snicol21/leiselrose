@@ -1,9 +1,11 @@
 import Link from 'next/link'
 import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
+import { FetchErrorState, SkeletonScreen, TimelineSkeleton } from './Skeleton'
 import { LookbookPhotos } from './LookbookPhotos'
 import { ShareButton } from './ShareButton'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
+import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
 import { mediaUrl } from '@/lib/privacy'
 import { sharePathForSet } from '@/lib/share'
@@ -14,12 +16,35 @@ export function ClientNailsBoard({
   emptyTitle = 'No sets yet',
   emptyBody = 'After your appointment, finished sets and photo-card receipts will appear here.',
   showEmptyLookbookLink = true,
+  loaded = true,
+  error = null,
 }: {
   sets: NailSet[]
   emptyTitle?: string
   emptyBody?: string
   showEmptyLookbookLink?: boolean
+  loaded?: boolean
+  error?: string | null
 }) {
+  const view = resolveListViewState({ loaded, error, count: sets.length })
+
+  if (view === 'loading') {
+    return (
+      <SkeletonScreen label="Loading sets">
+        <TimelineSkeleton />
+      </SkeletonScreen>
+    )
+  }
+
+  if (view === 'error') {
+    return (
+      <FetchErrorState
+        title="Could not load sets"
+        body={error || 'Give it another try in a moment.'}
+      />
+    )
+  }
+
   return (
     <>
       <div className="timeline">
@@ -81,7 +106,7 @@ export function ClientNailsBoard({
           )
         })}
       </div>
-      {!sets.length ? (
+      {view === 'empty' ? (
         <>
           <EmptyState title={emptyTitle} body={emptyBody} />
           {showEmptyLookbookLink ? (

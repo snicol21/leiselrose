@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { LookbookBrowser } from '@/components/LookbookBrowser'
+import { LookbookBrowserSkeleton } from '@/components/RouteSkeletons'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPublicLookbook, lookbookTags } from '@/lib/queries'
@@ -34,8 +35,8 @@ export default async function LookbookPage() {
       <p className="kicker">Public lookbook</p>
       <h1 className="page-title">Finished sets</h1>
       <p className="lede">Search by shape, length, technique, color, or vibe. Client names stay private.</p>
-      <Suspense>
-        <LookbookBrowser sets={sets} colorTags={tags} canEdit={isStaff(user)} />
+      <Suspense fallback={<LookbookBrowserSkeleton />}>
+        <LookbookBrowser sets={sets} colorTags={tags} canEdit={isStaff(user)} loaded />
       </Suspense>
     </>
   )

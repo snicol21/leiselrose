@@ -23,6 +23,8 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
   const [filter, setFilter] = useState<StudioActivityFilter>('all')
   const [feed, setFeed] = useState(initial)
   const [loading, setLoading] = useState(false)
+  const [loaded, setLoaded] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [marking, setMarking] = useState(false)
 
   const loadedLabel = useMemo(() => {
@@ -32,6 +34,10 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
 
   async function loadPage(nextFilter: StudioActivityFilter, page: number, append: boolean) {
     setLoading(true)
+    if (!append) {
+      setLoaded(false)
+      setLoadError('')
+    }
     try {
       const params = new URLSearchParams({
         filter: nextFilter,
@@ -41,7 +47,9 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
       const response = await fetch(`/api/studio/activity?${params.toString()}`)
       const body = (await response.json().catch(() => ({}))) as StudioActivityPage & { error?: string }
       if (!response.ok || !Array.isArray(body.items)) {
-        showToast(body.error || 'Could not load activity. Try again.')
+        const message = body.error || 'Could not load activity. Try again.'
+        if (!append) setLoadError(message)
+        showToast(message)
         return
       }
       setFeed((current) =>
@@ -52,10 +60,14 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
             }
           : body,
       )
+      setLoadError('')
     } catch {
-      showToast('Could not load activity. Try again.')
+      const message = 'Could not load activity. Try again.'
+      if (!append) setLoadError(message)
+      showToast(message)
     } finally {
       setLoading(false)
+      setLoaded(true)
     }
   }
 
@@ -128,8 +140,8 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
       </div>
 
       <section className="panel stack">
-        <p className="meta">{loadedLabel}</p>
-        <StudioActivityList items={feed.items} />
+        <p className="meta">{loaded ? loadedLabel : 'Loading activity'}</p>
+        <StudioActivityList items={feed.items} loaded={loaded} error={loadError || null} />
         {feed.hasMore ? (
           <button className="btn btn-primary activity-load-more" type="button" onClick={loadMore} disabled={loading}>
             {loading ? 'Loading...' : 'Load more'}

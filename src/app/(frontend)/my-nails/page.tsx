@@ -55,6 +55,7 @@ export default async function MyNailsPage() {
             ? 'When a set is tagged to your own client record, it will appear here with photos and a share button.'
             : 'After your appointment, finished sets will appear here with photos, close-up strips, and a share button.'
         }
+        loaded
       />
     </>
   )
