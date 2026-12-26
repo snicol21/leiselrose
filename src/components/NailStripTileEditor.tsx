@@ -1,20 +1,21 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { NailStripTileModal } from './NailStripTileModal'
 import { NailStripTilePreview } from './NailStripTilePreview'
 import {
   clampDetailStripTile,
   defaultDetailStripTiles,
   DETAIL_STRIP_TILE_MAX,
-  DETAIL_STRIP_TILE_ROTATE_STEP,
-  nudgeDetailStripTile,
   parseDetailStripTiles,
   resolveDetailStripTilePhotoIndex,
-  rotateDetailStripTile,
-  zoomDetailStripTile,
   type DetailStripTile,
 } from '@/lib/nail-strip-tiles'
 import type { StudioPhoto } from '@/lib/studio-sets'
+
+function cloneTiles(tiles: DetailStripTile[]): DetailStripTile[] {
+  return tiles.map((tile) => ({ ...tile }))
+}
 
 export function NailStripTileEditor({
   photos,
@@ -27,9 +28,12 @@ export function NailStripTileEditor({
   tiles: DetailStripTile[] | null
   disabled?: boolean
   onTilesChange: (tiles: DetailStripTile[]) => void
-  onSave: (tiles: DetailStripTile[]) => Promise<void> | void
+  onSave: (tiles: DetailStripTile[]) => Promise<boolean> | boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [editingIndex, setEditingIndex] = useState<number | null>(null)
+  const baselineRef = useRef<DetailStripTile[] | null>(null)
+  const tileOpenRef = useRef<DetailStripTile | null>(null)
   const stillPhotos = photos
   const editorTiles = useMemo(() => {
     const saved = parseDetailStripTiles(tiles)
@@ -44,7 +48,17 @@ export function NailStripTileEditor({
 
   function removeTile(index: number) {
     if (editorTiles.length <= 1) return
-    onTilesChange(editorTiles.filter((_, tileIndex) => tileIndex !== index))
+    const next = editorTiles.filter((_, tileIndex) => tileIndex !== index)
+    onTilesChange(next)
+    if (editingIndex == null) return
+    if (!next.length) {
+      setEditingIndex(null)
+      return
+    }
+    setEditingIndex(Math.min(index, next.length - 1))
+    tileOpenRef.current = next[Math.min(index, next.length - 1)]
+      ? { ...next[Math.min(index, next.length - 1)] }
+      : null
   }
 
   function addTile() {
@@ -66,143 +80,128 @@ export function NailStripTileEditor({
     ])
   }
 
+  function openEditor() {
+    if (!parseDetailStripTiles(tiles)?.length) {
+      onTilesChange(editorTiles)
+    }
+    baselineRef.current = cloneTiles(editorTiles)
+    setOpen(true)
+  }
+
+  function cancelEditor() {
+    if (baselineRef.current) onTilesChange(cloneTiles(baselineRef.current))
+    setEditingIndex(null)
+    setOpen(false)
+  }
+
+  async function saveEditor() {
+    const saved = await onSave(editorTiles)
+    if (!saved) return
+    baselineRef.current = cloneTiles(editorTiles)
+    setEditingIndex(null)
+    setOpen(false)
+  }
+
+  function openTile(index: number) {
+    const current = editorTiles[index]
+    tileOpenRef.current = current ? { ...current } : null
+    setEditingIndex(index)
+  }
+
+  function closeTile() {
+    setEditingIndex(null)
+    tileOpenRef.current = null
+  }
+
+  function resetTile() {
+    if (editingIndex == null || !tileOpenRef.current) return
+    updateTile(editingIndex, tileOpenRef.current)
+  }
+
   if (!stillPhotos.length) return null
 
   return (
     <div className="nail-strip-tile-editor">
-      <button
-        className="btn btn-ghost"
-        type="button"
-        disabled={disabled}
-        aria-expanded={open}
-        onClick={() => {
-          if (!open && !parseDetailStripTiles(tiles)?.length) {
-            onTilesChange(editorTiles)
-          }
-          setOpen((value) => !value)
-        }}
-      >
-        {open ? 'Hide tile editor' : 'Edit tiles'}
-      </button>
+      {open ? null : (
+        <button className="btn btn-ghost" type="button" disabled={disabled} onClick={openEditor}>
+          Edit tiles
+        </button>
+      )}
 
       {open ? (
         <div className="nail-strip-tile-panel stack">
-          <p className="meta">Adjust each close-up, then save the strip. This does not use AI.</p>
-          {editorTiles.map((tile, index) => {
-            const photoIndex = resolveDetailStripTilePhotoIndex(
-              tile,
-              stillPhotos.map((photo) => ({ id: photo.id })),
-            )
-            const photo = stillPhotos[photoIndex] || stillPhotos[0]
-            return (
-              <article className="nail-strip-tile" key={`${tile.photoId || 'photo'}-${index}`}>
-                <div className="nail-strip-tile-head">
-                  <p className="meta">Tile {index + 1}</p>
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    disabled={disabled || editorTiles.length <= 1}
-                    onClick={() => removeTile(index)}
-                  >
-                    Remove tile
-                  </button>
-                </div>
-                {photo ? (
-                  <NailStripTilePreview photoUrl={photo.url} tile={tile} label={`Tile ${index + 1} preview`} />
-                ) : null}
-                {stillPhotos.length > 1 ? (
-                  <div className="field">
-                    <label htmlFor={`strip-tile-photo-${index}`}>Photo</label>
-                    <select
-                      id={`strip-tile-photo-${index}`}
-                      value={String(photo?.id || '')}
-                      disabled={disabled}
-                      onChange={(event) => {
-                        const nextId = Number(event.target.value)
-                        const nextIndex = stillPhotos.findIndex((item) => item.id === nextId)
-                        updateTile(index, {
-                          ...tile,
-                          photoId: nextId,
-                          photoIndex: nextIndex >= 0 ? nextIndex : 0,
-                        })
-                      }}
-                    >
-                      {stillPhotos.map((item, photoNumber) => (
-                        <option key={item.id} value={String(item.id)}>
-                          Photo {photoNumber + 1}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-                <div className="nail-nudge">
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, nudgeDetailStripTile(tile, 'left'))}>
-                    Left
-                  </button>
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, nudgeDetailStripTile(tile, 'right'))}>
-                    Right
-                  </button>
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, nudgeDetailStripTile(tile, 'up'))}>
-                    Up
-                  </button>
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, nudgeDetailStripTile(tile, 'down'))}>
-                    Down
-                  </button>
-                </div>
-                <div className="nail-nudge-zoom">
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, zoomDetailStripTile(tile, 'in'))}>
-                    Zoom tighter
-                  </button>
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, zoomDetailStripTile(tile, 'out'))}>
-                    Zoom wider
-                  </button>
-                </div>
-                <div className="nail-nudge-zoom">
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, rotateDetailStripTile(tile, -DETAIL_STRIP_TILE_ROTATE_STEP))}>
-                    Rotate -15
-                  </button>
-                  <button className="btn btn-ghost" type="button" disabled={disabled} onClick={() => updateTile(index, rotateDetailStripTile(tile, DETAIL_STRIP_TILE_ROTATE_STEP))}>
-                    Rotate +15
-                  </button>
-                </div>
-                <div className="field">
-                  <label htmlFor={`strip-tile-rotate-${index}`}>Rotation {Math.round(tile.rotation)} deg</label>
-                  <input
-                    id={`strip-tile-rotate-${index}`}
-                    type="range"
-                    min={-180}
-                    max={180}
-                    step={1}
-                    value={tile.rotation}
-                    disabled={disabled}
-                    onChange={(event) => updateTile(index, { ...tile, rotation: Number(event.target.value) })}
-                  />
-                </div>
+          <p className="meta">Tap a nail to adjust it, then save the strip. This does not use AI.</p>
+          <div className="nail-strip-tile-row" aria-label="Nail strip tiles">
+            {editorTiles.map((tile, index) => {
+              const photoIndex = resolveDetailStripTilePhotoIndex(
+                tile,
+                stillPhotos.map((photo) => ({ id: photo.id })),
+              )
+              const photo = stillPhotos[photoIndex] || stillPhotos[0]
+              return (
                 <button
-                  className="btn btn-ghost"
+                  key={`${tile.photoId || 'photo'}-${index}`}
+                  className="nail-strip-tile-slot"
                   type="button"
                   disabled={disabled}
-                  onClick={() => updateTile(index, rotateDetailStripTile(tile, 180))}
+                  aria-label={`Edit tile ${index + 1}`}
+                  onClick={() => openTile(index)}
                 >
-                  Flip 180
+                  {photo ? (
+                    <NailStripTilePreview
+                      photoUrl={photo.url}
+                      tile={tile}
+                      label={`Tile ${index + 1} preview`}
+                      width={48}
+                      height={62}
+                    />
+                  ) : null}
                 </button>
-              </article>
-            )
-          })}
-          <div className="chip-row">
+              )
+            })}
+            {editorTiles.length < DETAIL_STRIP_TILE_MAX ? (
+              <button
+                className="nail-strip-tile-slot is-add"
+                type="button"
+                disabled={disabled}
+                onClick={addTile}
+              >
+                + Add
+              </button>
+            ) : null}
+          </div>
+          <div className="chip-row nail-strip-tile-actions">
             <button
-              className="btn btn-ghost"
+              className="btn btn-primary"
               type="button"
-              disabled={disabled || editorTiles.length >= DETAIL_STRIP_TILE_MAX}
-              onClick={addTile}
+              disabled={disabled || !editorTiles.length}
+              onClick={() => void saveEditor()}
             >
-              Add tile
-            </button>
-            <button className="btn btn-primary" type="button" disabled={disabled || !editorTiles.length} onClick={() => void onSave(editorTiles)}>
               Save strip
+            </button>
+            <button className="btn btn-ghost" type="button" disabled={disabled} onClick={cancelEditor}>
+              Cancel
             </button>
           </div>
         </div>
+      ) : null}
+
+      {open && editingIndex != null ? (
+        <NailStripTileModal
+          photos={stillPhotos}
+          tiles={editorTiles}
+          index={editingIndex}
+          disabled={disabled}
+          onIndexChange={(nextIndex) => {
+            const current = editorTiles[nextIndex]
+            tileOpenRef.current = current ? { ...current } : null
+            setEditingIndex(nextIndex)
+          }}
+          onTileChange={(next) => updateTile(editingIndex, next)}
+          onRemove={() => removeTile(editingIndex)}
+          onReset={resetTile}
+          onDone={closeTile}
+        />
       ) : null}
     </div>
   )

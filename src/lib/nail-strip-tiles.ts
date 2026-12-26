@@ -204,3 +204,58 @@ export function zoomDetailStripTile(tile: DetailStripTile, direction: 'in' | 'ou
 export function rotateDetailStripTile(tile: DetailStripTile, delta: number): DetailStripTile {
   return clampDetailStripTile({ ...tile, rotation: tile.rotation + delta })
 }
+
+export function detailStripTileCropPixels(
+  tile: DetailStripTile,
+  imageWidth: number,
+  imageHeight: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): { cropW: number; cropH: number } {
+  const spec = clampDetailStripTile(tile)
+  const minSide = Math.min(imageWidth, imageHeight)
+  const cropH = Math.max(16, (spec.cropSize / Math.max(0.4, spec.zoom)) * minSide)
+  const cropW = cropH * (canvasWidth / Math.max(1, canvasHeight))
+  return { cropW, cropH }
+}
+
+export function panDetailStripTile(
+  tile: DetailStripTile,
+  screenDelta: { dx: number; dy: number },
+  view: {
+    canvasWidth: number
+    canvasHeight: number
+    imageWidth: number
+    imageHeight: number
+  },
+): DetailStripTile {
+  if (
+    !(view.canvasWidth > 0) ||
+    !(view.canvasHeight > 0) ||
+    !(view.imageWidth > 1) ||
+    !(view.imageHeight > 1)
+  ) {
+    return clampDetailStripTile(tile)
+  }
+
+  const spec = clampDetailStripTile(tile)
+  const { cropW, cropH } = detailStripTileCropPixels(
+    spec,
+    view.imageWidth,
+    view.imageHeight,
+    view.canvasWidth,
+    view.canvasHeight,
+  )
+  const rad = (-spec.rotation * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const localDx = screenDelta.dx * cos - screenDelta.dy * sin
+  const localDy = screenDelta.dx * sin + screenDelta.dy * cos
+  const imageDx = localDx * (cropW / view.canvasWidth)
+  const imageDy = localDy * (cropH / view.canvasHeight)
+  return clampDetailStripTile({
+    ...spec,
+    cx: spec.cx - imageDx / view.imageWidth,
+    cy: spec.cy - imageDy / view.imageHeight,
+  })
+}
