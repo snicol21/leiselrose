@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
+import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { CardPhotoActions } from '@/components/CardPhotoActions'
 import { ClientAppointmentHistory } from '@/components/ClientAppointmentHistory'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
@@ -92,6 +93,7 @@ export default async function StudioClientHistoryPage({
 
   return (
     <>
+      <BackBreadcrumbBar currentLabel={clientName} fallbackHref="/studio/clients" />
       <p className="kicker">Client history</p>
       <h1 className="page-title">{clientName}</h1>
       <div className="client-contact">
@@ -102,10 +104,6 @@ export default async function StudioClientHistoryPage({
       <p className="status-badge">{studioAdminClient ? 'Studio admin' : inviteLabel}</p>
       {studioAdminClient ? <p className="status-badge admin-client-badge">Admin</p> : null}
       <div className="hero-actions">
-        <Link className="btn btn-ghost" href="/studio/clients">
-          <ActionIcon name="back" />
-          Back to clients
-        </Link>
         <Link className="btn btn-primary" href={`/studio/sets/new?clientId=${client.id}`}>
           <ActionIcon name="log" />
           Log a set

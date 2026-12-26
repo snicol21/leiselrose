@@ -6,6 +6,5 @@ describe('fixed chrome recommit', () => {
     expect(recommitFixedChrome(null)).toBe(0)
     expect(FIXED_CHROME_SELECTOR).toContain('.studio-nav')
     expect(FIXED_CHROME_SELECTOR).toContain('.back-to-top')
-    expect(FIXED_CHROME_SELECTOR).toContain('.floating-back')
   })
 })

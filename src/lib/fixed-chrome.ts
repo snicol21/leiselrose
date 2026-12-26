@@ -1,4 +1,4 @@
-export const FIXED_CHROME_SELECTOR = '.studio-nav, .back-to-top, .floating-back'
+export const FIXED_CHROME_SELECTOR = '.studio-nav, .back-to-top'
 
 export function recommitFixedChrome(root: ParentNode | null | undefined): number {
   if (!root) return 0

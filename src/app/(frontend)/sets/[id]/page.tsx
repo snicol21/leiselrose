@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
+import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate } from '@/lib/analytics'
@@ -67,6 +68,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
 
   return (
     <article className="share-set">
+      <BackBreadcrumbBar currentLabel={set.title} />
       <p className="kicker">Leisel Rose</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">

@@ -1,5 +1,11 @@
+import { BackBreadcrumbBarSkeleton } from '@/components/BackBreadcrumbBarSkeleton'
 import { MyNailsPageSkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <MyNailsPageSkeleton />
+  return (
+    <>
+      <BackBreadcrumbBarSkeleton />
+      <MyNailsPageSkeleton />
+    </>
+  )
 }
