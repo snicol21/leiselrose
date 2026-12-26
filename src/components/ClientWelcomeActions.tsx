@@ -4,16 +4,21 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useToast } from './ToastProvider'
 import { copyTextToClipboard } from '@/lib/studio-client-search'
+import { hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
 import '@/app/(frontend)/studio-track-c.css'
 
 export function ClientWelcomeActions({
   clientId,
   clientName,
+  phone,
+  email,
   welcomeSentAt,
   accountEnabled,
 }: {
   clientId: number
   clientName?: string
+  phone?: string | null
+  email?: string | null
   welcomeSentAt?: string | null
   accountEnabled?: boolean | null
 }) {
@@ -23,9 +28,11 @@ export function ClientWelcomeActions({
   const [error, setError] = useState('')
   const [welcomeMessage, setWelcomeMessage] = useState('')
   const [sending, setSending] = useState(false)
+  const canSendWelcome = hasWelcomeInviteContact({ phone, email })
+  const contactHintId = `welcome-contact-hint-${clientId}`
 
   async function sendWelcomeInvite() {
-    if (sending) return
+    if (sending || !canSendWelcome) return
     setSending(true)
     setError('')
     const response = await fetch(`/api/studio/clients/${clientId}/welcome`, {
@@ -55,7 +62,9 @@ export function ClientWelcomeActions({
       <button
         className={`btn ${accountEnabled || welcomeSentAt ? 'btn-ghost' : 'btn-primary'}`}
         type="button"
-        disabled={sending}
+        disabled={sending || !canSendWelcome}
+        title={canSendWelcome ? undefined : WELCOME_INVITE_CONTACT_HINT}
+        aria-describedby={canSendWelcome ? undefined : contactHintId}
         onClick={() => void sendWelcomeInvite()}
       >
         {sending
@@ -64,6 +73,11 @@ export function ClientWelcomeActions({
             ? 'Resend invite'
             : 'Enable & send welcome invite'}
       </button>
+      {canSendWelcome ? null : (
+        <p className="meta" id={contactHintId}>
+          {WELCOME_INVITE_CONTACT_HINT}
+        </p>
+      )}
       {error ? (
         <p className="error" role="alert">
           {error}

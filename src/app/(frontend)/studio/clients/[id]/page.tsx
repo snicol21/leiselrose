@@ -123,6 +123,8 @@ export default async function StudioClientHistoryPage({
           <ClientWelcomeActions
             clientId={client.id}
             clientName={clientName}
+            phone={client.phone}
+            email={client.email}
             welcomeSentAt={client.welcomeSentAt}
             accountEnabled={client.accountEnabled}
           />
@@ -132,6 +134,8 @@ export default async function StudioClientHistoryPage({
           <ClientWelcomeActions
             clientId={client.id}
             clientName={clientName}
+            phone={client.phone}
+            email={client.email}
             welcomeSentAt={client.welcomeSentAt}
             accountEnabled={client.accountEnabled}
           />
