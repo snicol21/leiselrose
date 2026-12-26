@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { isStaff } from '@/lib/access'
-import { formatDate, formatDateTime, formatMoney } from '@/lib/analytics'
+import { formatDate, formatDateTime, formatMoney, formatStudioSetMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
 import { nailSetTagLabel } from '@/lib/constants'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
@@ -209,9 +209,8 @@ export default async function StudioClientHistoryPage({
               <p className="meta">
                 {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
               </p>
-              <p className="meta">{formatMoney(set.priceCents)}</p>
+              <p className="meta">{formatStudioSetMoney(set.priceCents, set.tipCents)}</p>
               {set.notes ? <p>{set.notes}</p> : null}
-              {set.paymentNotes ? <p className="meta">{set.paymentNotes}</p> : null}
               <div className="tag-row">
                 {set.featuredInLookbook ? <span className="tag is-highlight">Lookbook</span> : null}
                 {set.tags.map((tag) => (

@@ -2,8 +2,6 @@ import 'dotenv/config'
 import { getPayload } from 'payload'
 import sharp from 'sharp'
 import config from '../src/payload.config'
-import { DEFAULT_AFTERCARE } from '../src/lib/constants'
-
 type DemoSet = {
   title: string
   shape: 'Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval'
@@ -13,6 +11,7 @@ type DemoSet = {
   vibeTags: string[]
   durationMinutes: number
   priceCents: number
+  tipCents: number
   daysAgo: number
   pick?: boolean
   tags?: Array<
@@ -49,6 +48,7 @@ const DEMO_SETS: DemoSet[] = [
     vibeTags: ['glossy', 'soft'],
     durationMinutes: 95,
     priceCents: 6500,
+    tipCents: 1000,
     daysAgo: 2,
     pick: true,
     tags: ['christmas', 'holiday', 'pastel'],
@@ -64,6 +64,7 @@ const DEMO_SETS: DemoSet[] = [
     vibeTags: ['dramatic', 'glossy'],
     durationMinutes: 120,
     priceCents: 8000,
+    tipCents: 1500,
     daysAgo: 6,
     pick: true,
     fill: '#3A1218',
@@ -78,6 +79,7 @@ const DEMO_SETS: DemoSet[] = [
     vibeTags: ['clean', 'minimal'],
     durationMinutes: 55,
     priceCents: 4000,
+    tipCents: 500,
     daysAgo: 9,
     fill: '#F4E8E4',
     accent: '#FFB4A2',
@@ -91,6 +93,7 @@ const DEMO_SETS: DemoSet[] = [
     vibeTags: ['romantic', 'detailed'],
     durationMinutes: 140,
     priceCents: 9000,
+    tipCents: 2000,
     daysAgo: 12,
     pick: true,
     fill: '#C96B78',
@@ -105,6 +108,7 @@ const DEMO_SETS: DemoSet[] = [
     vibeTags: ['everyday', 'soft'],
     durationMinutes: 50,
     priceCents: 3800,
+    tipCents: 0,
     daysAgo: 16,
     fill: '#F7D7D0',
     accent: '#FFFFFF',
@@ -118,6 +122,7 @@ const DEMO_SETS: DemoSet[] = [
     vibeTags: ['warm', 'classic'],
     durationMinutes: 110,
     priceCents: 7000,
+    tipCents: 1000,
     daysAgo: 20,
     fill: '#8C5A4A',
     accent: '#FFB4A2',
@@ -203,6 +208,7 @@ async function main() {
         photos: [media.id],
         completedAt,
         priceCents: demo.priceCents,
+        tipCents: demo.tipCents,
         durationMinutes: demo.durationMinutes,
         shape: demo.shape,
         length: demo.length,
@@ -213,8 +219,6 @@ async function main() {
         featuredInLookbook: true,
         leiselsPick: Boolean(demo.pick),
         notes: 'Demo studio note for local preview.',
-        paymentNotes: 'Charged $65, tip $10. Private payment note.',
-        aftercareTip: DEFAULT_AFTERCARE,
       },
     })
   }

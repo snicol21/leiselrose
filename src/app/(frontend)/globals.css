@@ -760,6 +760,41 @@ form:has(.sticky-save) {
   grid-template-columns: 1fr 1fr;
   align-items: end;
 }
+.money-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  min-width: 0;
+}
+.set-more {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 4px 14px 14px;
+  background: var(--bg-soft);
+}
+.set-more > summary {
+  cursor: pointer;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  list-style: none;
+}
+.set-more > summary::-webkit-details-marker {
+  display: none;
+}
+.set-more > summary::after {
+  content: '+';
+  margin-left: auto;
+  color: var(--muted);
+}
+.set-more[open] > summary::after {
+  content: '-';
+}
+.set-more[open] > summary {
+  margin-bottom: 12px;
+}
 .chip-row {
   display: flex;
   flex-wrap: wrap;

@@ -81,7 +81,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     data: {
       title: parsed.data.title,
       notes: parsed.data.notes,
-      paymentNotes: parsed.data.paymentNotes,
       completedAt: parsed.data.completedAt,
       shape: parsed.data.shape,
       length: parsed.data.length,
@@ -93,6 +92,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       leiselsPick: parsed.data.leiselsPick,
       client: parsed.data.clientId,
       priceCents: parsed.data.priceCents,
+      tipCents: parsed.data.tipCents,
       durationMinutes: parsed.data.durationMinutes,
     },
   })

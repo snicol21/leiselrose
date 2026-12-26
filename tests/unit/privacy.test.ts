@@ -15,6 +15,7 @@ const sample = {
   leiselsPick: true,
   featuredInLookbook: true,
   priceCents: 6500,
+  tipCents: 1000,
   receiptShareToken: 'share-token-value-123456',
   notes: 'Private studio note',
   client: {
@@ -34,6 +35,8 @@ describe('public privacy sanitizers', () => {
     expect(JSON.stringify(publicSet)).not.toContain('avery@example.com')
     expect(JSON.stringify(publicSet)).not.toContain('+15555550101')
     expect(JSON.stringify(publicSet)).not.toContain('Avery Lane')
+    expect(JSON.stringify(publicSet)).not.toContain('Private studio note')
+    expect(JSON.stringify(publicSet)).not.toContain('tipCents')
   })
 
   it('keeps receipt cards free of phone, email, and address fields', () => {
@@ -41,6 +44,9 @@ describe('public privacy sanitizers', () => {
     assertNoPii(receipt, 'receipt')
     expect(receipt.priceCents).toBe(6500)
     expect(JSON.stringify(receipt)).not.toContain('example.com')
+    expect(JSON.stringify(receipt)).not.toContain('Private studio note')
+    expect(JSON.stringify(receipt)).not.toContain('tipCents')
+    expect(JSON.stringify(receipt)).not.toContain('1000')
   })
 
   it('keeps lookbook payloads usable when optional set details are missing', () => {

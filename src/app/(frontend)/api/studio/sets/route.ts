@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { DEFAULT_AFTERCARE, isNailSetTag } from '@/lib/constants'
+import { isNailSetTag } from '@/lib/constants'
 import { jsonError, parseTags, requireStaffRequest } from '@/lib/http'
+import { dollarsToCents } from '@/lib/studio-sets'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
@@ -18,6 +19,11 @@ export async function POST(request: Request) {
   const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
   if (!title) return jsonError('A set title is required.')
   if (clientRaw && (!clientId || Number.isNaN(clientId))) return jsonError('Choose a valid client, or leave the client unassigned.')
+
+  const priceCents = dollarsToCents(form.get('price') || 0)
+  if (priceCents == null) return jsonError('Enter the charged amount in dollars.')
+  const tipCents = dollarsToCents(form.get('tip') || 0)
+  if (tipCents == null) return jsonError('Enter the tip in dollars.')
 
   const payload = await getPayloadClient()
   if (clientId) {
@@ -68,7 +74,8 @@ export async function POST(request: Request) {
       photos: photoIds,
       detailStripImage,
       completedAt: String(form.get('completedAt') || new Date().toISOString()),
-      priceCents: Math.round(Number(form.get('price') || 0) * 100),
+      priceCents,
+      tipCents,
       durationMinutes: form.get('durationMinutes') ? Number(form.get('durationMinutes')) : null,
       shape: (String(form.get('shape') || '') || null) as 'Almond' | null,
       length: (String(form.get('length') || '') || null) as 'Short' | null,
@@ -80,7 +87,6 @@ export async function POST(request: Request) {
         .map((value) => String(value))
         .filter(isNailSetTag),
       notes: String(form.get('notes') || ''),
-      aftercareTip: DEFAULT_AFTERCARE,
       featuredInLookbook: form.get('featuredInLookbook') === 'on',
       leiselsPick: form.get('leiselsPick') === 'on',
     },

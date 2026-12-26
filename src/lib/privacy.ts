@@ -63,7 +63,6 @@ type SetLike = {
   photos?: (MediaLike | string | number | null)[] | null
   detailStripImage?: MediaLike | string | number | null
   receiptShareToken?: string | null
-  aftercareTip?: string | null
 }
 
 export function mediaUrl(media: MediaLike | string | number | null | undefined): PublicPhoto | null {
@@ -144,7 +143,7 @@ export function toPublicReceipt(doc: SetLike, aftercareTip: string): PublicRecei
     durationMinutes: doc.durationMinutes || 0,
     completedAt: doc.completedAt || '',
     priceCents: doc.priceCents || 0,
-    aftercareTip: doc.aftercareTip || aftercareTip,
+    aftercareTip,
     photo: photos[0] || null,
   }
 }

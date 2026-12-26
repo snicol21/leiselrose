@@ -15,9 +15,9 @@ const sample = {
   leiselsPick: true,
   featuredInLookbook: true,
   priceCents: 6500,
+  tipCents: 1000,
   receiptShareToken: 'share-token-value-123456',
   notes: 'Private studio note',
-  paymentNotes: 'Charged $65, tip $10',
   client: {
     displayName: 'Avery Lane',
     email: 'avery@example.com',
@@ -41,7 +41,7 @@ describe('public share set privacy', () => {
       'Charged $65',
       'tip $10',
       'Private studio note',
-      'paymentNotes',
+      'tipCents',
       'priceCents',
     ])).toEqual([])
     expect(JSON.stringify(shared)).not.toMatch(/price|tip|payment|client|phone|email/i)

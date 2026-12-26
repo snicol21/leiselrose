@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ShareButton } from './ShareButton'
 import styles from './StudioSetUx.module.css'
+import { formatStudioSetMoney } from '@/lib/analytics'
 
 export function StudioSetRow({
   id,
@@ -9,6 +10,8 @@ export function StudioSetRow({
   photo,
   strip,
   sharePath,
+  priceCents,
+  tipCents,
   children,
   footer,
 }: {
@@ -17,6 +20,8 @@ export function StudioSetRow({
   photo?: { url: string; alt: string } | null
   strip?: { url: string; alt: string } | null
   sharePath: string
+  priceCents?: number
+  tipCents?: number
   children: ReactNode
   footer?: ReactNode
 }) {
@@ -35,7 +40,12 @@ export function StudioSetRow({
           <img className="set-row-strip" src={strip.url} alt={strip.alt} />
         ) : null}
       </div>
-      <div className={`${styles.copy}`}>{children}</div>
+      <div className={`${styles.copy}`}>
+        {children}
+        {priceCents != null || tipCents != null ? (
+          <p className="meta">{formatStudioSetMoney(priceCents, tipCents)}</p>
+        ) : null}
+      </div>
       {footer ? <div className={`${styles.footer} ${styles.interactive}`}>{footer}</div> : null}
       <div className={`${styles.actions} ${styles.interactive}`}>
         <ShareButton

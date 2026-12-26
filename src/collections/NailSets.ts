@@ -93,6 +93,14 @@ export const NailSets: CollectionConfig = {
       defaultValue: 0,
       access: { read: staffOrOwnerRead },
     },
+    {
+      name: 'tipCents',
+      type: 'number',
+      required: false,
+      min: 0,
+      defaultValue: 0,
+      access: { read: ({ req }) => isStaff(req.user) },
+    },
     { name: 'durationMinutes', type: 'number', required: false, min: 0 },
     {
       name: 'shape',
@@ -147,20 +155,11 @@ export const NailSets: CollectionConfig = {
     {
       name: 'notes',
       type: 'textarea',
-      access: { read: staffOrOwnerRead },
-    },
-    {
-      name: 'paymentNotes',
-      type: 'textarea',
-      label: 'Payment notes',
+      label: "Leisel's notes",
       access: { read: ({ req }) => isStaff(req.user) },
       admin: {
-        description: 'Charged amount, tip, or other payment breakdown. Studio only.',
+        description: 'Private studio notes. Hidden from clients, receipts, and the Lookbook.',
       },
-    },
-    {
-      name: 'aftercareTip',
-      type: 'textarea',
     },
     {
       name: 'receiptShareToken',

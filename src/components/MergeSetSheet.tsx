@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { useToast } from './ToastProvider'
 import { useDialogFocus } from './useDialogFocus'
-import { formatDate, formatMoney } from '@/lib/analytics'
+import { formatDate, formatMoney, totalReceivedCents } from '@/lib/analytics'
 import {
   groupMergeCandidates,
   mergeableFromStudioSet,
@@ -127,7 +127,9 @@ export function MergeSetSheet({
                     {[
                       candidate.clientName || 'Unassigned',
                       formatDate(candidate.completedAt),
-                      candidate.priceCents > 0 ? formatMoney(candidate.priceCents) : '',
+                      totalReceivedCents(candidate.priceCents, candidate.tipCents) > 0
+                        ? formatMoney(totalReceivedCents(candidate.priceCents, candidate.tipCents))
+                        : '',
                       candidate.photoCount === 1 ? '1 photo' : `${candidate.photoCount} photos`,
                     ]
                       .filter(Boolean)
@@ -204,7 +206,10 @@ export function MergeSetSheet({
                     <ul className="merge-preview-list">
                       <li>Client: {previewClientName || 'Unassigned'}</li>
                       <li>Date: {formatDate(preview.completedAt)}</li>
-                      <li>Amount: {preview.priceCents > 0 ? formatMoney(preview.priceCents) : 'None'}</li>
+                      <li>
+                        Charged: {preview.priceCents > 0 ? formatMoney(preview.priceCents) : 'None'}
+                        {preview.tipCents > 0 ? ` · Tip: ${formatMoney(preview.tipCents)}` : ''}
+                      </li>
                       <li>
                         Photos: {preview.photoIds.length === 1 ? '1 photo' : `${preview.photoIds.length} photos`}
                       </li>

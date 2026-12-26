@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
 import { SetTagsEditor } from './SetTagsEditor'
 import { StudioSetRow } from './StudioSetRow'
-import { formatDate, formatMoney } from '@/lib/analytics'
+import { formatDate } from '@/lib/analytics'
 import {
   filterStudioSets,
   studioSetTriageCounts,
@@ -157,6 +157,8 @@ export function StudioSetsBrowser({
               photo={set.photos[0]}
               strip={set.detailStrip}
               sharePath={studioSharePath(set)}
+              priceCents={set.priceCents}
+              tipCents={set.tipCents}
               footer={
                 <SetTagsEditor
                   setId={set.id}
@@ -169,7 +171,7 @@ export function StudioSetsBrowser({
               <>
                 <h2>{set.title}</h2>
                 <p className="meta">
-                  {[set.clientName || 'Unassigned', formatDate(set.completedAt), formatMoney(set.priceCents)]
+                  {[set.clientName || 'Unassigned', formatDate(set.completedAt)]
                     .filter(Boolean)
                     .join(' · ')}
                 </p>

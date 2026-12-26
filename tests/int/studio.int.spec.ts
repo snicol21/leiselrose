@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getPayload, type Payload } from 'payload'
+import sharp from 'sharp'
 import config from '../../src/payload.config'
 import { getPublicLookbook, getPublicReceipt, getPublicShareSet } from '../../src/lib/queries'
 import { findPiiLeaks } from '../../src/lib/privacy'
@@ -29,35 +30,80 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
   })
 
   it('keeps public lookbook and receipt payloads free of client PII', async () => {
-    const sets = await getPublicLookbook()
-    expect(sets.length).toBeGreaterThan(0)
-    expect(findPiiLeaks(sets)).toEqual([])
-    const serialized = JSON.stringify(sets)
-    expect(serialized).not.toMatch(/@example\.com/)
-    expect(serialized).not.toMatch(/\+1555/)
-    expect(serialized).not.toMatch(/Avery Lane|Jordan Miles|Riley Chen/)
-
-    const featured = await payload.find({
+    const stamp = Date.now()
+    const client = await payload.create({
+      collection: 'users',
+      overrideAccess: true,
+      data: {
+        displayName: 'Privacy Test Client',
+        email: `privacy-test-${stamp}@example.com`,
+        password: `privacy-test-password-${stamp}`,
+        role: 'client',
+        phone: `+1555${String(stamp).slice(-7)}`,
+        accountEnabled: true,
+      },
+    })
+    const png = await sharp({
+      create: { width: 32, height: 32, channels: 3, background: '#f4b2a1' },
+    })
+      .png()
+      .toBuffer()
+    const media = await payload.create({
+      collection: 'media',
+      overrideAccess: true,
+      data: { alt: 'Privacy test nail set' },
+      file: {
+        data: png,
+        mimetype: 'image/png',
+        name: `privacy-test-${stamp}.png`,
+        size: png.length,
+      },
+    })
+    const created = await payload.create({
       collection: 'nail-sets',
       overrideAccess: true,
-      limit: 1,
-      where: { featuredInLookbook: { equals: true } },
+      data: {
+        title: 'Privacy Fixture Set',
+        client: client.id,
+        photos: [media.id],
+        completedAt: new Date().toISOString(),
+        priceCents: 6500,
+        tipCents: 1000,
+        featuredInLookbook: true,
+        notes: 'Private studio note',
+      },
     })
-    const token = featured.docs[0]?.receiptShareToken
-    expect(token).toBeTruthy()
-    const receipt = await getPublicReceipt(String(token))
-    expect(receipt).toBeTruthy()
-    expect(findPiiLeaks(receipt)).toEqual([])
-    expect(JSON.stringify(receipt)).not.toMatch(/@example\.com|\+1555/)
 
-    const share = await getPublicShareSet(String(featured.docs[0]?.id))
-    expect(share).toBeTruthy()
-    expect(findPiiLeaks(share)).toEqual([])
-    const shareSerialized = JSON.stringify(share)
-    expect(shareSerialized).not.toMatch(/@example\.com|\+1555/)
-    expect(shareSerialized).not.toMatch(/Avery Lane|Jordan Miles|Riley Chen/)
-    expect(shareSerialized).not.toMatch(/priceCents|paymentNotes|6500|\$65/)
-    expect(shareSerialized).not.toMatch(/Demo studio note|Private payment note|Charged \$65/)
+    try {
+      const sets = await getPublicLookbook()
+      expect(sets.length).toBeGreaterThan(0)
+      expect(findPiiLeaks(sets)).toEqual([])
+      const serialized = JSON.stringify(sets)
+      expect(serialized).not.toMatch(/@example\.com/)
+      expect(serialized).not.toMatch(/\+1555/)
+      expect(serialized).not.toMatch(/Privacy Test Client|Avery Lane|Jordan Miles|Riley Chen/)
+      expect(serialized).not.toMatch(/Private studio note|tipCents|priceCents/)
+
+      const token = created.receiptShareToken
+      expect(token).toBeTruthy()
+      const receipt = await getPublicReceipt(String(token))
+      expect(receipt).toBeTruthy()
+      expect(findPiiLeaks(receipt)).toEqual([])
+      expect(JSON.stringify(receipt)).not.toMatch(/@example\.com|\+1555|Private studio note|tipCents/)
+
+      const share = await getPublicShareSet(String(created.id))
+      expect(share).toBeTruthy()
+      expect(findPiiLeaks(share)).toEqual([])
+      const shareSerialized = JSON.stringify(share)
+      expect(shareSerialized).not.toMatch(/@example\.com|\+1555/)
+      expect(shareSerialized).not.toMatch(/Privacy Test Client|Avery Lane|Jordan Miles|Riley Chen/)
+      expect(shareSerialized).not.toMatch(/priceCents|tipCents|paymentNotes|6500|\$65/)
+      expect(shareSerialized).not.toMatch(/Private studio note|Demo studio note|Private payment note|Charged \$65/)
+    } finally {
+      await payload.delete({ collection: 'nail-sets', id: created.id, overrideAccess: true })
+      await payload.delete({ collection: 'media', id: media.id, overrideAccess: true })
+      await payload.delete({ collection: 'users', id: client.id, overrideAccess: true })
+    }
   })
 
   it('logs dry-run SMS, enforces opt-out, and handles STOP', async () => {
@@ -197,13 +243,13 @@ describe.skipIf(!hasDb)('invite-only access, privacy, and SMS logging', () => {
       data: {
         title: 'Client A set edited',
         priceCents: 6500,
-        paymentNotes: 'Charged $55, tip $10',
+        tipCents: 1000,
         featuredInLookbook: false,
       },
     })
     expect(updated.title).toBe('Client A set edited')
     expect(updated.priceCents).toBe(6500)
-    expect(updated.paymentNotes).toBe('Charged $55, tip $10')
+    expect(updated.tipCents).toBe(1000)
 
     const ownHistory = await payload.find({
       collection: 'nail-sets',

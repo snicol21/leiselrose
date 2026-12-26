@@ -37,6 +37,7 @@ export default async function StudioHomePage() {
         clientId,
         completedAt: set.completedAt,
         priceCents: set.priceCents || 0,
+        tipCents: set.tipCents || 0,
         durationMinutes: set.durationMinutes || 0,
         technique: set.technique || 'Unknown',
       }
@@ -59,12 +60,20 @@ export default async function StudioHomePage() {
       </div>
       <div className="stat-grid section">
         <div className="panel">
-          <p className="meta">All-time revenue</p>
+          <p className="meta">All-time received</p>
           <h2>{formatMoney(analytics.revenueAllTimeCents)}</h2>
         </div>
         <div className="panel">
-          <p className="meta">This month</p>
+          <p className="meta">This month received</p>
           <h2>{formatMoney(analytics.revenueThisMonthCents)}</h2>
+        </div>
+        <div className="panel">
+          <p className="meta">All-time charged</p>
+          <h2>{formatMoney(analytics.chargedAllTimeCents)}</h2>
+        </div>
+        <div className="panel">
+          <p className="meta">All-time tips</p>
+          <h2>{formatMoney(analytics.tipsAllTimeCents)}</h2>
         </div>
         <div className="panel">
           <p className="meta">Sets done</p>
@@ -129,6 +138,8 @@ export default async function StudioHomePage() {
                       ? `/sets/${set.id}?share=${set.receiptShareToken}`
                       : `/sets/${set.id}`
                 }
+                priceCents={set.priceCents}
+                tipCents={set.tipCents}
                 footer={
                   <SetTagsEditor
                     setId={set.id}
@@ -140,7 +151,7 @@ export default async function StudioHomePage() {
               >
                 <h3>{set.title}</h3>
                 <p className="meta">
-                  {set.clientName || 'Unassigned'} · {formatDate(set.completedAt)} · {formatMoney(set.priceCents)}
+                  {set.clientName || 'Unassigned'} · {formatDate(set.completedAt)}
                 </p>
               </StudioSetRow>
             )

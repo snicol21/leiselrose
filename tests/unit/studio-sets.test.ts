@@ -36,7 +36,6 @@ describe('studio set editing helpers', () => {
     const parsed = parseSetUpdate({
       title: 'Peach Glass Almonds',
       notes: 'Soft glam',
-      paymentNotes: 'Charged $65, tip $10',
       completedAt: '2026-12-20',
       shape: 'Almond',
       length: 'Medium',
@@ -44,10 +43,12 @@ describe('studio set editing helpers', () => {
       tags: ['christmas', 'pastel'],
       featuredInLookbook: true,
       clientId: 12,
-      price: '75',
+      price: '65',
+      tip: '10',
     })
     expect(parsed.error).toBeUndefined()
-    expect(parsed.data?.priceCents).toBe(7500)
+    expect(parsed.data?.priceCents).toBe(6500)
+    expect(parsed.data?.tipCents).toBe(1000)
     expect(parsed.data?.clientId).toBe(12)
     expect(parsed.data?.tags).toEqual(['christmas', 'pastel'])
     expect(parsed.data?.colorTags).toEqual([])
@@ -116,12 +117,12 @@ describe('studio set editing helpers', () => {
   it('summarizes a client visit history', () => {
     expect(
       clientHistoryMetrics([
-        { completedAt: '2026-12-01T12:00:00.000Z', priceCents: 4000 },
-        { completedAt: '2026-12-20T12:00:00.000Z', priceCents: 6500 },
+        { completedAt: '2026-12-01T12:00:00.000Z', priceCents: 4000, tipCents: 500 },
+        { completedAt: '2026-12-20T12:00:00.000Z', priceCents: 6500, tipCents: 1000 },
       ]),
     ).toEqual({
       totalVisits: 2,
-      totalReceivedCents: 10500,
+      totalReceivedCents: 12000,
       lastVisitAt: '2026-12-20T12:00:00.000Z',
     })
   })
