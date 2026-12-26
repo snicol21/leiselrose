@@ -6,6 +6,7 @@ import {
   applyNailQaCorrections,
   compositeNailStrip,
   generateNailStripFromImages,
+  mapZoomedCropBoxToFullImage,
   NAIL_STRIP_FALLBACK_VISION_MODEL,
   NAIL_STRIP_VISION_MODEL,
   nailStripVisionConfigured,
@@ -15,6 +16,8 @@ import {
   parseNailQaJson,
   pickBetterNailStripPass,
   qaFingerSideRotationDegrees,
+  qaOrientationRotationDegrees,
+  reconcileCuticleTipWithFingerPosition,
   renderNormalizedNailTile,
   selectBestNails,
   selectQaRefinedNails,
@@ -812,11 +815,13 @@ describe('fallback detector escalation', () => {
     const generated = await generateNailStripFromImages([primary.photo], undefined, {
       detect: async (_photos, model) => {
         models.push(model)
-        return model === NAIL_STRIP_FALLBACK_VISION_MODEL ? fallback.detections : primary.detections
+        return models.length === 1 ? primary.detections : fallback.detections
       },
       inspect: async (_sheet, tileCount) => centeredQa(tileCount, 0.88),
     })
-    expect(models).toEqual([NAIL_STRIP_VISION_MODEL, NAIL_STRIP_FALLBACK_VISION_MODEL])
+    expect(models).toHaveLength(2)
+    expect(models[0]).toBe(NAIL_STRIP_VISION_MODEL)
+    expect(models[1]).toBe(NAIL_STRIP_FALLBACK_VISION_MODEL)
     expect(generated.nails).toHaveLength(4)
     expect(generated.nails.every((item) => item.tileContent === 'centered_nail')).toBe(true)
   })
@@ -847,5 +852,150 @@ describe('fallback detector escalation', () => {
     ]
     expect(pickBetterNailStripPass(primary, fallback)).toEqual(fallback)
     expect(shouldEscalateNailStripPass(primary)).toBe(true)
+  })
+
+  it('defaults the fallback vision model to the primary flash model', () => {
+    expect(NAIL_STRIP_FALLBACK_VISION_MODEL).toBe(
+      process.env.NAIL_STRIP_FALLBACK_VISION_MODEL || NAIL_STRIP_VISION_MODEL,
+    )
+    expect(NAIL_STRIP_VISION_MODEL).toBe(process.env.NAIL_STRIP_VISION_MODEL || 'google/gemini-2.5-flash')
+  })
+})
+
+describe('cuticle tip reconciliation', () => {
+  it('swaps inverted keypoints when the finger attaches at the bottom', () => {
+    const reconciled = reconcileCuticleTipWithFingerPosition({ x: 50, y: 20 }, { x: 50, y: 80 }, 'bottom')
+    expect(reconciled.cuticle).toEqual({ x: 50, y: 80 })
+    expect(reconciled.tip).toEqual({ x: 50, y: 20 })
+  })
+
+  it('swaps inverted keypoints when the finger attaches at the top', () => {
+    const reconciled = reconcileCuticleTipWithFingerPosition({ x: 50, y: 80 }, { x: 50, y: 20 }, 'top')
+    expect(reconciled.cuticle).toEqual({ x: 50, y: 20 })
+    expect(reconciled.tip).toEqual({ x: 50, y: 80 })
+  })
+
+  it('swaps inverted keypoints when the finger attaches at the left', () => {
+    const reconciled = reconcileCuticleTipWithFingerPosition({ x: 80, y: 50 }, { x: 20, y: 50 }, 'left')
+    expect(reconciled.cuticle).toEqual({ x: 20, y: 50 })
+    expect(reconciled.tip).toEqual({ x: 80, y: 50 })
+  })
+
+  it('swaps inverted keypoints when the finger attaches at the right', () => {
+    const reconciled = reconcileCuticleTipWithFingerPosition({ x: 20, y: 50 }, { x: 80, y: 50 }, 'right')
+    expect(reconciled.cuticle).toEqual({ x: 80, y: 50 })
+    expect(reconciled.tip).toEqual({ x: 20, y: 50 })
+  })
+
+  it('keeps already consistent keypoints for each finger side', () => {
+    expect(reconcileCuticleTipWithFingerPosition({ x: 50, y: 80 }, { x: 50, y: 20 }, 'bottom')).toEqual({
+      cuticle: { x: 50, y: 80 },
+      tip: { x: 50, y: 20 },
+    })
+    expect(reconcileCuticleTipWithFingerPosition({ x: 50, y: 20 }, { x: 50, y: 80 }, 'top')).toEqual({
+      cuticle: { x: 50, y: 20 },
+      tip: { x: 50, y: 80 },
+    })
+    expect(reconcileCuticleTipWithFingerPosition({ x: 20, y: 50 }, { x: 80, y: 50 }, 'left')).toEqual({
+      cuticle: { x: 20, y: 50 },
+      tip: { x: 80, y: 50 },
+    })
+    expect(reconcileCuticleTipWithFingerPosition({ x: 80, y: 50 }, { x: 20, y: 50 }, 'right')).toEqual({
+      cuticle: { x: 80, y: 50 },
+      tip: { x: 20, y: 50 },
+    })
+  })
+
+  it('reconciles swapped keypoints during detection normalization', () => {
+    const normalized = normalizeDetectedNail(
+      nail({
+        photoIndex: 0,
+        finger: 'index',
+        fingerPosition: 'bottom',
+        cuticle: { x: 140, y: 120 },
+        tip: { x: 140, y: 200 },
+      }),
+      1,
+    )
+    expect(normalized?.cuticle).toEqual({ x: 140, y: 200 })
+    expect(normalized?.tip).toEqual({ x: 140, y: 120 })
+  })
+})
+
+describe('zoomed crop coordinate mapping', () => {
+  it('maps a full-crop box back onto the crop bounds in the original photo', () => {
+    const cropBox = { ymin: 200, xmin: 100, ymax: 600, xmax: 500 }
+    expect(mapZoomedCropBoxToFullImage({ ymin: 0, xmin: 0, ymax: 1000, xmax: 1000 }, cropBox)).toEqual(cropBox)
+  })
+
+  it('maps a centered crop box into the original 0-1000 photo space', () => {
+    const cropBox = { ymin: 200, xmin: 100, ymax: 600, xmax: 500 }
+    expect(mapZoomedCropBoxToFullImage({ ymin: 250, xmin: 250, ymax: 750, xmax: 750 }, cropBox)).toEqual({
+      ymin: 300,
+      xmin: 200,
+      ymax: 500,
+      xmax: 400,
+    })
+  })
+})
+
+describe('QA orientation from fingerSide and tipDirection', () => {
+  it('rotates 180 when the finger is on top or the tip points down', () => {
+    expect(qaOrientationRotationDegrees('top', 'unclear')).toBe(180)
+    expect(qaOrientationRotationDegrees('bottom', 'down')).toBe(180)
+    expect(qaOrientationRotationDegrees('unclear', 'down')).toBe(180)
+  })
+
+  it('rotates -90 when the finger is on the left or the tip points right', () => {
+    expect(qaOrientationRotationDegrees('left', 'unclear')).toBe(-90)
+    expect(qaOrientationRotationDegrees('bottom', 'right')).toBe(-90)
+  })
+
+  it('rotates 90 when the finger is on the right or the tip points left', () => {
+    expect(qaOrientationRotationDegrees('right', 'unclear')).toBe(90)
+    expect(qaOrientationRotationDegrees('bottom', 'left')).toBe(90)
+  })
+
+  it('keeps upright tiles at 0 degrees', () => {
+    expect(qaOrientationRotationDegrees('bottom', 'up')).toBe(0)
+    expect(qaOrientationRotationDegrees('unclear', 'unclear')).toBe(0)
+  })
+
+  it('applies tipDirection when fingerSide is unclear', () => {
+    const [corrected] = applyNailQaCorrections(
+      [nail({ photoIndex: 0, finger: 'index' })],
+      [{ index: 0, tileContent: 'centered_nail', fingerSide: 'unclear', tipDirection: 'down', score: 0.9 }],
+    )
+    expect(corrected?.extraRotation).toBe(180)
+  })
+})
+
+describe('sheer nail QA fallback', () => {
+  it('keeps top-scoring non-fabric tiles when QA marks sheer nails as skin', async () => {
+    const width = 300
+    const height = 300
+    const raw = Buffer.alloc(width * height * 3, 24)
+    const specs: MarkerNail[] = [
+      { cx: 90, cy: 150, length: 80, width: 32, angleDeg: -90 },
+      { cx: 210, cy: 150, length: 80, width: 32, angleDeg: -90 },
+    ]
+    for (const spec of specs) paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detections = [
+      detectionFromSpec(0, specs[0]!, width, height, 'thumb'),
+      detectionFromSpec(0, specs[1]!, width, height, 'index'),
+    ]
+    const refined = await verifyAndRefineNails([photo], detections, async (_sheet, tileCount) =>
+      Array.from({ length: tileCount }, (_, index) => ({
+        index,
+        tileContent: 'mostly_finger_or_skin' as const,
+        fingerSide: 'bottom' as const,
+        tipDirection: 'up' as const,
+        score: 0.42 + index * 0.1,
+      })),
+    )
+    expect(refined.length).toBeGreaterThanOrEqual(2)
+    expect(refined.every((item) => item.tileContent === 'mostly_finger_or_skin')).toBe(true)
+    expect(refined.map((item) => item.finger).sort()).toEqual(['index', 'thumb'])
   })
 })
