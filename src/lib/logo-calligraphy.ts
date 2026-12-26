@@ -1,13 +1,13 @@
 export const LOGO_SESSION_KEY = 'lr-logo-calligraphy'
-export const LOGO_WRITE_END_MS = 1500
-export const LOGO_VINE_START_MS = 1380
-export const LOGO_VINE_END_MS = 2480
-export const LOGO_BUD_START_MS = 2140
-export const LOGO_BUD_END_MS = 2860
-export const LOGO_SETTLE_MS = 2900
-export const LOGO_ANIMATION_MS = 3180
+export const LOGO_WRITE_END_MS = 920
+export const LOGO_VINE_START_MS = 860
+export const LOGO_VINE_END_MS = 1920
+export const LOGO_BUD_START_MS = 1580
+export const LOGO_BUD_END_MS = 2300
+export const LOGO_SETTLE_MS = 2340
+export const LOGO_ANIMATION_MS = 2620
 export const LOGO_PEN_SPEED = 3.15
-export const LOGO_STROKE_OVERLAP_MS = 48
+export const LOGO_STROKE_OVERLAP_MS = 72
 
 export type CalligraphyPhase = 'write' | 'vine' | 'bloom' | 'settled'
 
@@ -101,19 +101,20 @@ export function cubicBezier(t: number, x1: number, y1: number, x2: number, y2: n
 }
 
 export function easeStroke(t: number) {
-  return cubicBezier(t, 0.33, 0, 0.2, 1)
+  // Keep handwriting speed nearly constant so consecutive strokes do not stall.
+  return cubicBezier(t, 0.22, 0.18, 0.78, 0.82)
 }
 
 export function strokeProgress(elapsedMs: number, startMs: number, endMs: number) {
   return easeStroke(linearBetween(elapsedMs, startMs, endMs))
 }
 
-export function penOpacityAt(progress: number) {
+export function penOpacityAt(progress: number, fadeOut = true) {
   const t = clamp01(progress)
   if (t <= 0 || t >= 1) return 0
   const fade = 0.1
   if (t < fade) return t / fade
-  if (t > 1 - fade) return (1 - t) / fade
+  if (fadeOut && t > 1 - fade) return (1 - t) / fade
   return 1
 }
 
