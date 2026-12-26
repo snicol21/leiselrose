@@ -309,16 +309,3 @@ export function reorderPhotoIds(current: number[], next: unknown): number[] | nu
   return ids
 }
 
-export function movePhoto(ids: number[], photoId: number, direction: 'left' | 'right' | 'cover'): number[] {
-  const index = ids.indexOf(photoId)
-  if (index < 0) return ids
-  if (direction === 'cover') {
-    if (index === 0) return ids
-    return [photoId, ...ids.filter((id) => id !== photoId)]
-  }
-  const swapWith = direction === 'left' ? index - 1 : index + 1
-  if (swapWith < 0 || swapWith >= ids.length) return ids
-  const next = [...ids]
-  ;[next[index], next[swapWith]] = [next[swapWith], next[index]]
-  return next
-}
