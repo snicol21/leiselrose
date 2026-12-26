@@ -6,7 +6,7 @@ import { revalidateStudioPaths } from '@/lib/revalidate'
 import { relationId, toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
-export const maxDuration = 60
+export const maxDuration = 180
 
 async function loadSet(id: string) {
   const payload = await getPayloadClient()
