@@ -27,7 +27,7 @@ importers:
         specifier: 3.97.0
         version: 3.97.0(@types/react@19.3.4)(monaco-editor@0.58.0)(next@16.5.3(@babel/core@7.29.21)(@playwright/test@1.66.1)(@types/node@22.20.8)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(sass@1.77.4))(payload@3.97.0(graphql@16.15.0)(typescript@5.9.3))(react-dom@19.2.9(react@19.2.9))(react@19.2.9)(typescript@5.9.3)
       ai:
-        specifier: ^7.1.20
+        specifier: 7.1.20
         version: 7.1.20(zod@4.6.7)
       cross-env:
         specifier: 10.1.0
@@ -57,7 +57,7 @@ importers:
         specifier: ^5.10.3
         version: 5.13.1
       zod:
-        specifier: ^4.6.7
+        specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       '@playwright/test':
