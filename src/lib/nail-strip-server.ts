@@ -5,9 +5,11 @@ import { STRIP_BACKGROUND, STRIP_DIVIDER, stripLayout } from './nail-strip'
 import type { NailStripSlice } from './nail-strip-slice'
 
 export const NAIL_STRIP_VISION_MODEL = process.env.NAIL_STRIP_VISION_MODEL || 'google/gemini-2.5-flash'
+export const NAIL_STRIP_FALLBACK_VISION_MODEL = process.env.NAIL_STRIP_FALLBACK_VISION_MODEL || 'google/gemini-2.5-pro'
 export const NAIL_CLARITY_MIN = 0.45
 export const NAIL_SELECT_MIN = 2
 export const NAIL_SELECT_MAX = 5
+export const NAIL_CENTERED_MIN = 3
 export const NAIL_QA_CANDIDATE_MAX = 8
 export const NAIL_DETECT_PHOTO_MAX = 4
 export const NAIL_CROP_PADDING = 0.2
@@ -22,7 +24,9 @@ export const NAIL_TILE_WIDTH_FILL = 0.58
 export const FINGER_ORDER = ['thumb', 'index', 'middle', 'ring', 'pinky'] as const
 export type DetectedFinger = (typeof FINGER_ORDER)[number] | 'unknown'
 export type DetectedHand = 'left' | 'right' | 'unknown'
-export type NailQaOrientation = 'upright' | 'upside_down' | 'rotated_left' | 'rotated_right'
+export type DetectedFingerPosition = 'bottom' | 'top' | 'left' | 'right'
+export type NailQaTileContent = 'centered_nail' | 'clipped_nail' | 'mostly_finger_or_skin' | 'background_or_fabric'
+export type NailQaFingerSide = 'bottom' | 'top' | 'left' | 'right' | 'unclear'
 
 export type NailPoint = { x: number; y: number }
 export type NailBox = { ymin: number; xmin: number; ymax: number; xmax: number }
@@ -35,15 +39,22 @@ export type DetectedNail = {
   finger: DetectedFinger
   hand: DetectedHand
   clarity: number
+  fingerPosition?: DetectedFingerPosition
   extraRotation?: number
   qaScore?: number
+  tileContent?: NailQaTileContent
 }
 
 export type NailQaTile = {
   index: number
-  isPaintedNail: boolean
-  orientation: NailQaOrientation
+  tileContent: NailQaTileContent
+  fingerSide: NailQaFingerSide
   score: number
+}
+
+export type NailStripGenerateDeps = {
+  detect?: (photos: Buffer[], model: string) => Promise<DetectedNail[]>
+  inspect?: NailQaInspector
 }
 
 export type PreparedVisionPhoto = {
@@ -65,7 +76,9 @@ export type NailQaInspector = (contactSheet: Buffer, tileCount: number) => Promi
 
 const fingerSchema = z.enum(['thumb', 'index', 'middle', 'ring', 'pinky', 'unknown'])
 const handSchema = z.enum(['left', 'right', 'unknown'])
-const orientationSchema = z.enum(['upright', 'upside_down', 'rotated_left', 'rotated_right'])
+const fingerPositionSchema = z.enum(['bottom', 'top', 'left', 'right'])
+const tileContentSchema = z.enum(['centered_nail', 'clipped_nail', 'mostly_finger_or_skin', 'background_or_fabric'])
+const fingerSideSchema = z.enum(['bottom', 'top', 'left', 'right', 'unclear'])
 
 const detectedNailSchema = z.object({
   photoIndex: z.number(),
@@ -80,6 +93,7 @@ const detectedNailSchema = z.object({
   finger: fingerSchema,
   hand: handSchema,
   clarity: z.number(),
+  fingerPosition: fingerPositionSchema.optional(),
 })
 
 export const nailDetectionSchema = z.object({
@@ -88,8 +102,8 @@ export const nailDetectionSchema = z.object({
 
 const nailQaTileSchema = z.object({
   index: z.number(),
-  isPaintedNail: z.boolean(),
-  orientation: orientationSchema,
+  tileContent: tileContentSchema,
+  fingerSide: fingerSideSchema,
   score: z.number(),
 })
 
@@ -98,20 +112,21 @@ export const nailQaSchema = z.object({
 })
 
 const VISION_PROMPT = `You are inspecting one close-up photo of painted fingernails.
-Detect every clearly visible painted nail plate. Return JSON only.
+Detect ONLY the glossy painted nail plate itself: the colored or patterned nail tip. Return JSON only.
 
 Use Gemini native bounding boxes in 0-1000 normalized coordinates, origin top-left:
 box_2d: [ymin, xmin, ymax, xmax]
-Each box must tightly frame ONLY the painted nail plate itself, not the whole finger, knuckle, or surrounding skin.
+Each box must tightly frame ONLY the painted nail plate. Never include the bare finger shaft, knuckle, jewelry, or patterned clothing or fabric such as stripes or polka dots on a sweater.
 
 For each nail also return:
 - cuticle: {x, y} on the cuticle edge of that same nail plate, 0-1000
 - tip: {x, y} on the free-edge / tip of that same nail plate, 0-1000
 - finger: thumb, index, middle, ring, pinky, or unknown
 - hand: left, right, or unknown
+- fingerPosition: bottom, top, left, or right. This is the side of the nail plate that the finger or knuckle attaches to in the original photo.
 - clarity: 0 to 1 quality score. Lower the score for blur, edge-on or side-profile nails, heavy occlusion, or skin-only regions.
 
-Skip jewelry-only, fully hidden, skin-only, fabric, knuckle, and background regions. Prefer front-facing painted nail plates.`
+Skip jewelry-only, fully hidden, skin-only, fabric, clothing, knuckle, finger-shaft, and background regions. Prefer front-facing painted nail plates.`
 
 const QA_PROMPT = `You are inspecting a labeled contact sheet of candidate close-up nail tiles.
 Each tile is numbered 0, 1, 2, ... with a white badge at the top-left of the tile.
@@ -119,12 +134,17 @@ Return JSON only with a tiles array. Include one entry for every numbered tile.
 
 For every tile index return:
 - index: the tile number
-- isPaintedNail: true ONLY if a painted fingernail plate is clearly visible and reasonably centered in the tile. False if the tile shows mostly bare skin, knuckles, fabric, or background, or if the nail is mostly cut off.
-- orientation: upright, upside_down, rotated_left, or rotated_right.
-  upright means the nail tip / free edge points UP toward the top of the tile and the cuticle / finger base is at the bottom.
-  upside_down means the nail tip points DOWN toward the bottom of the tile.
-  rotated_left means the tip points left.
-  rotated_right means the tip points right.
+- tileContent: one of centered_nail, clipped_nail, mostly_finger_or_skin, background_or_fabric
+  centered_nail: a painted fingernail plate is clearly visible and well-framed in the tile.
+  clipped_nail: a painted fingernail is present, but mostly cut off at the edge.
+  mostly_finger_or_skin: shows mostly bare finger shaft, knuckle, or hand skin with little or no painted nail.
+  background_or_fabric: shows clothing, sweater, table, mat, or background with no real fingernail.
+- fingerSide: bottom, top, left, right, or unclear. This is physically where the finger or knuckle extends from the nail inside THAT rendered tile.
+  bottom: finger extends downward toward the BOTTOM edge of the tile, nail tip points UP.
+  top: finger extends upward toward the TOP edge of the tile, nail tip points DOWN.
+  left: finger extends toward the LEFT edge, nail tip points RIGHT.
+  right: finger extends toward the RIGHT edge, nail tip points LEFT.
+  unclear: the finger attachment side cannot be determined.
 - score: 0 to 1 visual quality score for inclusion in a portfolio close-up strip.`
 
 export function clamp(value: number, min: number, max: number): number {
@@ -229,8 +249,10 @@ export function normalizeDetectedNail(raw: DetectedNail, photoCount: number): De
     finger: raw.finger,
     hand: raw.hand,
     clarity: clamp(raw.clarity, 0, 1),
+    fingerPosition: raw.fingerPosition,
     extraRotation: raw.extraRotation,
     qaScore: raw.qaScore,
+    tileContent: raw.tileContent,
   }
 }
 
@@ -247,11 +269,42 @@ export function uprightRotationDegrees(cuticle: NailPoint, tip: NailPoint): numb
   return (uprightRotationRadians(cuticle, tip) * 180) / Math.PI
 }
 
-export function qaOrientationRotationDegrees(orientation: NailQaOrientation): number {
-  if (orientation === 'upside_down') return 180
-  if (orientation === 'rotated_left') return 90
-  if (orientation === 'rotated_right') return -90
+export function qaFingerSideRotationDegrees(fingerSide: NailQaFingerSide): number {
+  if (fingerSide === 'top') return 180
+  if (fingerSide === 'left') return -90
+  if (fingerSide === 'right') return 90
   return 0
+}
+
+export function isRejectedNailQaContent(tileContent: NailQaTileContent): boolean {
+  return tileContent === 'background_or_fabric' || tileContent === 'mostly_finger_or_skin'
+}
+
+export function isUsableNailQaContent(tileContent: NailQaTileContent | undefined): boolean {
+  return tileContent === 'centered_nail' || tileContent === 'clipped_nail'
+}
+
+export function countCenteredNailTiles(nails: DetectedNail[]): number {
+  return nails.filter((nail) => nail.tileContent === 'centered_nail').length
+}
+
+export function averageNailQaScore(nails: DetectedNail[]): number {
+  if (!nails.length) return 0
+  return nails.reduce((sum, nail) => sum + (nail.qaScore ?? nail.clarity), 0) / nails.length
+}
+
+export function shouldEscalateNailStripPass(nails: DetectedNail[]): boolean {
+  const usableCount = nails.filter((nail) => isUsableNailQaContent(nail.tileContent) || !nail.tileContent).length
+  return countCenteredNailTiles(nails) < NAIL_CENTERED_MIN || usableCount < NAIL_SELECT_MIN
+}
+
+export function pickBetterNailStripPass(primary: DetectedNail[], fallback: DetectedNail[]): DetectedNail[] {
+  const primaryCentered = countCenteredNailTiles(primary)
+  const fallbackCentered = countCenteredNailTiles(fallback)
+  if (fallbackCentered !== primaryCentered) {
+    return fallbackCentered > primaryCentered ? fallback : primary
+  }
+  return averageNailQaScore(fallback) > averageNailQaScore(primary) ? fallback : primary
 }
 
 export function boxIoU(a: NailBox, b: NailBox): number {
@@ -368,19 +421,30 @@ export function applyNailQaCorrections(candidates: DetectedNail[], qaTiles: Nail
       kept.push(nail)
       return
     }
-    if (!qa.isPaintedNail) return
+    if (isRejectedNailQaContent(qa.tileContent)) return
     kept.push({
       ...nail,
-      extraRotation: (nail.extraRotation || 0) + qaOrientationRotationDegrees(qa.orientation),
+      extraRotation: (nail.extraRotation || 0) + qaFingerSideRotationDegrees(qa.fingerSide),
       qaScore: clamp(qa.score, 0, 1),
+      tileContent: qa.tileContent,
     })
   })
   return kept
 }
 
+function nailQaRank(nail: DetectedNail): number {
+  if (nail.tileContent === 'centered_nail') return 2
+  if (nail.tileContent === 'clipped_nail') return 1
+  return 0
+}
+
 export function selectQaRefinedNails(nails: DetectedNail[]): DetectedNail[] {
   if (nails.length < NAIL_SELECT_MIN) return []
-  const ranked = [...nails].sort((a, b) => (b.qaScore ?? b.clarity) - (a.qaScore ?? a.clarity))
+  const ranked = [...nails].sort((a, b) => {
+    const rankDelta = nailQaRank(b) - nailQaRank(a)
+    if (rankDelta !== 0) return rankDelta
+    return (b.qaScore ?? b.clarity) - (a.qaScore ?? a.clarity)
+  })
   const picked: DetectedNail[] = []
   const usedFingers = new Set<DetectedFinger>()
 
@@ -465,9 +529,6 @@ export async function pickSharpestPhotoIndexes(photos: Buffer[], limit = NAIL_DE
     .sort((a, b) => a - b)
 }
 
-const GEMINI_GENERATE_CONTENT_URL =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
-
 type VisionUserMessage = {
   role: 'user'
   content: Array<
@@ -506,6 +567,26 @@ function asFinger(value: unknown): DetectedFinger {
 
 function asHand(value: unknown): DetectedHand {
   return handSchema.safeParse(value).success ? (value as DetectedHand) : 'unknown'
+}
+
+function asNormalizedToken(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  return value.trim().toLowerCase().replace(/[\s-]+/g, '_')
+}
+
+function asFingerPosition(value: unknown): DetectedFingerPosition | undefined {
+  const normalized = asNormalizedToken(value)
+  return fingerPositionSchema.safeParse(normalized).success ? (normalized as DetectedFingerPosition) : undefined
+}
+
+function asTileContent(value: unknown): NailQaTileContent | null {
+  const normalized = asNormalizedToken(value)
+  return tileContentSchema.safeParse(normalized).success ? (normalized as NailQaTileContent) : null
+}
+
+function asFingerSide(value: unknown): NailQaFingerSide | null {
+  const normalized = asNormalizedToken(value)
+  return fingerSideSchema.safeParse(normalized).success ? (normalized as NailQaFingerSide) : null
 }
 
 export function coerceDetectedNail(raw: unknown, fallbackPhotoIndex = 0): DetectedNail | null {
@@ -553,6 +634,7 @@ export function coerceDetectedNail(raw: unknown, fallbackPhotoIndex = 0): Detect
     finger: asFinger(record.finger),
     hand: asHand(record.hand),
     clarity: asNumber(record.clarity) ?? 0.7,
+    fingerPosition: asFingerPosition(record.fingerPosition),
   }
 }
 
@@ -579,19 +661,6 @@ export function parseNailDetectionJson(text: string, fallbackPhotoIndex = 0): z.
   return { nails }
 }
 
-function asOrientation(value: unknown): NailQaOrientation | null {
-  if (typeof value !== 'string') return null
-  const normalized = value.trim().toLowerCase().replace(/[\s-]+/g, '_')
-  return orientationSchema.safeParse(normalized).success ? (normalized as NailQaOrientation) : null
-}
-
-function asBoolean(value: unknown): boolean | null {
-  if (typeof value === 'boolean') return value
-  if (value === 'true' || value === 1 || value === '1') return true
-  if (value === 'false' || value === 0 || value === '0') return false
-  return null
-}
-
 export function parseNailQaJson(text: string): NailQaTile[] {
   const stripped = stripJsonCodeFences(text)
   let parsed: unknown
@@ -611,14 +680,14 @@ export function parseNailQaJson(text: string): NailQaTile[] {
     const tile = asRecord(item)
     if (!tile) continue
     const index = asNumber(tile.index)
-    const isPaintedNail = asBoolean(tile.isPaintedNail)
-    const orientation = asOrientation(tile.orientation)
+    const tileContent = asTileContent(tile.tileContent)
+    const fingerSide = asFingerSide(tile.fingerSide)
     const score = asNumber(tile.score)
-    if (index == null || isPaintedNail == null || !orientation || score == null) continue
+    if (index == null || !tileContent || !fingerSide || score == null) continue
     tiles.push({
       index: Math.round(index),
-      isPaintedNail,
-      orientation,
+      tileContent,
+      fingerSide,
       score: clamp(score, 0, 1),
     })
   }
@@ -655,8 +724,8 @@ function shouldUseDirectGemini(): boolean {
   return Boolean(process.env.GEMINI_API_KEY) && !process.env.AI_GATEWAY_API_KEY
 }
 
-function geminiModelId(): string {
-  return NAIL_STRIP_VISION_MODEL.replace(/^google\//, '') || 'gemini-2.5-flash'
+function geminiModelId(model: string): string {
+  return model.replace(/^google\//, '') || 'gemini-2.5-flash'
 }
 
 async function generateVisionTextWithGateway(
@@ -666,11 +735,12 @@ async function generateVisionTextWithGateway(
   schema: z.ZodTypeAny,
   name: string,
   description: string,
+  model: string,
 ): Promise<{ output: unknown; text: string }> {
   const messages = visionUserMessages(prompt, jpeg, label)
   try {
     const { output, text } = await generateText({
-      model: NAIL_STRIP_VISION_MODEL,
+      model,
       output: Output.object({
         name,
         description,
@@ -682,14 +752,19 @@ async function generateVisionTextWithGateway(
   } catch (error) {
     if (!isVisionParseError(error)) throw error
     const fallback = await generateText({
-      model: NAIL_STRIP_VISION_MODEL,
+      model,
       messages,
     })
     return { output: null, text: fallback.text || '' }
   }
 }
 
-async function generateVisionTextWithGemini(prompt: string, jpeg: Buffer, label: string): Promise<string> {
+async function generateVisionTextWithGemini(
+  prompt: string,
+  jpeg: Buffer,
+  label: string,
+  model: string,
+): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not set.')
@@ -706,11 +781,8 @@ async function generateVisionTextWithGemini(prompt: string, jpeg: Buffer, label:
     },
   ]
 
-  const modelId = geminiModelId()
-  const url =
-    modelId === 'gemini-2.5-flash'
-      ? GEMINI_GENERATE_CONTENT_URL
-      : `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`
+  const modelId = geminiModelId(model)
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent`
 
   const response = await fetch(url, {
     method: 'POST',
@@ -761,14 +833,26 @@ async function generateVisionTextWithGemini(prompt: string, jpeg: Buffer, label:
   return text
 }
 
-async function runVisionJson(prompt: string, jpeg: Buffer, label: string, schema: z.ZodTypeAny, name: string, description: string): Promise<{ output: unknown; text: string }> {
+async function runVisionJson(
+  prompt: string,
+  jpeg: Buffer,
+  label: string,
+  schema: z.ZodTypeAny,
+  name: string,
+  description: string,
+  model: string,
+): Promise<{ output: unknown; text: string }> {
   if (shouldUseDirectGemini()) {
-    return { output: null, text: await generateVisionTextWithGemini(prompt, jpeg, label) }
+    return { output: null, text: await generateVisionTextWithGemini(prompt, jpeg, label, model) }
   }
-  return generateVisionTextWithGateway(prompt, jpeg, label, schema, name, description)
+  return generateVisionTextWithGateway(prompt, jpeg, label, schema, name, description, model)
 }
 
-export async function detectNailsInSinglePhoto(photo: Buffer, photoIndex: number): Promise<DetectedNail[]> {
+export async function detectNailsInSinglePhoto(
+  photo: Buffer,
+  photoIndex: number,
+  model = NAIL_STRIP_VISION_MODEL,
+): Promise<DetectedNail[]> {
   const prepared = await prepareVisionJpeg(photo)
   const result = await runVisionJson(
     VISION_PROMPT,
@@ -777,6 +861,7 @@ export async function detectNailsInSinglePhoto(photo: Buffer, photoIndex: number
     nailDetectionSchema,
     'NailPlateDetections',
     'Painted nail plates detected in one photo using box_2d [ymin, xmin, ymax, xmax].',
+    model,
   )
 
   let rawNails: DetectedNail[] = []
@@ -795,7 +880,10 @@ export async function detectNailsInSinglePhoto(photo: Buffer, photoIndex: number
     .filter((nail): nail is DetectedNail => Boolean(nail))
 }
 
-export async function detectNailsFromPhotos(photos: Buffer[]): Promise<DetectedNail[]> {
+export async function detectNailsFromPhotos(
+  photos: Buffer[],
+  model = NAIL_STRIP_VISION_MODEL,
+): Promise<DetectedNail[]> {
   if (!photos.length) return []
   const selectedIndexes = await pickSharpestPhotoIndexes(photos, NAIL_DETECT_PHOTO_MAX)
   const errors: unknown[] = []
@@ -804,7 +892,7 @@ export async function detectNailsFromPhotos(photos: Buffer[]): Promise<DetectedN
       const photo = photos[photoIndex]
       if (!photo) return [] as DetectedNail[]
       try {
-        return await detectNailsInSinglePhoto(photo, photoIndex)
+        return await detectNailsInSinglePhoto(photo, photoIndex, model)
       } catch (error) {
         errors.push(error)
         console.warn('[detail-strip] single photo detection failed', {
@@ -823,6 +911,7 @@ export async function detectNailsFromPhotos(photos: Buffer[]): Promise<DetectedN
     inspectedCount: selectedIndexes.length,
     rawCount: nails.length,
     selectedCount: selected.length,
+    model,
   })
   if (!nails.length && errors.length === selectedIndexes.length && errors.length) {
     throw errors[errors.length - 1]
@@ -1016,7 +1105,11 @@ export async function buildNailQaContactSheet(tiles: Buffer[]): Promise<Buffer> 
     .toBuffer()
 }
 
-export async function inspectNailTilesWithVision(contactSheet: Buffer, tileCount: number): Promise<NailQaTile[]> {
+export async function inspectNailTilesWithVision(
+  contactSheet: Buffer,
+  tileCount: number,
+  model = NAIL_STRIP_VISION_MODEL,
+): Promise<NailQaTile[]> {
   const jpeg = await sharp(contactSheet).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
   const result = await runVisionJson(
     QA_PROMPT,
@@ -1025,6 +1118,7 @@ export async function inspectNailTilesWithVision(contactSheet: Buffer, tileCount
     nailQaSchema,
     'NailTileQa',
     'Visual QA results for numbered candidate nail tiles.',
+    model,
   )
   const outputRecord = asRecord(result.output)
   if (Array.isArray(outputRecord?.tiles) && outputRecord.tiles.length) {
@@ -1036,6 +1130,7 @@ export async function inspectNailTilesWithVision(contactSheet: Buffer, tileCount
         score: clamp(tile.score, 0, 1),
       }))
     }
+    return parseNailQaJson(JSON.stringify({ tiles: outputRecord.tiles }))
   }
   return parseNailQaJson(result.text)
 }
@@ -1062,9 +1157,7 @@ export async function verifyAndRefineNails(
     const sheet = await buildNailQaContactSheet(tiles)
     const qaTiles = await inspect(sheet, tiles.length)
     const corrected = applyNailQaCorrections(candidates.slice(0, tiles.length), qaTiles)
-    const refined = selectQaRefinedNails(corrected)
-    if (refined.length >= NAIL_SELECT_MIN) return refined
-    return fallback
+    return selectQaRefinedNails(corrected)
   } catch (error) {
     console.warn('[detail-strip] QA refinement failed, using initial selection.', {
       message: error instanceof Error ? error.message : String(error),
@@ -1144,9 +1237,21 @@ export async function compositeNailStrip(
   }
 }
 
+async function runNailStripVisionPass(
+  photos: Buffer[],
+  model: string,
+  deps: NailStripGenerateDeps = {},
+): Promise<DetectedNail[]> {
+  const found = deps.detect ? await deps.detect(photos, model) : await detectNailsFromPhotos(photos, model)
+  const inspect =
+    deps.inspect ?? ((contactSheet: Buffer, tileCount: number) => inspectNailTilesWithVision(contactSheet, tileCount, model))
+  return verifyAndRefineNails(photos, found, inspect)
+}
+
 export async function generateNailStripFromImages(
   photos: Buffer[],
   detections?: DetectedNail[],
+  deps: NailStripGenerateDeps = {},
 ): Promise<GeneratedNailStrip> {
   if (detections) {
     const selected = selectBestNails(detections)
@@ -1156,8 +1261,31 @@ export async function generateNailStripFromImages(
     return compositeNailStrip(photos, selected)
   }
 
-  const found = await detectNailsFromPhotos(photos)
-  const selected = await verifyAndRefineNails(photos, found)
+  let primary: DetectedNail[] = []
+  let primaryError: unknown
+  try {
+    primary = await runNailStripVisionPass(photos, NAIL_STRIP_VISION_MODEL, deps)
+  } catch (error) {
+    primaryError = error
+  }
+
+  let selected = primary
+  if (primaryError || shouldEscalateNailStripPass(primary)) {
+    console.info('[detail-strip] escalated to fallback model', {
+      primaryCentered: countCenteredNailTiles(primary),
+      primaryUsable: primary.length,
+      fallbackModel: NAIL_STRIP_FALLBACK_VISION_MODEL,
+      primaryFailed: Boolean(primaryError),
+    })
+    try {
+      const fallback = await runNailStripVisionPass(photos, NAIL_STRIP_FALLBACK_VISION_MODEL, deps)
+      selected = primaryError ? fallback : pickBetterNailStripPass(primary, fallback)
+    } catch (fallbackError) {
+      if (primaryError) throw fallbackError
+      selected = primary
+    }
+  }
+
   if (selected.length < NAIL_SELECT_MIN) {
     throw new Error('Could not detect clear nails. Try a sharper front-facing photo of the finished set.')
   }

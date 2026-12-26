@@ -6,14 +6,19 @@ import {
   applyNailQaCorrections,
   compositeNailStrip,
   generateNailStripFromImages,
+  NAIL_STRIP_FALLBACK_VISION_MODEL,
+  NAIL_STRIP_VISION_MODEL,
   nailStripVisionConfigured,
   nailTileCropSize,
   normalizeDetectedNail,
   parseNailDetectionJson,
   parseNailQaJson,
+  pickBetterNailStripPass,
+  qaFingerSideRotationDegrees,
   renderNormalizedNailTile,
   selectBestNails,
   selectQaRefinedNails,
+  shouldEscalateNailStripPass,
   stripJsonCodeFences,
   uprightRotationDegrees,
   verifyAndRefineNails,
@@ -419,12 +424,14 @@ describe('nail box normalization', () => {
             tip: { x: 155, y: 110 },
             finger: 'index',
             hand: 'left',
+            fingerPosition: 'bottom',
             clarity: 0.91,
           },
         ],
       }),
     )
     expect(parsed.nails[0]?.box).toEqual({ ymin: 100, xmin: 120, ymax: 220, xmax: 190 })
+    expect(parsed.nails[0]?.fingerPosition).toBe('bottom')
   })
 
   it('rejects boxes that are too large or too small', () => {
@@ -539,16 +546,24 @@ describe('QA refinement', () => {
     const parsed = parseNailQaJson(
       JSON.stringify({
         tiles: [
-          { index: 0, isPaintedNail: true, orientation: 'upright', score: 0.93 },
-          { index: 1, isPaintedNail: false, orientation: 'rotated_left', score: 0.12 },
+          { index: 0, tileContent: 'centered_nail', fingerSide: 'bottom', score: 0.93 },
+          { index: 1, tileContent: 'background_or_fabric', fingerSide: 'unclear', score: 0.12 },
         ],
       }),
     )
     expect(parsed).toHaveLength(2)
-    expect(parsed[1]?.isPaintedNail).toBe(false)
+    expect(parsed[1]?.tileContent).toBe('background_or_fabric')
   })
 
-  it('drops non-nail tiles and applies orientation corrections', () => {
+  it('maps fingerSide to a deterministic upright rotation', () => {
+    expect(qaFingerSideRotationDegrees('bottom')).toBe(0)
+    expect(qaFingerSideRotationDegrees('unclear')).toBe(0)
+    expect(qaFingerSideRotationDegrees('top')).toBe(180)
+    expect(qaFingerSideRotationDegrees('left')).toBe(-90)
+    expect(qaFingerSideRotationDegrees('right')).toBe(90)
+  })
+
+  it('rejects background_or_fabric and mostly_finger_or_skin tiles', () => {
     const candidates = [
       nail({ photoIndex: 0, finger: 'thumb' }),
       nail({ photoIndex: 0, finger: 'index', box: { ymin: 100, xmin: 220, ymax: 220, xmax: 300 } }),
@@ -556,20 +571,83 @@ describe('QA refinement', () => {
       nail({ photoIndex: 0, finger: 'ring', box: { ymin: 100, xmin: 460, ymax: 220, xmax: 540 } }),
     ]
     const qa: NailQaTile[] = [
-      { index: 0, isPaintedNail: false, orientation: 'upright', score: 0.1 },
-      { index: 1, isPaintedNail: true, orientation: 'upside_down', score: 0.91 },
-      { index: 2, isPaintedNail: true, orientation: 'rotated_left', score: 0.88 },
-      { index: 3, isPaintedNail: true, orientation: 'rotated_right', score: 0.86 },
+      { index: 0, tileContent: 'background_or_fabric', fingerSide: 'unclear', score: 0.1 },
+      { index: 1, tileContent: 'mostly_finger_or_skin', fingerSide: 'bottom', score: 0.2 },
+      { index: 2, tileContent: 'centered_nail', fingerSide: 'bottom', score: 0.91 },
+      { index: 3, tileContent: 'clipped_nail', fingerSide: 'bottom', score: 0.7 },
+    ]
+    const corrected = applyNailQaCorrections(candidates, qa)
+    expect(corrected.map((item) => item.finger)).toEqual(['middle', 'ring'])
+    expect(corrected.map((item) => item.tileContent)).toEqual(['centered_nail', 'clipped_nail'])
+  })
+
+  it('drops rejected tiles and applies fingerSide rotations', () => {
+    const candidates = [
+      nail({ photoIndex: 0, finger: 'thumb' }),
+      nail({ photoIndex: 0, finger: 'index', box: { ymin: 100, xmin: 220, ymax: 220, xmax: 300 } }),
+      nail({ photoIndex: 0, finger: 'middle', box: { ymin: 100, xmin: 340, ymax: 220, xmax: 420 } }),
+      nail({ photoIndex: 0, finger: 'ring', box: { ymin: 100, xmin: 460, ymax: 220, xmax: 540 } }),
+    ]
+    const qa: NailQaTile[] = [
+      { index: 0, tileContent: 'mostly_finger_or_skin', fingerSide: 'bottom', score: 0.1 },
+      { index: 1, tileContent: 'centered_nail', fingerSide: 'top', score: 0.91 },
+      { index: 2, tileContent: 'centered_nail', fingerSide: 'left', score: 0.88 },
+      { index: 3, tileContent: 'centered_nail', fingerSide: 'right', score: 0.86 },
     ]
     const corrected = applyNailQaCorrections(candidates, qa)
     expect(corrected.map((item) => item.finger)).toEqual(['index', 'middle', 'ring'])
     expect(corrected[0]?.extraRotation).toBe(180)
-    expect(corrected[1]?.extraRotation).toBe(90)
-    expect(corrected[2]?.extraRotation).toBe(-90)
+    expect(corrected[1]?.extraRotation).toBe(-90)
+    expect(corrected[2]?.extraRotation).toBe(90)
 
     const selected = selectQaRefinedNails(corrected)
     expect(selected).toHaveLength(3)
     expect(selected.map((item) => item.finger)).toEqual(['index', 'middle', 'ring'])
+  })
+
+  it('prefers centered_nail tiles over clipped_nail tiles when ranking', () => {
+    const nails = [
+      nail({ photoIndex: 0, finger: 'thumb', tileContent: 'centered_nail', qaScore: 0.61 }),
+      nail({
+        photoIndex: 0,
+        finger: 'index',
+        tileContent: 'centered_nail',
+        qaScore: 0.62,
+        box: { ymin: 100, xmin: 220, ymax: 220, xmax: 300 },
+      }),
+      nail({
+        photoIndex: 0,
+        finger: 'middle',
+        tileContent: 'centered_nail',
+        qaScore: 0.63,
+        box: { ymin: 100, xmin: 340, ymax: 220, xmax: 420 },
+      }),
+      nail({
+        photoIndex: 0,
+        finger: 'ring',
+        tileContent: 'centered_nail',
+        qaScore: 0.64,
+        box: { ymin: 100, xmin: 460, ymax: 220, xmax: 540 },
+      }),
+      nail({
+        photoIndex: 0,
+        finger: 'pinky',
+        tileContent: 'centered_nail',
+        qaScore: 0.65,
+        box: { ymin: 100, xmin: 580, ymax: 220, xmax: 660 },
+      }),
+      nail({
+        photoIndex: 0,
+        finger: 'unknown',
+        tileContent: 'clipped_nail',
+        qaScore: 0.99,
+        box: { ymin: 100, xmin: 700, ymax: 220, xmax: 780 },
+      }),
+    ]
+    const selected = selectQaRefinedNails(nails)
+    expect(selected).toHaveLength(5)
+    expect(selected.every((item) => item.tileContent === 'centered_nail')).toBe(true)
+    expect(selected.map((item) => item.finger)).toEqual(['thumb', 'index', 'middle', 'ring', 'pinky'])
   })
 
   it('flips an upside-down tile 180 degrees after QA', async () => {
@@ -594,8 +672,8 @@ describe('QA refinement', () => {
     const [corrected] = applyNailQaCorrections(
       [swapped, nail({ photoIndex: 0, finger: 'middle' })],
       [
-        { index: 0, isPaintedNail: true, orientation: 'upside_down', score: 0.9 },
-        { index: 1, isPaintedNail: true, orientation: 'upright', score: 0.8 },
+        { index: 0, tileContent: 'centered_nail', fingerSide: 'top', score: 0.9 },
+        { index: 1, tileContent: 'centered_nail', fingerSide: 'bottom', score: 0.8 },
       ],
     )
     const after = await renderNormalizedNailTile(
@@ -610,7 +688,7 @@ describe('QA refinement', () => {
     expect(afterTip.y).toBeLessThan(afterCuticle.y)
   })
 
-  it('rotates sideways QA tiles upright', async () => {
+  it('rotates a left fingerSide tile by -90 degrees', async () => {
     const width = 320
     const height = 320
     const raw = Buffer.alloc(width * height * 3, 36)
@@ -618,8 +696,8 @@ describe('QA refinement', () => {
     paintOrientedNail(raw, width, height, spec)
     const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
     const sideways = detectionFromSpec(0, spec, width, height, 'index')
-    sideways.cuticle = { x: ((spec.cx) / width) * 1000, y: ((spec.cy + 20) / height) * 1000 }
-    sideways.tip = { x: ((spec.cx) / width) * 1000, y: ((spec.cy - 20) / height) * 1000 }
+    sideways.cuticle = { x: spec.cx / width * 1000, y: (spec.cy + 20) / height * 1000 }
+    sideways.tip = { x: spec.cx / width * 1000, y: (spec.cy - 20) / height * 1000 }
     const layout = stripLayout(2)
     const before = await renderNormalizedNailTile(photo, sideways, layout.tileWidth, layout.tileHeight, layout.tileRadius)
     const beforeTip = await centroid(before, (r, g, b) => r > 240 && g > 240 && b > 240)
@@ -627,8 +705,42 @@ describe('QA refinement', () => {
 
     const [corrected] = applyNailQaCorrections(
       [sideways],
-      [{ index: 0, isPaintedNail: true, orientation: 'rotated_right', score: 0.9 }],
+      [{ index: 0, tileContent: 'centered_nail', fingerSide: 'left', score: 0.9 }],
     )
+    expect(corrected?.extraRotation).toBe(-90)
+    const after = await renderNormalizedNailTile(
+      photo,
+      corrected!,
+      layout.tileWidth,
+      layout.tileHeight,
+      layout.tileRadius,
+    )
+    const afterTip = await centroid(after, (r, g, b) => r > 240 && g > 240 && b > 240)
+    const afterCuticle = await centroid(after, (r, g, b) => g > 180 && r < 80 && b < 90)
+    expect(afterTip.y).toBeLessThan(afterCuticle.y)
+    expect(Math.abs(afterTip.x - layout.tileWidth / 2)).toBeLessThan(28)
+  })
+
+  it('rotates a right fingerSide tile by +90 degrees', async () => {
+    const width = 320
+    const height = 320
+    const raw = Buffer.alloc(width * height * 3, 36)
+    const spec: MarkerNail = { cx: 160, cy: 160, length: 90, width: 34, angleDeg: 180 }
+    paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const sideways = detectionFromSpec(0, spec, width, height, 'index')
+    sideways.cuticle = { x: spec.cx / width * 1000, y: (spec.cy + 20) / height * 1000 }
+    sideways.tip = { x: spec.cx / width * 1000, y: (spec.cy - 20) / height * 1000 }
+    const layout = stripLayout(2)
+    const before = await renderNormalizedNailTile(photo, sideways, layout.tileWidth, layout.tileHeight, layout.tileRadius)
+    const beforeTip = await centroid(before, (r, g, b) => r > 240 && g > 240 && b > 240)
+    expect(beforeTip.x).toBeLessThan(layout.tileWidth / 2)
+
+    const [corrected] = applyNailQaCorrections(
+      [sideways],
+      [{ index: 0, tileContent: 'centered_nail', fingerSide: 'right', score: 0.9 }],
+    )
+    expect(corrected?.extraRotation).toBe(90)
     const after = await renderNormalizedNailTile(
       photo,
       corrected!,
@@ -660,5 +772,80 @@ describe('QA refinement', () => {
       throw new Error('temporary QA timeout')
     })
     expect(refined).toEqual(selectBestNails(detections))
+  })
+})
+
+describe('fallback detector escalation', () => {
+  async function photoWithNails(count: number): Promise<{ photo: Buffer; detections: DetectedNail[] }> {
+    const width = 640
+    const height = 280
+    const raw = Buffer.alloc(width * height * 3, 28)
+    const specs: MarkerNail[] = Array.from({ length: count }, (_, index) => ({
+      cx: 90 + index * 140,
+      cy: 140,
+      length: 84,
+      width: 32,
+      angleDeg: -90,
+    }))
+    for (const spec of specs) paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const fingers: DetectedNail['finger'][] = ['thumb', 'index', 'middle', 'ring', 'pinky']
+    return {
+      photo,
+      detections: specs.map((spec, index) => detectionFromSpec(0, spec, width, height, fingers[index]!)),
+    }
+  }
+
+  function centeredQa(tileCount: number, score = 0.9): NailQaTile[] {
+    return Array.from({ length: tileCount }, (_, index) => ({
+      index,
+      tileContent: 'centered_nail' as const,
+      fingerSide: 'bottom' as const,
+      score,
+    }))
+  }
+
+  it('escalates when the primary pass yields fewer than 3 centered nails', async () => {
+    const primary = await photoWithNails(2)
+    const fallback = await photoWithNails(4)
+    const models: string[] = []
+    const generated = await generateNailStripFromImages([primary.photo], undefined, {
+      detect: async (_photos, model) => {
+        models.push(model)
+        return model === NAIL_STRIP_FALLBACK_VISION_MODEL ? fallback.detections : primary.detections
+      },
+      inspect: async (_sheet, tileCount) => centeredQa(tileCount, 0.88),
+    })
+    expect(models).toEqual([NAIL_STRIP_VISION_MODEL, NAIL_STRIP_FALLBACK_VISION_MODEL])
+    expect(generated.nails).toHaveLength(4)
+    expect(generated.nails.every((item) => item.tileContent === 'centered_nail')).toBe(true)
+  })
+
+  it('keeps the primary pass when it already has 3 centered nails', async () => {
+    const primary = await photoWithNails(3)
+    const models: string[] = []
+    const generated = await generateNailStripFromImages([primary.photo], undefined, {
+      detect: async (_photos, model) => {
+        models.push(model)
+        return primary.detections
+      },
+      inspect: async (_sheet, tileCount) => centeredQa(tileCount, 0.91),
+    })
+    expect(models).toEqual([NAIL_STRIP_VISION_MODEL])
+    expect(generated.nails).toHaveLength(3)
+    expect(shouldEscalateNailStripPass(generated.nails)).toBe(false)
+  })
+
+  it('breaks centered-nail ties by the higher average QA score', () => {
+    const primary = [
+      nail({ photoIndex: 0, finger: 'thumb', tileContent: 'centered_nail', qaScore: 0.7 }),
+      nail({ photoIndex: 0, finger: 'index', tileContent: 'centered_nail', qaScore: 0.72 }),
+    ]
+    const fallback = [
+      nail({ photoIndex: 0, finger: 'thumb', tileContent: 'centered_nail', qaScore: 0.91 }),
+      nail({ photoIndex: 0, finger: 'index', tileContent: 'centered_nail', qaScore: 0.93 }),
+    ]
+    expect(pickBetterNailStripPass(primary, fallback)).toEqual(fallback)
+    expect(shouldEscalateNailStripPass(primary)).toBe(true)
   })
 })
