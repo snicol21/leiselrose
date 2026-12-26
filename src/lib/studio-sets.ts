@@ -68,7 +68,9 @@ export function dollarsToCents(value: unknown): number | null {
 }
 
 export function centsToDollarsInput(cents: number | null | undefined): string {
-  return ((cents || 0) / 100).toFixed(2)
+  const safe = Math.max(0, Math.round(cents || 0))
+  if (!safe) return ''
+  return (safe / 100).toFixed(2)
 }
 
 export function toDateInputValue(value: string | Date | null | undefined): string {

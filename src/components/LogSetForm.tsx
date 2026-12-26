@@ -173,11 +173,11 @@ export function LogSetForm({
       <div className="money-row">
         <div className="field">
           <label htmlFor="price">Charged ($)</label>
-          <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" enterKeyHint="next" />
+          <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="Amount" enterKeyHint="next" />
         </div>
         <div className="field">
           <label htmlFor="tip">Tip ($)</label>
-          <input id="tip" name="tip" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" enterKeyHint="next" />
+          <input id="tip" name="tip" type="number" inputMode="decimal" min={0} step="0.01" placeholder="Amount" enterKeyHint="next" />
         </div>
       </div>
       <label>

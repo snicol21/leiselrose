@@ -3,6 +3,8 @@ import {
   computeStudioAnalytics,
   formatMoney,
   formatStudioDateTime,
+  formatDisplayMoney,
+  formatStudioSetListMoney,
   formatStudioSetMoney,
   totalReceivedCents,
 } from '../../src/lib/analytics'
@@ -87,8 +89,21 @@ describe('studio analytics', () => {
     expect(analytics.averageDurationByTechnique).toEqual([])
     expect(formatMoney(Number.NaN)).toBe('$0.00')
     expect(totalReceivedCents(6500, 1000)).toBe(7500)
-    expect(formatStudioSetMoney(6500, 1000)).toBe('Charged $65.00 · Tip $10.00 · Total $75.00')
-    expect(formatStudioSetMoney(6500, 0)).toBe('Charged $65.00')
+    expect(formatStudioSetMoney(6500, 1000)).toBe('$65 + $10 tip')
+    expect(formatStudioSetMoney(6500, 0)).toBe('$65')
+    expect(formatStudioSetMoney(0, 2000)).toBe('$20 tip')
+    expect(formatStudioSetMoney(0, 0)).toBeNull()
+    expect(formatStudioSetListMoney(3500, 0)).toBe('$35')
+    expect(formatStudioSetListMoney(3500, 500)).toBe('$35 + $5 tip')
+    expect(formatStudioSetListMoney(3550, 0)).toBe('$35.50')
+    expect(formatStudioSetListMoney(0, 500)).toBe('$5 tip')
+    expect(formatStudioSetListMoney(0, 0)).toBeNull()
+    expect(formatStudioSetListMoney(null, null)).toBeNull()
+    expect(formatStudioSetListMoney(undefined, undefined)).toBeNull()
+    expect(formatDisplayMoney(0)).toBeNull()
+    expect(formatDisplayMoney(null)).toBeNull()
+    expect(formatDisplayMoney(3500)).toBe('$35')
+    expect(formatDisplayMoney(3550)).toBe('$35.50')
   })
 
   it('formats studio timestamps in Mountain Time', () => {

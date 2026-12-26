@@ -37,7 +37,7 @@ export function LookbookPhotos({
         {photos.map((photo, index) => (
           <button
             key={`${photo.url}-${index}`}
-            className="photo-open"
+            className={layout === 'thumbs' ? 'photo-open history-thumb-open' : 'photo-open'}
             type="button"
             onClick={() => setActive(index)}
             aria-label={`View photo ${index + 1}`}
