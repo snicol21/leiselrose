@@ -3,8 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { RoleSettings } from './RoleSettings'
+import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
+import { resolveListViewState } from '@/lib/list-view-state'
 import '@/app/(frontend)/studio-track-c.css'
 
 export type TeamRow = {
@@ -50,7 +52,17 @@ function AlsoClientToggle({
   )
 }
 
-export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; currentUserId: number }) {
+export function AdminsManager({
+  users,
+  currentUserId,
+  loaded = true,
+  loadError = null,
+}: {
+  users: TeamRow[]
+  currentUserId: number
+  loaded?: boolean
+  loadError?: string | null
+}) {
   const router = useRouter()
   const { showToast } = useToast()
   const [message, setMessage] = useState('')
@@ -122,6 +134,7 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
   }
 
   const staff = users.filter((user) => user.role === 'admin' || user.role === 'co_admin')
+  const view = resolveListViewState({ loaded, error: loadError, count: staff.length })
 
   return (
     <div className="stack">
@@ -163,7 +176,16 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
 
       <section className="stack">
         <h2>Admins</h2>
-        {staff.map((user) => {
+        {view === 'loading' ? (
+          <SkeletonScreen label="Loading admins">
+            <ClientListSkeleton count={2} />
+          </SkeletonScreen>
+        ) : null}
+        {view === 'error' ? (
+          <FetchErrorState title="Could not load admins" body={loadError || 'Give it another try in a moment.'} />
+        ) : null}
+        {view === 'empty' ? <p className="meta">No studio admins yet.</p> : null}
+        {view === 'ready' ? staff.map((user) => {
           const checked = alsoClientById[user.id] ?? user.alsoClient === true
           const pending = pendingAlsoClientId === user.id
           return (
@@ -190,7 +212,7 @@ export function AdminsManager({ users, currentUserId }: { users: TeamRow[]; curr
               )}
             </article>
           )
-        })}
+        }) : null}
       </section>
     </div>
   )

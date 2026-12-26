@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { formatDateTime } from '@/lib/analytics'
 import { studioActivityHref } from '@/lib/studio-activity-links'
+import { ActivityListSkeleton, FetchErrorState, SkeletonScreen } from '@/components/Skeleton'
+import { resolveListViewState } from '@/lib/list-view-state'
 import type { StudioActivityFeedItem } from '@/lib/studio-activity-feed'
 import '@/app/(frontend)/studio-track-c.css'
 
@@ -16,8 +18,35 @@ function ActivityCopy({ item }: { item: StudioActivityFeedItem }) {
   )
 }
 
-export function StudioActivityList({ items }: { items: StudioActivityFeedItem[] }) {
-  if (!items.length) {
+export function StudioActivityList({
+  items,
+  loaded = true,
+  error = null,
+}: {
+  items: StudioActivityFeedItem[]
+  loaded?: boolean
+  error?: string | null
+}) {
+  const view = resolveListViewState({ loaded, error, count: items.length })
+
+  if (view === 'loading') {
+    return (
+      <SkeletonScreen label="Loading studio activity">
+        <ActivityListSkeleton />
+      </SkeletonScreen>
+    )
+  }
+
+  if (view === 'error') {
+    return (
+      <FetchErrorState
+        title="Could not load activity"
+        body={error || 'Give it another try in a moment.'}
+      />
+    )
+  }
+
+  if (view === 'empty') {
     return (
       <p className="meta">Studio activity will appear here after the first invite, appointment, or saved set.</p>
     )

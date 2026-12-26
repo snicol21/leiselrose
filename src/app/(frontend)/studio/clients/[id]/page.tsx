@@ -154,7 +154,7 @@ export default async function StudioClientHistoryPage({
       <section className="section">
         <h2>Appointments</h2>
         <p className="lede">Open a past visit and link it to an existing nail set.</p>
-        <ClientAppointmentHistory appointments={appointmentRows} sets={linkableSets} />
+        <ClientAppointmentHistory appointments={appointmentRows} sets={linkableSets} loaded />
       </section>
 
       <section className="section">

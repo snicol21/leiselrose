@@ -32,6 +32,7 @@ export default async function StudioSetsPage({
       <StudioSetsBrowser
         sets={sets.docs.map((doc) => toStudioSetRecord(doc as NailSet))}
         clientId={Number.isFinite(requestedId) && requestedId > 0 ? requestedId : null}
+        loaded
       />
     </>
   )

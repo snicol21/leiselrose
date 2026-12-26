@@ -4,8 +4,10 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
 import { EmptyState } from './EmptyState'
+import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
+import { resolveListViewState } from '@/lib/list-view-state'
 import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
 import { reminderResultMessage } from '@/lib/sms-labels'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
@@ -22,10 +24,14 @@ export function AppointmentsManager({
   clients,
   appointments,
   sets,
+  loaded = true,
+  loadError = null,
 }: {
   clients: ClientOption[]
   appointments: StudioAppointmentRecord[]
   sets: LinkableSetOption[]
+  loaded?: boolean
+  loadError?: string | null
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -34,6 +40,7 @@ export function AppointmentsManager({
   const [saving, setSaving] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(!appointments.length)
   const grouped = useMemo(() => groupAppointmentsByTime(appointments), [appointments])
+  const view = resolveListViewState({ loaded, error: loadError, count: appointments.length })
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -83,7 +90,19 @@ export function AppointmentsManager({
           {message}
         </p>
       ) : null}
-      {!appointments.length ? (
+      {view === 'loading' ? (
+        <SkeletonScreen label="Loading appointments">
+          <AppointmentCardSkeleton />
+          <AppointmentCardSkeleton />
+        </SkeletonScreen>
+      ) : null}
+      {view === 'error' ? (
+        <FetchErrorState
+          title="Could not load appointments"
+          body={loadError || 'Give it another try in a moment.'}
+        />
+      ) : null}
+      {view === 'empty' ? (
         <EmptyState title="No appointments yet" body="Schedule a set to start sending reminder texts." />
       ) : null}
       {grouped.upcoming.length ? (

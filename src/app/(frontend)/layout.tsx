@@ -5,6 +5,7 @@ import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { FloatingBackButton } from '@/components/FloatingBackButton'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
+import { NavigationSkeleton } from '@/components/NavigationSkeleton'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ScrollRootReset } from '@/components/ScrollRootReset'
 import { ToastProvider } from '@/components/ToastProvider'
@@ -90,6 +91,9 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
         <LogoPlayScript />
         <Suspense fallback={null}>
           <RouteProgress />
+        </Suspense>
+        <Suspense fallback={null}>
+          <NavigationSkeleton />
         </Suspense>
         <ToastProvider>
           <div className="site-shell">

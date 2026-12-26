@@ -4,8 +4,10 @@ import { useMemo } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from './EmptyState'
+import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, SkeletonScreen } from './Skeleton'
 import { SetCard } from './SetCard'
 import './public-ux.css'
+import { resolveListViewState } from '@/lib/list-view-state'
 import { isNailSetTag, nailSetTagLabel } from '@/lib/constants'
 import {
   availableLookbookFilterOptions,
@@ -31,10 +33,14 @@ export function LookbookBrowser({
   sets,
   colorTags,
   canEdit = false,
+  loaded = true,
+  error = null,
 }: {
   sets: PublicLookbookSet[]
   colorTags: string[]
   canEdit?: boolean
+  loaded?: boolean
+  error?: string | null
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -47,9 +53,28 @@ export function LookbookBrowser({
   )
   const active = hasActiveLookbookFilters(filters)
   const setCountLabel = visible.length === 1 ? '1 set' : `${visible.length} sets`
+  const view = resolveListViewState({ loaded, error, count: visible.length })
 
   function update(next: LookbookFilters) {
     router.replace(`${pathname}${lookbookSearchParams(next)}`, { scroll: false })
+  }
+
+  if (view === 'loading') {
+    return (
+      <SkeletonScreen label="Loading lookbook sets">
+        <LookbookFiltersSkeleton />
+        <SetCardGridSkeleton />
+      </SkeletonScreen>
+    )
+  }
+
+  if (view === 'error') {
+    return (
+      <FetchErrorState
+        title="Could not load the lookbook"
+        body={error || 'Give it another try in a moment.'}
+      />
+    )
   }
 
   return (
@@ -173,9 +198,9 @@ export function LookbookBrowser({
         </div>
       </div>
 
-      {sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
+      {view === 'ready' && sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
 
-      {visible.length ? (
+      {view === 'ready' ? (
         <div className="card-grid lookbook-grid">
           {visible.map((set) => (
             <SetCard
@@ -188,7 +213,8 @@ export function LookbookBrowser({
             />
           ))}
         </div>
-      ) : (
+      ) : null}
+      {view === 'empty' ? (
         <EmptyState
           title={sets.length ? 'No sets match those filters' : 'Lookbook photos coming soon'}
           body={
@@ -208,7 +234,7 @@ export function LookbookBrowser({
             )
           }
         />
-      )}
+      ) : null}
     </>
   )
 }

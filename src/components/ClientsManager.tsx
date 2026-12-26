@@ -5,9 +5,11 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
+import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
+import { resolveListViewState } from '@/lib/list-view-state'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
 import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
 import {
@@ -32,7 +34,15 @@ export type ClientRow = {
   nailHistory?: ClientNailHistory | null
 }
 
-export function ClientsManager({ clients }: { clients: ClientRow[] }) {
+export function ClientsManager({
+  clients,
+  loaded = true,
+  loadError = null,
+}: {
+  clients: ClientRow[]
+  loaded?: boolean
+  loadError?: string | null
+}) {
   const router = useRouter()
   const { showToast } = useToast()
   const [loginUrl, setLoginUrl] = useState('')
@@ -52,6 +62,7 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
     () => clients.filter((client) => clientMatchesQuery(client, query)),
     [clients, query],
   )
+  const view = resolveListViewState({ loaded, error: loadError, count: clients.length })
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -238,10 +249,21 @@ export function ClientsManager({ clients }: { clients: ClientRow[] }) {
         </div>
       ) : null}
 
-      {!clients.length ? (
+      {view === 'loading' ? (
+        <SkeletonScreen label="Loading clients">
+          <ClientListSkeleton />
+        </SkeletonScreen>
+      ) : null}
+      {view === 'error' ? (
+        <FetchErrorState
+          title="Could not load clients"
+          body={loadError || 'Give it another try in a moment.'}
+        />
+      ) : null}
+      {view === 'empty' ? (
         <EmptyState title="No clients yet" body="Add a client with a phone number to send the first invite." />
       ) : null}
-      {clients.length && !visibleClients.length ? (
+      {view === 'ready' && !visibleClients.length ? (
         <EmptyState title="No matching clients" body="Try a different name, phone number, or email." />
       ) : null}
       <div className="stack client-list">

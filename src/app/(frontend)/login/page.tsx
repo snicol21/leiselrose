@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { LoginForm } from '@/components/LoginForm'
+import { FormSkeleton } from '@/components/Skeleton'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 
@@ -21,7 +22,7 @@ export default async function LoginPage() {
       <p className="kicker">Invite-only</p>
       <h1>Sign in</h1>
       <p className="lede">Enter your phone number and we will text a 6-digit sign-in code. You can use email instead if that is what the studio has on file. There is no public sign-up.</p>
-      <Suspense>
+      <Suspense fallback={<FormSkeleton fields={2} />}>
         <LoginForm />
       </Suspense>
     </div>

@@ -64,6 +64,7 @@ export default async function StudioClientsPage() {
           isStudioAdmin: isStaff(client),
           nailHistory: historyByClient.get(client.id) || emptyClientNailHistory(),
         }))}
+        loaded
       />
     </>
   )
