@@ -24,6 +24,7 @@ import {
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
+import type { NailStripSlice } from '@/lib/nail-strip-slice'
 
 export type ViewerPhoto = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
 
@@ -34,6 +35,7 @@ export function PhotoViewer({
   onIndexChange,
   share,
   detailStrip,
+  detailStripSlices,
 }: {
   photos: ViewerPhoto[]
   index: number
@@ -41,6 +43,7 @@ export function PhotoViewer({
   onIndexChange: (index: number) => void
   share?: { title: string; path: string; text?: string; photoUrl?: string | null; stripUrl?: string | null }
   detailStrip?: ViewerPhoto | null
+  detailStripSlices?: NailStripSlice[] | null
 }) {
   const viewerRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -65,7 +68,7 @@ export function PhotoViewer({
   const velocityY = useRef(0)
   const lastTap = useRef(0)
   const [nailIndex, setNailIndex] = useState<number | null>(null)
-  const nailSlices = useNailStripSlices(detailStrip?.url)
+  const nailSlices = useNailStripSlices(detailStrip?.url, detailStripSlices)
 
   const photo = photos[index]
   const viewingVideo = isVideoMedia(photo)

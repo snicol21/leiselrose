@@ -8,6 +8,24 @@ export type NailStripSlice = {
   height: number
 }
 
+export function parseStripSlices(value: unknown): NailStripSlice[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const slices: NailStripSlice[] = []
+  for (const item of value) {
+    if (!item || typeof item !== 'object') return null
+    const slice = item as Record<string, unknown>
+    const index = Number(slice.index)
+    const x = Number(slice.x)
+    const y = Number(slice.y)
+    const width = Number(slice.width)
+    const height = Number(slice.height)
+    if (![index, x, y, width, height].every((part) => Number.isFinite(part))) return null
+    if (width <= 0 || height <= 0) return null
+    slices.push({ index, x, y, width, height })
+  }
+  return slices.length ? slices : null
+}
+
 export function inferStripTileCount(naturalWidth: number, naturalHeight: number): number {
   if (!(naturalWidth > 0) || !(naturalHeight > 0)) return STRIP_TILE_COUNT
 

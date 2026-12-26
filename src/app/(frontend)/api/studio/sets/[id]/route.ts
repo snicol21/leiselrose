@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { clearAppointmentLinksForSet, unlinkSetAppointmentIfClientChanged } from '@/lib/appointment-sets'
 import { jsonError, requireStaffRequest } from '@/lib/http'
+import { shouldAutoGenerateStrip } from '@/lib/nail-strip-generate'
+import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import {
@@ -12,6 +14,8 @@ import {
 } from '@/lib/studio-sets'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
 import type { NailSet } from '@/payload-types'
+
+export const maxDuration = 60
 
 async function loadSet(id: string) {
   const payload = await getPayloadClient()
@@ -73,7 +77,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   await unlinkSetAppointmentIfClientChanged(payload, Number(id), parsed.data.clientId)
 
-  const updated = await payload.update({
+  await payload.update({
     collection: 'nail-sets',
     id,
     overrideAccess: true,
@@ -96,13 +100,30 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     },
   })
 
+  let refreshed = (await payload.findByID({
+    collection: 'nail-sets',
+    id,
+    overrideAccess: true,
+    depth: 1,
+  })) as NailSet
+  if (shouldAutoGenerateStrip(refreshed, false) && !refreshed.detailStripImage) {
+    refreshed = (await payload.update({
+      collection: 'nail-sets',
+      id,
+      overrideAccess: true,
+      depth: 1,
+      data: { detailStripStatus: 'generating' },
+    })) as NailSet
+    scheduleDetailStripGeneration(id, {}, parsed.data.clientId)
+  }
+
   revalidateStudioPaths({
     setId: id,
     clientId: parsed.data.clientId,
     previousClientId,
   })
 
-  return NextResponse.json({ set: toStudioSetRecord(updated as NailSet) })
+  return NextResponse.json({ set: toStudioSetRecord(refreshed) })
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {

@@ -1,8 +1,7 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
-import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
 import { SetMedia } from './SetMedia'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
@@ -43,8 +42,6 @@ export function LogSetForm({
   const [completedAtOverride, setCompletedAtOverride] = useState<string | null>(null)
   const completedAt = completedAtOverride ?? localToday
   const [sendReceiptSms, setSendReceiptSms] = useState(false)
-  const [stripDraft, setStripDraft] = useState<NailStripDraft>({ blob: null, include: false })
-  const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
   useUnsavedChanges(dirty && !pending)
 
   const selectedClient = clients.find((client) => String(client.id) === clientId)
@@ -74,9 +71,6 @@ export function LogSetForm({
     data.delete('photos')
     for (const file of photos) data.append('photos', file)
     if (!receiptSmsChecked) data.delete('sendReceiptSms')
-    if (stripDraft.include && stripDraft.blob) {
-      data.set('detailStrip', stripDraft.blob, 'nail-strip.png')
-    }
     const title = String(data.get('title') || 'set')
     const mediaError = validateStudioMediaFiles(photos)
     if (mediaError) {
@@ -127,6 +121,7 @@ export function LogSetForm({
           }}
         />
         <p className="meta">Add photos or short videos from your iPhone Camera Roll. Clips can be up to 25 MB.</p>
+        <p className="meta">A close-up nail strip is generated automatically after you save, from any clear nail photo.</p>
       </div>
       {photoPreviews.length ? (
         <div className={styles.previewGrid}>
@@ -228,13 +223,6 @@ export function LogSetForm({
       <details className="set-more">
         <summary>More details</summary>
         <div className="stack">
-          {photos.length ? (
-            <NailStripEditor
-              sources={photos.filter((file) => !isVideoFile(file))}
-              disabled={pending}
-              onDraftChange={onStripDraft}
-            />
-          ) : null}
           <div className="set-detail-row">
             <div className="field">
               <label htmlFor="shape">Shape</label>

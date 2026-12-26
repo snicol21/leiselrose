@@ -9,8 +9,11 @@ import {
   type NailTechnique,
 } from './constants'
 import { getFullName } from './names'
+import { parseStripSlices, type NailStripSlice } from './nail-strip-slice'
 import { mediaUrl, type PublicPhoto } from './privacy'
 import type { Media, NailSet, User } from '@/payload-types'
+
+export type DetailStripStatus = 'idle' | 'generating' | 'ready' | 'failed'
 
 export type StudioPhoto = PublicPhoto & { id: number }
 
@@ -33,6 +36,9 @@ export type StudioSetRecord = {
   tipCents: number
   photos: StudioPhoto[]
   detailStrip: StudioPhoto | null
+  detailStripStatus: DetailStripStatus
+  detailStripManual: boolean
+  detailStripSlices: NailStripSlice[] | null
   receiptShareToken: string | null
 }
 
@@ -184,8 +190,16 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     tipCents: set.tipCents || 0,
     photos: studioPhotosOf(set),
     detailStrip: studioStripOf(set),
+    detailStripStatus: studioStripStatusOf(set.detailStripStatus),
+    detailStripManual: Boolean(set.detailStripManual),
+    detailStripSlices: parseStripSlices(set.detailStripSlices),
     receiptShareToken: set.receiptShareToken || null,
   }
+}
+
+export function studioStripStatusOf(value: unknown): DetailStripStatus {
+  if (value === 'generating' || value === 'ready' || value === 'failed' || value === 'idle') return value
+  return 'idle'
 }
 
 export function clientHistoryMetrics(

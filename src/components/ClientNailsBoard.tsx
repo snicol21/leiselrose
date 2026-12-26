@@ -7,6 +7,7 @@ import { ShareButton } from './ShareButton'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
+import { parseStripSlices } from '@/lib/nail-strip-slice'
 import { mediaUrl } from '@/lib/privacy'
 import { sharePathForSet } from '@/lib/share'
 import type { Media, NailSet } from '@/payload-types'
@@ -67,6 +68,7 @@ export function ClientNailsBoard({
                 <LookbookPhotos
                   photos={photos}
                   detailStrip={detailStrip}
+                  detailStripSlices={parseStripSlices(set.detailStripSlices)}
                   layout={photos.length > 1 ? 'thumbs' : 'single'}
                   share={{
                     title: set.title,

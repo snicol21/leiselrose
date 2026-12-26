@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { stripLayout } from '../../src/lib/nail-strip'
-import { inferStripTileCount, nailSliceStyle, nailStripSlices } from '../../src/lib/nail-strip-slice'
+import { inferStripTileCount, nailSliceStyle, nailStripSlices, parseStripSlices } from '../../src/lib/nail-strip-slice'
 
 describe('nail strip slicing', () => {
   it('reads tile count from generated strip dimensions instead of a raw aspect guess', () => {
@@ -29,5 +29,14 @@ describe('nail strip slicing', () => {
     const style = nailSliceStyle(slice)
     expect(style.width).toBe(`${100 / slice.width}%`)
     expect(style.left).toBe(`${(-slice.x / slice.width) * 100}%`)
+  })
+
+  it('reads stored slice bounds and ignores missing or broken values', () => {
+    expect(parseStripSlices(null)).toBeNull()
+    expect(parseStripSlices([])).toBeNull()
+    expect(parseStripSlices([{ index: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.4 }])).toEqual([
+      { index: 0, x: 0.1, y: 0.2, width: 0.3, height: 0.4 },
+    ])
+    expect(parseStripSlices([{ index: 0, x: 'nope' }])).toBeNull()
   })
 })

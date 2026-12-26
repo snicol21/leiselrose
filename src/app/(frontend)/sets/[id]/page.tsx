@@ -76,6 +76,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
       <LookbookPhotos
         photos={set.photos}
         detailStrip={set.detailStrip}
+        detailStripSlices={set.detailStripSlices}
         share={{
           title: set.title,
           path: set.sharePath,

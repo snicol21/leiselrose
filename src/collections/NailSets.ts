@@ -84,6 +84,37 @@ export const NailSets: CollectionConfig = {
         description: 'Optional close-up nail strip generated from a hand photo.',
       },
     },
+    {
+      name: 'detailStripStatus',
+      type: 'select',
+      required: false,
+      defaultValue: 'idle',
+      options: [
+        { label: 'Idle', value: 'idle' },
+        { label: 'Generating', value: 'generating' },
+        { label: 'Ready', value: 'ready' },
+        { label: 'Failed', value: 'failed' },
+      ],
+      admin: {
+        description: 'Automatic close-up strip generation status.',
+      },
+    },
+    {
+      name: 'detailStripManual',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'True when staff uploaded or replaced the strip by hand.',
+      },
+    },
+    {
+      name: 'detailStripSlices',
+      type: 'json',
+      required: false,
+      admin: {
+        description: 'Exact normalized tile bounds for the saved close-up strip.',
+      },
+    },
     { name: 'completedAt', type: 'date', required: true },
     {
       name: 'priceCents',

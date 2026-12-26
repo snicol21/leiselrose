@@ -1,0 +1,300 @@
+import { describe, expect, it } from 'vitest'
+import sharp from 'sharp'
+import { friendlyStripError } from '../../src/lib/nail-strip-generate'
+import { stripLayout } from '../../src/lib/nail-strip'
+import {
+  compositeNailStrip,
+  generateNailStripFromImages,
+  selectBestNails,
+  uprightRotationDegrees,
+  type DetectedNail,
+} from '../../src/lib/nail-strip-server'
+
+function nail(partial: Partial<DetectedNail> & Pick<DetectedNail, 'photoIndex' | 'finger'>): DetectedNail {
+  return {
+    box: { ymin: 100, xmin: 100, ymax: 220, xmax: 180 },
+    cuticle: { x: 140, y: 200 },
+    tip: { x: 140, y: 120 },
+    hand: 'left',
+    clarity: 0.9,
+    ...partial,
+  }
+}
+
+describe('strip error messages', () => {
+  it('hides gateway auth internals and ANSI codes from staff', () => {
+    const message = friendlyStripError(
+      new Error('\u001b[31mUnauthenticated request to AI Gateway.\u001b[0m Set AI_GATEWAY_API_KEY.'),
+    )
+    expect(message).toMatch(/not configured/)
+    expect(message).not.toMatch(/AI_GATEWAY_API_KEY/)
+    expect(message).not.toMatch(/\u001b/)
+  })
+})
+
+describe('cuticle to tip upright rotation', () => {
+  it('keeps an already upright nail at 0 degrees', () => {
+    expect(uprightRotationDegrees({ x: 50, y: 80 }, { x: 50, y: 20 })).toBeCloseTo(0, 5)
+  })
+
+  it('rotates a nail pointing right by -90 degrees', () => {
+    expect(uprightRotationDegrees({ x: 20, y: 50 }, { x: 80, y: 50 })).toBeCloseTo(-90, 5)
+  })
+
+  it('rotates an upside-down nail by 180 degrees', () => {
+    const degrees = uprightRotationDegrees({ x: 50, y: 20 }, { x: 50, y: 80 })
+    expect(Math.abs(degrees)).toBeCloseTo(180, 5)
+  })
+
+  it('rotates a -45 degree diagonal nail to upright', () => {
+    // Tip up and to the right: image angle is -45 degrees from +x.
+    const degrees = uprightRotationDegrees({ x: 20, y: 80 }, { x: 80, y: 20 })
+    expect(degrees).toBeCloseTo(-45, 5)
+  })
+})
+
+describe('best nail selection', () => {
+  it('filters low clarity detections and keeps at most five nails', () => {
+    const detections = [
+      nail({ photoIndex: 0, finger: 'thumb', clarity: 0.91 }),
+      nail({ photoIndex: 0, finger: 'index', clarity: 0.88, box: { ymin: 100, xmin: 220, ymax: 220, xmax: 300 } }),
+      nail({ photoIndex: 0, finger: 'middle', clarity: 0.86, box: { ymin: 100, xmin: 340, ymax: 220, xmax: 420 } }),
+      nail({ photoIndex: 0, finger: 'ring', clarity: 0.84, box: { ymin: 100, xmin: 460, ymax: 220, xmax: 540 } }),
+      nail({ photoIndex: 0, finger: 'pinky', clarity: 0.82, box: { ymin: 100, xmin: 580, ymax: 220, xmax: 660 } }),
+      nail({ photoIndex: 1, finger: 'thumb', clarity: 0.4, box: { ymin: 40, xmin: 40, ymax: 90, xmax: 90 } }),
+    ]
+    const selected = selectBestNails(detections)
+    expect(selected).toHaveLength(5)
+    expect(selected.map((item) => item.finger)).toEqual(['thumb', 'index', 'middle', 'ring', 'pinky'])
+    expect(selected.every((item) => item.clarity >= 0.45)).toBe(true)
+  })
+
+  it('deduplicates overlapping boxes on the same photo and keeps the sharper nail', () => {
+    const detections = [
+      nail({
+        photoIndex: 0,
+        finger: 'index',
+        clarity: 0.7,
+        box: { ymin: 100, xmin: 100, ymax: 240, xmax: 200 },
+      }),
+      nail({
+        photoIndex: 0,
+        finger: 'index',
+        clarity: 0.95,
+        box: { ymin: 110, xmin: 108, ymax: 236, xmax: 198 },
+      }),
+      nail({
+        photoIndex: 1,
+        finger: 'middle',
+        clarity: 0.9,
+        box: { ymin: 80, xmin: 300, ymax: 210, xmax: 390 },
+      }),
+    ]
+    const selected = selectBestNails(detections)
+    expect(selected).toHaveLength(2)
+    expect(selected[0]?.clarity).toBe(0.95)
+    expect(selected[1]?.finger).toBe('middle')
+  })
+
+  it('prefers the sharpest view of each finger across photos', () => {
+    const detections = [
+      nail({ photoIndex: 0, finger: 'index', clarity: 0.62 }),
+      nail({ photoIndex: 1, finger: 'index', clarity: 0.93, box: { ymin: 50, xmin: 50, ymax: 180, xmax: 140 } }),
+      nail({ photoIndex: 1, finger: 'middle', clarity: 0.9, box: { ymin: 50, xmin: 180, ymax: 180, xmax: 270 } }),
+    ]
+    const selected = selectBestNails(detections)
+    expect(selected).toHaveLength(2)
+    expect(selected[0]?.photoIndex).toBe(1)
+    expect(selected[0]?.clarity).toBe(0.93)
+  })
+
+  it('requires at least two clear nails and never fills with skin-only tiles', () => {
+    expect(selectBestNails([nail({ photoIndex: 0, finger: 'thumb', clarity: 0.9 })])).toEqual([])
+    expect(
+      selectBestNails([
+        nail({ photoIndex: 0, finger: 'thumb', clarity: 0.2 }),
+        nail({ photoIndex: 0, finger: 'index', clarity: 0.3 }),
+      ]),
+    ).toEqual([])
+  })
+
+  it('sorts unknown fingers left to right', () => {
+    const detections = [
+      nail({
+        photoIndex: 0,
+        finger: 'unknown',
+        clarity: 0.8,
+        box: { ymin: 100, xmin: 400, ymax: 200, xmax: 470 },
+        cuticle: { x: 435, y: 190 },
+        tip: { x: 435, y: 110 },
+      }),
+      nail({
+        photoIndex: 0,
+        finger: 'unknown',
+        clarity: 0.85,
+        box: { ymin: 100, xmin: 120, ymax: 200, xmax: 190 },
+        cuticle: { x: 155, y: 190 },
+        tip: { x: 155, y: 110 },
+      }),
+    ]
+    const selected = selectBestNails(detections)
+    expect(selected.map((item) => item.box.xmin)).toEqual([120, 400])
+  })
+})
+
+type MarkerNail = {
+  cx: number
+  cy: number
+  length: number
+  width: number
+  angleDeg: number
+}
+
+function paintOrientedNail(
+  data: Buffer,
+  width: number,
+  height: number,
+  nailSpec: MarkerNail,
+) {
+  const rad = (nailSpec.angleDeg * Math.PI) / 180
+  const tipDx = Math.cos(rad)
+  const tipDy = Math.sin(rad)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const dx = x - nailSpec.cx
+      const dy = y - nailSpec.cy
+      const along = dx * tipDx + dy * tipDy
+      const across = -dx * tipDy + dy * tipDx
+      if (Math.abs(across) > nailSpec.width / 2) continue
+      if (along < -nailSpec.length / 2 || along > nailSpec.length / 2) continue
+      const i = (y * width + x) * 3
+      const tipBand = along > nailSpec.length / 2 - 8
+      const cuticleBand = along < -nailSpec.length / 2 + 8
+      if (tipBand) {
+        data[i] = 255
+        data[i + 1] = 255
+        data[i + 2] = 255
+      } else if (cuticleBand) {
+        data[i] = 20
+        data[i + 1] = 220
+        data[i + 2] = 40
+      } else {
+        data[i] = 220
+        data[i + 1] = 40
+        data[i + 2] = 120
+      }
+    }
+  }
+}
+
+function detectionFromSpec(photoIndex: number, spec: MarkerNail, width: number, height: number, finger: DetectedNail['finger']): DetectedNail {
+  const rad = (spec.angleDeg * Math.PI) / 180
+  const tip = {
+    x: ((spec.cx + Math.cos(rad) * (spec.length / 2)) / width) * 1000,
+    y: ((spec.cy + Math.sin(rad) * (spec.length / 2)) / height) * 1000,
+  }
+  const cuticle = {
+    x: ((spec.cx - Math.cos(rad) * (spec.length / 2)) / width) * 1000,
+    y: ((spec.cy - Math.sin(rad) * (spec.length / 2)) / height) * 1000,
+  }
+  const xs = [tip.x, cuticle.x]
+  const ys = [tip.y, cuticle.y]
+  const padX = (spec.width / width) * 1000
+  const padY = (spec.width / height) * 1000
+  return {
+    photoIndex,
+    finger,
+    hand: 'right',
+    clarity: 0.95,
+    cuticle,
+    tip,
+    box: {
+      xmin: Math.min(...xs) - padX,
+      xmax: Math.max(...xs) + padX,
+      ymin: Math.min(...ys) - padY,
+      ymax: Math.max(...ys) + padY,
+    },
+  }
+}
+
+async function centroid(
+  png: Buffer,
+  match: (r: number, g: number, b: number) => boolean,
+): Promise<{ x: number; y: number; count: number }> {
+  const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true })
+  let count = 0
+  let x = 0
+  let y = 0
+  for (let py = 0; py < info.height; py += 1) {
+    for (let px = 0; px < info.width; px += 1) {
+      const i = (py * info.width + px) * info.channels
+      if (!match(data[i] || 0, data[i + 1] || 0, data[i + 2] || 0)) continue
+      count += 1
+      x += px
+      y += py
+    }
+  }
+  return { x: count ? x / count : 0, y: count ? y / count : 0, count }
+}
+
+describe('sharp nail strip compositing', () => {
+  it('rotates synthetic nails upright, centers them, and returns exact slice bounds', async () => {
+    const width = 640
+    const height = 420
+    const raw = Buffer.alloc(width * height * 3, 30)
+    const specs: MarkerNail[] = [
+      { cx: 120, cy: 210, length: 90, width: 36, angleDeg: 0 },
+      { cx: 320, cy: 210, length: 90, width: 36, angleDeg: 90 },
+      { cx: 520, cy: 210, length: 90, width: 36, angleDeg: 180 },
+    ]
+    for (const spec of specs) paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const detections = [
+      detectionFromSpec(0, specs[0]!, width, height, 'index'),
+      detectionFromSpec(0, specs[1]!, width, height, 'middle'),
+      detectionFromSpec(0, specs[2]!, width, height, 'ring'),
+    ]
+
+    const generated = await generateNailStripFromImages([photo], detections)
+    const layout = stripLayout(3)
+    expect(generated.width).toBe(layout.width)
+    expect(generated.height).toBe(layout.height)
+    expect(generated.slices).toHaveLength(3)
+    expect(generated.slices[0]?.x).toBeCloseTo(layout.tiles[0]!.x / layout.width, 5)
+    expect(generated.slices[1]?.width).toBeCloseTo(layout.tileWidth / layout.width, 5)
+
+    for (let index = 0; index < 3; index += 1) {
+      const slot = layout.tiles[index]!
+      const tile = await sharp(generated.png)
+        .extract({ left: slot.x, top: slot.y, width: slot.width, height: slot.height })
+        .png()
+        .toBuffer()
+      const tip = await centroid(tile, (r, g, b) => r > 240 && g > 240 && b > 240)
+      const cuticle = await centroid(tile, (r, g, b) => g > 180 && r < 80 && b < 90)
+      expect(tip.count).toBeGreaterThan(8)
+      expect(cuticle.count).toBeGreaterThan(8)
+      expect(tip.y).toBeLessThan(cuticle.y)
+      expect(Math.abs(tip.x - slot.width / 2)).toBeLessThan(28)
+      expect(Math.abs(cuticle.x - slot.width / 2)).toBeLessThan(28)
+    }
+  })
+
+  it('composites a strip from already selected nails', async () => {
+    const width = 300
+    const height = 300
+    const raw = Buffer.alloc(width * height * 3, 24)
+    const specs: MarkerNail[] = [
+      { cx: 90, cy: 150, length: 80, width: 32, angleDeg: -45 },
+      { cx: 210, cy: 150, length: 80, width: 32, angleDeg: -90 },
+    ]
+    for (const spec of specs) paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const nails = [
+      detectionFromSpec(0, specs[0]!, width, height, 'thumb'),
+      detectionFromSpec(0, specs[1]!, width, height, 'index'),
+    ]
+    const generated = await compositeNailStrip([photo], nails)
+    expect(generated.png.length).toBeGreaterThan(100)
+    expect(generated.slices).toHaveLength(2)
+  })
+})

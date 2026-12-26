@@ -174,6 +174,7 @@ export default async function StudioClientHistoryPage({
                 <LookbookPhotos
                   photos={set.photos}
                   detailStrip={set.detailStrip}
+                  detailStripSlices={set.detailStripSlices}
                   layout="thumbs"
                   share={{
                     title: set.title,
