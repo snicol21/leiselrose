@@ -48,7 +48,7 @@ export default async function MyNailsPage() {
         </Link>
       </div>
       <ClientNailsBoard
-        sets={result.docs as NailSet[]}
+        sets={(result.docs as NailSet[]).map((set) => ({ ...set, notes: null, tipCents: null }))}
         showEmptyLookbookLink={false}
         emptyBody={
           isStaff(user)

@@ -37,6 +37,7 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
     record.title,
     record.clientId ?? 'none',
     record.priceCents,
+    record.tipCents,
     record.completedAt,
     record.photos.map((photo) => photo.id).join('-'),
     record.tags.join('-'),

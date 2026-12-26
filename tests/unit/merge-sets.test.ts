@@ -17,7 +17,6 @@ function visit(partial: Partial<MergeableSet> = {}): MergeableSet {
     id: 10,
     title: 'December 2026 Visit: Lina',
     notes: 'Charged $30 + $5 tip. Month only from 2026 nails.pdf, day TBD',
-    paymentNotes: 'Gave $35',
     completedAt: '2026-12-15T12:00:00.000Z',
     shape: '',
     length: '',
@@ -30,6 +29,7 @@ function visit(partial: Partial<MergeableSet> = {}): MergeableSet {
     clientId: 4,
     clientName: 'Lina',
     priceCents: 3500,
+    tipCents: 500,
     durationMinutes: null,
     photoIds: [],
     detailStripId: null,
@@ -42,7 +42,6 @@ function photoSet(partial: Partial<MergeableSet> = {}): MergeableSet {
     id: 71,
     title: 'Christmas Storybook',
     notes: 'Holiday shimmer',
-    paymentNotes: '',
     completedAt: '2026-12-24T12:00:00.000Z',
     shape: 'Almond',
     length: 'Medium',
@@ -55,6 +54,7 @@ function photoSet(partial: Partial<MergeableSet> = {}): MergeableSet {
     clientId: null,
     clientName: null,
     priceCents: 0,
+    tipCents: 0,
     durationMinutes: 90,
     photoIds: [201, 202],
     detailStripId: 301,
@@ -65,11 +65,11 @@ function photoSet(partial: Partial<MergeableSet> = {}): MergeableSet {
 function candidate(partial: Partial<MergeCandidate> & Pick<MergeCandidate, 'id' | 'title'>): MergeCandidate {
   return {
     notes: '',
-    paymentNotes: '',
     completedAt: '2026-12-15T12:00:00.000Z',
     clientId: null,
     clientName: null,
     priceCents: 0,
+    tipCents: 0,
     photoCount: 0,
     photoUrl: null,
     photoAlt: partial.title,
@@ -93,6 +93,7 @@ describe('mergeSets', () => {
     expect(merged.title).toBe('Christmas Storybook')
     expect(merged.clientId).toBe(4)
     expect(merged.priceCents).toBe(3500)
+    expect(merged.tipCents).toBe(500)
     expect(merged.completedAt).toBe('2026-12-15T12:00:00.000Z')
     expect(merged.photoIds).toEqual([201, 202])
     expect(merged.detailStripId).toBe(301)
@@ -108,7 +109,6 @@ describe('mergeSets', () => {
     expect(merged.notes).toContain('Charged $30 + $5 tip')
     expect(merged.notes).toContain('Holiday shimmer')
     expect(merged.notes.includes('\n')).toBe(true)
-    expect(merged.paymentNotes).toBe('Gave $35')
   })
 
   it('merges an unassigned photo set with a photo-less paid visit', () => {
@@ -116,13 +116,13 @@ describe('mergeSets', () => {
     expect(merged.title).toBe('Christmas Storybook')
     expect(merged.clientId).toBe(4)
     expect(merged.priceCents).toBe(3500)
+    expect(merged.tipCents).toBe(500)
     expect(merged.completedAt).toBe('2026-12-15T12:00:00.000Z')
     expect(merged.photoIds).toEqual([201, 202])
     expect(merged.detailStripId).toBe(301)
     expect(merged.shape).toBe('Almond')
     expect(merged.featuredInLookbook).toBe(true)
     expect(merged.notes).toBe('Holiday shimmer\nCharged $30 + $5 tip. Month only from 2026 nails.pdf, day TBD')
-    expect(merged.paymentNotes).toBe('Gave $35')
   })
 
   it('dedupes photos by media id and keeps the target cover first', () => {
@@ -148,7 +148,7 @@ describe('mergeSets', () => {
         featuredInLookbook: false,
         leiselsPick: false,
         notes: 'Same note',
-        paymentNotes: 'Cash',
+        tipCents: 200,
       }),
       photoSet({
         tags: ['minimal', 'christmas'],
@@ -157,7 +157,7 @@ describe('mergeSets', () => {
         featuredInLookbook: true,
         leiselsPick: true,
         notes: 'Same note',
-        paymentNotes: 'Cash',
+        tipCents: 200,
       }),
     )
     expect(merged.tags).toEqual(['minimal', 'christmas'])
@@ -165,7 +165,7 @@ describe('mergeSets', () => {
     expect(merged.vibeTags).toEqual([{ tag: 'soft' }, { tag: 'glossy' }])
     expect(merged.shape).toBe('Square')
     expect(merged.notes).toBe('Same note')
-    expect(merged.paymentNotes).toBe('Cash')
+    expect(merged.tipCents).toBe(200)
     expect(merged.featuredInLookbook).toBe(true)
     expect(merged.leiselsPick).toBe(true)
   })
@@ -702,11 +702,11 @@ describe('studio set triage filters', () => {
         id: 71,
         title: 'Christmas Storybook',
         notes: '',
-        paymentNotes: '',
         completedAt: '2026-12-24T12:00:00.000Z',
         clientId: null,
         clientName: null,
         priceCents: 0,
+        tipCents: 0,
         photos: [{ url: '/photo.jpg', alt: 'Cover' }],
       }),
     ).toMatchObject({ photoCount: 1, photoUrl: '/photo.jpg', photoAlt: 'Cover' })

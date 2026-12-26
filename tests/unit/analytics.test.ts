@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { computeStudioAnalytics, formatStudioDateTime } from '../../src/lib/analytics'
+import {
+  computeStudioAnalytics,
+  formatMoney,
+  formatStudioDateTime,
+  formatStudioSetMoney,
+  totalReceivedCents,
+} from '../../src/lib/analytics'
 
 describe('studio analytics', () => {
   const now = new Date('2026-12-24T12:00:00.000Z')
@@ -8,6 +14,7 @@ describe('studio analytics', () => {
       clientId: '1',
       completedAt: '2026-12-02T12:00:00.000Z',
       priceCents: 5000,
+      tipCents: 1000,
       durationMinutes: 60,
       technique: 'Gel Polish',
     },
@@ -15,6 +22,7 @@ describe('studio analytics', () => {
       clientId: '1',
       completedAt: '2026-12-20T12:00:00.000Z',
       priceCents: 8000,
+      tipCents: 1500,
       durationMinutes: 120,
       technique: 'Gel-X',
     },
@@ -22,6 +30,7 @@ describe('studio analytics', () => {
       clientId: '2',
       completedAt: '2026-11-10T12:00:00.000Z',
       priceCents: 7000,
+      tipCents: 500,
       durationMinutes: 90,
       technique: 'Gel-X',
     },
@@ -29,8 +38,12 @@ describe('studio analytics', () => {
 
   it('calculates revenue, frequency, repeat clients, and average duration by technique', () => {
     const analytics = computeStudioAnalytics(sets, now)
-    expect(analytics.revenueAllTimeCents).toBe(20000)
-    expect(analytics.revenueThisMonthCents).toBe(13000)
+    expect(analytics.chargedAllTimeCents).toBe(20000)
+    expect(analytics.tipsAllTimeCents).toBe(3000)
+    expect(analytics.revenueAllTimeCents).toBe(23000)
+    expect(analytics.chargedThisMonthCents).toBe(13000)
+    expect(analytics.tipsThisMonthCents).toBe(2500)
+    expect(analytics.revenueThisMonthCents).toBe(15500)
     expect(analytics.totalSets).toBe(3)
     expect(analytics.activeClients).toBe(2)
     expect(analytics.repeatClients).toBe(1)
@@ -50,15 +63,32 @@ describe('studio analytics', () => {
           clientId: '',
           completedAt: '2026-12-21T12:00:00.000Z',
           priceCents: 4000,
+          tipCents: 0,
           durationMinutes: 0,
           technique: 'Unknown',
         },
       ],
       now,
     )
-    expect(analytics.revenueAllTimeCents).toBe(24000)
+    expect(analytics.revenueAllTimeCents).toBe(27000)
     expect(analytics.totalSets).toBe(4)
     expect(analytics.activeClients).toBe(2)
+  })
+
+  it('returns zeros instead of NaN when the studio has no sets', () => {
+    const analytics = computeStudioAnalytics([], now)
+    expect(analytics.revenueAllTimeCents).toBe(0)
+    expect(analytics.revenueThisMonthCents).toBe(0)
+    expect(analytics.chargedAllTimeCents).toBe(0)
+    expect(analytics.tipsAllTimeCents).toBe(0)
+    expect(analytics.totalSets).toBe(0)
+    expect(analytics.setsPerWeek).toBe(0)
+    expect(analytics.setsPerMonth).toBe(0)
+    expect(analytics.averageDurationByTechnique).toEqual([])
+    expect(formatMoney(Number.NaN)).toBe('$0.00')
+    expect(totalReceivedCents(6500, 1000)).toBe(7500)
+    expect(formatStudioSetMoney(6500, 1000)).toBe('Charged $65.00 · Tip $10.00 · Total $75.00')
+    expect(formatStudioSetMoney(6500, 0)).toBe('Charged $65.00')
   })
 
   it('formats studio timestamps in Mountain Time', () => {

@@ -227,6 +227,7 @@ export interface NailSet {
   detailStripImage?: (number | null) | Media;
   completedAt: string;
   priceCents?: number | null;
+  tipCents?: number | null;
   durationMinutes?: number | null;
   shape?: ('Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval') | null;
   length?: ('Short' | 'Medium' | 'Long') | null;
@@ -270,12 +271,10 @@ export interface NailSet {
     | null;
   featuredInLookbook?: boolean | null;
   leiselsPick?: boolean | null;
-  notes?: string | null;
   /**
-   * Charged amount, tip, or other payment breakdown. Studio only.
+   * Private studio notes. Hidden from clients, receipts, and the Lookbook.
    */
-  paymentNotes?: string | null;
-  aftercareTip?: string | null;
+  notes?: string | null;
   receiptShareToken?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -514,6 +513,7 @@ export interface NailSetsSelect<T extends boolean = true> {
   detailStripImage?: T;
   completedAt?: T;
   priceCents?: T;
+  tipCents?: T;
   durationMinutes?: T;
   shape?: T;
   length?: T;
@@ -534,8 +534,6 @@ export interface NailSetsSelect<T extends boolean = true> {
   featuredInLookbook?: T;
   leiselsPick?: T;
   notes?: T;
-  paymentNotes?: T;
-  aftercareTip?: T;
   receiptShareToken?: T;
   updatedAt?: T;
   createdAt?: T;

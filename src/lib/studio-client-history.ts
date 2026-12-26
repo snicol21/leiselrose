@@ -8,6 +8,7 @@ export type ClientNailHistorySetInput = {
   completedAt?: string | null
   createdAt?: string | null
   priceCents?: number | null
+  tipCents?: number | null
   thumbnailUrl?: string | null
   photos?: Array<{ url?: string | null } | null> | null
   clientId?: number | null
@@ -71,7 +72,10 @@ export function clientNailHistory(sets: ClientNailHistorySetInput[]): ClientNail
   return {
     setCount: sets.length,
     lastSetAt: sorted[0] ? setDateValue(sorted[0]) : null,
-    totalCents: sets.reduce((sum, set) => sum + (set.priceCents || 0), 0),
+    totalCents: sets.reduce(
+      (sum, set) => sum + Math.max(0, set.priceCents || 0) + Math.max(0, set.tipCents || 0),
+      0,
+    ),
     recentSets,
     remainingCount: Math.max(0, sets.length - recentSets.length),
   }

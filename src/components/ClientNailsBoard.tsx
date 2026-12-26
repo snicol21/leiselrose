@@ -73,7 +73,6 @@ export function ClientNailsBoard({
                   .filter(Boolean)
                   .join(' · ')}
               </p>
-              {set.notes ? <p>{set.notes}</p> : null}
               <div className="chip-row client-set-actions">
                 <ShareButton
                   className="btn btn-primary"

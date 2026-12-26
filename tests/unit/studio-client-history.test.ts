@@ -12,6 +12,7 @@ const peach = {
   title: 'Peach Glass Almonds',
   completedAt: '2026-12-14T12:00:00.000Z',
   priceCents: 6500,
+  tipCents: 1000,
   thumbnailUrl: '/media/peach.png',
   clientId: 1,
 }
@@ -30,6 +31,7 @@ describe('client nail history aggregation', () => {
         title: 'Milk Bath Squares',
         completedAt: '2026-11-02T12:00:00.000Z',
         priceCents: 4000,
+        tipCents: 500,
         thumbnailUrl: '/media/milk.png',
         clientId: 1,
       },
@@ -38,6 +40,7 @@ describe('client nail history aggregation', () => {
         title: 'Cloud Oval Gel',
         createdAt: '2026-10-20T12:00:00.000Z',
         priceCents: 5500,
+        tipCents: 0,
         photos: [{ url: '/media/cloud.png' }],
         clientId: 1,
       },
@@ -45,10 +48,10 @@ describe('client nail history aggregation', () => {
 
     expect(history.setCount).toBe(3)
     expect(history.lastSetAt).toBe('2026-12-14T12:00:00.000Z')
-    expect(history.totalCents).toBe(16000)
+    expect(history.totalCents).toBe(17500)
     expect(history.recentSets.map((set) => set.id)).toEqual([11, 8, 4])
     expect(history.remainingCount).toBe(0)
-    expect(formatClientNailHistorySummary(history)).toBe('Last set Dec 14 · 3 sets · $160')
+    expect(formatClientNailHistorySummary(history)).toBe('Last set Dec 14 · 3 sets · $175')
   })
 
   it('uses singular set copy and omits a zero dollar total', () => {

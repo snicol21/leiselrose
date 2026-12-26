@@ -17,7 +17,6 @@ export type StudioSetRecord = {
   id: number
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   shape: NailShape | ''
   length: NailLength | ''
@@ -30,6 +29,7 @@ export type StudioSetRecord = {
   clientId: number | null
   clientName: string | null
   priceCents: number
+  tipCents: number
   durationMinutes: number | null
   photos: StudioPhoto[]
   detailStrip: StudioPhoto | null
@@ -45,7 +45,6 @@ export type ClientHistoryMetrics = {
 export type ParsedSetUpdate = {
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   shape: NailShape | null
   length: NailLength | null
@@ -57,6 +56,7 @@ export type ParsedSetUpdate = {
   leiselsPick: boolean
   clientId: number | null
   priceCents: number
+  tipCents: number
   durationMinutes: number | null
 }
 
@@ -168,7 +168,6 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     id: set.id,
     title: set.title,
     notes: set.notes || '',
-    paymentNotes: set.paymentNotes || '',
     completedAt: set.completedAt,
     shape: set.shape || '',
     length: set.length || '',
@@ -181,6 +180,7 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     clientId: relationId(set.client),
     clientName: clientNameOf(set),
     priceCents: set.priceCents || 0,
+    tipCents: set.tipCents || 0,
     durationMinutes: set.durationMinutes ?? null,
     photos: studioPhotosOf(set),
     detailStrip: studioStripOf(set),
@@ -189,14 +189,17 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
 }
 
 export function clientHistoryMetrics(
-  sets: Array<{ completedAt: string; priceCents?: number | null }>,
+  sets: Array<{ completedAt: string; priceCents?: number | null; tipCents?: number | null }>,
 ): ClientHistoryMetrics {
   const sorted = [...sets].sort(
     (a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime(),
   )
   return {
     totalVisits: sets.length,
-    totalReceivedCents: sets.reduce((sum, set) => sum + (set.priceCents || 0), 0),
+    totalReceivedCents: sets.reduce(
+      (sum, set) => sum + Math.max(0, set.priceCents || 0) + Math.max(0, set.tipCents || 0),
+      0,
+    ),
     lastVisitAt: sorted[0]?.completedAt || null,
   }
 }
@@ -237,7 +240,14 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
       ? Number(body.priceCents)
       : dollarsToCents(priceSource ?? 0)
   if (priceCents == null || !Number.isFinite(priceCents) || priceCents < 0) {
-    return { error: 'Enter the amount received in dollars.' }
+    return { error: 'Enter the charged amount in dollars.' }
+  }
+
+  const tipSource = body.tip
+  const tipCents =
+    body.tipCents !== undefined && body.tip === undefined ? Number(body.tipCents) : dollarsToCents(tipSource ?? 0)
+  if (tipCents == null || !Number.isFinite(tipCents) || tipCents < 0) {
+    return { error: 'Enter the tip in dollars.' }
   }
 
   let durationMinutes: number | null = null
@@ -252,7 +262,6 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
     data: {
       title,
       notes: String(body.notes || ''),
-      paymentNotes: String(body.paymentNotes || ''),
       completedAt,
       shape: shapeRaw ? (shapeRaw as NailShape) : null,
       length: lengthRaw ? (lengthRaw as NailLength) : null,
@@ -264,6 +273,7 @@ export function parseSetUpdate(body: Record<string, unknown>): { data?: ParsedSe
       leiselsPick: Boolean(body.leiselsPick),
       clientId,
       priceCents: Math.round(priceCents),
+      tipCents: Math.round(tipCents),
       durationMinutes,
     },
   }

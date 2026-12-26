@@ -2,6 +2,7 @@ export type AnalyticsSet = {
   clientId: string
   completedAt: string
   priceCents: number
+  tipCents?: number
   durationMinutes: number
   technique: string
 }
@@ -13,7 +14,11 @@ export type DurationByTechnique = {
 }
 
 export type StudioAnalytics = {
+  chargedAllTimeCents: number
+  tipsAllTimeCents: number
   revenueAllTimeCents: number
+  chargedThisMonthCents: number
+  tipsThisMonthCents: number
   revenueThisMonthCents: number
   totalSets: number
   activeClients: number
@@ -21,6 +26,10 @@ export type StudioAnalytics = {
   setsPerWeek: number
   setsPerMonth: number
   averageDurationByTechnique: DurationByTechnique[]
+}
+
+export function totalReceivedCents(priceCents?: number | null, tipCents?: number | null): number {
+  return Math.max(0, Math.round(priceCents || 0)) + Math.max(0, Math.round(tipCents || 0))
 }
 
 function monthKey(date: Date): string {
@@ -32,11 +41,14 @@ export function computeStudioAnalytics(
   now: Date = new Date(),
 ): StudioAnalytics {
   const totalSets = sets.length
-  const revenueAllTimeCents = sets.reduce((sum, set) => sum + (set.priceCents || 0), 0)
+  const chargedAllTimeCents = sets.reduce((sum, set) => sum + Math.max(0, set.priceCents || 0), 0)
+  const tipsAllTimeCents = sets.reduce((sum, set) => sum + Math.max(0, set.tipCents || 0), 0)
+  const revenueAllTimeCents = chargedAllTimeCents + tipsAllTimeCents
   const thisMonth = monthKey(now)
-  const revenueThisMonthCents = sets
-    .filter((set) => monthKey(new Date(set.completedAt)) === thisMonth)
-    .reduce((sum, set) => sum + (set.priceCents || 0), 0)
+  const thisMonthSets = sets.filter((set) => monthKey(new Date(set.completedAt)) === thisMonth)
+  const chargedThisMonthCents = thisMonthSets.reduce((sum, set) => sum + Math.max(0, set.priceCents || 0), 0)
+  const tipsThisMonthCents = thisMonthSets.reduce((sum, set) => sum + Math.max(0, set.tipCents || 0), 0)
+  const revenueThisMonthCents = chargedThisMonthCents + tipsThisMonthCents
 
   const counts = new Map<string, number>()
   for (const set of sets) {
@@ -77,7 +89,11 @@ export function computeStudioAnalytics(
     .sort((a, b) => a.technique.localeCompare(b.technique))
 
   return {
+    chargedAllTimeCents,
+    tipsAllTimeCents,
     revenueAllTimeCents,
+    chargedThisMonthCents,
+    tipsThisMonthCents,
     revenueThisMonthCents,
     totalSets,
     activeClients,
@@ -89,7 +105,15 @@ export function computeStudioAnalytics(
 }
 
 export function formatMoney(cents: number): string {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((cents || 0) / 100)
+  const safe = Number.isFinite(cents) ? cents : 0
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(safe / 100)
+}
+
+export function formatStudioSetMoney(priceCents?: number | null, tipCents?: number | null): string {
+  const charged = formatMoney(priceCents || 0)
+  const tip = Math.max(0, Math.round(tipCents || 0))
+  if (!tip) return `Charged ${charged}`
+  return `Charged ${charged} · Tip ${formatMoney(tip)} · Total ${formatMoney(totalReceivedCents(priceCents, tip))}`
 }
 
 export function formatDuration(minutes: number): string {

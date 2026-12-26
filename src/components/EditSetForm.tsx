@@ -25,7 +25,6 @@ type ClientOption = { id: number; displayName: string; isAdmin?: boolean | null 
 function detailsSnapshot(values: {
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   shape: string
   length: string
@@ -37,6 +36,7 @@ function detailsSnapshot(values: {
   leiselsPick: boolean
   clientId: string
   price: string
+  tip: string
   durationMinutes: string
 }) {
   return JSON.stringify(values)
@@ -55,7 +55,6 @@ export function EditSetForm({
   const { showToast } = useToast()
   const [title, setTitle] = useState(set.title)
   const [notes, setNotes] = useState(set.notes)
-  const [paymentNotes, setPaymentNotes] = useState(set.paymentNotes)
   const [completedAt, setCompletedAt] = useState(toDateInputValue(set.completedAt))
   const [shape, setShape] = useState(set.shape)
   const [length, setLength] = useState(set.length)
@@ -71,6 +70,7 @@ export function EditSetForm({
     return [...clients, { id: set.clientId, displayName: set.clientName || 'Linked client' }]
   }, [clients, set.clientId, set.clientName])
   const [price, setPrice] = useState(centsToDollarsInput(set.priceCents))
+  const [tip, setTip] = useState(centsToDollarsInput(set.tipCents))
   const [durationMinutes, setDurationMinutes] = useState(
     set.durationMinutes != null ? String(set.durationMinutes) : '',
   )
@@ -87,7 +87,6 @@ export function EditSetForm({
     detailsSnapshot({
       title: set.title,
       notes: set.notes,
-      paymentNotes: set.paymentNotes,
       completedAt: toDateInputValue(set.completedAt),
       shape: set.shape,
       length: set.length,
@@ -99,6 +98,7 @@ export function EditSetForm({
       leiselsPick: set.leiselsPick,
       clientId: set.clientId ? String(set.clientId) : '',
       price: centsToDollarsInput(set.priceCents),
+      tip: centsToDollarsInput(set.tipCents),
       durationMinutes: set.durationMinutes != null ? String(set.durationMinutes) : '',
     }),
   )
@@ -109,7 +109,6 @@ export function EditSetForm({
   const currentSnapshot = detailsSnapshot({
     title,
     notes,
-    paymentNotes,
     completedAt,
     shape,
     length,
@@ -121,6 +120,7 @@ export function EditSetForm({
     leiselsPick,
     clientId,
     price,
+    tip,
     durationMinutes,
   })
   const dirty = currentSnapshot !== savedSnapshot
@@ -138,7 +138,6 @@ export function EditSetForm({
       body: JSON.stringify({
         title,
         notes,
-        paymentNotes,
         completedAt,
         shape,
         length,
@@ -150,6 +149,7 @@ export function EditSetForm({
         leiselsPick,
         clientId: clientId || null,
         price,
+        tip,
         durationMinutes,
       }),
     })
@@ -415,15 +415,22 @@ export function EditSetForm({
       <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>
         <h2>Set details</h2>
         <div className="field">
-          <label htmlFor="title">Title</label>
-          <input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+          <label htmlFor="clientId">Client</label>
+          <select id="clientId" value={clientId} onChange={(event) => setClientId(event.target.value)}>
+            <option value="">Unassigned</option>
+            {pickerClients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {studioClientPickerLabel(client)}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="field">
-          <label htmlFor="notes">Description / notes</label>
-          <textarea id="notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+          <label htmlFor="title">Set title</label>
+          <input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required />
         </div>
         <div className="field date-field">
-          <label htmlFor="completedAt">Date performed</label>
+          <label htmlFor="completedAt">Date</label>
           <input
             id="completedAt"
             className="native-date-input"
@@ -433,92 +440,33 @@ export function EditSetForm({
             required
           />
         </div>
-        <div className="filter-row">
+        <div className="money-row">
           <div className="field">
-            <label htmlFor="shape">Shape</label>
-            <select id="shape" value={shape} onChange={(event) => setShape(event.target.value as typeof shape)}>
-              <option value="">Not set</option>
-              {SHAPES.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="length">Length</label>
-            <select id="length" value={length} onChange={(event) => setLength(event.target.value as typeof length)}>
-              <option value="">Not set</option>
-              {LENGTHS.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="technique">Technique</label>
-            <select
-              id="technique"
-              value={technique}
-              onChange={(event) => setTechnique(event.target.value as typeof technique)}
-            >
-              <option value="">Not set</option>
-              {TECHNIQUES.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="durationMinutes">Duration (minutes)</label>
+            <label htmlFor="price">Charged ($)</label>
             <input
-              id="durationMinutes"
+              id="price"
               type="number"
+              inputMode="decimal"
               min={0}
-              inputMode="numeric"
-              value={durationMinutes}
-              onChange={(event) => setDurationMinutes(event.target.value)}
+              step="0.01"
+              placeholder="0.00"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
             />
           </div>
-        </div>
-        <SetTagsField
-          value={{ tags, colorTags, vibeTags }}
-          onChange={(next) => {
-            setTags(next.tags)
-            setColorTags(next.colorTags)
-            setVibeTags(next.vibeTags)
-          }}
-          disabled={pending}
-        />
-        <div className="field">
-          <label htmlFor="clientId">Linked client</label>
-          <select id="clientId" value={clientId} onChange={(event) => setClientId(event.target.value)}>
-            <option value="">None (Lookbook only)</option>
-            {pickerClients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {studioClientPickerLabel(client)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="price">Amount received (USD)</label>
-          <input
-            id="price"
-            type="number"
-            inputMode="decimal"
-            min={0}
-            step="0.01"
-            placeholder="$0.00"
-            value={price}
-            onChange={(event) => setPrice(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="paymentNotes">Payment notes</label>
-          <textarea
-            id="paymentNotes"
-            rows={2}
-            placeholder="Charged $65, tip $10"
-            value={paymentNotes}
-            onChange={(event) => setPaymentNotes(event.target.value)}
-          />
+          <div className="field">
+            <label htmlFor="tip">Tip ($)</label>
+            <input
+              id="tip"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              step="0.01"
+              placeholder="0.00"
+              value={tip}
+              onChange={(event) => setTip(event.target.value)}
+            />
+          </div>
         </div>
         <label>
           <input
@@ -528,14 +476,77 @@ export function EditSetForm({
           />
           Feature in Lookbook
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={leiselsPick}
-            onChange={(event) => setLeiselsPick(event.target.checked)}
-          />
-          Leisel&apos;s Pick
-        </label>
+        <details className="set-more">
+          <summary>More details</summary>
+          <div className="stack">
+            <div className="filter-row">
+              <div className="field">
+                <label htmlFor="shape">Shape</label>
+                <select id="shape" value={shape} onChange={(event) => setShape(event.target.value as typeof shape)}>
+                  <option value="">Not set</option>
+                  {SHAPES.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="length">Length</label>
+                <select id="length" value={length} onChange={(event) => setLength(event.target.value as typeof length)}>
+                  <option value="">Not set</option>
+                  {LENGTHS.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="technique">Technique</label>
+                <select
+                  id="technique"
+                  value={technique}
+                  onChange={(event) => setTechnique(event.target.value as typeof technique)}
+                >
+                  <option value="">Not set</option>
+                  {TECHNIQUES.map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="durationMinutes">Duration (minutes)</label>
+                <input
+                  id="durationMinutes"
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={durationMinutes}
+                  onChange={(event) => setDurationMinutes(event.target.value)}
+                />
+              </div>
+            </div>
+            <SetTagsField
+              value={{ tags, colorTags, vibeTags }}
+              onChange={(next) => {
+                setTags(next.tags)
+                setColorTags(next.colorTags)
+                setVibeTags(next.vibeTags)
+              }}
+              disabled={pending}
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={leiselsPick}
+                onChange={(event) => setLeiselsPick(event.target.checked)}
+              />
+              Leisel&apos;s Pick
+            </label>
+            <div className="field">
+              <label htmlFor="notes">Leisel&apos;s notes</label>
+              <textarea id="notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+              <p className="meta">Private studio notes. Clients never see these.</p>
+            </div>
+          </div>
+        </details>
         {error ? (
           <p className="error" role="alert">
             {error}

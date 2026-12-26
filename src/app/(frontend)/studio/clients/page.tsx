@@ -37,6 +37,7 @@ export default async function StudioClientsPage() {
         completedAt: record.completedAt,
         createdAt: doc.createdAt,
         priceCents: record.priceCents,
+        tipCents: record.tipCents,
         thumbnailUrl: record.photos[0]?.url || record.detailStrip?.url || null,
         clientId: record.clientId,
       }

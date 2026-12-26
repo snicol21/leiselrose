@@ -14,6 +14,7 @@ const PRIVATE_MARKERS = [
   '$80.00',
   '$40.00',
   'priceCents',
+  'tipCents',
   'paymentNotes',
 ]
 

@@ -90,7 +90,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     data: {
       title: merged.title,
       notes: merged.notes,
-      paymentNotes: merged.paymentNotes,
       completedAt: merged.completedAt,
       shape: (merged.shape || null) as NailSet['shape'],
       length: (merged.length || null) as NailSet['length'],
@@ -102,6 +101,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       leiselsPick: merged.leiselsPick,
       client: merged.clientId,
       priceCents: merged.priceCents,
+      tipCents: merged.tipCents,
       durationMinutes: merged.durationMinutes,
       photos: merged.photoIds,
       detailStripImage: merged.detailStripId,

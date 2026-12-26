@@ -7,7 +7,6 @@ export type MergeableSet = {
   id: number
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   shape: string
   length: string
@@ -20,6 +19,7 @@ export type MergeableSet = {
   clientId: number | null
   clientName?: string | null
   priceCents: number | null
+  tipCents: number | null
   durationMinutes: number | null
   photoIds: number[]
   detailStripId: number | null
@@ -28,7 +28,6 @@ export type MergeableSet = {
 export type MergedSetPayload = {
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   shape: string | null
   length: string | null
@@ -40,6 +39,7 @@ export type MergedSetPayload = {
   leiselsPick: boolean
   clientId: number | null
   priceCents: number
+  tipCents: number
   durationMinutes: number | null
   photoIds: number[]
   detailStripId: number | null
@@ -49,11 +49,11 @@ export type MergeCandidate = {
   id: number
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   clientId: number | null
   clientName: string | null
   priceCents: number
+  tipCents: number
   photoCount: number
   photoUrl: string | null
   photoAlt: string | null
@@ -70,11 +70,11 @@ export type MergeScoreSet = {
   id?: number
   title?: string
   notes?: string
-  paymentNotes?: string
   completedAt?: string
   clientId: number | null
   clientName?: string | null
   priceCents?: number | null
+  tipCents?: number | null
   photoCount?: number
   photos?: unknown[]
   photoIds?: unknown[]
@@ -116,7 +116,6 @@ export function mergeableFromStudioSet(set: {
   id: number
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   shape: string
   length: string
@@ -129,6 +128,7 @@ export function mergeableFromStudioSet(set: {
   clientId: number | null
   clientName: string | null
   priceCents: number
+  tipCents: number
   durationMinutes: number | null
   photos: Array<{ id: number }>
   detailStrip: { id: number } | null
@@ -137,7 +137,6 @@ export function mergeableFromStudioSet(set: {
     id: set.id,
     title: set.title,
     notes: set.notes,
-    paymentNotes: set.paymentNotes,
     completedAt: set.completedAt,
     shape: set.shape,
     length: set.length,
@@ -150,6 +149,7 @@ export function mergeableFromStudioSet(set: {
     clientId: set.clientId,
     clientName: set.clientName,
     priceCents: set.priceCents,
+    tipCents: set.tipCents,
     durationMinutes: set.durationMinutes,
     photoIds: set.photos.map((photo) => photo.id),
     detailStripId: set.detailStrip?.id ?? null,
@@ -164,7 +164,6 @@ export function mergeableFromNailSet(
     id: set.id,
     title: set.title,
     notes: set.notes || '',
-    paymentNotes: set.paymentNotes || '',
     completedAt: set.completedAt,
     shape: set.shape || '',
     length: set.length || '',
@@ -177,6 +176,7 @@ export function mergeableFromNailSet(
     clientId: relationId(set.client),
     clientName: extras?.clientName ?? null,
     priceCents: set.priceCents ?? 0,
+    tipCents: set.tipCents ?? 0,
     durationMinutes: set.durationMinutes ?? null,
     photoIds: photoIdsOf(set),
     detailStripId: relationId(set.detailStripImage),
@@ -187,11 +187,11 @@ export function toMergeCandidate(set: {
   id: number
   title: string
   notes: string
-  paymentNotes: string
   completedAt: string
   clientId: number | null
   clientName: string | null
   priceCents: number
+  tipCents?: number
   photos: Array<{ url: string; alt: string }>
   tags?: string[]
   colorTags?: string[]
@@ -205,11 +205,11 @@ export function toMergeCandidate(set: {
     id: set.id,
     title: set.title,
     notes: set.notes,
-    paymentNotes: set.paymentNotes,
     completedAt: set.completedAt,
     clientId: set.clientId,
     clientName: set.clientName,
     priceCents: set.priceCents,
+    tipCents: set.tipCents || 0,
     photoCount: set.photos.length,
     photoUrl: photo?.url || null,
     photoAlt: photo?.alt || set.title,
@@ -269,12 +269,20 @@ function priceOf(set: MergeableSet): number {
   return set.priceCents || 0
 }
 
+function tipOf(set: MergeableSet): number {
+  return set.tipCents || 0
+}
+
+function receivedOf(set: MergeableSet): number {
+  return priceOf(set) + tipOf(set)
+}
+
 function hasClientOrPayment(set: MergeableSet): boolean {
-  return set.clientId != null || priceOf(set) > 0
+  return set.clientId != null || receivedOf(set) > 0
 }
 
 function isUnassignedPhotoSet(set: MergeableSet): boolean {
-  return set.clientId == null && priceOf(set) <= 0
+  return set.clientId == null && receivedOf(set) <= 0
 }
 
 function isGenericVisitTitle(title: string, clientName?: string | null): boolean {
@@ -315,6 +323,13 @@ function pickPriceCents(target: MergeableSet, source: MergeableSet): number {
   if (priceOf(source) > 0) return priceOf(source)
   if (target.priceCents == null && source.priceCents == null) return 0
   return target.priceCents ?? source.priceCents ?? 0
+}
+
+function pickTipCents(target: MergeableSet, source: MergeableSet): number {
+  if (tipOf(target) > 0) return tipOf(target)
+  if (tipOf(source) > 0) return tipOf(source)
+  if (target.tipCents == null && source.tipCents == null) return 0
+  return target.tipCents ?? source.tipCents ?? 0
 }
 
 function joinNotes(targetValue: string, sourceValue: string): string {
@@ -370,7 +385,6 @@ export function mergeSets(target: MergeableSet, source: MergeableSet): MergedSet
   return {
     title: pickTitle(target, source),
     notes: joinNotes(target.notes, source.notes),
-    paymentNotes: joinNotes(target.paymentNotes, source.paymentNotes),
     completedAt: pickCompletedAt(target, source),
     shape: filled(target.shape) || filled(source.shape),
     length: filled(target.length) || filled(source.length),
@@ -382,6 +396,7 @@ export function mergeSets(target: MergeableSet, source: MergeableSet): MergedSet
     leiselsPick: Boolean(target.leiselsPick || source.leiselsPick),
     clientId: target.clientId ?? source.clientId,
     priceCents: pickPriceCents(target, source),
+    tipCents: pickTipCents(target, source),
     durationMinutes: target.durationMinutes ?? source.durationMinutes,
     photoIds: uniquePhotoIds(target, source),
     detailStripId: target.detailStripId ?? source.detailStripId,
@@ -468,7 +483,7 @@ function photoCountOf(set: MergeScoreSet): number {
 }
 
 function hasClientOrPrice(set: MergeScoreSet): boolean {
-  return set.clientId != null || (set.priceCents || 0) > 0
+  return set.clientId != null || (set.priceCents || 0) + (set.tipCents || 0) > 0
 }
 
 function isComplementaryPair(current: MergeScoreSet, candidate: MergeScoreSet): boolean {
@@ -528,7 +543,6 @@ function keywordTokens(set: MergeScoreSet): Set<string> {
   const raw = [
     set.title || '',
     set.notes || '',
-    set.paymentNotes || '',
     set.clientName || '',
     ...(set.colorTags || []),
     ...(set.vibeTags || []),
@@ -690,7 +704,6 @@ export function mergeCandidateMatchesQuery(set: MergeCandidate, query: string): 
     formatDate(set.completedAt),
     set.completedAt.slice(0, 10),
     set.notes,
-    set.paymentNotes,
     ...(set.reasons || []),
   ]
     .join(' ')

@@ -96,25 +96,6 @@ export function LogSetForm({
   return (
     <form id="log-set-form" className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
       <div className="field">
-        <label htmlFor="clientId">Client</label>
-        <select
-          id="clientId"
-          name="clientId"
-          value={clientId}
-          onChange={(event) => {
-            setClientId(event.target.value)
-            markDirty()
-          }}
-        >
-          <option value="">Unassigned</option>
-          {clients.map((client) => (
-            <option key={client.id} value={client.id}>
-              {studioClientPickerLabel(client)}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
         <label htmlFor="photos">Photos</label>
         <input
           id="photos"
@@ -151,9 +132,25 @@ export function LogSetForm({
           ))}
         </div>
       ) : null}
-      {photos.length ? (
-        <NailStripEditor sources={photos} disabled={pending} onDraftChange={onStripDraft} />
-      ) : null}
+      <div className="field">
+        <label htmlFor="clientId">Client</label>
+        <select
+          id="clientId"
+          name="clientId"
+          value={clientId}
+          onChange={(event) => {
+            setClientId(event.target.value)
+            markDirty()
+          }}
+        >
+          <option value="">Unassigned</option>
+          {clients.map((client) => (
+            <option key={client.id} value={client.id}>
+              {studioClientPickerLabel(client)}
+            </option>
+          ))}
+        </select>
+      </div>
       <div className="field">
         <label htmlFor="title">Set title</label>
         <input id="title" name="title" required />
@@ -173,80 +170,99 @@ export function LogSetForm({
           required
         />
       </div>
-      <div className="filter-row">
+      <div className="money-row">
         <div className="field">
-          <label htmlFor="shape">Shape</label>
-          <select id="shape" name="shape" defaultValue="">
-            <option value="">Not set</option>
-            {SHAPES.map((shape) => (
-              <option key={shape}>{shape}</option>
-            ))}
-          </select>
+          <label htmlFor="price">Charged ($)</label>
+          <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" enterKeyHint="next" />
         </div>
         <div className="field">
-          <label htmlFor="length">Length</label>
-          <select id="length" name="length" defaultValue="">
-            <option value="">Not set</option>
-            {LENGTHS.map((length) => (
-              <option key={length}>{length}</option>
-            ))}
-          </select>
+          <label htmlFor="tip">Tip ($)</label>
+          <input id="tip" name="tip" type="number" inputMode="decimal" min={0} step="0.01" placeholder="0.00" enterKeyHint="next" />
         </div>
-        <div className="field">
-          <label htmlFor="technique">Technique</label>
-          <select id="technique" name="technique" defaultValue="">
-            <option value="">Not set</option>
-            {TECHNIQUES.map((technique) => (
-              <option key={technique}>{technique}</option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="durationMinutes">Duration (minutes)</label>
-          <input id="durationMinutes" name="durationMinutes" type="number" inputMode="numeric" min={0} enterKeyHint="next" />
-        </div>
-      </div>
-      <div className="field">
-        <label htmlFor="price">Price charged (USD)</label>
-        <input id="price" name="price" type="number" inputMode="decimal" min={0} step="0.01" placeholder="$0.00" enterKeyHint="next" />
-      </div>
-      <SetTagsField
-        value={{ tags, colorTags, vibeTags }}
-        onChange={(next) => {
-          setTags(next.tags)
-          setColorTags(next.colorTags)
-          setVibeTags(next.vibeTags)
-          markDirty()
-        }}
-        disabled={pending}
-        colorTagsName="colorTags"
-        vibeTagsName="vibeTags"
-        studioTagsName="tags"
-      />
-      <div className="field">
-        <label htmlFor="notes">Leisel&apos;s notes</label>
-        <textarea id="notes" name="notes" rows={3} />
       </div>
       <label>
         <input type="checkbox" name="featuredInLookbook" /> Feature in Lookbook
       </label>
-      <label>
-        <input type="checkbox" name="leiselsPick" /> Leisel&apos;s Pick
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          name="sendReceiptSms"
-          checked={receiptSmsChecked}
-          disabled={Boolean(smsBlockReason)}
-          onChange={(event) => {
-            setSendReceiptSms(event.target.checked)
-            markDirty()
-          }}
-        />{' '}
-        Send receipt SMS
-      </label>
-      {smsBlockReason ? <p className={`meta ${styles.smsNote}`}>{smsBlockReason}</p> : null}
+      {clientId ? (
+        <>
+          <label>
+            <input
+              type="checkbox"
+              name="sendReceiptSms"
+              checked={receiptSmsChecked}
+              disabled={Boolean(smsBlockReason)}
+              onChange={(event) => {
+                setSendReceiptSms(event.target.checked)
+                markDirty()
+              }}
+            />{' '}
+            Send receipt SMS
+          </label>
+          {smsBlockReason ? <p className={`meta ${styles.smsNote}`}>{smsBlockReason}</p> : null}
+        </>
+      ) : null}
+      <details className="set-more">
+        <summary>More details</summary>
+        <div className="stack">
+          {photos.length ? (
+            <NailStripEditor sources={photos} disabled={pending} onDraftChange={onStripDraft} />
+          ) : null}
+          <div className="filter-row">
+            <div className="field">
+              <label htmlFor="shape">Shape</label>
+              <select id="shape" name="shape" defaultValue="">
+                <option value="">Not set</option>
+                {SHAPES.map((shape) => (
+                  <option key={shape}>{shape}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="length">Length</label>
+              <select id="length" name="length" defaultValue="">
+                <option value="">Not set</option>
+                {LENGTHS.map((length) => (
+                  <option key={length}>{length}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="technique">Technique</label>
+              <select id="technique" name="technique" defaultValue="">
+                <option value="">Not set</option>
+                {TECHNIQUES.map((technique) => (
+                  <option key={technique}>{technique}</option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="durationMinutes">Duration (minutes)</label>
+              <input id="durationMinutes" name="durationMinutes" type="number" inputMode="numeric" min={0} enterKeyHint="next" />
+            </div>
+          </div>
+          <SetTagsField
+            value={{ tags, colorTags, vibeTags }}
+            onChange={(next) => {
+              setTags(next.tags)
+              setColorTags(next.colorTags)
+              setVibeTags(next.vibeTags)
+              markDirty()
+            }}
+            disabled={pending}
+            colorTagsName="colorTags"
+            vibeTagsName="vibeTags"
+            studioTagsName="tags"
+          />
+          <label>
+            <input type="checkbox" name="leiselsPick" /> Leisel&apos;s Pick
+          </label>
+          <div className="field">
+            <label htmlFor="notes">Leisel&apos;s notes</label>
+            <textarea id="notes" name="notes" rows={3} />
+            <p className="meta">Private studio notes. Clients never see these.</p>
+          </div>
+        </div>
+      </details>
       {error ? (
         <p className="error" role="alert">
           {error}
