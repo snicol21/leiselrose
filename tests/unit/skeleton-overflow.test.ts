@@ -61,7 +61,7 @@ const CASES: SkeletonCase[] = [
     name: 'GenericPageSkeleton',
     element: createElement(
       SkeletonScreen,
-      { label: 'Loading page' },
+      { label: 'Loading page' } as Parameters<typeof SkeletonScreen>[0],
       createElement(Skeleton, { className: 'skeleton-title' }),
       createElement(Skeleton, { className: 'skeleton-line' }),
       createElement(Skeleton, { className: 'skeleton-line skeleton-line-sm' }),
