@@ -9,7 +9,6 @@ export function ShareButton({
   text,
   path,
   photoUrl,
-  stripUrl,
   className = 'btn btn-ghost',
   iconOnly = false,
 }: {
@@ -17,7 +16,6 @@ export function ShareButton({
   text?: string
   path: string
   photoUrl?: string | null
-  stripUrl?: string | null
   className?: string
   iconOnly?: boolean
 }) {
@@ -39,7 +37,7 @@ export function ShareButton({
       </button>
       <ShareNailsSheet
         open={open}
-        payload={{ title, text, path, photoUrl, stripUrl }}
+        payload={{ title, text, path, photoUrl }}
         onClose={() => setOpen(false)}
       />
     </>

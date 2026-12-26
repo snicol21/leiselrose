@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
-import { DetailStrip } from './DetailStrip'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import type { PublicLookbookSet } from '@/lib/privacy'
@@ -61,10 +60,8 @@ export function SetCard({
           title={set.title}
           sharePath={sharePath}
           photoUrl={shareImageUrl(set.photos)}
-          stripUrl={set.detailStrip?.url}
           editHref={editHref}
         />
-        <DetailStrip photo={set.detailStrip} slices={set.detailStripSlices} compact />
       </div>
       {href ? (
         <Link className="card-link" href={href}>
@@ -84,12 +81,9 @@ export function SetCard({
                   path: sharePath,
                   text: `${set.title} by Leisel Rose`,
                   photoUrl: shareImageUrl(set.photos),
-                  stripUrl: set.detailStrip?.url,
                 }
               : undefined
           }
-          detailStrip={set.detailStrip}
-          detailStripSlices={set.detailStripSlices}
           onClose={() => setActive(null)}
           onIndexChange={setActive}
         />

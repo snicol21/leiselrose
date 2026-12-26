@@ -180,7 +180,6 @@ export function StudioSetsBrowser({
               title={set.title}
               photo={set.photos[0]}
               sharePhotoUrl={shareImageUrl(set.photos)}
-              strip={set.detailStrip}
               sharePath={studioSharePath(set)}
               priceCents={set.priceCents}
               tipCents={set.tipCents}

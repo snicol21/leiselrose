@@ -6,9 +6,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
 import { receiptSmsBody } from '@/lib/sms-templates'
-import { isVideoFile, mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
+import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
-import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
 
 export const maxDuration = 60
 
@@ -53,29 +52,6 @@ export async function POST(request: Request) {
     photoIds.push(media.id)
   }
 
-  let detailStripImage: number | null = null
-  let detailStripManual = false
-  const stripFile = form.get('detailStrip')
-  if (stripFile instanceof File && stripFile.size > 0) {
-    const buffer = Buffer.from(await stripFile.arrayBuffer())
-    const media = await payload.create({
-      collection: 'media',
-      overrideAccess: true,
-      data: { alt: `${title} close-up nail strip by Leisel Rose` },
-      file: {
-        data: buffer,
-        mimetype: stripFile.type || 'image/png',
-        name: stripFile.name || 'nail-strip.png',
-        size: stripFile.size,
-      },
-    })
-    detailStripImage = media.id
-    detailStripManual = true
-  }
-
-  const hasStillPhotos = files.some((file) => !isVideoFile(file))
-  const shouldGenerate = hasStillPhotos && !detailStripManual
-
   const created = await payload.create({
     collection: 'nail-sets',
     overrideAccess: true,
@@ -83,10 +59,6 @@ export async function POST(request: Request) {
       title,
       client: clientId,
       photos: photoIds,
-      detailStripImage,
-      detailStripManual,
-      detailStripStatus: detailStripManual ? 'ready' : shouldGenerate ? 'generating' : 'idle',
-      detailStripStartedAt: shouldGenerate ? new Date().toISOString() : null,
       completedAt: String(form.get('completedAt') || new Date().toISOString()),
       priceCents,
       tipCents,
@@ -119,10 +91,6 @@ export async function POST(request: Request) {
       body: receiptSmsBody(created.receiptShareToken, created.title),
     })
     smsStatus = sms.status
-  }
-
-  if (shouldGenerate) {
-    scheduleDetailStripGeneration(created.id, {}, clientId)
   }
 
   revalidateStudioPaths({ setId: created.id, clientId })

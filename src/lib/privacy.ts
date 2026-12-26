@@ -1,5 +1,4 @@
 import { PII_KEYS } from './constants'
-import { parseStripSlices, type NailStripSlice } from './nail-strip-slice'
 
 export type PublicPhoto = {
   url: string
@@ -22,8 +21,6 @@ export type PublicLookbookSet = {
   completedAt: string
   leiselsPick: boolean
   photos: PublicPhoto[]
-  detailStrip?: PublicPhoto | null
-  detailStripSlices?: NailStripSlice[] | null
 }
 
 export type PublicReceipt = {
@@ -63,8 +60,6 @@ type SetLike = {
   featuredInLookbook?: boolean | null
   priceCents?: number | null
   photos?: (MediaLike | string | number | null)[] | null
-  detailStripImage?: MediaLike | string | number | null
-  detailStripSlices?: unknown
   receiptShareToken?: string | null
 }
 
@@ -127,8 +122,6 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
     completedAt: doc.completedAt || '',
     leiselsPick: Boolean(doc.leiselsPick),
     photos,
-    detailStrip: mediaUrl(doc.detailStripImage),
-    detailStripSlices: parseStripSlices(doc.detailStripSlices),
   }
 }
 

@@ -12,7 +12,6 @@ export type ShareNailsPayload = {
   text?: string
   path: string
   photoUrl?: string | null
-  stripUrl?: string | null
 }
 
 function canShareFiles(file: File) {
@@ -107,7 +106,6 @@ export function ShareNailsSheet({
       const blob = await renderShareCard({
         title: payload.title,
         photoUrl: payload.photoUrl,
-        stripUrl: payload.stripUrl,
         kind,
       })
       const url = URL.createObjectURL(blob)

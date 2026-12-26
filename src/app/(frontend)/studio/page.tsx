@@ -108,7 +108,6 @@ export default async function StudioHomePage() {
                 title={set.title}
                 photo={set.photos[0]}
                 sharePhotoUrl={shareImageUrl(set.photos)}
-                strip={set.detailStrip}
                 sharePath={
                   set.featuredInLookbook
                     ? `/sets/${set.id}`

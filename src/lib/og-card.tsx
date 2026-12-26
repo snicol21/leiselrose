@@ -5,14 +5,12 @@ import { SITE_TAGLINE } from './site'
 type BrandCardInput = {
   title?: string
   photoUrl?: string | null
-  stripUrl?: string | null
 }
 
 export async function renderBrandOgImage(input: BrandCardInput = {}) {
-  const [wordmark, photo, strip] = await Promise.all([
+  const [wordmark, photo] = await Promise.all([
     wordmarkSrc(),
     fetchImageDataUrl(input.photoUrl),
-    fetchImageDataUrl(input.stripUrl),
   ])
   const title = (input.title || '').trim()
   const hasPhoto = Boolean(photo)
@@ -81,26 +79,9 @@ export async function renderBrandOgImage(input: BrandCardInput = {}) {
               >
                 {title || SITE_TAGLINE}
               </div>
-              {strip ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    width: '100%',
-                    height: 92,
-                    borderRadius: 16,
-                    overflow: 'hidden',
-                    border: `1px solid ${OG_PEACH}`,
-                    background: '#141418',
-                  }}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={strip} alt="" width={hasPhoto ? 620 : 980} height={92} style={{ objectFit: 'cover' }} />
-                </div>
-              ) : (
-                <div style={{ display: 'flex', fontSize: 26, color: OG_PEACH }}>
-                  {title ? SITE_TAGLINE : 'Invite-only nail art studio'}
-                </div>
-              )}
+              <div style={{ display: 'flex', fontSize: 26, color: OG_PEACH }}>
+                {title ? SITE_TAGLINE : 'Invite-only nail art studio'}
+              </div>
             </div>
             <div style={{ display: 'flex', fontSize: 24, color: OG_PEACH, letterSpacing: 1 }}>leiselrose.com</div>
           </div>

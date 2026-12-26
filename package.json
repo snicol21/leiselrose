@@ -19,18 +19,15 @@
     "seed:admins": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-admins.ts",
     "seed:demo": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-demo.ts",
     "backfill:names": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-user-names.ts",
-    "backfill:strips": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/regenerate-nail-strips.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "1.5.0",
     "@payloadcms/db-postgres": "3.97.0",
     "@payloadcms/next": "3.97.0",
     "@payloadcms/richtext-lexical": "3.97.0",
     "@payloadcms/storage-vercel-blob": "3.97.0",
     "@payloadcms/ui": "3.97.0",
-    "ai": "7.1.20",
     "cross-env": "10.1.0",
     "dotenv": "16.4.7",
     "graphql": "^16.11.0",
@@ -39,8 +36,7 @@
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "sharp": "0.34.4",
-    "twilio": "^5.10.3",
-    "zod": "4.6.7"
+    "twilio": "^5.10.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",

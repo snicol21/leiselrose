@@ -75,14 +75,11 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
       <p className="meta">{formatDate(set.completedAt)}</p>
       <LookbookPhotos
         photos={set.photos}
-        detailStrip={set.detailStrip}
-        detailStripSlices={set.detailStripSlices}
         share={{
           title: set.title,
           path: set.sharePath,
           text: `${set.title} by Leisel Rose`,
           photoUrl: shareImageUrl(set.photos),
-          stripUrl: set.detailStrip?.url,
         }}
       />
       <div className="tag-row">
@@ -99,7 +96,6 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
           text={`${set.title} by Leisel Rose`}
           path={set.sharePath}
           photoUrl={shareImageUrl(set.photos)}
-          stripUrl={set.detailStrip?.url}
         />
         <Link className="btn btn-ghost" href="/lookbook">
           <ActionIcon name="back" />

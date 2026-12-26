@@ -7,7 +7,6 @@ import { ShareButton } from './ShareButton'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
-import { parseStripSlices } from '@/lib/nail-strip-slice'
 import { mediaUrl } from '@/lib/privacy'
 import { sharePathForSet } from '@/lib/share'
 import type { Media, NailSet } from '@/payload-types'
@@ -53,9 +52,6 @@ export function ClientNailsBoard({
           const photos = (set.photos || [])
             .map((photo) => mediaUrl((photo as Media) || null))
             .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo))
-          const detailStrip = mediaUrl(
-            set.detailStripImage && typeof set.detailStripImage === 'object' ? (set.detailStripImage as Media) : null,
-          )
           const sharePath = sharePathForSet({
             id: set.id,
             featuredInLookbook: set.featuredInLookbook,
@@ -67,15 +63,12 @@ export function ClientNailsBoard({
               {photos.length ? (
                 <LookbookPhotos
                   photos={photos}
-                  detailStrip={detailStrip}
-                  detailStripSlices={parseStripSlices(set.detailStripSlices)}
                   layout={photos.length > 1 ? 'thumbs' : 'single'}
                   share={{
                     title: set.title,
                     path: sharePath,
                     text: `${set.title} by Leisel Rose`,
                     photoUrl: shareImageUrl(photos),
-                    stripUrl: detailStrip?.url,
                   }}
                 />
               ) : (
@@ -95,7 +88,6 @@ export function ClientNailsBoard({
                   text={`${set.title} by Leisel Rose`}
                   path={sharePath}
                   photoUrl={shareImageUrl(photos)}
-                  stripUrl={detailStrip?.url}
                 />
                 {set.receiptShareToken ? (
                   <Link className="btn btn-ghost" href={`/receipt/${set.receiptShareToken}`}>

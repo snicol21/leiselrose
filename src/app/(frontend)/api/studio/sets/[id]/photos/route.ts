@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
-import { detailStripGeneratingData, shouldAutoGenerateStrip } from '@/lib/nail-strip-generate'
-import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
@@ -9,19 +7,6 @@ import { photoIdsOf, relationId, reorderPhotoIds, toStudioSetRecord } from '@/li
 import type { NailSet } from '@/payload-types'
 
 export const maxDuration = 60
-
-async function queueStripIfNeeded(payload: Awaited<ReturnType<typeof getPayloadClient>>, set: NailSet) {
-  if (!shouldAutoGenerateStrip(set, true)) return set
-  const updated = (await payload.update({
-    collection: 'nail-sets',
-    id: set.id,
-    overrideAccess: true,
-    depth: 1,
-    data: detailStripGeneratingData(),
-  })) as NailSet
-  scheduleDetailStripGeneration(set.id, {}, relationId(set.client))
-  return updated
-}
 
 async function loadSet(id: string) {
   const payload = await getPayloadClient()
@@ -75,9 +60,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     depth: 1,
     data: { photos: photoIds },
   })
-  const withStatus = await queueStripIfNeeded(payload, updated as NailSet)
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
-  return NextResponse.json({ set: toStudioSetRecord(withStatus) })
+  return NextResponse.json({ set: toStudioSetRecord(updated as NailSet) })
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -98,7 +82,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     depth: 1,
     data: { photos: nextIds },
   })
-  const withStatus = await queueStripIfNeeded(payload, updated as NailSet)
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
-  return NextResponse.json({ set: toStudioSetRecord(withStatus) })
+  return NextResponse.json({ set: toStudioSetRecord(updated as NailSet) })
 }

@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
-import { detailStripGeneratingData, shouldAutoGenerateStrip } from '@/lib/nail-strip-generate'
-import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
 import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { photoIdsOf, relationId, toStudioSetRecord } from '@/lib/studio-sets'
@@ -41,17 +39,6 @@ export async function DELETE(
     depth: 1,
     data: { photos: current.filter((item) => item !== removeId) },
   })) as NailSet
-  let record = updated
-  if (shouldAutoGenerateStrip(updated, true)) {
-    record = (await payload.update({
-      collection: 'nail-sets',
-      id,
-      overrideAccess: true,
-      depth: 1,
-      data: detailStripGeneratingData(),
-    })) as NailSet
-    scheduleDetailStripGeneration(id, {}, relationId(set.client))
-  }
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
-  return NextResponse.json({ set: toStudioSetRecord(record) })
+  return NextResponse.json({ set: toStudioSetRecord(updated) })
 }
