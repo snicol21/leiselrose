@@ -1,9 +1,7 @@
 export const FLOATING_BACK_STACK_KEY = 'lr-floating-back-stack'
 
-const TOP_LEVEL_PATHS = new Set([
+const ALWAYS_HIDDEN_PATHS = new Set([
   '/',
-  '/lookbook',
-  '/my-nails',
   '/studio',
   '/studio/activity',
   '/studio/sets',
@@ -12,6 +10,8 @@ const TOP_LEVEL_PATHS = new Set([
   '/studio/appointments',
   '/studio/sms',
 ])
+
+const HISTORY_DEPENDENT_PATHS = new Set(['/lookbook', '/my-nails'])
 
 export function normalizePathname(pathname: string): string {
   const path = (pathname.split('?')[0] || '/').trim() || '/'
@@ -26,10 +26,17 @@ const STUDIO_PAGES_WITH_BACK_LINK = [
   /^\/studio\/clients\/[^/]+\/preview$/,
 ]
 
-export function shouldShowFloatingBack(pathname: string): boolean {
+export function shouldShowFloatingBack(
+  pathname: string,
+  stack: readonly string[] = [],
+): boolean {
   const path = normalizePathname(pathname)
-  if (TOP_LEVEL_PATHS.has(path)) return false
-  return !STUDIO_PAGES_WITH_BACK_LINK.some((pattern) => pattern.test(path))
+  if (ALWAYS_HIDDEN_PATHS.has(path)) return false
+  if (STUDIO_PAGES_WITH_BACK_LINK.some((pattern) => pattern.test(path))) return false
+  if (HISTORY_DEPENDENT_PATHS.has(path)) {
+    return previousDistinctPath(stack, path) !== null
+  }
+  return true
 }
 
 export function parentRouteForPath(pathname: string): string {
