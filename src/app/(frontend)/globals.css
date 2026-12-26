@@ -1925,6 +1925,28 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   min-width: 0;
   padding: 0 8px;
 }
+.nail-strip-tile-editor,
+.nail-strip-tile-panel,
+.nail-strip-editor {
+  max-width: 100%;
+  min-width: 0;
+}
+.nail-strip-tile-panel {
+  padding-bottom: 8px;
+}
+.nail-strip-tile-preview {
+  width: 110px;
+  height: 140px;
+  max-width: 100%;
+  border-radius: 14px;
+  background: #0b0a0c;
+  border: 1px solid rgb(244 178 161 / 0.28);
+}
+.nail-strip-tile input[type='range'] {
+  width: 100%;
+  max-width: 100%;
+  accent-color: #f4b2a1;
+}
 
 .toast-stack {
   position: fixed;

@@ -6,6 +6,8 @@ import {
   applyNailQaCorrections,
   applyNailTileVignette,
   compositeNailStrip,
+  compositeNailStripFromTiles,
+  detailStripTilesFromDetectedNails,
   generateNailStripFromImages,
   isElongatedNailBox,
   mapZoomedCropBoxToFullImage,
@@ -420,6 +422,30 @@ describe('sharp nail strip compositing', () => {
     const generated = await compositeNailStrip([photo], nails)
     expect(generated.png.length).toBeGreaterThan(100)
     expect(generated.slices).toHaveLength(2)
+  })
+
+  it('renders a strip from saved tile crops without calling vision', async () => {
+    const width = 300
+    const height = 300
+    const raw = Buffer.alloc(width * height * 3, 24)
+    const specs: MarkerNail[] = [
+      { cx: 90, cy: 150, length: 80, width: 32, angleDeg: -90 },
+      { cx: 210, cy: 150, length: 80, width: 32, angleDeg: -90 },
+    ]
+    for (const spec of specs) paintOrientedNail(raw, width, height, spec)
+    const photo = await sharp(raw, { raw: { width, height, channels: 3 } }).png().toBuffer()
+    const nails = [
+      detectionFromSpec(0, specs[0]!, width, height, 'thumb'),
+      detectionFromSpec(0, specs[1]!, width, height, 'index'),
+    ]
+    const tiles = await detailStripTilesFromDetectedNails([photo], nails, [{ photoIndex: 0, photoId: 11 }])
+    expect(tiles).toHaveLength(2)
+    expect(tiles[0]?.photoId).toBe(11)
+    const generated = await compositeNailStripFromTiles([photo], tiles)
+    expect(generated.png.length).toBeGreaterThan(100)
+    expect(generated.slices).toHaveLength(2)
+    const meta = await sharp(generated.png).metadata()
+    expect(meta.format).toBe('png')
   })
 })
 

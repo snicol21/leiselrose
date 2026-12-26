@@ -3,6 +3,12 @@ import sharp from 'sharp'
 import { z } from 'zod'
 import { STRIP_BACKGROUND, STRIP_DIVIDER, stripLayout } from './nail-strip'
 import type { NailStripSlice } from './nail-strip-slice'
+import {
+  clampDetailStripTile,
+  DETAIL_STRIP_TILE_MAX,
+  DETAIL_STRIP_TILE_MIN,
+  type DetailStripTile,
+} from './nail-strip-tiles'
 
 export const NAIL_STRIP_VISION_MODEL = process.env.NAIL_STRIP_VISION_MODEL || 'google/gemini-2.5-flash'
 export const NAIL_STRIP_FALLBACK_VISION_MODEL =
@@ -77,8 +83,14 @@ export type GeneratedNailStrip = {
   png: Buffer
   slices: NailStripSlice[]
   nails: DetectedNail[]
+  tiles?: DetailStripTile[]
   width: number
   height: number
+}
+
+export type DetailStripPhotoRef = {
+  photoIndex: number
+  photoId: number | null
 }
 
 export type NailQaInspector = (contactSheet: Buffer, tileCount: number) => Promise<NailQaTile[]>
@@ -1462,10 +1474,37 @@ export async function renderNormalizedNailTile(
     plateLength: nailPlateLength(cuticle, tip),
   })
   const center = nailTileCropCenter(box, cuticle, tip)
-  const extractSize = Math.max(16, Math.ceil(Math.hypot(cropW, cropH) + 8))
   const rotation = uprightRotationDegrees(cuticle, tip) + (nail.extraRotation || 0)
+  return renderCroppedNailTile(
+    oriented,
+    width,
+    height,
+    center.x,
+    center.y,
+    cropW,
+    cropH,
+    rotation,
+    tileWidth,
+    tileHeight,
+    tileRadius,
+  )
+}
 
-  const square = await extractCenteredSquare(oriented, width, height, center.x, center.y, extractSize)
+async function renderCroppedNailTile(
+  oriented: Buffer,
+  width: number,
+  height: number,
+  centerX: number,
+  centerY: number,
+  cropW: number,
+  cropH: number,
+  rotation: number,
+  tileWidth: number,
+  tileHeight: number,
+  tileRadius: number,
+): Promise<Buffer> {
+  const extractSize = Math.max(16, Math.ceil(Math.hypot(cropW, cropH) + 8))
+  const square = await extractCenteredSquare(oriented, width, height, centerX, centerY, extractSize)
   const rotated = await sharp(square)
     .rotate(rotation, { background: TILE_BG })
     .png()
@@ -1487,6 +1526,89 @@ export async function renderNormalizedNailTile(
 
   const vignetted = await applyNailTileVignette(cropped, tileWidth, tileHeight)
   return applyRoundedMask(vignetted, tileWidth, tileHeight, tileRadius)
+}
+
+export async function renderDetailStripTile(
+  image: Buffer,
+  tile: DetailStripTile,
+  tileWidth: number,
+  tileHeight: number,
+  tileRadius: number,
+): Promise<Buffer> {
+  const spec = clampDetailStripTile(tile)
+  const oriented = await sharp(image, { failOn: 'none' }).rotate().toBuffer()
+  const meta = await sharp(oriented).metadata()
+  const width = meta.width || 0
+  const height = meta.height || 0
+  if (!(width > 1) || !(height > 1)) {
+    throw new Error('Could not read that nail photo.')
+  }
+
+  const minSide = Math.min(width, height)
+  const cropH = Math.max(16, (spec.cropSize / spec.zoom) * minSide)
+  const cropW = cropH * (tileWidth / tileHeight)
+  return renderCroppedNailTile(
+    oriented,
+    width,
+    height,
+    spec.cx * width,
+    spec.cy * height,
+    cropW,
+    cropH,
+    spec.rotation,
+    tileWidth,
+    tileHeight,
+    tileRadius,
+  )
+}
+
+export async function detailStripTilesFromDetectedNails(
+  photos: Buffer[],
+  nails: DetectedNail[],
+  photoRefs: DetailStripPhotoRef[],
+): Promise<DetailStripTile[]> {
+  const layout = stripLayout(Math.max(nails.length, 1))
+  const tiles: DetailStripTile[] = []
+  for (const nail of nails) {
+    const photo = photos[nail.photoIndex]
+    const ref = photoRefs[nail.photoIndex]
+    if (!photo || !ref) continue
+    const oriented = await sharp(photo, { failOn: 'none' }).rotate().toBuffer()
+    const meta = await sharp(oriented).metadata()
+    const width = meta.width || 0
+    const height = meta.height || 0
+    if (!(width > 1) || !(height > 1)) continue
+
+    const cuticle = { x: toPixel(nail.cuticle.x, width), y: toPixel(nail.cuticle.y, height) }
+    const tip = { x: toPixel(nail.tip.x, width), y: toPixel(nail.tip.y, height) }
+    const box = {
+      xmin: toPixel(nail.box.xmin, width),
+      ymin: toPixel(nail.box.ymin, height),
+      xmax: toPixel(nail.box.xmax, width),
+      ymax: toPixel(nail.box.ymax, height),
+    }
+    const boxW = Math.max(8, box.xmax - box.xmin)
+    const boxH = Math.max(8, box.ymax - box.ymin)
+    const orientedSize = orientedNailBoxSize(box, cuticle, tip)
+    const { cropH } = nailTileCropSize(boxW, boxH, layout.tileWidth, layout.tileHeight, {
+      ...orientedSize,
+      plateLength: nailPlateLength(cuticle, tip),
+    })
+    const center = nailTileCropCenter(box, cuticle, tip)
+    const minSide = Math.min(width, height)
+    tiles.push(
+      clampDetailStripTile({
+        photoIndex: ref.photoIndex,
+        photoId: ref.photoId,
+        cx: center.x / width,
+        cy: center.y / height,
+        cropSize: cropH / minSide,
+        zoom: 1,
+        rotation: uprightRotationDegrees(cuticle, tip) + (nail.extraRotation || 0),
+      }),
+    )
+  }
+  return tiles
 }
 
 function qaBadgeSvg(index: number, size: number): Buffer {
@@ -1610,28 +1732,19 @@ export async function verifyAndRefineNails(
   }
 }
 
-export async function compositeNailStrip(
-  photos: Buffer[],
-  nails: DetectedNail[],
-): Promise<GeneratedNailStrip> {
-  if (nails.length < NAIL_SELECT_MIN) {
-    throw new Error('Need at least 2 clear nail plates to build a close-up strip.')
-  }
-  const layout = stripLayout(nails.length)
-  const tiles: sharp.OverlayOptions[] = []
-
-  for (let index = 0; index < nails.length; index += 1) {
-    const nail = nails[index]
+async function compositeRenderedStrip(tileBuffers: Buffer[]): Promise<{
+  png: Buffer
+  slices: NailStripSlice[]
+  width: number
+  height: number
+}> {
+  const layout = stripLayout(tileBuffers.length)
+  const overlays: sharp.OverlayOptions[] = []
+  for (let index = 0; index < tileBuffers.length; index += 1) {
+    const tile = tileBuffers[index]
     const slot = layout.tiles[index]
-    if (!nail || !slot) continue
-    const photo = photos[nail.photoIndex]
-    if (!photo) continue
-    const tile = await renderNormalizedNailTile(photo, nail, slot.width, slot.height, layout.tileRadius)
-    tiles.push({ input: tile, left: slot.x, top: slot.y })
-  }
-
-  if (tiles.length < NAIL_SELECT_MIN) {
-    throw new Error('Need at least 2 clear nail plates to build a close-up strip.')
+    if (!tile || !slot) continue
+    overlays.push({ input: tile, left: slot.x, top: slot.y })
   }
 
   const dividerSvg = layout.tiles
@@ -1651,7 +1764,7 @@ export async function compositeNailStrip(
     },
   })
     .composite([
-      ...tiles,
+      ...overlays,
       {
         input: Buffer.from(
           `<svg width="${layout.width}" height="${layout.height}" xmlns="http://www.w3.org/2000/svg">${dividerSvg}</svg>`,
@@ -1664,7 +1777,7 @@ export async function compositeNailStrip(
     .toBuffer()
 
   const png = await applyRoundedMask(base, layout.width, layout.height, layout.radius)
-  const slices = layout.tiles.slice(0, tiles.length).map((tile, index) => ({
+  const slices = layout.tiles.slice(0, overlays.length).map((tile, index) => ({
     index,
     x: tile.x / layout.width,
     y: tile.y / layout.height,
@@ -1675,9 +1788,69 @@ export async function compositeNailStrip(
   return {
     png,
     slices,
-    nails: nails.slice(0, tiles.length),
     width: layout.width,
     height: layout.height,
+  }
+}
+
+export async function compositeNailStrip(
+  photos: Buffer[],
+  nails: DetectedNail[],
+): Promise<GeneratedNailStrip> {
+  if (nails.length < NAIL_SELECT_MIN) {
+    throw new Error('Need at least 2 clear nail plates to build a close-up strip.')
+  }
+  const layout = stripLayout(nails.length)
+  const tiles: Buffer[] = []
+  const keptNails: DetectedNail[] = []
+
+  for (let index = 0; index < nails.length; index += 1) {
+    const nail = nails[index]
+    const slot = layout.tiles[index]
+    if (!nail || !slot) continue
+    const photo = photos[nail.photoIndex]
+    if (!photo) continue
+    tiles.push(await renderNormalizedNailTile(photo, nail, slot.width, slot.height, layout.tileRadius))
+    keptNails.push(nail)
+  }
+
+  if (tiles.length < NAIL_SELECT_MIN) {
+    throw new Error('Need at least 2 clear nail plates to build a close-up strip.')
+  }
+
+  const composed = await compositeRenderedStrip(tiles)
+  return {
+    ...composed,
+    nails: keptNails,
+  }
+}
+
+export async function compositeNailStripFromTiles(
+  photos: Buffer[],
+  tiles: DetailStripTile[],
+): Promise<GeneratedNailStrip> {
+  if (tiles.length < DETAIL_STRIP_TILE_MIN || tiles.length > DETAIL_STRIP_TILE_MAX) {
+    throw new Error('Choose between 1 and 5 nail tiles.')
+  }
+  const layout = stripLayout(tiles.length)
+  const rendered: Buffer[] = []
+  const kept: DetailStripTile[] = []
+
+  for (const tile of tiles) {
+    const spec = clampDetailStripTile(tile)
+    const photo = photos[spec.photoIndex]
+    if (!photo) {
+      throw new Error('Each tile needs a still photo from this set.')
+    }
+    rendered.push(await renderDetailStripTile(photo, spec, layout.tileWidth, layout.tileHeight, layout.tileRadius))
+    kept.push(spec)
+  }
+
+  const composed = await compositeRenderedStrip(rendered)
+  return {
+    ...composed,
+    nails: [],
+    tiles: kept,
   }
 }
 

@@ -12,6 +12,7 @@ import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoMedia, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
+import { parseDetailStripTiles } from '@/lib/nail-strip-tiles'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
@@ -74,6 +75,9 @@ export function EditSetForm({
   const [detailStripStatus, setDetailStripStatus] = useState(set.detailStripStatus)
   const [detailStripManual, setDetailStripManual] = useState(set.detailStripManual)
   const [detailStripSlices, setDetailStripSlices] = useState(set.detailStripSlices)
+  const [detailStripTiles, setDetailStripTiles] = useState(set.detailStripTiles)
+  const [detailStripStartedAt, setDetailStripStartedAt] = useState(set.detailStripStartedAt)
+  const [detailStripUpdatedAt, setDetailStripUpdatedAt] = useState<string | null>(set.updatedAt)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
@@ -105,11 +109,17 @@ export function EditSetForm({
       status: typeof detailStripStatus
       manual: boolean
       slices: typeof detailStripSlices
+      tiles: typeof detailStripTiles
+      startedAt: string | null
+      updatedAt: string | null
     }) => {
       setDetailStrip(next.detailStripUrl ? { id: detailStrip?.id || 0, url: next.detailStripUrl, alt: 'Close-up nail strip' } : null)
       setDetailStripStatus(next.status)
       setDetailStripManual(next.manual)
       setDetailStripSlices(next.slices)
+      setDetailStripTiles(next.tiles)
+      setDetailStripStartedAt(next.startedAt)
+      setDetailStripUpdatedAt(next.updatedAt)
     },
     [detailStrip?.id],
   )
@@ -198,6 +208,9 @@ export function EditSetForm({
     setDetailStripStatus(data.set?.detailStripStatus || 'idle')
     setDetailStripManual(Boolean(data.set?.detailStripManual))
     setDetailStripSlices(data.set?.detailStripSlices || null)
+    setDetailStripTiles(parseDetailStripTiles(data.set?.detailStripTiles))
+    setDetailStripStartedAt(data.set?.detailStripStartedAt || null)
+    setDetailStripUpdatedAt(data.set?.updatedAt || null)
     setNotice('Photos added.')
     router.refresh()
   }
@@ -220,6 +233,9 @@ export function EditSetForm({
     setDetailStripStatus(data.set?.detailStripStatus || 'idle')
     setDetailStripManual(Boolean(data.set?.detailStripManual))
     setDetailStripSlices(data.set?.detailStripSlices || null)
+    setDetailStripTiles(parseDetailStripTiles(data.set?.detailStripTiles))
+    setDetailStripStartedAt(data.set?.detailStripStartedAt || null)
+    setDetailStripUpdatedAt(data.set?.updatedAt || null)
     setConfirmRemovePhotoId(null)
     setNotice('Photo removed from this set.')
     router.refresh()
@@ -288,6 +304,9 @@ export function EditSetForm({
             status={detailStripStatus}
             manual={detailStripManual}
             slices={detailStripSlices}
+            tiles={detailStripTiles}
+            startedAt={detailStripStartedAt}
+            updatedAt={detailStripUpdatedAt}
             disabled={pending}
             onSetChange={onStripChange}
           />
