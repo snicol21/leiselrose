@@ -131,6 +131,11 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  firstName?: string | null;
+  lastName?: string | null;
+  /**
+   * Full name, kept in sync with first name and last name.
+   */
   displayName: string;
   role: 'admin' | 'co_admin' | 'client';
   phone?: string | null;
@@ -426,6 +431,8 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  firstName?: T;
+  lastName?: T;
   displayName?: T;
   role?: T;
   phone?: T;

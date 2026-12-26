@@ -5,7 +5,7 @@ import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
-import { firstName } from '@/lib/site'
+import { greetingFirstName } from '@/lib/names'
 import type { NailSet } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +31,7 @@ export default async function MyNailsPage() {
     overrideAccess: true,
   })
 
-  const greeting = firstName(user.displayName)
+  const greeting = greetingFirstName(user)
 
   return (
     <>

@@ -1,6 +1,7 @@
 import { AdminsManager } from '@/components/AdminsManager'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
+import { getFullName } from '@/lib/names'
 import { visibleEmail } from '@/lib/phone'
 
 export default async function StudioAdminsPage() {
@@ -21,7 +22,7 @@ export default async function StudioAdminsPage() {
         currentUserId={user?.id || 0}
         users={result.docs.map((row) => ({
           id: row.id,
-          displayName: row.displayName,
+          displayName: getFullName(row) || row.displayName,
           phone: row.phone,
           email: visibleEmail(row.email),
           role: row.role,

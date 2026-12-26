@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { getFullName } from '@/lib/names'
 import { verifyEmailLoginCode, verifyLoginCode } from '@/lib/otp'
 import { getPayloadClient } from '@/lib/payload'
 import { issueUserSession, sessionCookieOptions } from '@/lib/session'
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     user: {
       id: result.user.id,
       role: result.user.role,
-      displayName: result.user.displayName,
+      displayName: getFullName(result.user) || result.user.displayName,
     },
   })
   response.cookies.set('payload-token', session.token, sessionCookieOptions())

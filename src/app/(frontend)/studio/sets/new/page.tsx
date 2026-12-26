@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ActionIcon } from '@/components/ActionIcon'
 import { LogSetForm } from '@/components/LogSetForm'
+import { getFullName } from '@/lib/names'
 import { listStudioClients } from '@/lib/studio-clients'
 
 export default async function NewSetPage({
@@ -17,7 +18,7 @@ export default async function NewSetPage({
 
   return (
     <>
-      <h1 className="page-title">{selected ? `Log a visit for ${selected.displayName}` : 'Log a finished set'}</h1>
+      <h1 className="page-title">{selected ? `Log a visit for ${getFullName(selected)}` : 'Log a finished set'}</h1>
       <p className="lede">
         Log a paid visit even without a photo or client yet. Lookbook only shows featured sets that have at least one photo.
       </p>

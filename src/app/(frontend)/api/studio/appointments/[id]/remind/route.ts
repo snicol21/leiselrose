@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
+import { getFullName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
 import { sendStudioSms } from '@/lib/sms'
 import { reminderResultMessage, smsStatusLabel } from '@/lib/sms-labels'
@@ -47,7 +48,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     })
   }
 
-  const clientName = client.displayName || 'client'
+  const clientName = getFullName(client) || 'client'
   return NextResponse.json({
     status: sms.status,
     label: smsStatusLabel(sms.status),

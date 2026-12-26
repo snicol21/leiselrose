@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { greetingFirstName } from '../../src/lib/names'
 import { firstName, metadataBaseUrl, siteUrl } from '../../src/lib/site'
 import { publicShareUrl, shareFileName, sharePathForSet } from '../../src/lib/share'
 
@@ -27,5 +28,8 @@ describe('site helpers', () => {
   it('greets clients by first name', () => {
     expect(firstName('Avery Lane')).toBe('Avery')
     expect(firstName('')).toBe('friend')
+    expect(greetingFirstName({ firstName: 'Elle Jae', lastName: 'Long', displayName: 'Elle Jae Long' })).toBe(
+      'Elle Jae',
+    )
   })
 })

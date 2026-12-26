@@ -29,3 +29,5 @@ export function firstName(displayName: string | null | undefined): string {
   if (!trimmed) return 'friend'
   return trimmed.split(/\s+/)[0] || 'friend'
 }
+
+export { getFirstName, getFullName, greetingFirstName } from './names'

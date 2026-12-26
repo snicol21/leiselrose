@@ -3,6 +3,7 @@ import { findUserForLogin } from '@/lib/login'
 import { getPayloadClient } from '@/lib/payload'
 import { sessionCookieOptions } from '@/lib/session'
 import { isStaff } from '@/lib/access'
+import { getFullName } from '@/lib/names'
 import { recordSuccessfulLogin } from '@/lib/login-activity'
 
 export async function POST(request: Request) {
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
       user: {
         id: login.user?.id,
         role: user.role,
-        displayName: user.displayName,
+        displayName: getFullName(user) || user.displayName,
       },
     })
     if (login.token) {

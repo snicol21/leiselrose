@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { hashInviteToken, isInviteExpired } from '@/lib/invites'
+import { getFullName } from '@/lib/names'
 import { recordSuccessfulLogin } from '@/lib/login-activity'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay } from '@/lib/phone'
@@ -23,7 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   }
   return NextResponse.json({
     ok: true,
-    displayName: user.displayName,
+    displayName: getFullName(user) || user.displayName,
     phone: formatPhoneDisplay(user.phone),
   })
 }

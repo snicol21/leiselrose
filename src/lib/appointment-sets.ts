@@ -1,4 +1,5 @@
 import { formatDate } from './analytics'
+import { getFullName } from './names'
 import { mediaUrl } from './privacy'
 import { clientNameOf, relationId, studioPhotosOf } from './studio-sets'
 import type { Appointment, Media, NailSet, User } from '@/payload-types'
@@ -62,7 +63,7 @@ export function appointmentClientId(appointment: Pick<Appointment, 'client'>): n
 
 export function appointmentClientName(appointment: Pick<Appointment, 'client'>): string {
   if (appointment.client && typeof appointment.client === 'object') {
-    return (appointment.client as User).displayName || 'Client'
+    return getFullName(appointment.client as User) || 'Client'
   }
   return 'Client'
 }

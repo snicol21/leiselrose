@@ -1,5 +1,6 @@
 import type { Where } from 'payload'
 import { isStaff } from './access'
+import { getFullName, type NamedPerson } from './names'
 
 export type StudioClientUser = {
   id: number
@@ -67,8 +68,11 @@ export function filterStudioClientUsers<T extends StudioClientUser>(
   return users.filter((user) => isStudioClientUser(user) || extra.has(user.id))
 }
 
-export function studioClientPickerLabel(client: { displayName: string; isAdmin?: boolean | null }): string {
-  return client.isAdmin ? `${client.displayName} (Admin)` : client.displayName
+export function studioClientPickerLabel(
+  client: NamedPerson & { displayName?: string; isAdmin?: boolean | null },
+): string {
+  const name = getFullName(client) || client.displayName || ''
+  return client.isAdmin ? `${name} (Admin)` : name
 }
 
 export function parseAlsoClientFlag(value: unknown): boolean | undefined {

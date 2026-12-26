@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { isStaff } from './access'
+import { getFullName } from './names'
 import { getPayloadClient } from './payload'
 import type { StudioClientOption } from './receipt-sms'
 import {
@@ -27,7 +28,7 @@ export {
 function toStudioClientOption(client: User): StudioClientOption {
   return {
     id: client.id,
-    displayName: client.displayName,
+    displayName: getFullName(client) || client.displayName,
     phone: client.phone || null,
     smsOptIn: Boolean(client.smsOptIn),
     smsOptedOutAt: client.smsOptedOutAt || null,

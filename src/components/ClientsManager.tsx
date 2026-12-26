@@ -11,6 +11,7 @@ import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
+import { composeFullName, getFullName, nameFormDefaults } from '@/lib/names'
 import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
 import {
   emptyClientNailHistory,
@@ -21,6 +22,8 @@ import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientRow = {
   id: number
+  firstName?: string | null
+  lastName?: string | null
   displayName: string
   email?: string | null
   phone?: string | null
@@ -69,9 +72,16 @@ export function ClientsManager({
     if (saving) return
     const formEl = event.currentTarget
     const form = new FormData(formEl)
-    const displayName = String(form.get('displayName') || '').trim()
+    const firstName = String(form.get('firstName') || '').trim()
+    const lastName = String(form.get('lastName') || '').trim()
+    const displayName = composeFullName(firstName, lastName)
     const phone = String(form.get('phone') || '').trim()
     const email = emailOpen ? String(form.get('email') || '').trim() : ''
+    if (!firstName) {
+      setError('First name is required.')
+      setMessage('')
+      return
+    }
     if (!phone && !email) {
       setError('Add a phone number, or open email if this client has no phone.')
       setMessage('')
@@ -84,6 +94,8 @@ export function ClientsManager({
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        firstName,
+        lastName,
         displayName,
         phone,
         email,
@@ -189,9 +201,15 @@ export function ClientsManager({
       {addOpen ? (
         <form className="panel stack" onSubmit={onCreate}>
           <h2>Add client</h2>
-          <div className="field">
-            <label htmlFor="displayName">Name</label>
-            <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
+          <div className="name-fields">
+            <div className="field">
+              <label htmlFor="firstName">First name</label>
+              <input id="firstName" name="firstName" autoComplete="given-name" enterKeyHint="next" required />
+            </div>
+            <div className="field">
+              <label htmlFor="lastName">Last name</label>
+              <input id="lastName" name="lastName" autoComplete="family-name" enterKeyHint="next" />
+            </div>
           </div>
           <div className="field">
             <label htmlFor="phone">Phone number</label>
@@ -269,6 +287,8 @@ export function ClientsManager({
       <div className="stack client-list">
         {visibleClients.map((client) => {
           const nailHistory = client.nailHistory || emptyClientNailHistory()
+          const clientName = getFullName(client) || client.displayName
+          const nameDefaults = nameFormDefaults(client)
           const overflowHref =
             nailHistory.recentSets[0] != null
               ? `/studio/sets?clientId=${client.id}`
@@ -277,7 +297,7 @@ export function ClientsManager({
           <article className="panel stack client-card" key={client.id}>
             <h2>
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
-                {client.displayName}
+                {clientName}
               </Link>
               {client.isStudioAdmin ? <span className="status-badge admin-client-badge">Admin</span> : null}
             </h2>
@@ -288,7 +308,7 @@ export function ClientsManager({
             </div>
             <p className="client-history-summary">{formatClientNailHistorySummary(nailHistory)}</p>
             {nailHistory.recentSets.length ? (
-              <div className="client-set-thumbs" aria-label={`${client.displayName} recent sets`}>
+              <div className="client-set-thumbs" aria-label={`${clientName} recent sets`}>
                 {nailHistory.recentSets.map((set) => (
                   <Link
                     key={set.id}
@@ -307,7 +327,7 @@ export function ClientsManager({
                   <Link
                     className="client-set-more"
                     href={overflowHref}
-                    aria-label={`${nailHistory.remainingCount} more sets for ${client.displayName}`}
+                    aria-label={`${nailHistory.remainingCount} more sets for ${clientName}`}
                   >
                     +{nailHistory.remainingCount}
                   </Link>
@@ -329,7 +349,8 @@ export function ClientsManager({
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                      displayName: form.get('displayName'),
+                      firstName: form.get('firstName'),
+                      lastName: form.get('lastName'),
                       phone: form.get('phone'),
                       email: form.get('email'),
                       smsOptIn: form.get('smsOptIn') === 'on',
@@ -343,13 +364,30 @@ export function ClientsManager({
                   }
                   setEditingId(null)
                   setMessage('Client updated.')
-                  showToast(`Client saved · ${client.displayName}`)
+                  showToast(`Client saved · ${clientName}`)
                   router.refresh()
                 }}
               >
-                <div className="field">
-                  <label htmlFor={`edit-name-${client.id}`}>Name</label>
-                  <input id={`edit-name-${client.id}`} name="displayName" autoComplete="name" defaultValue={client.displayName} required />
+                <div className="name-fields">
+                  <div className="field">
+                    <label htmlFor={`edit-first-name-${client.id}`}>First name</label>
+                    <input
+                      id={`edit-first-name-${client.id}`}
+                      name="firstName"
+                      autoComplete="given-name"
+                      defaultValue={nameDefaults.firstName}
+                      required
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`edit-last-name-${client.id}`}>Last name</label>
+                    <input
+                      id={`edit-last-name-${client.id}`}
+                      name="lastName"
+                      autoComplete="family-name"
+                      defaultValue={nameDefaults.lastName || ''}
+                    />
+                  </div>
                 </div>
                 <div className="field">
                   <label htmlFor={`edit-phone-${client.id}`}>Phone number</label>
@@ -408,14 +446,14 @@ export function ClientsManager({
                   <button
                     className="btn btn-ghost"
                     type="button"
-                    aria-label={`Edit ${client.displayName}`}
+                    aria-label={`Edit ${clientName}`}
                     onClick={() => setEditingId(client.id)}
                   >
                     <ActionIcon name="edit" />
                     Edit
                   </button>
                   <details className="client-more">
-                    <summary className="btn btn-ghost" aria-label={`More actions for ${client.displayName}`}>
+                    <summary className="btn btn-ghost" aria-label={`More actions for ${clientName}`}>
                       More
                     </summary>
                     <div className="client-more-menu">
@@ -442,7 +480,7 @@ export function ClientsManager({
                   className="btn btn-primary client-card-invite"
                   type="button"
                   disabled={sendingId != null}
-                  onClick={() => sendWelcomeInvite(client.id, client.displayName)}
+                  onClick={() => sendWelcomeInvite(client.id, clientName)}
                 >
                   {sendingId === client.id
                     ? 'Sending...'
