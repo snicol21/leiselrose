@@ -6,8 +6,11 @@ import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
 import { receiptSmsBody } from '@/lib/sms-templates'
-import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
+import { isVideoFile, mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
+import { scheduleDetailStripGeneration } from '@/lib/nail-strip-schedule'
+
+export const maxDuration = 60
 
 export async function POST(request: Request) {
   const auth = await requireStaffRequest()
@@ -51,6 +54,7 @@ export async function POST(request: Request) {
   }
 
   let detailStripImage: number | null = null
+  let detailStripManual = false
   const stripFile = form.get('detailStrip')
   if (stripFile instanceof File && stripFile.size > 0) {
     const buffer = Buffer.from(await stripFile.arrayBuffer())
@@ -66,7 +70,11 @@ export async function POST(request: Request) {
       },
     })
     detailStripImage = media.id
+    detailStripManual = true
   }
+
+  const hasStillPhotos = files.some((file) => !isVideoFile(file))
+  const shouldGenerate = hasStillPhotos && !detailStripManual
 
   const created = await payload.create({
     collection: 'nail-sets',
@@ -76,6 +84,8 @@ export async function POST(request: Request) {
       client: clientId,
       photos: photoIds,
       detailStripImage,
+      detailStripManual,
+      detailStripStatus: detailStripManual ? 'ready' : shouldGenerate ? 'generating' : 'idle',
       completedAt: String(form.get('completedAt') || new Date().toISOString()),
       priceCents,
       tipCents,
@@ -108,6 +118,10 @@ export async function POST(request: Request) {
       body: receiptSmsBody(created.receiptShareToken, created.title),
     })
     smsStatus = sms.status
+  }
+
+  if (shouldGenerate) {
+    scheduleDetailStripGeneration(created.id, {}, clientId)
   }
 
   revalidateStudioPaths({ setId: created.id, clientId })

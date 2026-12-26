@@ -64,7 +64,7 @@ export function SetCard({
           stripUrl={set.detailStrip?.url}
           editHref={editHref}
         />
-        <DetailStrip photo={set.detailStrip} compact />
+        <DetailStrip photo={set.detailStrip} slices={set.detailStripSlices} compact />
       </div>
       {href ? (
         <Link className="card-link" href={href}>
@@ -89,6 +89,7 @@ export function SetCard({
               : undefined
           }
           detailStrip={set.detailStrip}
+          detailStripSlices={set.detailStripSlices}
           onClose={() => setActive(null)}
           onIndexChange={setActive}
         />

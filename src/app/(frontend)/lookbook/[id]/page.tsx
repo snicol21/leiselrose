@@ -62,6 +62,7 @@ export default async function LookbookDetailPage({
       <LookbookPhotos
         photos={set.photos}
         detailStrip={set.detailStrip}
+        detailStripSlices={set.detailStripSlices}
         share={{
           title: set.title,
           path: `/sets/${set.id}`,

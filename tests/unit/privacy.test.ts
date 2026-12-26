@@ -60,6 +60,7 @@ describe('public privacy sanitizers', () => {
     expect(publicSet.shape).toBe('')
     expect(publicSet.photos).toEqual([])
     expect(publicSet.detailStrip).toBeNull()
+    expect(publicSet.detailStripSlices).toBeNull()
     expect(findPiiLeaks(publicSet)).toEqual([])
   })
 

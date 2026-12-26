@@ -265,17 +265,18 @@ export function NailStripViewer({
   )
 }
 
-export function useNailStripSlices(src: string | undefined) {
-  const [slices, setSlices] = useState(() => nailStripSlices(0, 0))
+export function useNailStripSlices(src: string | undefined, stored?: NailStripSlice[] | null) {
+  const hasStored = Boolean(stored && stored.length)
+  const [inferred, setInferred] = useState(() => nailStripSlices(0, 0))
 
   useEffect(() => {
-    if (!src) return
+    if (hasStored || !src) return
     const image = new Image()
     image.onload = () => {
-      setSlices(nailStripSlices(image.naturalWidth, image.naturalHeight))
+      setInferred(nailStripSlices(image.naturalWidth, image.naturalHeight))
     }
     image.src = src
-  }, [src])
+  }, [src, hasStored])
 
-  return slices
+  return hasStored && stored ? stored : inferred
 }

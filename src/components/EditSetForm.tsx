@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
-import { NailStripEditor, type NailStripDraft } from './NailStripEditor'
+import { NailStripEditor } from './NailStripEditor'
 import { SetMedia } from './SetMedia'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
@@ -11,7 +11,7 @@ import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
-import { isVideoFile, isVideoMedia, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
+import { isVideoMedia, MEDIA_FILE_ACCEPT, validateStudioMediaFiles } from '@/lib/media'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
@@ -71,8 +71,9 @@ export function EditSetForm({
   const [tip, setTip] = useState(centsToDollarsInput(set.tipCents))
   const [photos, setPhotos] = useState<StudioPhoto[]>(set.photos)
   const [detailStrip, setDetailStrip] = useState(set.detailStrip)
-  const [stripDraft, setStripDraft] = useState<NailStripDraft>({ blob: null, include: false })
-  const [pendingStripFiles, setPendingStripFiles] = useState<File[]>([])
+  const [detailStripStatus, setDetailStripStatus] = useState(set.detailStripStatus)
+  const [detailStripManual, setDetailStripManual] = useState(set.detailStripManual)
+  const [detailStripSlices, setDetailStripSlices] = useState(set.detailStripSlices)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
@@ -98,10 +99,20 @@ export function EditSetForm({
   )
 
   const photoIds = useMemo(() => photos.map((photo) => photo.id), [photos])
-  const stripSources = pendingStripFiles.length
-    ? pendingStripFiles.filter((file) => !isVideoFile(file))
-    : photos.filter((photo) => !isVideoMedia(photo)).map((photo) => photo.url)
-  const onStripDraft = useCallback((draft: NailStripDraft) => setStripDraft(draft), [])
+  const onStripChange = useCallback(
+    (next: {
+      detailStripUrl: string | null
+      status: typeof detailStripStatus
+      manual: boolean
+      slices: typeof detailStripSlices
+    }) => {
+      setDetailStrip(next.detailStripUrl ? { id: detailStrip?.id || 0, url: next.detailStripUrl, alt: 'Close-up nail strip' } : null)
+      setDetailStripStatus(next.status)
+      setDetailStripManual(next.manual)
+      setDetailStripSlices(next.slices)
+    },
+    [detailStrip?.id],
+  )
   const currentSnapshot = detailsSnapshot({
     title,
     notes,
@@ -153,53 +164,9 @@ export function EditSetForm({
       setError(data.error || 'Could not save this set.')
       return
     }
-    if (stripDraft.include && stripDraft.blob) {
-      await saveStrip(false)
-    }
     setSavedSnapshot(currentSnapshot)
     setNotice('Set saved.')
     showToast(`Set saved · ${title}`)
-    router.refresh()
-  }
-
-  async function saveStrip(showNotice = true) {
-    if (!stripDraft.include || !stripDraft.blob) return
-    setPending(true)
-    setError('')
-    const form = new FormData()
-    form.set('detailStrip', stripDraft.blob, 'nail-strip.png')
-    const response = await fetch(`/api/studio/sets/${set.id}/strip`, {
-      method: 'POST',
-      credentials: 'include',
-      body: form,
-    })
-    const data = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || 'Could not save the close-up strip.')
-      return
-    }
-    setDetailStrip(data.set?.detailStrip || null)
-    setStripDraft({ blob: null, include: false })
-    if (showNotice) setNotice('Close-up strip saved.')
-    router.refresh()
-  }
-
-  async function removeStrip() {
-    setPending(true)
-    setError('')
-    const response = await fetch(`/api/studio/sets/${set.id}/strip`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
-    const data = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || 'Could not remove the close-up strip.')
-      return
-    }
-    setDetailStrip(null)
-    setNotice('Close-up strip removed.')
     router.refresh()
   }
 
@@ -209,7 +176,6 @@ export function EditSetForm({
     const mediaError = validateStudioMediaFiles(selected)
     if (mediaError) {
       setError(mediaError)
-      setPendingStripFiles([])
       return
     }
     setPending(true)
@@ -229,7 +195,9 @@ export function EditSetForm({
     }
     setPhotos(data.set?.photos || [])
     setDetailStrip(data.set?.detailStrip || null)
-    setPendingStripFiles([])
+    setDetailStripStatus(data.set?.detailStripStatus || 'idle')
+    setDetailStripManual(Boolean(data.set?.detailStripManual))
+    setDetailStripSlices(data.set?.detailStripSlices || null)
     setNotice('Photos added.')
     router.refresh()
   }
@@ -248,6 +216,10 @@ export function EditSetForm({
       return
     }
     setPhotos(data.set?.photos || [])
+    setDetailStrip(data.set?.detailStrip || null)
+    setDetailStripStatus(data.set?.detailStripStatus || 'idle')
+    setDetailStripManual(Boolean(data.set?.detailStripManual))
+    setDetailStripSlices(data.set?.detailStripSlices || null)
     setConfirmRemovePhotoId(null)
     setNotice('Photo removed from this set.')
     router.refresh()
@@ -297,6 +269,7 @@ export function EditSetForm({
           <LookbookPhotos
             photos={photos}
             detailStrip={detailStrip}
+            detailStripSlices={detailStripSlices}
             share={{
               title: set.title,
               path: set.featuredInLookbook
@@ -307,21 +280,17 @@ export function EditSetForm({
             }}
           />
         ) : null}
-        {photos.length || pendingStripFiles.length ? (
+        {photos.length ? (
           <NailStripEditor
-            sources={stripSources}
+            setId={set.id}
+            photos={photos}
             existingUrl={detailStrip?.url}
+            status={detailStripStatus}
+            manual={detailStripManual}
+            slices={detailStripSlices}
             disabled={pending}
-            onDraftChange={onStripDraft}
-            onRemoveExisting={() => {
-              void removeStrip()
-            }}
+            onSetChange={onStripChange}
           />
-        ) : null}
-        {stripDraft.include && stripDraft.blob ? (
-          <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void saveStrip()}>
-            Save close-up strip
-          </button>
         ) : null}
         {photos.length ? (
           <div className="photo-editor">
@@ -408,7 +377,6 @@ export function EditSetForm({
                 event.currentTarget.value = ''
                 return
               }
-              setPendingStripFiles(files.filter((file) => !isVideoFile(file)))
               void uploadPhotos(event.target.files)
               event.currentTarget.value = ''
             }}

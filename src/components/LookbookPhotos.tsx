@@ -5,6 +5,7 @@ import { DetailStrip } from './DetailStrip'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
+import type { NailStripSlice } from '@/lib/nail-strip-slice'
 
 type Photo = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
 
@@ -14,12 +15,14 @@ export function LookbookPhotos({
   layout = 'grid',
   actions,
   detailStrip,
+  detailStripSlices,
 }: {
   photos: Photo[]
   share?: { title: string; path: string; text?: string; photoUrl?: string | null; stripUrl?: string | null }
   layout?: 'grid' | 'thumbs' | 'single'
   actions?: ReactNode
   detailStrip?: Photo | null
+  detailStripSlices?: NailStripSlice[] | null
 }) {
   const [active, setActive] = useState<number | null>(null)
 
@@ -56,7 +59,7 @@ export function LookbookPhotos({
         ))}
         {actions}
       </div>
-      <DetailStrip photo={detailStrip} />
+      <DetailStrip photo={detailStrip} slices={detailStripSlices} />
       {active != null ? (
         <PhotoViewer
           photos={photos}
@@ -74,6 +77,7 @@ export function LookbookPhotos({
               : undefined
           }
           detailStrip={detailStrip}
+          detailStripSlices={detailStripSlices}
           onClose={() => setActive(null)}
           onIndexChange={setActive}
         />

@@ -49,7 +49,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     id,
     overrideAccess: true,
     depth: 1,
-    data: { detailStripImage: media.id },
+    data: {
+      detailStripImage: media.id,
+      detailStripManual: true,
+      detailStripStatus: 'ready',
+      detailStripSlices: null,
+    },
   })
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
   return NextResponse.json({ set: toStudioSetRecord(updated as NailSet) })
@@ -67,7 +72,12 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     id,
     overrideAccess: true,
     depth: 1,
-    data: { detailStripImage: null },
+    data: {
+      detailStripImage: null,
+      detailStripManual: false,
+      detailStripStatus: 'idle',
+      detailStripSlices: null,
+    },
   })
   revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
   return NextResponse.json({ set: toStudioSetRecord(updated as NailSet) })

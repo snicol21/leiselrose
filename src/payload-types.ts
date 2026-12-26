@@ -230,6 +230,26 @@ export interface NailSet {
    * Optional close-up nail strip generated from a hand photo.
    */
   detailStripImage?: (number | null) | Media;
+  /**
+   * Automatic close-up strip generation status.
+   */
+  detailStripStatus?: ('idle' | 'generating' | 'ready' | 'failed') | null;
+  /**
+   * True when staff uploaded or replaced the strip by hand.
+   */
+  detailStripManual?: boolean | null;
+  /**
+   * Exact normalized tile bounds for the saved close-up strip.
+   */
+  detailStripSlices?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   completedAt: string;
   priceCents?: number | null;
   tipCents?: number | null;
@@ -517,6 +537,9 @@ export interface NailSetsSelect<T extends boolean = true> {
   appointment?: T;
   photos?: T;
   detailStripImage?: T;
+  detailStripStatus?: T;
+  detailStripManual?: T;
+  detailStripSlices?: T;
   completedAt?: T;
   priceCents?: T;
   tipCents?: T;

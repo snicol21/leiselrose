@@ -2,17 +2,20 @@
 
 import { useState } from 'react'
 import { NailStripViewer, useNailStripSlices } from './NailStripViewer'
+import type { NailStripSlice } from '@/lib/nail-strip-slice'
 import type { PublicPhoto } from '@/lib/privacy'
 
 export function DetailStrip({
   photo,
+  slices: storedSlices,
   compact = false,
 }: {
   photo?: PublicPhoto | null
+  slices?: NailStripSlice[] | null
   compact?: boolean
 }) {
   const [active, setActive] = useState<number | null>(null)
-  const slices = useNailStripSlices(photo?.url)
+  const slices = useNailStripSlices(photo?.url, storedSlices)
 
   if (!photo?.url) return null
 
