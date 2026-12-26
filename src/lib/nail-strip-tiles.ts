@@ -219,6 +219,74 @@ export function detailStripTileCropPixels(
   return { cropW, cropH }
 }
 
+export type DetailStripPreviewDrawTransform = {
+  cx: number
+  cy: number
+  cropW: number
+  cropH: number
+  rotationRad: number
+  scaleX: number
+  scaleY: number
+}
+
+export function detailStripPreviewDrawTransform(
+  tile: DetailStripTile,
+  imageWidth: number,
+  imageHeight: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): DetailStripPreviewDrawTransform {
+  const spec = clampDetailStripTile(tile)
+  const { cropW, cropH } = detailStripTileCropPixels(
+    spec,
+    imageWidth,
+    imageHeight,
+    canvasWidth,
+    canvasHeight,
+  )
+  return {
+    cx: spec.cx * imageWidth,
+    cy: spec.cy * imageHeight,
+    cropW,
+    cropH,
+    rotationRad: (spec.rotation * Math.PI) / 180,
+    scaleX: canvasWidth / Math.max(cropW, 1e-6),
+    scaleY: canvasHeight / Math.max(cropH, 1e-6),
+  }
+}
+
+export function detailStripPreviewSourcePoint(
+  transform: DetailStripPreviewDrawTransform,
+  canvasX: number,
+  canvasY: number,
+  canvasWidth: number,
+  canvasHeight: number,
+): { x: number; y: number } {
+  const dx = canvasX - canvasWidth / 2
+  const dy = canvasY - canvasHeight / 2
+  const cos = Math.cos(transform.rotationRad)
+  const sin = Math.sin(transform.rotationRad)
+  const unrotatedX = dx * cos + dy * sin
+  const unrotatedY = -dx * sin + dy * cos
+  return {
+    x: transform.cx + unrotatedX / transform.scaleX,
+    y: transform.cy + unrotatedY / transform.scaleY,
+  }
+}
+
+export function detailStripPreviewSourceWindow(
+  transform: DetailStripPreviewDrawTransform,
+): { left: number; top: number; right: number; bottom: number; reach: number } {
+  const reach = Math.hypot(transform.cropW, transform.cropH) / 2
+  return {
+    left: transform.cx - reach,
+    top: transform.cy - reach,
+    right: transform.cx + reach,
+    bottom: transform.cy + reach,
+    reach,
+  }
+}
+
 export function panDetailStripTile(
   tile: DetailStripTile,
   screenDelta: { dx: number; dy: number },
