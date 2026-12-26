@@ -1,4 +1,5 @@
 import { isVideoMedia, type MediaLike } from '@/lib/media'
+import { photoFramingStyle } from '@/lib/photo-framing'
 
 type SetMediaItem = MediaLike & {
   alt?: string | null
@@ -17,6 +18,7 @@ export function SetMedia({
 }) {
   const video = isVideoMedia(media)
   const label = alt ?? media.alt ?? ''
+  const framingStyle = photoFramingStyle(media)
 
   return (
     <span className={`set-media${compactBadge ? ' is-compact' : ''}`}>
@@ -30,10 +32,11 @@ export function SetMedia({
           autoPlay
           preload="metadata"
           aria-label={label || 'Nail clip'}
+          style={framingStyle}
         />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={className} src={media.url || undefined} alt={label} />
+        <img className={className} src={media.url || undefined} alt={label} style={framingStyle} />
       )}
       {video ? (
         <span className="video-badge" aria-hidden="true">

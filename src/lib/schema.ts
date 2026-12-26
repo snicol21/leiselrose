@@ -4,6 +4,9 @@ const TAG_ENUM_VALUES = NAIL_SET_TAGS.map((tag) => `'${tag}'`).join(', ')
 
 export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "_objectkey" varchar`,
+  `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_x" numeric`,
+  `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_y" numeric`,
+  `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_zoom" numeric`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "client_id" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "price_cents" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "price_cents" SET DEFAULT 0`,

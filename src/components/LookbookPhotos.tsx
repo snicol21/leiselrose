@@ -5,7 +5,15 @@ import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
 
-type Photo = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
+type Photo = {
+  url: string
+  alt: string
+  mimeType?: string | null
+  filename?: string | null
+  focalX?: number | null
+  focalY?: number | null
+  focalZoom?: number | null
+}
 
 export function LookbookPhotos({
   photos,

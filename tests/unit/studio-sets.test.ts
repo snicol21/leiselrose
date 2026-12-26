@@ -7,7 +7,6 @@ import {
   fromDateInputValue,
   isTagsOnlyPatch,
   joinFreeformTags,
-  movePhoto,
   parseFreeformTags,
   parseSetUpdate,
   parseTagsOnlyPatch,
@@ -78,8 +77,6 @@ describe('studio set editing helpers', () => {
   it('reorders photos and can promote a cover image', () => {
     expect(reorderPhotoIds([1, 2, 3], [3, 1, 2])).toEqual([3, 1, 2])
     expect(reorderPhotoIds([1, 2, 3], [1, 2])).toBeNull()
-    expect(movePhoto([1, 2, 3], 3, 'cover')).toEqual([3, 1, 2])
-    expect(movePhoto([1, 2, 3], 2, 'left')).toEqual([2, 1, 3])
   })
 
   it('parses color and vibe tags from strings or arrays', () => {

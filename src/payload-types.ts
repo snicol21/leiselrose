@@ -180,6 +180,10 @@ export interface User {
 export interface Media {
   id: number;
   alt: string;
+  /**
+   * Crop zoom for Lookbook cards. 1 keeps the original framing.
+   */
+  focalZoom?: number | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -467,6 +471,7 @@ export interface UsersSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  focalZoom?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
