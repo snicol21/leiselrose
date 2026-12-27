@@ -16,13 +16,20 @@ export type PhotoFramingLike = {
   focalZoom?: number | null
 }
 
+function isUnsetFramingValue(value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return true
+  return typeof value === 'string' && value.trim() === ''
+}
+
 export function clampFocal(value: unknown, fallback = DEFAULT_FOCAL_X): number {
+  if (isUnsetFramingValue(value)) return fallback
   const amount = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(amount)) return fallback
   return Math.min(100, Math.max(0, amount))
 }
 
 export function clampFocalZoom(value: unknown, fallback = DEFAULT_FOCAL_ZOOM): number {
+  if (isUnsetFramingValue(value)) return fallback
   const amount = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(amount)) return fallback
   return Math.min(MAX_FOCAL_ZOOM, Math.max(MIN_FOCAL_ZOOM, amount))

@@ -28,6 +28,8 @@
 }
 
 .photoButton {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -41,7 +43,10 @@
 }
 
 .photoButton :global(.set-media),
-.thumb {
+.thumb,
+.photoButton :global(.set-media img),
+.photoButton :global(.set-media video) {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
