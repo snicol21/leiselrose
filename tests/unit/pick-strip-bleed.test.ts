@@ -71,17 +71,19 @@ function railHtml() {
 }
 
 describe('homepage pick-strip full bleed', () => {
-  it('extends mobile rails to the viewport with matching gutter padding and snap', () => {
+  it('extends mobile rails to the viewport with matching gutter padding and free momentum scroll', () => {
     expect(HOME_PAGE.match(/className="pick-strip"/g)?.length).toBe(2)
-    expect(GLOBALS).toContain('scroll-snap-type: x mandatory;')
-    expect(GLOBALS).toContain('.pick-strip > * { scroll-snap-align: start; }')
+    expect(GLOBALS).not.toContain('scroll-snap-type: x mandatory;')
+    expect(GLOBALS).not.toContain('scroll-snap-stop: always')
+    expect(GLOBALS).toContain('-webkit-overflow-scrolling: touch;')
+    expect(GLOBALS).toContain('overscroll-behavior-x: contain;')
+    expect(GLOBALS).toContain('touch-action: pan-x pan-y;')
     expect(GLOBALS).toContain('@media (max-width: 639px) {\n  .pick-strip {')
     expect(GLOBALS).toContain('width: calc(100% + (var(--gutter) * 2));')
     expect(GLOBALS).toContain('margin-inline: calc(var(--gutter) * -1);')
     expect(GLOBALS).toContain('padding-inline: var(--gutter);')
     expect(GLOBALS).toContain('scroll-padding-inline-start: var(--gutter);')
     expect(GLOBALS).toContain('scroll-padding-inline-end: var(--gutter);')
-    expect(GLOBALS).toContain('.pick-strip > :last-child { scroll-snap-align: end; }')
     expect(GLOBALS.includes('\u2014')).toBe(false)
     expect(HOME_PAGE.includes('\u2014')).toBe(false)
   })
@@ -167,18 +169,18 @@ describe('homepage pick-strip mobile layout', () => {
       expect(rail.scrollWidth, `${rail.railId} is horizontally scrollable`).toBeGreaterThan(rail.clientWidth)
       expect(rail.lastRight, `${rail.railId} last card trailing pad`).toBeCloseTo(390 - rail.gutter, 0)
       expect(rail.scrolledRailRight, `${rail.railId} stays full width after swipe`).toBeCloseTo(390, 0)
-      expect(rail.snapType, `${rail.railId} snap type`).toContain('mandatory')
+      expect(rail.snapType, `${rail.railId} snap type`).not.toContain('mandatory')
       expect(rail.snapPaddingStart, `${rail.railId} snap padding start`).toBe(`${rail.gutter}px`)
       expect(rail.snapPaddingEnd, `${rail.railId} snap padding end`).toBe(`${rail.gutter}px`)
-      expect(rail.firstSnapAlign, `${rail.railId} first card snap`).toBe('start')
-      expect(rail.midSnapAlign, `${rail.railId} mid card snap`).toBe('start')
-      expect(rail.lastSnapAlign, `${rail.railId} last card snap`).toBe('end')
+      expect(rail.firstSnapAlign, `${rail.railId} first card snap`).toBe('none')
+      expect(rail.midSnapAlign, `${rail.railId} mid card snap`).toBe('none')
+      expect(rail.lastSnapAlign, `${rail.railId} last card snap`).toBe('none')
     }
 
     await page.close()
   })
 
-  it('snaps mid-rail cards to the heading and the last card to the right gutter', async () => {
+  it('lets a mid-rail flick rest freely and keeps the last card inside the right gutter', async () => {
     const page = await browser.newPage({ viewport: VIEWPORT })
     await page.setContent(railHtml(), { waitUntil: 'load' })
 
@@ -188,29 +190,28 @@ describe('homepage pick-strip mobile layout', () => {
     ] as const
 
     for (const rail of rails) {
-      await page.evaluate(({ railId, midCard }) => {
+      const requested = await page.evaluate(({ railId, midCard }) => {
         const strip = document.getElementById(railId)
         const card = strip?.querySelector<HTMLElement>(`[data-card="${midCard}"]`)
         if (!strip || !card) throw new Error(`Missing ${railId} or ${midCard}`)
         const gutter = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gutter'))
-        strip.scrollLeft = card.offsetLeft - gutter + 36
+        const next = card.offsetLeft - gutter + 36
+        strip.scrollLeft = next
+        return next
       }, rail)
       await page.waitForTimeout(250)
 
-      const mid = await page.evaluate(({ railId, headingId, midCard }) => {
+      const mid = await page.evaluate(({ railId }) => {
         const strip = document.getElementById(railId)
-        const heading = document.getElementById(headingId)
-        const card = strip?.querySelector(`[data-card="${midCard}"]`)
-        if (!strip || !heading || !card) throw new Error(`Missing snap targets on ${railId}`)
+        if (!strip) throw new Error(`Missing ${railId}`)
         return {
-          headingLeft: heading.getBoundingClientRect().left,
-          cardLeft: card.getBoundingClientRect().left,
+          scrollLeft: strip.scrollLeft,
           documentScrollWidth: document.documentElement.scrollWidth,
         }
       }, rail)
 
       expect(mid.documentScrollWidth).toBe(390)
-      expect(mid.cardLeft, `${rail.railId} mid card snaps to heading`).toBeCloseTo(mid.headingLeft, 0)
+      expect(mid.scrollLeft, `${rail.railId} keeps a free mid-rail rest`).toBeCloseTo(requested, 0)
 
       await page.evaluate((railId) => {
         const strip = document.getElementById(railId)
@@ -235,7 +236,7 @@ describe('homepage pick-strip mobile layout', () => {
 
       expect(end.documentScrollWidth).toBe(390)
       expect(end.scrollLeft, `${rail.railId} rests at max scroll`).toBeCloseTo(end.maxScroll, 0)
-      expect(end.lastRight, `${rail.railId} last card snaps to right gutter`).toBeCloseTo(390 - end.gutter, 0)
+      expect(end.lastRight, `${rail.railId} last card stays inside the right gutter`).toBeCloseTo(390 - end.gutter, 0)
     }
 
     await page.close()

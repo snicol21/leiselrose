@@ -20,11 +20,17 @@ import {
   lookbookFiltersFromSearchParams,
   lookbookPanelFilterCount,
   lookbookSearchParams,
-  lookbookSetCountLabel,
   rememberLookbookQuery,
   withoutLookbookFilter,
   type LookbookFilters,
 } from '@/lib/lookbook-filters'
+import {
+  LOOKBOOK_PAGE_SIZE,
+  lookbookPagedCountLabel,
+  lookbookShowMoreLabel,
+  lookbookVisibleSlice,
+  nextLookbookVisibleCount,
+} from '@/lib/lookbook-page'
 import { sortMostLoved } from '@/lib/set-reactions'
 import { lookbookFilterPanelState } from '@/lib/surface-transition'
 import type { PublicLookbookSet } from '@/lib/privacy'
@@ -60,9 +66,9 @@ export function LookbookBrowser({
   const active = hasActiveLookbookFilters(filters)
   const panelCount = lookbookPanelFilterCount(filters)
   const pills = lookbookFilterPills(filters)
-  const setCountLabel = lookbookSetCountLabel(visible.length, sets.length, active)
   const view = resolveListViewState({ loaded, error, count: visible.length })
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(LOOKBOOK_PAGE_SIZE)
   const filterToggleRef = useRef<HTMLButtonElement>(null)
   const filterPanelRef = useRef<HTMLDivElement>(null)
   const pickActive = isLookbookPickActive(filters)
@@ -70,6 +76,14 @@ export function LookbookBrowser({
   const panelState = lookbookFilterPanelState(filtersOpen)
 
   const lookbookQuery = lookbookSearchParams(filters)
+  const [seenScope, setSeenScope] = useState(lookbookQuery)
+  if (lookbookQuery !== seenScope) {
+    setSeenScope(lookbookQuery)
+    setVisibleCount(LOOKBOOK_PAGE_SIZE)
+  }
+  const shownSets = lookbookVisibleSlice(visible, visibleCount)
+  const remaining = Math.max(0, visible.length - shownSets.length)
+  const setCountLabel = lookbookPagedCountLabel(shownSets.length, visible.length, sets.length, active)
 
   useEffect(() => {
     rememberLookbookQuery(window.sessionStorage, lookbookQuery)
@@ -317,19 +331,30 @@ export function LookbookBrowser({
       </div>
 
       {view === 'ready' ? (
-        <div className="card-grid lookbook-grid">
-          {visible.map((set, index) => (
-            <SetCard
-              key={set.id}
-              set={set}
-              href={`/lookbook/${set.id}`}
-              editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
-              sharePath={`/sets/${set.id}`}
-              headingLevel={2}
-              eager={index < 4}
-            />
-          ))}
-        </div>
+        <>
+          <div className="card-grid lookbook-grid">
+            {shownSets.map((set, index) => (
+              <SetCard
+                key={set.id}
+                set={set}
+                href={`/lookbook/${set.id}`}
+                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
+                headingLevel={2}
+                eager={index < 4}
+              />
+            ))}
+          </div>
+          {remaining ? (
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => setVisibleCount((count) => nextLookbookVisibleCount(count, visible.length))}
+            >
+              {lookbookShowMoreLabel(remaining)}
+            </button>
+          ) : null}
+        </>
       ) : null}
       {view === 'empty' ? (
         <EmptyState
