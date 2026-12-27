@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { LookbookPhotos } from './LookbookPhotos'
 import { SetPhotoGrid } from './SetPhotoGrid'
@@ -10,8 +10,14 @@ import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
-import { validateStudioMediaFiles } from '@/lib/media'
-import type { PhotoFraming } from '@/lib/photo-framing'
+import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
+import { normalizePhotoFraming, type PhotoFraming } from '@/lib/photo-framing'
+import {
+  studioSetDetailsSnapshot,
+  studioSetEditIsDirty,
+  studioSetPhotosSnapshot,
+  type StudioSetDetailsDraft,
+} from '@/lib/studio-edit-dirty'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   centsToDollarsInput,
@@ -22,23 +28,64 @@ import {
 
 type ClientOption = { id: number; displayName: string; isAdmin?: boolean | null }
 
-function detailsSnapshot(values: {
-  title: string
-  notes: string
-  completedAt: string
-  shape: string
-  length: string
-  technique: string
-  tags: NailSetTag[]
-  colorTags: string[]
-  vibeTags: string[]
-  featuredInLookbook: boolean
-  leiselsPick: boolean
-  clientId: string
-  price: string
-  tip: string
-}) {
-  return JSON.stringify(values)
+type EditorPhoto = {
+  key: string
+  persistedId: number | null
+  file?: File
+  url: string
+  alt: string
+  mimeType?: string | null
+  filename?: string | null
+  width?: number | null
+  height?: number | null
+  focalX?: number | null
+  focalY?: number | null
+  focalZoom?: number | null
+}
+
+function detailsFromSet(set: StudioSetRecord): StudioSetDetailsDraft {
+  return {
+    title: set.title,
+    notes: set.notes,
+    completedAt: toDateInputValue(set.completedAt),
+    shape: set.shape,
+    length: set.length,
+    technique: set.technique,
+    tags: set.tags,
+    colorTags: set.colorTags,
+    vibeTags: set.vibeTags,
+    featuredInLookbook: set.featuredInLookbook,
+    leiselsPick: set.leiselsPick,
+    clientId: set.clientId ? String(set.clientId) : '',
+    price: centsToDollarsInput(set.priceCents),
+    tip: centsToDollarsInput(set.tipCents),
+  }
+}
+
+function photosFromSet(photos: StudioPhoto[]): EditorPhoto[] {
+  return photos.map((photo) => ({
+    key: String(photo.id),
+    persistedId: photo.id,
+    url: photo.url,
+    alt: photo.alt,
+    mimeType: photo.mimeType,
+    filename: photo.filename,
+    width: photo.width,
+    height: photo.height,
+    focalX: photo.focalX,
+    focalY: photo.focalY,
+    focalZoom: photo.focalZoom,
+  }))
+}
+
+function draftPhotoKey(file: File) {
+  return `draft-${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2, 8)}`
+}
+
+function framingChanged(photo: EditorPhoto, saved: StudioPhoto | undefined) {
+  const next = normalizePhotoFraming(photo)
+  const previous = normalizePhotoFraming(saved)
+  return next.focalX !== previous.focalX || next.focalY !== previous.focalY || next.focalZoom !== previous.focalZoom
 }
 
 export function EditSetForm({
@@ -50,49 +97,41 @@ export function EditSetForm({
 }) {
   const router = useRouter()
   const { showToast } = useToast()
-  const [title, setTitle] = useState(set.title)
-  const [notes, setNotes] = useState(set.notes)
-  const [completedAt, setCompletedAt] = useState(toDateInputValue(set.completedAt))
-  const [shape, setShape] = useState(set.shape)
-  const [length, setLength] = useState(set.length)
-  const [technique, setTechnique] = useState(set.technique)
+  const initialDetails = detailsFromSet(set)
+  const [title, setTitle] = useState(initialDetails.title)
+  const [notes, setNotes] = useState(initialDetails.notes)
+  const [completedAt, setCompletedAt] = useState(initialDetails.completedAt)
+  const [shape, setShape] = useState(initialDetails.shape)
+  const [length, setLength] = useState(initialDetails.length)
+  const [technique, setTechnique] = useState(initialDetails.technique)
   const [tags, setTags] = useState<NailSetTag[]>(set.tags)
-  const [colorTags, setColorTags] = useState(set.colorTags)
-  const [vibeTags, setVibeTags] = useState(set.vibeTags)
-  const [featuredInLookbook, setFeaturedInLookbook] = useState(set.featuredInLookbook)
-  const [leiselsPick, setLeiselsPick] = useState(set.leiselsPick)
-  const [clientId, setClientId] = useState(set.clientId ? String(set.clientId) : '')
+  const [colorTags, setColorTags] = useState(initialDetails.colorTags)
+  const [vibeTags, setVibeTags] = useState(initialDetails.vibeTags)
+  const [featuredInLookbook, setFeaturedInLookbook] = useState(initialDetails.featuredInLookbook)
+  const [leiselsPick, setLeiselsPick] = useState(initialDetails.leiselsPick)
+  const [clientId, setClientId] = useState(initialDetails.clientId)
   const pickerClients = useMemo(() => {
     if (!set.clientId || clients.some((client) => client.id === set.clientId)) return clients
     return [...clients, { id: set.clientId, displayName: set.clientName || 'Linked client' }]
   }, [clients, set.clientId, set.clientName])
-  const [price, setPrice] = useState(centsToDollarsInput(set.priceCents))
-  const [tip, setTip] = useState(centsToDollarsInput(set.tipCents))
-  const [photos, setPhotos] = useState<StudioPhoto[]>(set.photos)
+  const [price, setPrice] = useState(initialDetails.price)
+  const [tip, setTip] = useState(initialDetails.tip)
+  const [photos, setPhotos] = useState<EditorPhoto[]>(() => photosFromSet(set.photos))
+  const [savedPhotos, setSavedPhotos] = useState<StudioPhoto[]>(set.photos)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [savedSnapshot, setSavedSnapshot] = useState(() =>
-    detailsSnapshot({
-      title: set.title,
-      notes: set.notes,
-      completedAt: toDateInputValue(set.completedAt),
-      shape: set.shape,
-      length: set.length,
-      technique: set.technique,
-      tags: set.tags,
-      colorTags: set.colorTags,
-      vibeTags: set.vibeTags,
-      featuredInLookbook: set.featuredInLookbook,
-      leiselsPick: set.leiselsPick,
-      clientId: set.clientId ? String(set.clientId) : '',
-      price: centsToDollarsInput(set.priceCents),
-      tip: centsToDollarsInput(set.tipCents),
-    }),
-  )
+  const [savedDetails, setSavedDetails] = useState(initialDetails)
+  const objectUrlsRef = useRef<string[]>([])
 
-  const currentSnapshot = detailsSnapshot({
+  useEffect(() => {
+    return () => {
+      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
+    }
+  }, [])
+
+  const currentDetails = {
     title,
     notes,
     completedAt,
@@ -107,9 +146,171 @@ export function EditSetForm({
     clientId,
     price,
     tip,
-  })
-  const dirty = currentSnapshot !== savedSnapshot
+  }
+  const dirty = studioSetEditIsDirty(
+    studioSetDetailsSnapshot(savedDetails),
+    studioSetDetailsSnapshot(currentDetails),
+    studioSetPhotosSnapshot(
+      savedPhotos.map((photo) => ({
+        key: String(photo.id),
+        persistedId: photo.id,
+        focalX: photo.focalX,
+        focalY: photo.focalY,
+        focalZoom: photo.focalZoom,
+      })),
+    ),
+    studioSetPhotosSnapshot(photos),
+  )
   useUnsavedChanges(dirty && !pending)
+
+  function applyDetails(next: StudioSetDetailsDraft) {
+    setTitle(next.title)
+    setNotes(next.notes)
+    setCompletedAt(next.completedAt)
+    setShape(next.shape)
+    setLength(next.length)
+    setTechnique(next.technique)
+    setTags(next.tags as NailSetTag[])
+    setColorTags(next.colorTags)
+    setVibeTags(next.vibeTags)
+    setFeaturedInLookbook(next.featuredInLookbook)
+    setLeiselsPick(next.leiselsPick)
+    setClientId(next.clientId)
+    setPrice(next.price)
+    setTip(next.tip)
+  }
+
+  function discardChanges() {
+    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
+    objectUrlsRef.current = []
+    applyDetails(savedDetails)
+    setPhotos(photosFromSet(savedPhotos))
+    setError('')
+    setNotice('')
+  }
+
+  async function persistPhotos(): Promise<StudioPhoto[] | null> {
+    let workingPhotos = photos
+    let baseline = savedPhotos
+    const remainingIds = workingPhotos
+      .map((photo) => photo.persistedId)
+      .filter((id): id is number => id != null)
+    const removedIds = baseline.map((photo) => photo.id).filter((id) => !remainingIds.includes(id))
+    let latestPhotos = baseline.filter((photo) => remainingIds.includes(photo.id))
+
+    for (const photoId of removedIds) {
+      const response = await fetch(`/api/studio/sets/${set.id}/photos/${photoId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setSavedPhotos(latestPhotos)
+        setError(data.error || 'Could not remove that photo.')
+        return null
+      }
+      latestPhotos = data.set?.photos || latestPhotos.filter((photo) => photo.id !== photoId)
+      baseline = latestPhotos
+      setSavedPhotos(latestPhotos)
+    }
+
+    const added = workingPhotos.filter((photo) => photo.file)
+    if (added.length) {
+      const form = new FormData()
+      for (const photo of added) form.append('photos', photo.file as File)
+      const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
+        method: 'POST',
+        credentials: 'include',
+        body: form,
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Could not upload photos.')
+        return null
+      }
+      latestPhotos = data.set?.photos || latestPhotos
+      const uploaded = latestPhotos.filter((photo) => !remainingIds.includes(photo.id))
+      if (uploaded.length !== added.length) {
+        setSavedPhotos(latestPhotos)
+        setError('Could not match the new photos after upload.')
+        return null
+      }
+      let uploadIndex = 0
+      workingPhotos = workingPhotos.map((photo) => {
+        if (!photo.file) return photo
+        const saved = uploaded[uploadIndex++]
+        if (!saved) return photo
+        if (photo.url.startsWith('blob:')) {
+          URL.revokeObjectURL(photo.url)
+          objectUrlsRef.current = objectUrlsRef.current.filter((url) => url !== photo.url)
+        }
+        return {
+          ...photo,
+          key: String(saved.id),
+          persistedId: saved.id,
+          file: undefined,
+          url: saved.url,
+          alt: saved.alt,
+          mimeType: saved.mimeType,
+          filename: saved.filename,
+          width: saved.width,
+          height: saved.height,
+        }
+      })
+      setPhotos(workingPhotos)
+      setSavedPhotos(latestPhotos)
+      baseline = latestPhotos
+    }
+
+    const orderedIds = workingPhotos
+      .map((photo) => photo.persistedId)
+      .filter((id): id is number => id != null)
+    if (orderedIds.length !== workingPhotos.length) {
+      setError('Could not save the photo order.')
+      return null
+    }
+
+    const currentIds = latestPhotos.map((photo) => photo.id)
+    if (orderedIds.join('|') !== currentIds.join('|')) {
+      const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ photoIds: orderedIds }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Could not reorder photos.')
+        return null
+      }
+      latestPhotos = data.set?.photos || latestPhotos
+      setSavedPhotos(latestPhotos)
+    }
+
+    for (const photo of workingPhotos) {
+      const photoId = photo.persistedId
+      if (photoId == null) continue
+      const saved = baseline.find((item) => item.id === photoId)
+      if (!framingChanged(photo, saved)) continue
+      const framing = normalizePhotoFraming(photo)
+      const response = await fetch(`/api/studio/sets/${set.id}/photos/${photoId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(framing),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Could not save photo framing.')
+        return null
+      }
+      latestPhotos = data.set?.photos || latestPhotos
+      setSavedPhotos(latestPhotos)
+      baseline = latestPhotos
+    }
+
+    return latestPhotos
+  }
 
   async function saveFields(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -138,108 +339,35 @@ export function EditSetForm({
       }),
     })
     const data = await response.json().catch(() => ({}))
-    setPending(false)
     if (!response.ok) {
+      setPending(false)
       setError(data.error || 'Could not save this set.')
       return
     }
-    setSavedSnapshot(currentSnapshot)
+    setSavedDetails(currentDetails)
+
+    const photosDirty =
+      studioSetPhotosSnapshot(
+        savedPhotos.map((photo) => ({
+          key: String(photo.id),
+          persistedId: photo.id,
+          focalX: photo.focalX,
+          focalY: photo.focalY,
+          focalZoom: photo.focalZoom,
+        })),
+      ) !== studioSetPhotosSnapshot(photos)
+    const nextPhotos = photosDirty ? await persistPhotos() : savedPhotos
+    setPending(false)
+    if (!nextPhotos) return
+
+    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
+    objectUrlsRef.current = []
+    setSavedDetails(currentDetails)
+    setSavedPhotos(nextPhotos)
+    setPhotos(photosFromSet(nextPhotos))
     setNotice('Set saved.')
     showToast(`Set saved · ${title}`)
     router.refresh()
-  }
-
-  async function uploadPhotos(files: File[]) {
-    if (!files.length) return
-    const selected = files
-    const mediaError = validateStudioMediaFiles(selected)
-    if (mediaError) {
-      setError(mediaError)
-      return
-    }
-    setPending(true)
-    setError('')
-    const form = new FormData()
-    for (const file of files) form.append('photos', file)
-    const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
-      method: 'POST',
-      credentials: 'include',
-      body: form,
-    })
-    const data = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || 'Could not upload photos.')
-      return
-    }
-    setPhotos(data.set?.photos || [])
-    setNotice('Photos added.')
-    router.refresh()
-  }
-
-  async function removePhoto(photoId: number) {
-    setPending(true)
-    setError('')
-    const response = await fetch(`/api/studio/sets/${set.id}/photos/${photoId}`, {
-      method: 'DELETE',
-      credentials: 'include',
-    })
-    const data = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || 'Could not remove that photo.')
-      return
-    }
-    setPhotos(data.set?.photos || [])
-    setNotice('Photo removed from this set.')
-    router.refresh()
-  }
-
-  async function savePhotoOrder(nextIds: string[]) {
-    const previous = photos
-    const nextPhotos = nextIds
-      .map((id) => previous.find((photo) => String(photo.id) === id))
-      .filter((photo): photo is StudioPhoto => Boolean(photo))
-    if (nextPhotos.length !== previous.length) return
-    setPhotos(nextPhotos)
-    setError('')
-    const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ photoIds: nextPhotos.map((photo) => photo.id) }),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      setPhotos(previous)
-      setError(data.error || 'Could not reorder photos.')
-      return
-    }
-    setPhotos(data.set?.photos || nextPhotos)
-    router.refresh()
-  }
-
-  async function savePhotoFraming(photoId: string, framing: PhotoFraming) {
-    const previous = photos
-    setPhotos((current) =>
-      current.map((photo) => (String(photo.id) === photoId ? { ...photo, ...framing } : photo)),
-    )
-    setError('')
-    const response = await fetch(`/api/studio/sets/${set.id}/photos/${photoId}`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(framing),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
-      setPhotos(previous)
-      setError(data.error || 'Could not save photo framing.')
-      return false
-    }
-    setPhotos(data.set?.photos || previous)
-    router.refresh()
-    return true
   }
 
   async function deleteSet() {
@@ -259,13 +387,23 @@ export function EditSetForm({
     router.refresh()
   }
 
+  const previewPhotos = photos.map((photo) => ({
+    url: photo.url,
+    alt: photo.alt,
+    mimeType: photo.mimeType,
+    filename: photo.filename,
+    focalX: photo.focalX,
+    focalY: photo.focalY,
+    focalZoom: photo.focalZoom,
+  }))
+
   return (
     <div className="stack">
       <section className="panel stack">
         <h2>Photos</h2>
         {photos.length ? (
           <LookbookPhotos
-            photos={photos}
+            photos={previewPhotos}
             share={{
               title: set.title,
               path: set.featuredInLookbook
@@ -280,15 +418,60 @@ export function EditSetForm({
           <p className="meta">No photos on this set yet. Paid visits can stay photo-less.</p>
         )}
         <SetPhotoGrid
-          items={photos.map((photo) => ({ id: String(photo.id), media: photo }))}
+          items={photos.map((photo) => ({
+            id: photo.key,
+            media: photo,
+          }))}
           disabled={pending}
           addInputId="add-photos"
-          onReorder={(nextIds) => void savePhotoOrder(nextIds)}
-          onRemove={(id) => void removePhoto(Number(id))}
-          onAddFiles={(files) => {
-            void uploadPhotos(files)
+          onReorder={(nextIds) => {
+            setPhotos((current) =>
+              nextIds
+                .map((id) => current.find((photo) => photo.key === id))
+                .filter((photo): photo is EditorPhoto => Boolean(photo)),
+            )
           }}
-          onSaveFraming={savePhotoFraming}
+          onRemove={(id) => {
+            setPhotos((current) => {
+              const removed = current.find((photo) => photo.key === id)
+              if (removed?.file) {
+                URL.revokeObjectURL(removed.url)
+                objectUrlsRef.current = objectUrlsRef.current.filter((url) => url !== removed.url)
+              }
+              return current.filter((photo) => photo.key !== id)
+            })
+          }}
+          onAddFiles={(files) => {
+            const mediaError = validateStudioMediaFiles(files)
+            if (mediaError) {
+              setError(mediaError)
+              return
+            }
+            setError('')
+            setPhotos((current) => [
+              ...current,
+              ...files.map((file) => {
+                const url = URL.createObjectURL(file)
+                objectUrlsRef.current.push(url)
+                return {
+                  key: draftPhotoKey(file),
+                  persistedId: null,
+                  file,
+                  url,
+                  alt: isVideoFile(file) ? file.name || 'New clip' : file.name || 'New photo',
+                  mimeType: file.type,
+                  filename: file.name,
+                  focalX: 50,
+                  focalY: 50,
+                  focalZoom: 1,
+                }
+              }),
+            ])
+          }}
+          onSaveFraming={(id, framing: PhotoFraming) => {
+            setPhotos((current) => current.map((photo) => (photo.key === id ? { ...photo, ...framing } : photo)))
+            return true
+          }}
           onAddError={setError}
         />
         <p className="meta">Tap a photo to reposition the crop. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
@@ -429,9 +612,9 @@ export function EditSetForm({
           </p>
         ) : null}
         <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Saving...' : 'Save set'}
+          {pending ? 'Saving...' : 'Save changes'}
         </button>
-        <StickySaveBar dirty={dirty} pending={pending} label="Save set" formId="edit-set-form" />
+        <StickySaveBar dirty={dirty} pending={pending} formId="edit-set-form" onDiscard={discardChanges} />
       </form>
 
       <section className="panel stack">
