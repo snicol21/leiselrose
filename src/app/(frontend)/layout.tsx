@@ -6,6 +6,8 @@ import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
+import { PwaSplashOverlay } from '@/components/PwaSplashOverlay'
+import { PwaSplashScript } from '@/components/PwaSplashScript'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ScrollRootReset } from '@/components/ScrollRootReset'
 import { ToastProvider } from '@/components/ToastProvider'
@@ -97,6 +99,8 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       suppressHydrationWarning
     >
       <body style={{ backgroundColor: '#0B0A0C' }}>
+        <PwaSplashScript />
+        <PwaSplashOverlay />
         <LogoPlayScript />
         <Suspense fallback={null}>
           <RouteProgress />
