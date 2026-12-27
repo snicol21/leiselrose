@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SetMedia } from './SetMedia'
 import { useDialogFocus } from './useDialogFocus'
+import { prefersReducedMotion, surfaceExitDelayMs } from '@/lib/surface-transition'
 import styles from './SetPhotoGrid.module.css'
 import {
   DEFAULT_FOCAL_X,
@@ -80,8 +81,20 @@ export function PhotoFramingModal({
   const [framing, setFraming] = useState<PhotoFraming>(() => normalizePhotoFraming(media))
   const [saving, setSaving] = useState(false)
   const [dragging, setDragging] = useState(false)
+  const [closing, setClosing] = useState(false)
 
-  useDialogFocus(true, closeRef, dialogRef)
+  const requestClose = useCallback(() => {
+    if (closing) return
+    const delay = surfaceExitDelayMs(prefersReducedMotion())
+    if (delay === 0) {
+      onClose()
+      return
+    }
+    setClosing(true)
+    window.setTimeout(onClose, delay)
+  }, [closing, onClose])
+
+  useDialogFocus(!closing, closeRef, dialogRef)
 
   useEffect(() => {
     framingRef.current = framing
@@ -89,7 +102,7 @@ export function PhotoFramingModal({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') requestClose()
     }
     document.addEventListener('keydown', onKey)
     const previousOverflow = document.body.style.overflow
@@ -101,7 +114,7 @@ export function PhotoFramingModal({
       document.body.style.overflow = previousOverflow
       document.body.style.touchAction = previousTouchAction
     }
-  }, [onClose])
+  }, [requestClose])
 
   useEffect(() => {
     const frame = frameRef.current
@@ -208,16 +221,19 @@ export function PhotoFramingModal({
     setSaving(true)
     const ok = await onSave(framing)
     setSaving(false)
-    if (ok) onClose()
+    if (ok) requestClose()
   }
 
   if (typeof document === 'undefined') return null
 
   return createPortal(
-    <div className={styles.modalBackdrop} onClick={onClose}>
+    <div
+      className={`${styles.modalBackdrop}${closing ? ` ${styles.modalBackdropLeaving}` : ''}`}
+      onClick={requestClose}
+    >
       <div
         ref={dialogRef}
-        className={styles.modal}
+        className={`${styles.modal}${closing ? ` ${styles.modalLeaving}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reposition-photo-title"
@@ -228,7 +244,7 @@ export function PhotoFramingModal({
             <h2 id="reposition-photo-title">Reposition photo</h2>
             <p className="meta">Drag the photo to center the nails in the Lookbook frame.</p>
           </div>
-          <button ref={closeRef} className="btn btn-ghost" type="button" onClick={onClose}>
+          <button ref={closeRef} className="btn btn-ghost" type="button" onClick={requestClose}>
             Close
           </button>
         </div>

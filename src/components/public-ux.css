@@ -10,8 +10,12 @@
 
 .lookbook-browser {
   display: grid;
-  gap: 8px;
+  gap: 0;
   margin: 12px 0 18px;
+}
+
+.lookbook-browser > * + * {
+  margin-top: 8px;
 }
 
 .lookbook-toolbar {
@@ -86,6 +90,16 @@
   color: #f4b2a1;
 }
 
+.lookbook-filters-chevron {
+  display: block;
+  flex: none;
+  transition: transform 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.lookbook-filters-toggle.is-open .lookbook-filters-chevron {
+  transform: rotate(180deg);
+}
+
 .lookbook-count {
   margin: 0;
   color: var(--muted);
@@ -111,6 +125,7 @@
   border: 1px solid rgba(244, 178, 161, 0.45);
   background: #0b0a0c;
   color: #ffffff;
+  animation: lookbook-pill-in 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
 .lookbook-clear-all {
@@ -123,7 +138,32 @@
 }
 
 .lookbook-filter-panel {
-  display: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.lookbook-browser > .lookbook-filter-panel:not(.is-open) {
+  margin-top: 0;
+}
+
+.lookbook-filter-panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+.lookbook-filter-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.lookbook-filter-panel-body {
+  display: grid;
   gap: 12px;
   padding: 12px;
   border: 1px solid rgba(244, 178, 161, 0.22);
@@ -131,9 +171,9 @@
   background: #0b0a0c;
 }
 
-.lookbook-filter-panel.is-open {
-  display: grid;
-  animation: lookbook-filter-open 180ms var(--ease);
+.lookbook-filter-panel.is-open .lookbook-filter-panel-inner {
+  opacity: 1;
+  transform: none;
 }
 
 .lookbook-filter-panel .lookbook-filter-selects,
@@ -179,14 +219,14 @@
   margin-top: 10px;
 }
 
-@keyframes lookbook-filter-open {
+@keyframes lookbook-pill-in {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(4px) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -197,7 +237,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lookbook-filter-panel {
+  .lookbook-filter-panel,
+  .lookbook-filter-panel-inner,
+  .lookbook-filters-chevron {
+    transition: none;
+  }
+
+  .lookbook-filter-pill {
     animation: none;
   }
 }

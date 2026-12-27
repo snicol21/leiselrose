@@ -89,9 +89,7 @@ export function SetTagsField({
       {studioTagsName
         ? value.tags.map((tag) => <input key={tag} type="hidden" name={studioTagsName} value={tag} />)
         : null}
-      {open ? (
-        <TagPickerSheet open={open} value={value} onChange={onChange} onClose={closePicker} />
-      ) : null}
+      <TagPickerSheet open={open} value={value} onChange={onChange} onClose={closePicker} />
     </div>
   )
 }

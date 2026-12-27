@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/useDialogFocus'
+import { usePresence } from '@/components/usePresence'
+import { presenceClassName } from '@/lib/surface-transition'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
 import {
   STUDIO_MOBILE_ACCOUNT_LINKS,
@@ -51,6 +53,7 @@ export function StudioNav() {
   const [moreOpenForPath, setMoreOpenForPath] = useState<string | null>(null)
   const onStudio = isStudioPath(pathname)
   const moreOpen = moreOpenForPath === pathname
+  const { mounted: moreMounted, exiting: moreExiting } = usePresence(moreOpen)
   const moreActive = isStudioMorePath(pathname)
   const moreSheetId = useId()
   const moreTitleId = useId()
@@ -117,8 +120,8 @@ export function StudioNav() {
 
   return (
     <>
-      {moreOpen ? (
-        <div className="studio-more">
+      {moreMounted ? (
+        <div className={presenceClassName('studio-more', moreOpen, moreExiting)} inert={moreExiting || undefined}>
           <button
             className="studio-more-backdrop"
             type="button"

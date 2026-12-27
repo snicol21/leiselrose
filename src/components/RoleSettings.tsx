@@ -66,6 +66,7 @@ export function RoleSettings({
       </button>
       <div className="role-settings-panel" aria-hidden={!open} inert={!open ? true : undefined}>
         <div className="role-settings-panel-inner">
+        <div className="role-settings-panel-body">
         <p className="meta">
           {action === 'promote'
             ? 'Studio admin access is rare. Confirm before changing this client’s role.'
@@ -96,6 +97,7 @@ export function RoleSettings({
           </button>
         )}
         {message ? <p className="error">{message}</p> : null}
+        </div>
         </div>
       </div>
     </div>

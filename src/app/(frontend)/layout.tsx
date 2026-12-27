@@ -15,6 +15,7 @@ import { StudioNav } from '@/components/StudioNav'
 import { appleStartupImages } from '@/lib/apple-startup-images'
 import { metadataBaseUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import './globals.css'
+import '@/components/transitions.css'
 
 const display = Fraunces({
   subsets: ['latin'],

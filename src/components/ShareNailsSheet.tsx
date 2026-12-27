@@ -4,6 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ActionIcon } from './ActionIcon'
 import { useDialogFocus } from './useDialogFocus'
+import { usePresence } from './usePresence'
+import { presenceClassName } from '@/lib/surface-transition'
 import { downloadBlob, renderShareCard, type ShareCardKind } from '@/lib/share-card'
 import { publicShareUrl, shareFileName } from '@/lib/share'
 
@@ -41,6 +43,7 @@ export function ShareNailsSheet({
   const [error, setError] = useState('')
   const [manualCopy, setManualCopy] = useState(false)
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const { mounted, exiting } = usePresence(open)
 
   useDialogFocus(open, closeRef, panelRef)
 
@@ -64,7 +67,7 @@ export function ShareNailsSheet({
     }
   }, [preview])
 
-  if (!open || typeof document === 'undefined') return null
+  if (!mounted || typeof document === 'undefined') return null
 
   const shareUrl = publicShareUrl(payload.path, window.location.origin)
   const shareText = payload.text || `${payload.title} by Leisel Rose`
@@ -138,7 +141,7 @@ export function ShareNailsSheet({
   }
 
   return createPortal(
-    <div className="share-sheet" role="presentation">
+    <div className={presenceClassName('share-sheet', open, exiting)} role="presentation" inert={exiting || undefined}>
       <button className="share-sheet-backdrop" type="button" aria-label="Close share sheet" onClick={onClose} />
       <div ref={panelRef} className="share-sheet-panel" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="share-sheet-head">
