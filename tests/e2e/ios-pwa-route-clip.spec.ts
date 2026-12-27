@@ -112,6 +112,7 @@ test.describe('iOS PWA route clip shell', () => {
     await expectCleanShell(page)
 
     await page.goto('/legal', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('heading', { name: 'Legal notes' })).toBeVisible()
     await expectCleanShell(page)
   })
 
@@ -141,6 +142,7 @@ test.describe('iOS PWA route clip shell', () => {
     await expectCleanShell(page)
 
     await page.goto('/legal', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('heading', { name: 'Legal notes' })).toBeVisible()
     await expectCleanShell(page)
   })
 })

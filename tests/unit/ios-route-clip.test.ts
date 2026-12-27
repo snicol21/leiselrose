@@ -27,6 +27,7 @@ const AUDITED_ROUTES = [
   '/studio/activity',
   '/studio/sms',
   '/studio/admins',
+  '/legal',
 ] as const
 
 function walk(dir: string): string[] {

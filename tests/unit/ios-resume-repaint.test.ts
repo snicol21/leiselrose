@@ -319,20 +319,26 @@ describe('IosRouteRepaint', () => {
     const handle = startIosRouteRepaint()
 
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('translateZ(0)')
+    expect(harness.root.style.transform).toBe('translateZ(0)')
+    expect(harness.main.style.transform).toBe('')
+    expect(harness.html.style.transform).toBe('')
     expect(harness.root.scrollTop).toBe(640)
 
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('')
+    expect(harness.root.style.transform).toBe('')
     expect(harness.root.scrollTop).toBe(640)
 
+    harness.root.scrollTop = 910
     vi.advanceTimersByTime(IOS_ROUTE_REPAINT_SETTLE_MS)
     harness.flushFrames()
-    expect(harness.html.style.transform).toBe('translateZ(0)')
+    expect(harness.root.style.transform).toBe('translateZ(0)')
+    expect(harness.main.style.transform).toBe('')
+    expect(harness.html.style.transform).toBe('')
     expect(harness.fakeWindow.scrollY).toBe(480)
-    expect(harness.root.scrollTop).toBe(640)
+    expect(harness.root.scrollTop).toBe(910)
 
     handle.cancel()
+    expect(harness.root.scrollTop).toBe(910)
   })
 
   it('repaints when a route pending class clears and when page-enter ends', () => {
@@ -392,13 +398,15 @@ describe('IosRouteRepaint', () => {
       observers[0] as unknown as MutationObserver,
     )
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('translateZ(0)')
-    harness.flushFrames()
+    expect(harness.root.style.transform).toBe('translateZ(0)')
     expect(harness.main.style.transform).toBe('')
+    harness.flushFrames()
+    expect(harness.root.style.transform).toBe('')
 
     for (const listener of animationListeners) listener({ animationName: 'page-enter-fade' })
     harness.flushFrames()
-    expect(harness.html.style.webkitTransform).toBe('translateZ(0)')
+    expect(harness.root.style.webkitTransform).toBe('translateZ(0)')
+    expect(harness.html.style.webkitTransform).toBe('')
     expect(harness.root.scrollTop).toBe(640)
 
     unbind()

@@ -268,7 +268,7 @@ async function loginAsAdmin(page: Page) {
 }
 
 async function openStudioCards(page: Page, pathName: string) {
-  await page.goto(`${APP_URL}${pathName}`, { waitUntil: 'networkidle' })
+  await page.goto(`${APP_URL}${pathName}`, { waitUntil: 'domcontentloaded' })
   const card = page.locator('article.set-row').first()
   await card.waitFor({ state: 'visible' })
   await card.scrollIntoViewIfNeeded()
@@ -349,6 +349,11 @@ describe.skipIf(!ADMIN_PASSWORD)('Studio set card live app hit targets at 390x84
       expect(CSS).toContain('.actionsHit')
 
       const point = await gapMidpoint(card)
+      const clickHit = await page.evaluate(({ x, y }) => {
+        const gap = document.elementFromPoint(x, y)
+        return gap?.closest('a')?.getAttribute('href') ?? null
+      }, point)
+      expect(clickHit).toBe(live.hitHref)
       await page.mouse.click(point.x, point.y)
       await page.waitForURL(/\/studio\/sets\/\d+$/, { timeout: 15000 })
       expect(page.url()).toContain(live.hitHref)

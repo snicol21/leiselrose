@@ -68,19 +68,27 @@ function restoreWindowScroll(top: number, left: number): void {
   }
 }
 
-function collectPaintTargets(): StyleNode[] {
-  if (typeof document === 'undefined') return []
-  const nodes: unknown[] = [
-    document.documentElement,
-    document.body,
-    document.querySelector('main'),
-    document.querySelector(SCROLL_ROOT_SELECTOR),
-  ]
+function collectPaintTargets(nodes: unknown[]): StyleNode[] {
   const targets: StyleNode[] = []
   for (const node of nodes) {
     if (isStyleNode(node) && !targets.includes(node)) targets.push(node)
   }
   return targets
+}
+
+function collectResumePaintTargets(): StyleNode[] {
+  if (typeof document === 'undefined') return []
+  return collectPaintTargets([
+    document.documentElement,
+    document.body,
+    document.querySelector('main'),
+    document.querySelector(SCROLL_ROOT_SELECTOR),
+  ])
+}
+
+function collectRoutePaintTargets(): StyleNode[] {
+  if (typeof document === 'undefined') return []
+  return collectPaintTargets([document.querySelector(SCROLL_ROOT_SELECTOR)])
 }
 
 export function shouldRepaintOnVisibilityChange(visibilityState: string | undefined): boolean {
@@ -106,7 +114,10 @@ export function didClearRoutePending(previousClassName: string | null | undefine
   return hadPending && !hasPending
 }
 
-export function startIosResumeRepaint(): IosResumeRepaintHandle {
+export function startIosResumeRepaint(options?: {
+  targets?: StyleNode[]
+  restoreScrollOnCancel?: boolean
+}): IosResumeRepaintHandle {
   const idle: IosResumeRepaintHandle = { cancel() {} }
   if (typeof window === 'undefined' || typeof document === 'undefined') return idle
 
@@ -116,7 +127,8 @@ export function startIosResumeRepaint(): IosResumeRepaintHandle {
   const root = isScrollNode(rootCandidate) ? rootCandidate : null
   const rootTop = root ? root.scrollTop : 0
   const rootLeft = root ? root.scrollLeft : 0
-  const targets = collectPaintTargets()
+  const targets = options?.targets ?? collectResumePaintTargets()
+  const restoreScrollOnCancel = options?.restoreScrollOnCancel !== false
 
   let cancelled = false
   let frame = 0
@@ -150,7 +162,7 @@ export function startIosResumeRepaint(): IosResumeRepaintHandle {
       window.cancelAnimationFrame(frame)
       window.cancelAnimationFrame(clearFrame)
       clearCues()
-      restoreScroll()
+      if (restoreScrollOnCancel) restoreScroll()
     },
   }
 }
@@ -186,14 +198,21 @@ export function bindIosResumeRepaint(): () => void {
   }
 }
 
+function startIosRouteScrollRepaint(): IosResumeRepaintHandle {
+  return startIosResumeRepaint({
+    targets: collectRoutePaintTargets(),
+    restoreScrollOnCancel: false,
+  })
+}
+
 export function startIosRouteRepaint(): IosResumeRepaintHandle {
-  const first = startIosResumeRepaint()
+  const first = startIosRouteScrollRepaint()
   if (typeof window === 'undefined') return first
 
   let settled: IosResumeRepaintHandle | null = null
   const timer = window.setTimeout(() => {
     first.cancel()
-    settled = startIosResumeRepaint()
+    settled = startIosRouteScrollRepaint()
   }, IOS_ROUTE_REPAINT_SETTLE_MS)
 
   return {
