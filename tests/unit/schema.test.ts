@@ -36,6 +36,7 @@ describe('startup schema compatibility', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referral_code" varchar')
     expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referred_by_id" integer')
+    expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "seen_activity_ids" jsonb')
     expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."referrals"')
     expect(joined).toContain(`ADD VALUE 'referral'`)
   })

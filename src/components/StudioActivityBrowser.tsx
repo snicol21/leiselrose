@@ -3,9 +3,12 @@
 import { useMemo, useState } from 'react'
 import { StudioActivityList } from '@/components/StudioActivityList'
 import { useToast } from '@/components/ToastProvider'
-import { notifyStudioActivitySeen } from '@/lib/studio-activity-events'
 import {
-  applyStudioActivitySeen,
+  markStudioActivityAllLocally,
+  markStudioActivityItemLocally,
+  postStudioActivitySeen,
+} from '@/lib/studio-activity-client'
+import {
   STUDIO_ACTIVITY_FILTERS,
   type StudioActivityFilter,
   type StudioActivityPage,
@@ -82,21 +85,21 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
     await loadPage(filter, feed.page + 1, true)
   }
 
+  function markItemRead(itemId: string) {
+    setFeed(markStudioActivityItemLocally(feed, itemId))
+    void postStudioActivitySeen(itemId)
+  }
+
   async function markAllRead() {
     if (marking || feed.unreadCount < 1) return
     setMarking(true)
     try {
-      const response = await fetch('/api/studio/activity/seen', { method: 'POST' })
-      const body = (await response.json().catch(() => ({}))) as {
-        lastActivitySeenAt?: string
-        error?: string
-      }
-      if (!response.ok || !body.lastActivitySeenAt) {
+      const body = await postStudioActivitySeen()
+      if (!body.ok || !body.lastActivitySeenAt) {
         showToast(body.error || 'Could not mark activity read. Try again.')
         return
       }
-      setFeed((current) => applyStudioActivitySeen(current, body.lastActivitySeenAt as string))
-      notifyStudioActivitySeen(body.lastActivitySeenAt)
+      setFeed(markStudioActivityAllLocally(feed, body.lastActivitySeenAt as string))
       showToast('All activity marked read.')
     } catch {
       showToast('Could not mark activity read. Try again.')
@@ -141,7 +144,12 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
 
       <section className="panel stack">
         <p className="meta">{loaded ? loadedLabel : 'Loading activity'}</p>
-        <StudioActivityList items={feed.items} loaded={loaded} error={loadError || null} />
+        <StudioActivityList
+          items={feed.items}
+          loaded={loaded}
+          error={loadError || null}
+          onUnreadOpen={markItemRead}
+        />
         {feed.hasMore ? (
           <button className="btn btn-primary activity-load-more" type="button" onClick={loadMore} disabled={loading}>
             {loading ? 'Loading...' : 'Load more'}

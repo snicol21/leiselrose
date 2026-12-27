@@ -22,10 +22,12 @@ export function StudioActivityList({
   items,
   loaded = true,
   error = null,
+  onUnreadOpen,
 }: {
   items: StudioActivityFeedItem[]
   loaded?: boolean
   error?: string | null
+  onUnreadOpen?: (itemId: string) => void
 }) {
   const view = resolveListViewState({ loaded, error, count: items.length })
 
@@ -63,10 +65,20 @@ export function StudioActivityList({
             aria-label={item.unread ? 'Unread' : undefined}
           />
         )
+        const markIfUnread = () => {
+          if (item.unread) onUnreadOpen?.(item.id)
+        }
         return (
           <li className={`activity-item${item.unread ? ' is-unread' : ''}`} key={item.id}>
             {href ? (
-              <Link className="activity-item-link" href={href}>
+              <Link
+                className="activity-item-link"
+                href={href}
+                onClick={markIfUnread}
+                onAuxClick={(event) => {
+                  if (event.button === 1) markIfUnread()
+                }}
+              >
                 {unreadDot}
                 <ActivityCopy item={item} />
                 <span className="activity-chevron" aria-hidden="true">

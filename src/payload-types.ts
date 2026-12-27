@@ -161,6 +161,15 @@ export interface User {
   firstSignedInAt?: string | null;
   lastLoginAt?: string | null;
   lastActivitySeenAt?: string | null;
+  seenActivityIds?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Personal invite link code for this client.
    */
@@ -498,6 +507,7 @@ export interface UsersSelect<T extends boolean = true> {
   firstSignedInAt?: T;
   lastLoginAt?: T;
   lastActivitySeenAt?: T;
+  seenActivityIds?: T;
   referralCode?: T;
   referredBy?: T;
   updatedAt?: T;
