@@ -446,7 +446,7 @@ button.nav-link.nav-home {
 .nav-drawer {
   display: none;
   width: min(100% - (var(--gutter) * 2), var(--max));
-  margin: 0 auto 12px;
+  margin: 4px auto 12px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -2424,7 +2424,7 @@ body.has-studio-nav .toast-stack,
   }
   body.has-studio-nav .back-to-top,
   .site-shell:has(.studio-nav) .back-to-top {
-    bottom: calc(64px + max(10px, env(safe-area-inset-bottom, 0px)));
+    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));
   }
   .site-shell:has(.sticky-save) .back-to-top,
   body:has(.sticky-save) .back-to-top {
@@ -2439,7 +2439,7 @@ body.has-studio-nav .toast-stack,
   }
   body.has-studio-nav .toast-stack,
   .site-shell:has(.studio-nav) .toast-stack {
-    bottom: calc(64px + max(10px, env(safe-area-inset-bottom, 0px)));
+    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));
   }
 }
 

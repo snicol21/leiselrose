@@ -1,0 +1,257 @@
+import { chromium, type Browser } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+const ROOT = path.resolve(__dirname, '../..')
+const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+const BREADCRUMB = readFileSync(path.join(ROOT, 'src/components/back-breadcrumb.css'), 'utf8')
+const VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 320, height: 568 },
+] as const
+
+function cssWithoutComments(css: string) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+function firstBlock(css: string, selector: string) {
+  const source = cssWithoutComments(css)
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = source.match(new RegExp(`${escaped}\\s*\\{([^{}]*)\\}`))
+  return match?.[1] ?? ''
+}
+
+function mediaBlock(css: string, query: string) {
+  const source = cssWithoutComments(css)
+  const start = source.indexOf(query)
+  if (start < 0) return ''
+  const open = source.indexOf('{', start)
+  if (open < 0) return ''
+  let depth = 0
+  for (let index = open; index < source.length; index += 1) {
+    if (source[index] === '{') depth += 1
+    if (source[index] === '}') {
+      depth -= 1
+      if (depth === 0) return source.slice(open + 1, index)
+    }
+  }
+  return ''
+}
+
+async function launchBrowser(): Promise<Browser> {
+  const candidates = [
+    process.env.CHROME_PATH,
+    '/usr/local/bin/google-chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter((value): value is string => Boolean(value))
+
+  for (const executablePath of candidates) {
+    try {
+      return await chromium.launch({
+        executablePath,
+        args: ['--no-sandbox', '--disable-gpu'],
+      })
+    } catch {
+      // Try the next installed browser before falling back to Playwright Chromium.
+    }
+  }
+
+  return await chromium.launch({ args: ['--no-sandbox', '--disable-gpu'] })
+}
+
+function chromeFixtureHtml() {
+  const css = [GLOBALS, BREADCRUMB].join('\n')
+  return `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>${css}</style>
+  </head>
+  <body class="has-studio-nav">
+    <div class="site-shell">
+      <header class="site-header is-scrolled">
+        <div class="site-header-inner">Leisel Rose</div>
+        <div class="nav-drawer is-open" id="site-menu">
+          <div class="nav-drawer-inner">
+            <a class="nav-link" href="/my-nails">My Nails</a>
+            <a class="nav-link" href="/studio">Studio</a>
+          </div>
+        </div>
+      </header>
+      <div class="site-scroll">
+        <main class="site-main wrap">
+          <nav class="back-breadcrumb-bar" aria-label="Back and breadcrumbs">
+            <button class="back-breadcrumb-back" type="button" aria-label="Back">Back</button>
+            <ol class="back-breadcrumb-trail">
+              <li>
+                <a href="/sets">Sets</a>
+              </li>
+              <li class="back-breadcrumb-current">
+                <span class="back-breadcrumb-sep" aria-hidden="true">/</span>
+                <span>Christmas Storybook With A Very Long Set Title That Should Ellipsize</span>
+              </li>
+            </ol>
+          </nav>
+          <p class="lede">Floating chrome spacing fixture</p>
+        </main>
+      </div>
+      <nav class="studio-nav" aria-label="Studio"></nav>
+      <button class="back-to-top is-visible" type="button" aria-label="Back to top"></button>
+    </div>
+    <div class="toast-stack" aria-live="polite">
+      <div class="toast"><p>Saved</p></div>
+    </div>
+  </body>
+</html>`
+}
+
+describe('floating chrome spacing rules', () => {
+  it('offsets the breadcrumb pill from the header hairline and left edge', () => {
+    const bar = firstBlock(BREADCRUMB, '.back-breadcrumb-bar')
+    const desktop = mediaBlock(BREADCRUMB, '@media (min-width: 769px) and (display-mode: browser)')
+    const trailLink = firstBlock(BREADCRUMB, '.back-breadcrumb-trail a')
+
+    expect(bar).toContain('top: 4px;')
+    expect(bar).toContain('margin: 0 0 14px 4px;')
+    expect(bar).toContain('max-width: calc(100% - 8px);')
+    expect(bar).not.toContain('top: 0;')
+    expect(bar).not.toContain('max-width: 100%;')
+    expect(desktop).toContain('top: calc(68px + var(--safe-area-top) + 4px);')
+    expect(trailLink).toContain('min-height: 44px;')
+    expect(trailLink).toContain('padding: 0 4px;')
+    expect(trailLink).not.toContain('min-width: 44px;')
+  })
+
+  it('separates the open mobile drawer from the header hairline', () => {
+    const drawer = firstBlock(GLOBALS, '.nav-drawer')
+    expect(drawer).toContain('margin: 4px auto 12px;')
+    expect(drawer).not.toContain('margin: 0 auto 12px;')
+  })
+
+  it('lifts studio back-to-top and toasts above the mobile tab bar', () => {
+    const mobile = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
+    expect(mobile).toContain(
+      'body.has-studio-nav .back-to-top,\n  .site-shell:has(.studio-nav) .back-to-top {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
+    )
+    expect(mobile).toContain(
+      'body.has-studio-nav .toast-stack,\n  .site-shell:has(.studio-nav) .toast-stack {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
+    )
+    expect(mobile).not.toContain('bottom: calc(64px + max(10px, env(safe-area-inset-bottom, 0px)));')
+  })
+})
+
+describe('floating chrome spacing at phone widths', () => {
+  let browser: Browser
+
+  beforeAll(async () => {
+    browser = await launchBrowser()
+  }, 60000)
+
+  afterAll(async () => {
+    await browser?.close()
+  })
+
+  it('keeps the breadcrumb pill inside 390px and 320px without a short-link gap', async () => {
+    const failures: string[] = []
+
+    for (const viewport of VIEWPORTS) {
+      const page = await browser.newPage({ viewport })
+      await page.setContent(chromeFixtureHtml(), { waitUntil: 'load' })
+      const report = await page.evaluate(() => {
+        const viewportWidth = window.innerWidth
+        const doc = document.documentElement
+        const bar = document.querySelector('.back-breadcrumb-bar') as HTMLElement
+        const wrap = document.querySelector('.site-main.wrap') as HTMLElement
+        const sets = document.querySelector('.back-breadcrumb-trail a') as HTMLElement
+        const drawer = document.querySelector('.nav-drawer') as HTMLElement
+        const header = document.querySelector('.site-header') as HTMLElement
+        const barBox = bar.getBoundingClientRect()
+        const wrapBox = wrap.getBoundingClientRect()
+        const setsBox = sets.getBoundingClientRect()
+        const drawerBox = drawer.getBoundingClientRect()
+        const headerBox = header.getBoundingClientRect()
+        const barStyle = getComputedStyle(bar)
+        const setsStyle = getComputedStyle(sets)
+        const drawerStyle = getComputedStyle(drawer)
+
+        return {
+          viewportWidth,
+          scrollWidth: Math.max(doc.scrollWidth, document.body.scrollWidth),
+          barLeft: barBox.left,
+          barRight: barBox.right,
+          wrapLeft: wrapBox.left,
+          wrapRight: wrapBox.right,
+          barMarginLeft: barStyle.marginLeft,
+          barMaxWidth: barStyle.maxWidth,
+          barTop: barStyle.top,
+          setsWidth: setsBox.width,
+          setsHeight: setsBox.height,
+          setsMinWidth: setsStyle.minWidth,
+          setsPaddingLeft: setsStyle.paddingLeft,
+          setsPaddingRight: setsStyle.paddingRight,
+          drawerTopGap: drawerBox.top - headerBox.bottom,
+          drawerMarginTop: drawerStyle.marginTop,
+          drawerLeft: drawerBox.left,
+          drawerRight: drawerBox.right,
+        }
+      })
+
+      if (report.scrollWidth > report.viewportWidth) {
+        failures.push(
+          `${viewport.width}x${viewport.height}: scrollWidth ${report.scrollWidth} > innerWidth ${report.viewportWidth}`,
+        )
+      }
+      if (report.barLeft < -1 || report.barRight > report.viewportWidth + 1) {
+        failures.push(
+          `${viewport.width}x${viewport.height}: breadcrumb overflow left=${Math.round(report.barLeft)} right=${Math.round(report.barRight)}`,
+        )
+      }
+      if (report.barLeft + 0.5 < report.wrapLeft + 4) {
+        failures.push(
+          `${viewport.width}x${viewport.height}: breadcrumb left inset ${report.barLeft - report.wrapLeft} < 4px`,
+        )
+      }
+      if (report.barRight > report.wrapRight + 1) {
+        failures.push(
+          `${viewport.width}x${viewport.height}: breadcrumb right=${Math.round(report.barRight)} wrapRight=${Math.round(report.wrapRight)}`,
+        )
+      }
+      if (report.barMarginLeft !== '4px' || report.barTop !== '4px') {
+        failures.push(
+          `${viewport.width}x${viewport.height}: computed breadcrumb marginLeft=${report.barMarginLeft} top=${report.barTop}`,
+        )
+      }
+      if (report.setsMinWidth !== '0px' && report.setsMinWidth !== 'auto') {
+        failures.push(`${viewport.width}x${viewport.height}: Sets min-width=${report.setsMinWidth}`)
+      }
+      if (report.setsWidth >= 44) {
+        failures.push(`${viewport.width}x${viewport.height}: Sets link still padded to ${report.setsWidth}px`)
+      }
+      if (report.setsHeight < 44) {
+        failures.push(`${viewport.width}x${viewport.height}: Sets tap height ${report.setsHeight}`)
+      }
+      if (report.setsPaddingLeft !== '4px' || report.setsPaddingRight !== '4px') {
+        failures.push(
+          `${viewport.width}x${viewport.height}: Sets padding ${report.setsPaddingLeft} ${report.setsPaddingRight}`,
+        )
+      }
+      if (report.drawerMarginTop !== '4px') {
+        failures.push(`${viewport.width}x${viewport.height}: drawer margin-top=${report.drawerMarginTop}`)
+      }
+      if (report.drawerLeft < -1 || report.drawerRight > report.viewportWidth + 1) {
+        failures.push(
+          `${viewport.width}x${viewport.height}: drawer overflow left=${Math.round(report.drawerLeft)} right=${Math.round(report.drawerRight)}`,
+        )
+      }
+
+      await page.close()
+    }
+
+    expect(failures).toEqual([])
+  }, 60000)
+})
