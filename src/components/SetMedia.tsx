@@ -33,7 +33,7 @@ export function SetMedia({
   fetchPriority?: 'high' | 'low' | 'auto'
 }) {
   const video = isVideoMedia(media)
-  const poster = video && display === 'thumb' ? videoPosterUrl(media) : null
+  const poster = video ? videoPosterUrl(media) : null
   const renderVideo = video && !poster
   const label = alt ?? media.alt ?? ''
   const framingStyle = photoFramingStyle(media)

@@ -11,6 +11,7 @@ import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
+import { appendStudioMediaUploads } from '@/lib/video-poster'
 import { normalizePhotoFraming, type PhotoFraming } from '@/lib/photo-framing'
 import {
   saveChangesDisabled,
@@ -226,7 +227,10 @@ export function EditSetForm({
     const added = workingPhotos.filter((photo) => photo.file)
     if (added.length) {
       const form = new FormData()
-      for (const photo of added) form.append('photos', photo.file as File)
+      await appendStudioMediaUploads(
+        form,
+        added.map((photo) => photo.file as File),
+      )
       const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
         method: 'POST',
         credentials: 'include',

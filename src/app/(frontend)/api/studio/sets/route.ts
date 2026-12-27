@@ -6,7 +6,8 @@ import { getPayloadClient } from '@/lib/payload'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { sendStudioSms } from '@/lib/sms'
 import { receiptSmsBody } from '@/lib/sms-templates'
-import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
+import { validateStudioMediaFiles } from '@/lib/media'
+import { createStudioMediaFromUpload, posterFilesFromForm } from '@/lib/studio-media-upload'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
 
 export const maxDuration = 60
@@ -36,19 +37,14 @@ export async function POST(request: Request) {
     if ('error' in linked) return jsonError(linked.error)
   }
   const photoIds: number[] = []
-  for (const file of files) {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const media = await payload.create({
-      collection: 'media',
-      overrideAccess: true,
-      data: { alt: `${title} nail set by Leisel Rose` },
-      file: {
-        data: buffer,
-        mimetype: mimeTypeFromUpload(file),
-        name: file.name || 'set.jpg',
-        size: file.size,
-      },
-    })
+  const posters = posterFilesFromForm(form, files.length)
+  for (const [index, file] of files.entries()) {
+    const media = await createStudioMediaFromUpload(
+      payload,
+      file,
+      posters[index] || null,
+      `${title} nail set by Leisel Rose`,
+    )
     photoIds.push(media.id)
   }
 

@@ -138,6 +138,42 @@ export function videoPosterUrl(media?: MediaLike | null): string | null {
   )
 }
 
+function posterFilenameStem(value?: string | null): string {
+  if (!value) return ''
+  const clean = value.split('?')[0]?.split('#')[0] || ''
+  const base = clean.split('/').pop() || clean
+  return base.replace(/\.[^.]+$/, '').toLowerCase()
+}
+
+function siblingPosterStill<T extends MediaLike>(video: T, photos: T[]): T | null {
+  const stem = posterFilenameStem(video.filename) || posterFilenameStem(video.name) || posterFilenameStem(video.url)
+  if (stem) {
+    const named = photos.find((photo) => {
+      if (!photo || photo === video || isVideoMedia(photo)) return false
+      const photoStem = posterFilenameStem(photo.filename) || posterFilenameStem(photo.name) || posterFilenameStem(photo.url)
+      return photoStem === `${stem}-poster` || photoStem.startsWith(`${stem}-poster`)
+    })
+    if (named) return named
+  }
+  return photos.find((photo) => photo && photo !== video && !isVideoMedia(photo)) || null
+}
+
+export function attachVideoPosters<T extends MediaLike>(photos: T[]): T[] {
+  return photos.map((photo) => {
+    if (!photo || !isVideoMedia(photo) || videoPosterUrl(photo)) return photo
+    const still = siblingPosterStill(photo, photos)
+    if (!still) return photo
+    const cardUrl = mediaDisplayUrl(still, 'card') || still.url || null
+    const thumbUrl = mediaDisplayUrl(still, 'thumb') || cardUrl
+    if (!cardUrl && !thumbUrl) return photo
+    return {
+      ...photo,
+      cardUrl: photo.cardUrl || cardUrl,
+      thumbUrl: photo.thumbUrl || thumbUrl,
+    }
+  })
+}
+
 export function isVideoFile(file?: MediaFileLike | null): boolean {
   if (!file) return false
   return isVideoMedia({ mimeType: file.type, filename: file.name, name: file.name })

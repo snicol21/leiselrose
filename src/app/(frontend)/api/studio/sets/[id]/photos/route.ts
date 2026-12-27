@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
-import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
+import { validateStudioMediaFiles } from '@/lib/media'
+import { createStudioMediaFromUpload, posterFilesFromForm } from '@/lib/studio-media-upload'
 import { requireStaffNailSet } from '@/lib/studio-route'
 import { photoIdsOf, relationId, reorderPhotoIds, toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
@@ -21,19 +22,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (mediaError) return jsonError(mediaError)
 
   const photoIds = photoIdsOf(set)
-  for (const file of files) {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const media = await payload.create({
-      collection: 'media',
-      overrideAccess: true,
-      data: { alt: `${set.title} nail set by Leisel Rose` },
-      file: {
-        data: buffer,
-        mimetype: mimeTypeFromUpload(file),
-        name: file.name || 'set.jpg',
-        size: file.size,
-      },
-    })
+  const posters = posterFilesFromForm(form, files.length)
+  for (const [index, file] of files.entries()) {
+    const media = await createStudioMediaFromUpload(
+      payload,
+      file,
+      posters[index] || null,
+      `${set.title} nail set by Leisel Rose`,
+    )
     photoIds.push(media.id)
   }
 

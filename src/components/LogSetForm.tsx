@@ -11,6 +11,7 @@ import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
+import { appendStudioMediaUploads } from '@/lib/video-poster'
 import { framingIsDefault, type PhotoFraming } from '@/lib/photo-framing'
 import { receiptSmsBlockReason, type StudioClientOption } from '@/lib/receipt-sms'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
@@ -96,7 +97,11 @@ export function LogSetForm({
     const form = event.currentTarget
     const data = new FormData(form)
     data.delete('photos')
-    for (const photo of photos) data.append('photos', photo.file)
+    data.delete('posters')
+    await appendStudioMediaUploads(
+      data,
+      photos.map((photo) => photo.file),
+    )
     if (!receiptSmsChecked) data.delete('sendReceiptSms')
     const title = String(data.get('title') || 'set')
     const mediaError = validateStudioMediaFiles(photos.map((photo) => photo.file))

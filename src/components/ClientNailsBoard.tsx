@@ -6,7 +6,7 @@ import { LookbookPhotos } from './LookbookPhotos'
 import { ShareButton } from './ShareButton'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
-import { shareImageUrl } from '@/lib/media'
+import { attachVideoPosters, shareImageUrl } from '@/lib/media'
 import { mediaUrl } from '@/lib/privacy'
 import { sharePathForSet } from '@/lib/share'
 import type { Media, NailSet } from '@/payload-types'
@@ -49,9 +49,11 @@ export function ClientNailsBoard({
     <>
       <div className="timeline">
         {sets.map((set) => {
-          const photos = (set.photos || [])
-            .map((photo) => mediaUrl((photo as Media) || null))
-            .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo))
+          const photos = attachVideoPosters(
+            (set.photos || [])
+              .map((photo) => mediaUrl((photo as Media) || null))
+              .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo)),
+          )
           const sharePath = sharePathForSet({
             id: set.id,
             featuredInLookbook: set.featuredInLookbook,

@@ -22,7 +22,7 @@ import {
   VIEWER_GESTURE_LOCK_PX,
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
-import { isVideoMedia, shareImageUrl } from '@/lib/media'
+import { isVideoMedia, shareImageUrl, videoPreviewSrc } from '@/lib/media'
 
 export type ViewerPhoto = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
 
@@ -443,9 +443,10 @@ export function PhotoViewer({
               <video
                 key={`${item.url}-${itemIndex}`}
                 className={active ? 'is-active' : 'is-inactive'}
-                src={item.url}
+                src={videoPreviewSrc(item.url)}
                 controls={active}
                 autoPlay={active}
+                muted
                 loop
                 playsInline
                 preload="metadata"
