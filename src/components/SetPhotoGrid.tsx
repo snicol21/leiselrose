@@ -257,7 +257,13 @@ export function SetPhotoGrid({
                 aria-label={visualIndex === 0 ? 'Reposition cover photo' : `Reposition photo ${visualIndex + 1}`}
                 onClick={() => setFramingId(item.id)}
               >
-                <SetMedia media={item.media} className={styles.thumb} alt={item.media.alt || `Photo ${index + 1}`} />
+                <SetMedia
+                  media={item.media}
+                  className={styles.thumb}
+                  alt={item.media.alt || `Photo ${index + 1}`}
+                  display="thumb"
+                  loading="lazy"
+                />
               </button>
               {index === coverIndex ? <span className={styles.coverBadge}>Cover</span> : null}
               <button

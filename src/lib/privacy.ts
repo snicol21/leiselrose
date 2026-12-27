@@ -7,6 +7,8 @@ export type PublicPhoto = {
   height?: number | null
   mimeType?: string | null
   filename?: string | null
+  cardUrl?: string | null
+  thumbUrl?: string | null
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
@@ -40,6 +42,11 @@ export type PublicReceipt = {
   photo: PublicPhoto | null
 }
 
+type MediaSizeLike = {
+  url?: string | null
+  filename?: string | null
+}
+
 type MediaLike = {
   url?: string | null
   alt?: string | null
@@ -47,9 +54,22 @@ type MediaLike = {
   height?: number | null
   filename?: string | null
   mimeType?: string | null
+  cardUrl?: string | null
+  thumbUrl?: string | null
+  sizes?: {
+    card?: MediaSizeLike | null
+    thumb?: MediaSizeLike | null
+  } | null
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
+}
+
+function mediaSizeUrl(size?: MediaSizeLike | null): string | null {
+  if (!size) return null
+  if (size.url) return size.url
+  if (size.filename) return `/api/media/file/${size.filename}`
+  return null
 }
 
 type SetLike = {
@@ -80,6 +100,8 @@ export function mediaUrl(media: MediaLike | string | number | null | undefined):
     height: media.height,
     mimeType: media.mimeType || null,
     filename: media.filename || null,
+    cardUrl: media.cardUrl || mediaSizeUrl(media.sizes?.card),
+    thumbUrl: media.thumbUrl || mediaSizeUrl(media.sizes?.thumb),
     focalX: media.focalX ?? null,
     focalY: media.focalY ?? null,
     focalZoom: media.focalZoom ?? null,

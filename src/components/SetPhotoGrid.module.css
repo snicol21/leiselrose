@@ -24,7 +24,6 @@
   overflow: hidden;
   border-radius: 16px;
   isolation: isolate;
-  transform: translateZ(0);
   background: #0b0a0c;
   color: #ffffff;
 }
@@ -72,7 +71,6 @@
   overflow: hidden;
   border-radius: inherit;
   isolation: isolate;
-  transform: translateZ(0);
 }
 
 .coverBadge {

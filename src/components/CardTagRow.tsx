@@ -8,6 +8,45 @@ import {
   initialCardTagVisibleCount,
 } from '@/lib/card-tags'
 
+type MeasureJob = () => void
+
+const measureJobs = new Map<Element, MeasureJob>()
+let sharedObserver: ResizeObserver | null = null
+let measureFrame = 0
+const pendingRows = new Set<Element>()
+
+function flushMeasures() {
+  measureFrame = 0
+  const rows = [...pendingRows]
+  pendingRows.clear()
+  for (const row of rows) measureJobs.get(row)?.()
+}
+
+function scheduleMeasure(row: Element) {
+  pendingRows.add(row)
+  if (measureFrame) return
+  measureFrame = requestAnimationFrame(flushMeasures)
+}
+
+function getSharedObserver() {
+  if (sharedObserver || typeof ResizeObserver === 'undefined') return sharedObserver
+  sharedObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) scheduleMeasure(entry.target)
+  })
+  return sharedObserver
+}
+
+function observeRow(row: Element, job: MeasureJob) {
+  measureJobs.set(row, job)
+  getSharedObserver()?.observe(row)
+}
+
+function unobserveRow(row: Element) {
+  measureJobs.delete(row)
+  pendingRows.delete(row)
+  sharedObserver?.unobserve(row)
+}
+
 export function CardTagRow({ tags }: { tags: string[] }) {
   const rowRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
@@ -23,17 +62,15 @@ export function CardTagRow({ tags }: { tags: string[] }) {
     const update = () => {
       const pills = [...measure.querySelectorAll<HTMLElement>('[data-card-tag]')]
       const overflow = measure.querySelector<HTMLElement>('[data-card-tag-more]')
-      const widths = pills.map((pill) => pill.getBoundingClientRect().width)
-      const overflowWidth = overflow?.getBoundingClientRect().width ?? 28
-      setVisibleCount(
-        fitCardTagCount(widths, row.clientWidth, overflowWidth, CARD_TAG_GAP_PX, CARD_TAG_MAX_VISIBLE),
-      )
+      const widths = pills.map((pill) => pill.offsetWidth)
+      const overflowWidth = overflow?.offsetWidth ?? 28
+      const next = fitCardTagCount(widths, row.clientWidth, overflowWidth, CARD_TAG_GAP_PX, CARD_TAG_MAX_VISIBLE)
+      setVisibleCount((current) => (current === next ? current : next))
     }
 
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(row)
-    return () => observer.disconnect()
+    observeRow(row, update)
+    scheduleMeasure(row)
+    return () => unobserveRow(row)
   }, [tagKey, tags])
 
   if (!tags.length) {

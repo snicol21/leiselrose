@@ -202,7 +202,7 @@ export function LookbookBrowser({
 
       {view === 'ready' ? (
         <div className="card-grid lookbook-grid">
-          {visible.map((set) => (
+          {visible.map((set, index) => (
             <SetCard
               key={set.id}
               set={set}
@@ -210,6 +210,7 @@ export function LookbookBrowser({
               editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
               sharePath={`/sets/${set.id}`}
               headingLevel={2}
+              eager={index < 4}
             />
           ))}
         </div>

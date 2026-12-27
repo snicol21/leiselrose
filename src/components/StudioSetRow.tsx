@@ -28,6 +28,8 @@ export function StudioSetRow({
     alt: string
     mimeType?: string | null
     filename?: string | null
+    cardUrl?: string | null
+    thumbUrl?: string | null
     focalX?: number | null
     focalY?: number | null
     focalZoom?: number | null
@@ -49,7 +51,7 @@ export function StudioSetRow({
       <Link className={styles.hit} href={`/studio/sets/${id}`} aria-label={`Edit ${title}`} />
       <div className={`card-media set-row-media ${styles.media}`}>
         {photo ? (
-          <SetMedia media={photo} className="set-row-thumb" alt={photo.alt} compactBadge />
+          <SetMedia media={photo} className="set-row-thumb" alt={photo.alt} compactBadge display="thumb" loading="lazy" />
         ) : (
           <div className="set-row-thumb" />
         )}

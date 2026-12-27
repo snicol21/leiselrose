@@ -76,7 +76,6 @@
   overflow: hidden;
   border-radius: inherit;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .client-set-more {
   display: inline-flex;
