@@ -46,7 +46,6 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
       <BackBreadcrumbBar currentLabel={record.title} fallbackHref="/studio/sets" />
       <h1 className="page-title">Edit {record.title}</h1>
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
-      <StudioHeartSummary summary={heartSummary} />
       {record.clientId ? (
         <div className="hero-actions">
           <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
@@ -56,6 +55,7 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
         </div>
       ) : null}
       <EditSetForm key={editorKey} set={record} clients={clients} />
+      <StudioHeartSummary summary={heartSummary} />
     </>
   )
 }

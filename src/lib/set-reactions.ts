@@ -140,6 +140,23 @@ export function publicHeartCountLabel(count: number): string | null {
   return count >= 1 ? String(count) : null
 }
 
+export function studioHeartedByLabel(
+  clientNames: string[],
+  visitorCount: number,
+  count: number,
+): string | null {
+  if (count < 1) return null
+  const names = clientNames.map((name) => name.trim()).filter(Boolean)
+  const visitors = Math.max(0, visitorCount)
+  if (names.length) {
+    return formatLovedBy(names, visitors).replace(/^Loved by /, 'Hearted by ')
+  }
+  if (visitors > 0) {
+    return visitors === 1 ? 'Hearted by 1 visitor' : `Hearted by ${visitors} visitors`
+  }
+  return count === 1 ? 'Hearted by 1 client' : `Hearted by ${count} clients`
+}
+
 async function findExistingReaction(
   store: ReactionStore,
   setId: number,
