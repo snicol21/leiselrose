@@ -85,9 +85,10 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       lang="en"
       data-scroll-behavior="smooth"
       className={`${display.variable} ${sans.variable} ${script.variable}`}
+      style={{ backgroundColor: '#0B0A0C', colorScheme: 'dark' }}
       suppressHydrationWarning
     >
-      <body>
+      <body style={{ backgroundColor: '#0B0A0C' }}>
         <LogoPlayScript />
         <Suspense fallback={null}>
           <RouteProgress />

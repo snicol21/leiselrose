@@ -139,7 +139,7 @@
 
 @media (min-width: 769px) and (display-mode: browser) {
   .back-breadcrumb-bar {
-    top: calc(68px + env(safe-area-inset-top, 0px));
+    top: calc(68px + var(--safe-area-top));
   }
 }
 
