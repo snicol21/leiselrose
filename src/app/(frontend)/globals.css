@@ -663,6 +663,55 @@ a.btn .btn-icon,
   .site-footer-nav a:hover { border-color: var(--peach); }
 }
 .site-footer-nav a:active { transform: scale(0.97); }
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+.site-footer-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.site-footer-legal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+.site-footer-legal-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.site-footer-legal-nav a:hover,
+.site-footer-legal-nav a:focus-visible {
+  color: var(--peach-soft);
+}
+.legal-notice {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.legal-notice a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 4px;
+  color: var(--peach-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .hero {
   display: grid;
@@ -2330,6 +2379,7 @@ body.has-studio-nav .toast-stack,
     align-items: start;
   }
   .site-footer-nav { justify-content: flex-end; }
+  .site-footer-legal { grid-column: 1 / -1; }
   .studio-nav {
     position: static;
     inset: auto;
@@ -2543,6 +2593,7 @@ body.has-studio-nav .toast-stack,
   .site-header,
   .site-header::before,
   .site-footer-nav a,
+  .site-footer-legal-nav a,
   .studio-nav-link,
   .studio-more-link,
   .role-settings-panel,
