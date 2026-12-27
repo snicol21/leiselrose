@@ -45,10 +45,10 @@ describe('welcome invite helpers', () => {
       expect(loginUrl).toBe('https://leiselrose.com/login')
       const message = welcomeInviteMessage({ firstName: 'Sarah', loginUrl })
       expect(message).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen.',
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen.',
       )
       expect(welcomeInviteSmsBody({ firstName: 'Sarah', loginUrl })).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
       )
     })
   })
@@ -56,7 +56,7 @@ describe('welcome invite helpers', () => {
   it('personalizes the welcome SMS with a trimmed first name', () => {
     withProductionAppUrl(() => {
       expect(welcomeInviteSmsBody({ firstName: '  Sarah  ' })).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
       )
     })
   })
@@ -64,7 +64,7 @@ describe('welcome invite helpers', () => {
   it('falls back to the first word of a combined name when first name is missing', () => {
     withProductionAppUrl(() => {
       expect(welcomeInviteSmsBody({ displayName: 'Sarah Lane' })).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
       )
       expect(welcomeInviteSmsBody({ name: 'Sarah Lane' })).toContain('Hi Sarah!')
     })
@@ -73,10 +73,10 @@ describe('welcome invite helpers', () => {
   it('uses a blank greeting when first name and full name are missing', () => {
     withProductionAppUrl(() => {
       expect(welcomeInviteSmsBody({ firstName: '   ', displayName: '' })).toBe(
-        'Hi! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+        'Hi! Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
       )
       expect(welcomeInviteMessage({})).toBe(
-        'Hi! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen.',
+        'Hi! Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen.',
       )
     })
   })
