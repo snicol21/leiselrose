@@ -1,0 +1,99 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { SetMedia } from '../../src/components/SetMedia'
+import { videoPreviewSrc } from '../../src/lib/media'
+
+const ROOT = path.resolve(__dirname, '../..')
+const SET_MEDIA = readFileSync(path.join(ROOT, 'src/components/SetMedia.tsx'), 'utf8')
+const AUTO_PLAY_VIDEO = readFileSync(path.join(ROOT, 'src/components/AutoPlayVideo.tsx'), 'utf8')
+
+const clip = {
+  url: '/media/shine.mp4',
+  alt: 'Shine clip',
+  mimeType: 'video/mp4',
+  filename: 'shine.mp4',
+}
+
+function renderMedia(display: 'full' | 'card' | 'thumb') {
+  return renderToStaticMarkup(
+    createElement(SetMedia, {
+      media: clip,
+      className: display === 'thumb' ? 'set-row-thumb' : 'card-photo',
+      display,
+    }),
+  )
+}
+
+function videoTag(html: string) {
+  const match = html.match(/<video\b[^>]*>/)
+  expect(match, 'expected a video element').toBeTruthy()
+  return match?.[0] ?? ''
+}
+
+describe('videoPreviewSrc', () => {
+  it('appends #t=0.001 so Safari paints the first frame', () => {
+    expect(videoPreviewSrc('/media/shine.mp4')).toBe('/media/shine.mp4#t=0.001')
+    expect(videoPreviewSrc('/api/media/file/clip.mov?download=1')).toBe(
+      '/api/media/file/clip.mov?download=1#t=0.001',
+    )
+  })
+
+  it('leaves an existing hash alone and skips empty urls', () => {
+    expect(videoPreviewSrc('/media/shine.mp4#t=1.5')).toBe('/media/shine.mp4#t=1.5')
+    expect(videoPreviewSrc('')).toBeUndefined()
+    expect(videoPreviewSrc(null)).toBeUndefined()
+    expect(videoPreviewSrc(undefined)).toBeUndefined()
+  })
+})
+
+describe('SetMedia video playback', () => {
+  it('autoplays muted inline looping clips on full and card displays', () => {
+    for (const display of ['full', 'card'] as const) {
+      const tag = videoTag(renderMedia(display))
+      expect(tag).toContain('src="/media/shine.mp4#t=0.001"')
+      expect(tag).toMatch(/\bmuted\b/)
+      expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
+      expect(tag).toMatch(/\bloop\b/)
+      expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
+      expect(tag).toContain('preload="metadata"')
+      expect(tag).not.toContain('preload="none"')
+    }
+  })
+
+  it('keeps tiny thumbnails paused on the first frame', () => {
+    const tag = videoTag(renderMedia('thumb'))
+    expect(tag).toContain('src="/media/shine.mp4#t=0.001"')
+    expect(tag).toMatch(/\bmuted\b/)
+    expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
+    expect(tag).toContain('preload="metadata"')
+    expect(tag).not.toMatch(/\bautoPlay\b|\bautoplay\b/)
+    expect(tag).not.toContain('preload="none"')
+  })
+
+  it('uses AutoPlayVideo and never preload none for set clips', () => {
+    expect(SET_MEDIA).toContain("from './AutoPlayVideo'")
+    expect(SET_MEDIA).toContain('videoPreviewSrc(media.url)')
+    expect(SET_MEDIA).toContain("autoPlay={display !== 'thumb'}")
+    expect(SET_MEDIA).not.toContain('preload="none"')
+    expect(SET_MEDIA).not.toContain("preload={preview ? 'none' : 'metadata'}")
+  })
+
+  it('mutes the DOM node and plays only while the clip is visible', () => {
+    expect(AUTO_PLAY_VIDEO).toContain('video.defaultMuted = true')
+    expect(AUTO_PLAY_VIDEO).toContain('video.muted = true')
+    expect(AUTO_PLAY_VIDEO).toContain('video.playsInline = true')
+    expect(AUTO_PLAY_VIDEO).toContain("rootMargin: '200px'")
+    expect(AUTO_PLAY_VIDEO).toContain('video.play().catch(() => {})')
+    expect(AUTO_PLAY_VIDEO).toContain('video.pause()')
+    expect(AUTO_PLAY_VIDEO).toContain('prefersReducedMotion()')
+    expect(AUTO_PLAY_VIDEO).toContain('preload="metadata"')
+  })
+
+  it('keeps new video sources free of em dashes', () => {
+    expect(SET_MEDIA.includes('\u2014')).toBe(false)
+    expect(AUTO_PLAY_VIDEO.includes('\u2014')).toBe(false)
+  })
+})

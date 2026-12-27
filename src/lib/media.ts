@@ -114,6 +114,12 @@ export function isVideoMedia(media?: MediaLike | null): boolean {
   return VIDEO_EXTENSIONS.has(extension)
 }
 
+export function videoPreviewSrc(url?: string | null): string | undefined {
+  if (!url) return undefined
+  if (url.includes('#')) return url
+  return `${url}#t=0.001`
+}
+
 export function isVideoFile(file?: MediaFileLike | null): boolean {
   if (!file) return false
   return isVideoMedia({ mimeType: file.type, filename: file.name, name: file.name })

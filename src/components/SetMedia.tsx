@@ -1,8 +1,10 @@
+import { AutoPlayVideo } from './AutoPlayVideo'
 import {
   isVideoMedia,
   mediaDisplayUrl,
   mediaImageSizes,
   mediaSrcSet,
+  videoPreviewSrc,
   type MediaLike,
   type MediaSizeName,
 } from '@/lib/media'
@@ -32,24 +34,18 @@ export function SetMedia({
   const video = isVideoMedia(media)
   const label = alt ?? media.alt ?? ''
   const framingStyle = photoFramingStyle(media)
-  const src = video ? media.url || undefined : mediaDisplayUrl(media, display) || undefined
+  const src = video ? videoPreviewSrc(media.url) : mediaDisplayUrl(media, display) || undefined
   const srcSet = video ? undefined : mediaSrcSet(media, display)
   const sizes = video ? undefined : mediaImageSizes(display)
-  const preview = display !== 'full'
 
   return (
     <span className={`set-media${compactBadge ? ' is-compact' : ''}`}>
       {video ? (
-        <video
+        <AutoPlayVideo
           className={className}
-          src={media.url || undefined}
-          muted
-          loop={!preview}
-          playsInline
-          autoPlay={!preview}
-          preload={preview ? 'none' : 'metadata'}
-          aria-label={label || 'Nail clip'}
-          draggable={false}
+          src={src}
+          autoPlay={display !== 'thumb'}
+          ariaLabel={label || 'Nail clip'}
           style={framingStyle}
         />
       ) : (
