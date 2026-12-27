@@ -55,12 +55,12 @@
   background: #0b0a0c;
 }
 
-.sortBtn {
+.sortBtn,
+.filterChip {
   min-width: 0;
   min-height: 32px;
   height: 32px;
   padding: 0 10px;
-  border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -69,6 +69,10 @@
   line-height: 1;
   white-space: nowrap;
   box-shadow: none;
+}
+
+.sortBtn {
+  border: 0;
 }
 
 .sortBtnActive {
@@ -85,19 +89,7 @@
 }
 
 .filterChip {
-  min-width: 0;
-  min-height: 32px;
-  height: 32px;
-  padding: 0 10px;
   border: 1px solid rgb(247 243 238 / 0.16);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 550;
-  line-height: 1;
-  white-space: nowrap;
-  box-shadow: none;
 }
 
 .filterChipActive {
