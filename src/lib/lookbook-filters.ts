@@ -1,4 +1,4 @@
-import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES } from './constants'
+import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES, nailSetTagLabel } from './constants'
 import type { PublicLookbookSet } from './privacy'
 
 export type LookbookFilters = {
@@ -9,6 +9,19 @@ export type LookbookFilters = {
   tag?: string
   pick?: string
 }
+
+export type LookbookFilterKey = keyof LookbookFilters
+
+export type LookbookFilterPill = {
+  key: LookbookFilterKey
+  label: string
+}
+
+export const LOOKBOOK_QUERY_STORAGE_KEY = 'lr-lookbook-query'
+export const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
+export const LOOKBOOK_QUERY_EVENT = 'lr-lookbook-query'
+
+const LOOKBOOK_QUERY_KEYS: LookbookFilterKey[] = ['q', 'shape', 'length', 'technique', 'tag', 'pick']
 
 function matchesKeyword(set: PublicLookbookSet, q: string): boolean {
   const haystack = [
@@ -59,6 +72,169 @@ export function hasActiveLookbookFilters(filters: LookbookFilters): boolean {
       filters.pick === '1' ||
       filters.pick === 'true',
   )
+}
+
+export function lookbookFiltersFromSearchParams(
+  params: Pick<URLSearchParams, 'get'>,
+): LookbookFilters {
+  return {
+    q: params.get('q') || undefined,
+    shape: params.get('shape') || undefined,
+    length: params.get('length') || undefined,
+    technique: params.get('technique') || undefined,
+    tag: params.get('tag') || undefined,
+    pick: params.get('pick') || undefined,
+  }
+}
+
+export function isLookbookPickActive(filters: LookbookFilters): boolean {
+  return filters.pick === '1' || filters.pick === 'true'
+}
+
+export function lookbookPanelFilterCount(filters: LookbookFilters): number {
+  let count = 0
+  if (filters.shape) count += 1
+  if (filters.length) count += 1
+  if (filters.technique) count += 1
+  if (filters.tag) count += 1
+  if (isLookbookPickActive(filters)) count += 1
+  return count
+}
+
+export function lookbookFilterPills(filters: LookbookFilters): LookbookFilterPill[] {
+  const pills: LookbookFilterPill[] = []
+  const query = filters.q?.trim()
+  if (query) pills.push({ key: 'q', label: query })
+  if (filters.shape) pills.push({ key: 'shape', label: filters.shape })
+  if (filters.length) pills.push({ key: 'length', label: filters.length })
+  if (filters.technique) pills.push({ key: 'technique', label: filters.technique })
+  if (filters.tag) pills.push({ key: 'tag', label: nailSetTagLabel(filters.tag) })
+  if (isLookbookPickActive(filters)) pills.push({ key: 'pick', label: "Leisel's Pick" })
+  return pills
+}
+
+export function withoutLookbookFilter(filters: LookbookFilters, key: LookbookFilterKey): LookbookFilters {
+  return { ...filters, [key]: undefined }
+}
+
+export function lookbookSetCountLabel(visible: number, total: number, filtered: boolean): string {
+  if (filtered) {
+    const noun = total === 1 ? 'set' : 'sets'
+    return `${visible} of ${total} ${noun}`
+  }
+  return visible === 1 ? '1 set' : `${visible} sets`
+}
+
+export function normalizeLookbookQuery(raw?: string | null): string {
+  if (!raw) return ''
+  const source = raw.startsWith('?') ? raw.slice(1) : raw
+  const params = new URLSearchParams(source)
+  const next = new URLSearchParams()
+  for (const key of LOOKBOOK_QUERY_KEYS) {
+    const value = params.get(key)?.trim()
+    if (!value) continue
+    if (key === 'pick') {
+      if (value === '1' || value === 'true') next.set('pick', '1')
+      continue
+    }
+    next.set(key, value)
+  }
+  const query = next.toString()
+  return query ? `?${query}` : ''
+}
+
+export function decodeLookbookQueryCookieValue(raw?: string | null): string {
+  if (!raw) return ''
+  try {
+    return normalizeLookbookQuery(decodeURIComponent(raw))
+  } catch {
+    return normalizeLookbookQuery(raw)
+  }
+}
+
+export function lookbookListHref(query?: string | null): string {
+  const normalized = normalizeLookbookQuery(query)
+  return normalized ? `/lookbook${normalized}` : '/lookbook'
+}
+
+export function lookbookBreadcrumbOverrideHref(opts: {
+  pathname: string
+  linkHref: string
+  inBreadcrumbBar: boolean
+  savedQuery?: string | null
+}): string | null {
+  if (!opts.inBreadcrumbBar) return null
+  const path = (opts.pathname.split('?')[0] || '/').replace(/\/$/, '') || '/'
+  if (!path.startsWith('/lookbook/')) return null
+  const href = opts.linkHref.trim()
+  if (href !== '/lookbook' && !href.startsWith('/lookbook?')) return null
+  const next = lookbookListHref(opts.savedQuery)
+  return next === href ? null : next
+}
+
+function notifyLookbookQueryChange() {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(LOOKBOOK_QUERY_EVENT))
+}
+
+export function lookbookQueryCookieHeader(query: string): string {
+  const normalized = normalizeLookbookQuery(query)
+  if (!normalized) return `${LOOKBOOK_QUERY_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`
+  return `${LOOKBOOK_QUERY_COOKIE}=${encodeURIComponent(normalized)}; Path=/; SameSite=Lax`
+}
+
+export function readLookbookQueryCookie(cookieSource?: string | null): string {
+  if (!cookieSource) return ''
+  for (const part of cookieSource.split(';')) {
+    const trimmed = part.trim()
+    if (!trimmed.startsWith(`${LOOKBOOK_QUERY_COOKIE}=`)) continue
+    const raw = trimmed.slice(LOOKBOOK_QUERY_COOKIE.length + 1)
+    try {
+      return normalizeLookbookQuery(decodeURIComponent(raw))
+    } catch {
+      return normalizeLookbookQuery(raw)
+    }
+  }
+  return ''
+}
+
+function writeLookbookQueryCookie(query: string) {
+  if (typeof document === 'undefined') return
+  document.cookie = lookbookQueryCookieHeader(query)
+}
+
+export function rememberLookbookQuery(
+  storage: Pick<Storage, 'setItem' | 'removeItem'> | null | undefined,
+  query: string,
+): void {
+  const normalized = normalizeLookbookQuery(query)
+  writeLookbookQueryCookie(normalized)
+  if (!storage) {
+    notifyLookbookQueryChange()
+    return
+  }
+  try {
+    if (normalized) storage.setItem(LOOKBOOK_QUERY_STORAGE_KEY, normalized)
+    else storage.removeItem(LOOKBOOK_QUERY_STORAGE_KEY)
+    notifyLookbookQueryChange()
+  } catch {
+    notifyLookbookQueryChange()
+  }
+}
+
+export function readLookbookQuery(
+  storage: Pick<Storage, 'getItem'> | null | undefined,
+): string {
+  if (storage) {
+    try {
+      const stored = normalizeLookbookQuery(storage.getItem(LOOKBOOK_QUERY_STORAGE_KEY))
+      if (stored) return stored
+    } catch {
+      // Fall through to the cookie when session storage is unavailable.
+    }
+  }
+  if (typeof document === 'undefined') return ''
+  return readLookbookQueryCookie(document.cookie)
 }
 
 function setHasTag(set: PublicLookbookSet, tag: string) {

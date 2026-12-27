@@ -6,6 +6,7 @@ import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPublicLookbook, lookbookTags } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
+import '@/components/public-ux.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,13 +32,13 @@ export default async function LookbookPage() {
   const tags = lookbookTags(sets)
 
   return (
-    <>
+    <div className="lookbook-page">
       <p className="kicker">Public lookbook</p>
       <h1 className="page-title">Finished sets</h1>
       <p className="lede">Search by shape, length, technique, color, or vibe. Client names stay private.</p>
       <Suspense fallback={<LookbookBrowserSkeleton />}>
         <LookbookBrowser sets={sets} colorTags={tags} canEdit={isStaff(user)} loaded />
       </Suspense>
-    </>
+    </div>
   )
 }

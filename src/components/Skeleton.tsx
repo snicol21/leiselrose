@@ -260,17 +260,9 @@ export function ReceiptSkeleton() {
 
 export function LookbookFiltersSkeleton() {
   return (
-    <div className="filters" aria-hidden="true">
+    <div className="lookbook-toolbar-skeleton" aria-hidden="true">
       <Skeleton className="skeleton-input" />
-      <div className="skeleton-chip-row">
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-      </div>
-      <div className="filter-row">
-        <Skeleton className="skeleton-input" />
-        <Skeleton className="skeleton-input" />
-      </div>
+      <Skeleton className="skeleton-btn" />
     </div>
   )
 }

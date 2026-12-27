@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from './EmptyState'
@@ -13,21 +13,19 @@ import {
   availableLookbookFilterOptions,
   filterLookbookSets,
   hasActiveLookbookFilters,
+  isLookbookPickActive,
+  lookbookFilterPills,
+  lookbookFiltersFromSearchParams,
+  lookbookPanelFilterCount,
   lookbookSearchParams,
+  lookbookSetCountLabel,
+  rememberLookbookQuery,
+  withoutLookbookFilter,
   type LookbookFilters,
 } from '@/lib/lookbook-filters'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
-function filtersFromParams(params: URLSearchParams): LookbookFilters {
-  return {
-    q: params.get('q') || undefined,
-    shape: params.get('shape') || undefined,
-    length: params.get('length') || undefined,
-    technique: params.get('technique') || undefined,
-    tag: params.get('tag') || undefined,
-    pick: params.get('pick') || undefined,
-  }
-}
+const FILTER_PANEL_ID = 'lookbook-filter-panel'
 
 export function LookbookBrowser({
   sets,
@@ -45,18 +43,31 @@ export function LookbookBrowser({
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const filters = filtersFromParams(searchParams)
+  const filters = lookbookFiltersFromSearchParams(searchParams)
   const visible = useMemo(() => filterLookbookSets(sets, filters), [sets, filters])
   const options = useMemo(
     () => availableLookbookFilterOptions(sets, filters, colorTags),
     [sets, filters, colorTags],
   )
   const active = hasActiveLookbookFilters(filters)
-  const setCountLabel = visible.length === 1 ? '1 set' : `${visible.length} sets`
+  const panelCount = lookbookPanelFilterCount(filters)
+  const pills = lookbookFilterPills(filters)
+  const setCountLabel = lookbookSetCountLabel(visible.length, sets.length, active)
   const view = resolveListViewState({ loaded, error, count: visible.length })
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const pickActive = isLookbookPickActive(filters)
+  const searchValue = filters.q || ''
+
+  const lookbookQuery = lookbookSearchParams(filters)
+
+  useEffect(() => {
+    rememberLookbookQuery(window.sessionStorage, lookbookQuery)
+  }, [lookbookQuery])
 
   function update(next: LookbookFilters) {
-    router.replace(`${pathname}${lookbookSearchParams(next)}`, { scroll: false })
+    const query = lookbookSearchParams(next)
+    rememberLookbookQuery(window.sessionStorage, query)
+    router.replace(`${pathname}${query}`, { scroll: false })
   }
 
   if (view === 'loading') {
@@ -78,21 +89,73 @@ export function LookbookBrowser({
   }
 
   return (
-    <>
-      <div className="filters">
-        <div className="field">
-          <label htmlFor="lookbook-search">Search sets</label>
+    <div className="lookbook-browser">
+      <div className="lookbook-toolbar">
+        <div className="lookbook-search-wrap">
+          <label className="sr-only" htmlFor="lookbook-search">
+            Search sets
+          </label>
           <input
             id="lookbook-search"
-            className="search"
+            className="search lookbook-search"
             type="search"
             placeholder="Search almond, chrome, cherry..."
-            value={filters.q || ''}
+            value={searchValue}
             enterKeyHint="search"
             autoComplete="off"
             onChange={(event) => update({ ...filters, q: event.target.value })}
           />
+          {searchValue ? (
+            <button
+              className="lookbook-search-clear"
+              type="button"
+              aria-label="Clear search"
+              onClick={() => update({ ...filters, q: undefined })}
+            >
+              ×
+            </button>
+          ) : null}
         </div>
+        <button
+          className={`lookbook-filters-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls={FILTER_PANEL_ID}
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          {panelCount ? `Filters · ${panelCount}` : 'Filters'}
+        </button>
+      </div>
+
+      {sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
+
+      {pills.length ? (
+        <div className="lookbook-active-filters" role="list" aria-label="Active filters">
+          {pills.map((pill) => (
+            <button
+              key={pill.key}
+              className="lookbook-filter-pill"
+              type="button"
+              role="listitem"
+              aria-label={`Remove ${pill.label} filter`}
+              onClick={() => update(withoutLookbookFilter(filters, pill.key))}
+            >
+              <span>{pill.label}</span>
+              <span aria-hidden="true">×</span>
+            </button>
+          ))}
+          <button className="lookbook-clear-all" type="button" onClick={() => update({})}>
+            Clear all
+          </button>
+        </div>
+      ) : null}
+
+      <div
+        id={FILTER_PANEL_ID}
+        className={`lookbook-filter-panel${filtersOpen ? ' is-open' : ''}`}
+        aria-hidden={!filtersOpen}
+        inert={!filtersOpen}
+      >
         {options.tags.length ? (
           <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">
             {options.tags.map((tag) => {
@@ -111,7 +174,17 @@ export function LookbookBrowser({
             })}
           </div>
         ) : null}
-        <div className="filter-row">
+        <div className="chip-row">
+          <button
+            className={`chip${pickActive ? ' is-active' : ''}`}
+            type="button"
+            aria-pressed={pickActive}
+            onClick={() => update({ ...filters, pick: pickActive ? undefined : '1' })}
+          >
+            Leisel&apos;s Pick
+          </button>
+        </div>
+        <div className="filter-row lookbook-filter-selects">
           {options.shapes.length || filters.shape ? (
             <div className="field">
               <label htmlFor="lookbook-shape">Shape</label>
@@ -171,7 +244,7 @@ export function LookbookBrowser({
                 value={filters.tag && !isNailSetTag(filters.tag) ? filters.tag : ''}
                 onChange={(event) => update({ ...filters, tag: event.target.value || undefined })}
               >
-                <option value="">All colors & vibes</option>
+                <option value="">All colors</option>
                 {options.colorTags.map((tag) => (
                   <option key={tag} value={tag}>
                     {tag}
@@ -181,24 +254,19 @@ export function LookbookBrowser({
             </div>
           ) : null}
         </div>
-        <div className="chip-row">
-          <button
-            className={`chip${filters.pick === '1' ? ' is-active' : ''}`}
-            type="button"
-            aria-pressed={filters.pick === '1'}
-            onClick={() => update({ ...filters, pick: filters.pick === '1' ? undefined : '1' })}
-          >
-            Leisel&apos;s Pick
-          </button>
+        <div className="lookbook-filter-actions">
           {active ? (
-            <button className="chip" type="button" onClick={() => update({})}>
-              Clear
+            <button className="lookbook-clear-all" type="button" onClick={() => update({})}>
+              Clear all
             </button>
-          ) : null}
+          ) : (
+            <span />
+          )}
+          <button className="lookbook-filters-done" type="button" onClick={() => setFiltersOpen(false)}>
+            Done
+          </button>
         </div>
       </div>
-
-      {view === 'ready' && sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
 
       {view === 'ready' ? (
         <div className="card-grid lookbook-grid">
@@ -236,6 +304,6 @@ export function LookbookBrowser({
           }
         />
       ) : null}
-    </>
+    </div>
   )
 }

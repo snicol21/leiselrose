@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyLookbookReturnHref,
   backBreadcrumbForPath,
   canUseHistoryBack,
   parentRouteForPath,
@@ -8,6 +9,7 @@ import {
   rememberPathVisit,
   shouldShowBackBreadcrumb,
 } from '../../src/lib/back-breadcrumb'
+import { lookbookListHref } from '../../src/lib/lookbook-filters'
 
 describe('back breadcrumb visibility', () => {
   it('hides the bar on top-level client and studio tabs', () => {
@@ -111,6 +113,26 @@ describe('breadcrumb trails and fallbacks', () => {
   it('returns no model for top-level tabs', () => {
     expect(backBreadcrumbForPath('/lookbook', 'Lookbook')).toBe(null)
     expect(backBreadcrumbForPath('/studio/sets')).toBe(null)
+  })
+
+  it('keeps filtered lookbook query on the set detail breadcrumb and back fallback', () => {
+    const model = backBreadcrumbForPath('/lookbook/12', 'Holiday Chrome')
+    expect(model?.crumbs[0]?.href).toBe('/lookbook')
+    expect(model?.fallbackHref).toBe('/lookbook')
+
+    const filtered = applyLookbookReturnHref(model!, '/lookbook/12', '?shape=Almond&tag=chrome')
+    expect(filtered.crumbs[0]).toEqual({
+      label: 'Lookbook',
+      href: '/lookbook?shape=Almond&tag=chrome',
+    })
+    expect(filtered.fallbackHref).toBe('/lookbook?shape=Almond&tag=chrome')
+    expect(lookbookListHref('?shape=Almond&tag=chrome')).toBe('/lookbook?shape=Almond&tag=chrome')
+    expect(lookbookListHref('')).toBe('/lookbook')
+  })
+
+  it('does not rewrite non-lookbook breadcrumbs with a saved lookbook query', () => {
+    const model = backBreadcrumbForPath('/sets/12', 'Holiday Chrome')
+    expect(applyLookbookReturnHref(model!, '/sets/12', '?shape=Almond').crumbs[0]?.href).toBe('/lookbook')
   })
 })
 

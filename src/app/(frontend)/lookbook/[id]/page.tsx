@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
@@ -12,6 +13,11 @@ import { nailSetTagLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
 import { getPublicLookbookSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
+import {
+  LOOKBOOK_QUERY_COOKIE,
+  decodeLookbookQueryCookieValue,
+  lookbookListHref,
+} from '@/lib/lookbook-filters'
 
 export const dynamic = 'force-dynamic'
 
@@ -48,13 +54,22 @@ export default async function LookbookDetailPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const [set, user] = await Promise.all([getPublicLookbookSet(id), getCurrentUser()])
+  const [set, user, cookieStore] = await Promise.all([
+    getPublicLookbookSet(id),
+    getCurrentUser(),
+    cookies(),
+  ])
   if (!set) notFound()
   const canEdit = isStaff(user)
+  const lookbookQuery = decodeLookbookQueryCookieValue(cookieStore.get(LOOKBOOK_QUERY_COOKIE)?.value)
 
   return (
     <article className="share-set">
-      <BackBreadcrumbBar currentLabel={set.title} fallbackHref="/lookbook" />
+      <BackBreadcrumbBar
+        currentLabel={set.title}
+        fallbackHref={lookbookListHref(lookbookQuery)}
+        lookbookQuery={lookbookQuery}
+      />
       <p className="kicker">Lookbook set</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">
