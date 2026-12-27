@@ -31,8 +31,8 @@ function renderRow() {
         tipCents: 1000,
         tags: ['pastel'],
         headingLevel: 2,
-        children: createElement('p', { className: 'meta' }, 'Ava · Dec 20, 2026'),
       },
+      createElement('p', { className: 'meta' }, 'Ava · Dec 20, 2026'),
     ),
   )
 }
