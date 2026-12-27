@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DisclosureChevron } from './DisclosureChevron'
 import { demoteConfirmMessage, promoteConfirmMessage } from '@/lib/role-confirm'
 
 export function RoleSettings({
@@ -53,7 +54,7 @@ export function RoleSettings({
   return (
     <div className={`role-settings${open ? ' is-open' : ''}`}>
       <button
-        className="role-settings-toggle"
+        className={`role-settings-toggle disclosure-toggle${open ? ' is-open' : ''}`}
         type="button"
         aria-expanded={open}
         onClick={() => {
@@ -63,6 +64,7 @@ export function RoleSettings({
         }}
       >
         Manage role
+        <DisclosureChevron />
       </button>
       <div className="role-settings-panel" aria-hidden={!open} inert={!open ? true : undefined}>
         <div className="role-settings-panel-inner">

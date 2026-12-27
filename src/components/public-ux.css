@@ -90,16 +90,6 @@
   color: #f4b2a1;
 }
 
-.lookbook-filters-chevron {
-  display: block;
-  flex: none;
-  transition: transform 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
-}
-
-.lookbook-filters-toggle.is-open .lookbook-filters-chevron {
-  transform: rotate(180deg);
-}
-
 .lookbook-count {
   margin: 0;
   color: var(--muted);
@@ -229,7 +219,8 @@
 @media (prefers-reduced-motion: reduce) {
   .lookbook-filter-panel,
   .lookbook-filter-panel-inner,
-  .lookbook-filters-chevron {
+  .lookbook-filters-chevron,
+  .disclosure-chevron {
     transition: none;
   }
 
