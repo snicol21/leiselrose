@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  clampScrollTop,
+  clearRouteScrollMemory,
+  isRouteScrollPending,
   normalizeRouteHash,
+  readRouteScroll,
+  rememberRouteScroll,
   resetScrollToTop,
+  restoreRouteScroll,
+  routeScrollKey,
   shouldResetScrollOnRouteChange,
 } from '../../src/lib/route-scroll'
 
@@ -138,5 +145,82 @@ describe('resetScrollToTop', () => {
     expect(windowScrollTo).toHaveBeenCalledWith(0, 0)
     expect(html.scrollTop).toBe(0)
     expect(body.scrollTop).toBe(0)
+  })
+})
+
+describe('route scroll restoration', () => {
+  afterEach(() => {
+    clearRouteScrollMemory()
+    vi.unstubAllGlobals()
+  })
+
+  it('remembers each route scroll and defaults unseen routes to the top', () => {
+    expect(routeScrollKey('/studio/sets', '?sort=loved')).toBe('/studio/sets?sort=loved')
+    rememberRouteScroll('/studio/sets', 860)
+    expect(readRouteScroll('/studio/sets')).toBe(860)
+    expect(readRouteScroll('/studio/clients')).toBe(0)
+  })
+
+  it('treats Studio and public loading skeletons as pending so restore waits for real content', () => {
+    expect(
+      isRouteScrollPending({
+        querySelector: (selector: string) => (selector === '.route-pending-skeleton' ? {} : null),
+      }),
+    ).toBe(true)
+    expect(
+      isRouteScrollPending({
+        querySelector: (selector: string) => {
+          if (selector === '.studio-shell') {
+            return {
+              querySelector: (inner: string) => (inner === ':scope > .skeleton-screen' ? {} : null),
+            }
+          }
+          return null
+        },
+      }),
+    ).toBe(true)
+    expect(
+      isRouteScrollPending({
+        querySelector: (selector: string) =>
+          selector === '.site-main > .page-enter > .skeleton-screen' ? {} : null,
+      }),
+    ).toBe(true)
+    expect(
+      isRouteScrollPending({
+        querySelector: () => null,
+      }),
+    ).toBe(false)
+  })
+
+  it('pins the inner scroller to the top while a skeleton is short, then restores after content can hold the saved offset', () => {
+    const root = {
+      scrollTo: vi.fn(),
+      scrollTop: 920,
+      scrollLeft: 0,
+      scrollHeight: 640,
+      clientHeight: 640,
+    }
+    const html = { scrollTo: vi.fn(), scrollTop: 0, scrollLeft: 0, scrollHeight: 640 }
+    vi.stubGlobal('window', {
+      scrollTo: vi.fn(),
+      scrollY: 0,
+      innerHeight: 640,
+      getComputedStyle: () => ({ overflowY: 'auto' }),
+    })
+    vi.stubGlobal('document', {
+      documentElement: html,
+      body: html,
+      scrollingElement: html,
+      querySelector: (selector: string) => (selector === '[data-scroll-root]' ? root : null),
+    })
+
+    resetScrollToTop()
+    expect(root.scrollTop).toBe(0)
+
+    root.scrollHeight = 2400
+    restoreRouteScroll(860)
+    expect(root.scrollTop).toBe(860)
+    expect(clampScrollTop(860, 640, 640)).toBe(0)
+    expect(clampScrollTop(860, 2400, 640)).toBe(860)
   })
 })
