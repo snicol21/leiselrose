@@ -45,8 +45,7 @@ export default function LegalPage() {
         </p>
         <p>
           This information is only used to run Leisel Rose. It is never sold, and it is never shared
-          with third-party marketers. Client names stay private and are never shown in the public
-          Lookbook.
+          with third-party marketers. Client names stay private and are never shown in the public Lookbook.
         </p>
       </section>
 
@@ -54,8 +53,8 @@ export default function LegalPage() {
         <h2 id="sms">SMS Policy</h2>
         <p>
           Phone numbers are used for invite welcome texts, 6-digit sign-in codes, appointment reminders,
-          and set receipts from +1 (855) 774-6139. Message frequency varies by appointments. Message and
-          data rates may apply.
+          and set receipts from <span className="legal-phone">+1 (855) 774-6139</span>. Message frequency varies by appointments.
+          Message and data rates may apply.
         </p>
         <p>
           Reply <strong>STOP</strong> anytime to opt out, or <strong>HELP</strong> for help.
@@ -73,8 +72,7 @@ export default function LegalPage() {
           <strong>Hands-only photo permission:</strong> Accepting an invite and visiting Leisel Rose
           gives permission for photos or short video clips of <strong>your hands and nails only</strong>{' '}
           (never your face, identity, or name) to be featured in the public Lookbook and site previews.
-          Anyone can ask Leisel to remove a set from the public Lookbook at any time and she will take
-          it down right away.
+          Anyone can ask Leisel to remove a set from the public Lookbook at any time and she will take it down right away.
         </p>
         <p>Site photos and brand artwork belong to Leisel Rose.</p>
       </section>

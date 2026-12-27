@@ -12,6 +12,7 @@ const CONSENT = readFileSync(path.join(ROOT, 'src/components/LegalConsentNote.ts
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
 const LEGAL_SOURCES = [LEGAL_PAGE, LEGAL_CSS, FOOTER, LOGIN, REFER_FORM, CONSENT] as const
+const LEGAL_COPY = LEGAL_PAGE.replace(/\s+/g, ' ')
 
 describe('legal page and consent links', () => {
   it('keeps privacy, SMS, and terms on one Gloss Noir legal page', () => {
@@ -21,19 +22,20 @@ describe('legal page and consent links', () => {
     expect(LEGAL_PAGE).toContain('Privacy Policy')
     expect(LEGAL_PAGE).toContain('SMS Policy')
     expect(LEGAL_PAGE).toContain('Terms & Photo Permission')
-    expect(LEGAL_PAGE).toContain('first and last name')
-    expect(LEGAL_PAGE).toContain('optional anonymous browser cookie')
-    expect(LEGAL_PAGE).toContain('never shown in the public Lookbook')
-    expect(LEGAL_PAGE).toContain('+1 (855) 774-6139')
-    expect(LEGAL_PAGE).toContain('Message and data rates may apply')
-    expect(LEGAL_PAGE).toContain('STOP')
-    expect(LEGAL_PAGE).toContain('HELP')
-    expect(LEGAL_PAGE).toContain('your hands and nails only')
-    expect(LEGAL_PAGE).toContain('never your face, identity, or name')
-    expect(LEGAL_PAGE).toContain('take it down right away')
+    expect(LEGAL_COPY).toContain('first and last name')
+    expect(LEGAL_COPY).toContain('optional anonymous browser cookie')
+    expect(LEGAL_COPY).toContain('never shown in the public Lookbook')
+    expect(LEGAL_COPY).toContain('+1 (855) 774-6139')
+    expect(LEGAL_COPY).toContain('Message and data rates may apply')
+    expect(LEGAL_COPY).toContain('STOP')
+    expect(LEGAL_COPY).toContain('HELP')
+    expect(LEGAL_COPY).toContain('your hands and nails only')
+    expect(LEGAL_COPY).toContain('never your face, identity, or name')
+    expect(LEGAL_COPY).toContain('take it down right away')
     expect(LEGAL_PAGE).not.toContain('LLC')
     expect(LEGAL_PAGE).not.toContain('Inc.')
     expect(LEGAL_CSS).toContain('scroll-margin-top:')
+    expect(LEGAL_CSS).toContain('scroll-margin-top: 68px')
     expect(LEGAL_CSS).toContain('#ffffff')
   })
 

@@ -44,7 +44,7 @@
   margin: 0;
   font-size: 1.55rem;
   color: #ffffff;
-  scroll-margin-top: calc(var(--header-row-height) + var(--safe-area-top) + 16px);
+  scroll-margin-top: calc(var(--header-row-height) + var(--safe-area-top) + 68px);
 }
 
 .legal-section p {
@@ -69,8 +69,12 @@
   text-decoration: none;
 }
 
+.legal-phone {
+  white-space: nowrap;
+}
+
 @media (max-width: 768px), (display-mode: standalone) {
   .legal-section h2 {
-    scroll-margin-top: 16px;
+    scroll-margin-top: 68px;
   }
 }
