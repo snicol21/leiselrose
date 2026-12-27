@@ -119,6 +119,14 @@ export const Users: CollectionConfig = {
         if (data && (data.role === 'admin' || data.role === 'co_admin')) {
           data.accountEnabled = true
         }
+        if (
+          data &&
+          originalDoc &&
+          data.accountEnabled === false &&
+          originalDoc.accountEnabled !== false
+        ) {
+          data.sessions = []
+        }
         return data
       },
     ],

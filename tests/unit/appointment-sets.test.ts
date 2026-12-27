@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  appointmentLinkStateChanged,
   groupLinkableSets,
   isHistoricalAppointment,
   planAppointmentSetLink,
@@ -165,5 +166,26 @@ describe('appointment set linking helpers', () => {
     expect(isHistoricalAppointment({ scheduledFor: '2026-12-20T12:00:00.000Z', status: 'scheduled' }, now)).toBe(true)
     expect(isHistoricalAppointment({ scheduledFor: '2026-12-28T12:00:00.000Z', status: 'scheduled' }, now)).toBe(false)
     expect(isHistoricalAppointment({ scheduledFor: '2026-12-28T12:00:00.000Z', status: 'completed' }, now)).toBe(true)
+  })
+
+  it('detects when a concurrent linker changed the set or appointment state', () => {
+    expect(
+      appointmentLinkStateChanged(
+        { appointment, sets: [unassigned] },
+        { appointment, sets: [unassigned] },
+      ),
+    ).toBe(false)
+    expect(
+      appointmentLinkStateChanged(
+        { appointment, sets: [unassigned] },
+        { appointment, sets: [{ ...unassigned, clientId: 8, appointmentId: 44 }] },
+      ),
+    ).toBe(true)
+    expect(
+      appointmentLinkStateChanged(
+        { appointment, sets: [unassigned] },
+        { appointment: { ...appointment, nailSetId: 22 }, sets: [unassigned] },
+      ),
+    ).toBe(true)
   })
 })

@@ -29,6 +29,7 @@ export function toStudioClientSummary(client: User) {
     email: visibleEmail(client.email),
     phone: client.phone,
     smsOptIn: client.smsOptIn,
+    updatedAt: client.updatedAt,
   }
 }
 

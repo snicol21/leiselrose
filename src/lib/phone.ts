@@ -1,13 +1,18 @@
 const PLACEHOLDER_EMAIL_DOMAIN = 'clients.leiselrose.invalid'
 
+function e164FromDigits(digits: string): string | null {
+  if (!/^[1-9]\d{7,14}$/.test(digits)) return null
+  return `+${digits}`
+}
+
 export function normalizePhoneToE164(value?: string | null): string | null {
   if (!value) return null
 
   const raw = value.trim()
   if (!raw) return null
 
-  if (/^\+[1-9]\d{7,14}$/.test(raw)) {
-    return raw
+  if (raw.startsWith('+')) {
+    return e164FromDigits(raw.slice(1).replace(/\D/g, ''))
   }
 
   const digits = raw.replace(/\D/g, '')

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
+import { defaultPostLoginPath, safeInternalPath } from '@/lib/safe-path'
 import {
   OTP_REQUEST_TIMEOUT_MS,
   fetchWithTimeout,
@@ -66,10 +67,8 @@ export function LoginForm() {
   }, [resendIn])
 
   function finish(role?: string) {
-    const next = searchParams.get('next')
-    if (next) router.push(next)
-    else if (role === 'admin' || role === 'co_admin') router.push('/studio')
-    else router.push('/my-nails')
+    const fallback = defaultPostLoginPath(role)
+    router.push(safeInternalPath(searchParams.get('next'), fallback))
     router.refresh()
   }
 

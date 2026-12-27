@@ -1,7 +1,8 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { isStaff } from '../lib/access'
 import { LENGTHS, NAIL_SET_TAGS, NAIL_SET_TAG_LABELS, SHAPES, TECHNIQUES } from '../lib/constants'
-import { createShareToken } from '../lib/invites'
+import { nextReceiptShareToken } from '../lib/receipt-share'
+import { relationId } from '../lib/studio-sets'
 
 const staffOrOwnerRead: FieldAccess = ({ req, doc }) => {
   if (isStaff(req.user)) return true
@@ -40,9 +41,13 @@ export const NailSets: CollectionConfig = {
   hooks: {
     beforeChange: [
       ({ data, originalDoc }) => {
-        if (!data.receiptShareToken && !originalDoc?.receiptShareToken) {
-          data.receiptShareToken = createShareToken()
-        }
+        data.receiptShareToken = nextReceiptShareToken({
+          incomingToken: data.receiptShareToken,
+          existingToken: originalDoc?.receiptShareToken,
+          previousClientId: relationId(originalDoc?.client),
+          nextClient: data.client,
+          clientChanged: Boolean(originalDoc) && Object.prototype.hasOwnProperty.call(data, 'client'),
+        })
         return data
       },
     ],

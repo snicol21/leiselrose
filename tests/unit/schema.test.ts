@@ -41,6 +41,15 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain(`ADD VALUE 'referral'`)
   })
 
+  it('backfills account_enabled only when the column is first added', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain('ADD COLUMN "account_enabled" boolean DEFAULT false')
+    expect(joined).toContain('IF NOT EXISTS (SELECT 1 FROM information_schema.columns')
+    expect(joined).not.toContain(
+      'UPDATE "users" SET "account_enabled" = true WHERE COALESCE("account_enabled", false) = false',
+    )
+  })
+
   it('clears leftover Acrylic techniques without dropping the production enum', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain(`UPDATE "nail_sets" SET "technique" = NULL WHERE "technique"::text = 'Acrylic'`)
