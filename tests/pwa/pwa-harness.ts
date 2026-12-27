@@ -343,6 +343,32 @@ export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
       return window.scrollY
     })
     expect(scrolled, `${jump.label} scrolled the inner root`).toBeGreaterThan(40)
+    const headingTop = await heading.evaluate((node) => node.getBoundingClientRect().top)
+    const barBottom = await page.locator('.back-breadcrumb-bar').evaluate((node) => node.getBoundingClientRect().bottom)
+    expect(headingTop, `${jump.label} heading clears the breadcrumb`).toBeGreaterThanOrEqual(barBottom)
+    await expect
+      .poll(async () => {
+        return page.evaluate((sectionId) => {
+          const heading = document.getElementById(sectionId)
+          const bar = document.querySelector('.back-breadcrumb-bar')
+          const section = heading?.closest('.legal-section')
+          const previous = section?.previousElementSibling
+          const last = previous?.lastElementChild ?? previous
+          const barBox = bar?.getBoundingClientRect()
+          if (!barBox || !last) return false
+          const range = document.createRange()
+          range.selectNodeContents(last)
+          const rects = [...range.getClientRects()]
+          const lastBox = rects[rects.length - 1] ?? last.getBoundingClientRect()
+          const overlaps =
+            lastBox.bottom > barBox.top &&
+            lastBox.top < barBox.bottom &&
+            lastBox.right > barBox.left &&
+            lastBox.left < barBox.right
+          return !overlaps && lastBox.top >= barBox.bottom
+        }, jump.id)
+      }, `${jump.label} previous line clears the breadcrumb`)
+      .toBe(true)
     await page.waitForTimeout(250)
     await assertNoStuckRouteChrome(page)
     await captureRouteScreenshot(page, testInfo, '/legal', `jump-${jump.id}`)

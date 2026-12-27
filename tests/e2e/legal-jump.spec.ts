@@ -41,13 +41,43 @@ async function assertJumpedTo(page: Page, id: string) {
     .toBeGreaterThan(40)
   await expect
     .poll(async () => page.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top))
-    .toBeLessThan(220)
+    .toBeLessThan(260)
   const scrolled = await page.evaluate(() => {
     const root = document.querySelector('[data-scroll-root]')
     if (root instanceof HTMLElement && root.scrollTop > 0) return root.scrollTop
     return window.scrollY
   })
   expect(scrolled).toBeGreaterThan(80)
+  const phoneShell = await page.evaluate(() =>
+    window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,
+  )
+  if (!phoneShell) return
+  const headingTop = await page.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top)
+  const barBottom = await page.locator('.back-breadcrumb-bar').evaluate((node) => node.getBoundingClientRect().bottom)
+  expect(headingTop).toBeGreaterThanOrEqual(barBottom)
+  await expect
+    .poll(async () =>
+      page.evaluate((sectionId) => {
+        const heading = document.getElementById(sectionId)
+        const bar = document.querySelector('.back-breadcrumb-bar')
+        const section = heading?.closest('.legal-section')
+        const previous = section?.previousElementSibling
+        const last = previous?.lastElementChild ?? previous
+        const barBox = bar?.getBoundingClientRect()
+        if (!barBox || !last) return false
+        const range = document.createRange()
+        range.selectNodeContents(last)
+        const rects = [...range.getClientRects()]
+        const lastBox = rects[rects.length - 1] ?? last.getBoundingClientRect()
+        const overlaps =
+          lastBox.bottom > barBox.top &&
+          lastBox.top < barBox.bottom &&
+          lastBox.right > barBox.left &&
+          lastBox.left < barBox.right
+        return !overlaps && lastBox.top >= barBox.bottom
+      }, id),
+    )
+    .toBe(true)
 }
 
 async function tapAndAssertJump(page: Page, locator: Locator, id: string) {

@@ -41,7 +41,8 @@ describe('legal page and consent links', () => {
     expect(LEGAL_PAGE).not.toContain('LLC')
     expect(LEGAL_PAGE).not.toContain('Inc.')
     expect(LEGAL_CSS).toContain('scroll-margin-top:')
-    expect(LEGAL_CSS).toContain('scroll-margin-top: 68px')
+    expect(LEGAL_CSS).toContain('scroll-margin-top: 128px')
+    expect(LEGAL_CSS).not.toContain('scroll-margin-top: 68px')
     expect(LEGAL_CSS).toContain('#ffffff')
   })
 

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   LOGO_ANIMATION_MS,
@@ -18,6 +20,8 @@ import {
 } from '../../src/lib/logo-calligraphy'
 import { STROKE_CUES } from '../../src/lib/logo-paint'
 import { LOGO_LEAVES, LOGO_ROSEBUD, LOGO_STROKES, LOGO_VIEWBOX } from '../../src/components/logoWritePaths'
+
+const GLOBALS = readFileSync(path.join(path.resolve(__dirname, '../..'), 'src/app/(frontend)/globals.css'), 'utf8')
 
 describe('hero calligraphy animation', () => {
   it('writes letters first, then vine and rosebud, then settles on the original artwork', () => {
@@ -105,5 +109,15 @@ describe('hero calligraphy animation', () => {
     expect(oseStart!.start).toBeLessThan(rEnd)
     expect(rEnd - oseStart!.start).toBeGreaterThan(24)
     expect(letterCues[letterCues.length - 1].end).toBeLessThan(LOGO_WRITE_END_MS)
+  })
+
+  it('keeps the static hero wordmark visible until calligraphy writing starts', () => {
+    expect(GLOBALS).toContain(
+      'html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img',
+    )
+    expect(GLOBALS).not.toContain(
+      'html[data-logo-play] .lr-logo-hero.lr-logo-replay:not(.is-writing) .lr-logo-img',
+    )
+    expect(GLOBALS.includes('\u2014')).toBe(false)
   })
 })
