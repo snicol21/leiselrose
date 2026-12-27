@@ -88,7 +88,11 @@ export async function POST(request: Request) {
       payload,
       client,
       kind: 'receipt',
-      body: receiptSmsBody(created.receiptShareToken, created.title),
+      body: receiptSmsBody(created.receiptShareToken, created.title, {
+        firstName: client.firstName,
+        lastName: client.lastName,
+        displayName: client.displayName,
+      }),
     })
     smsStatus = sms.status
   }
