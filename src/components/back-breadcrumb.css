@@ -19,6 +19,8 @@
   box-shadow: var(--glass-highlight, inset 0 1px 0 rgb(255 255 255 / 0.16)), 0 8px 24px rgb(0 0 0 / 0.22);
   backdrop-filter: var(--glass-blur, blur(16px) saturate(1.35));
   -webkit-backdrop-filter: var(--glass-blur, blur(16px) saturate(1.35));
+  pointer-events: auto;
+  isolation: isolate;
 }
 
 .back-breadcrumb-back {
@@ -39,6 +41,9 @@
   letter-spacing: 0.01em;
   line-height: 1;
   cursor: pointer;
+  pointer-events: auto;
+  text-decoration: none;
+  touch-action: manipulation;
 }
 
 .back-breadcrumb-back svg {
@@ -103,6 +108,13 @@
   min-height: 44px;
   padding: 0 4px;
   color: var(--peach-soft);
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+
+.back-breadcrumb-bar[aria-hidden='true'],
+.route-pending-skeleton .back-breadcrumb-bar {
+  pointer-events: none;
 }
 
 .back-breadcrumb-sep {

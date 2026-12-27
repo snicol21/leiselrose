@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DetailRouteSkeleton,
@@ -21,6 +21,11 @@ import {
   StudioSmsPageSkeleton,
 } from '@/components/RouteSkeletons'
 import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
+import {
+  NAVIGATION_SKELETON_RECOVER_MS,
+  NAVIGATION_SKELETON_SHOW_DELAY_MS,
+  shouldRevealNavigationSkeleton,
+} from '@/lib/navigation-skeleton'
 import { routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
 import { skeletonKindForPath, type RouteSkeletonKind } from '@/lib/route-skeleton'
 
@@ -78,6 +83,10 @@ function clearPendingClass() {
   document.querySelector('.studio-shell')?.classList.remove('is-route-pending')
 }
 
+function currentHref() {
+  return window.location.href
+}
+
 export function NavigationSkeleton() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -85,6 +94,8 @@ export function NavigationSkeleton() {
   const [pendingPath, setPendingPath] = useState<string | null>(null)
   const [host, setHost] = useState<Element | null>(null)
   const [seenKey, setSeenKey] = useState(committedKey)
+  const showTimerRef = useRef(0)
+  const recoverTimerRef = useRef(0)
 
   if (committedKey !== seenKey) {
     setSeenKey(committedKey)
@@ -93,6 +104,44 @@ export function NavigationSkeleton() {
   }
 
   useEffect(() => {
+    function clearTimers() {
+      window.clearTimeout(showTimerRef.current)
+      window.clearTimeout(recoverTimerRef.current)
+      showTimerRef.current = 0
+      recoverTimerRef.current = 0
+    }
+
+    function revealPending(nextPath: string) {
+      const nextHost = pendingHost(nextPath)
+      nextHost?.classList.add('is-route-pending')
+      setHost(nextHost)
+      setPendingPath(nextPath)
+      window.clearTimeout(recoverTimerRef.current)
+      recoverTimerRef.current = window.setTimeout(() => {
+        recoverTimerRef.current = 0
+        clearPendingClass()
+        setPendingPath(null)
+        setHost(null)
+      }, NAVIGATION_SKELETON_RECOVER_MS)
+    }
+
+    function schedulePending(nextPath: string) {
+      const startHref = currentHref()
+      window.clearTimeout(showTimerRef.current)
+      showTimerRef.current = window.setTimeout(() => {
+        showTimerRef.current = 0
+        if (
+          !shouldRevealNavigationSkeleton({
+            startHref,
+            currentHref: currentHref(),
+          })
+        ) {
+          return
+        }
+        revealPending(nextPath)
+      }, NAVIGATION_SKELETON_SHOW_DELAY_MS)
+    }
+
     const onClick = (event: MouseEvent) => {
       const node = event.target
       if (!(node instanceof Element)) return
@@ -118,17 +167,11 @@ export function NavigationSkeleton() {
       const href = anchor.getAttribute('href')
       if (!href) return
       const next = new URL(href, window.location.origin)
-      const nextHost = pendingHost(next.pathname)
-      nextHost?.classList.add('is-route-pending')
-      setHost(nextHost)
-      setPendingPath(next.pathname)
+      schedulePending(next.pathname)
     }
 
     const onPopState = () => {
-      const nextHost = pendingHost(window.location.pathname)
-      nextHost?.classList.add('is-route-pending')
-      setHost(nextHost)
-      setPendingPath(window.location.pathname)
+      schedulePending(window.location.pathname)
     }
 
     document.addEventListener('click', onClick, true)
@@ -136,8 +179,16 @@ export function NavigationSkeleton() {
     return () => {
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('popstate', onPopState)
+      clearTimers()
     }
   }, [])
+
+  useEffect(() => {
+    window.clearTimeout(showTimerRef.current)
+    window.clearTimeout(recoverTimerRef.current)
+    showTimerRef.current = 0
+    recoverTimerRef.current = 0
+  }, [committedKey])
 
   useEffect(() => {
     if (!pendingPath) clearPendingClass()
