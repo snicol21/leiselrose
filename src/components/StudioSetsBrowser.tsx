@@ -10,6 +10,13 @@ import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
 import { sortMostLoved } from '@/lib/set-reactions'
 import {
+  SETS_PAGE_SIZE,
+  nextStudioSetsVisibleCount,
+  studioSetsCountLabel,
+  studioSetsShowMoreLabel,
+  studioSetsVisibleSlice,
+} from '@/lib/studio-sets-page'
+import {
   filterStudioSets,
   studioSetTriageCounts,
   type StudioSetTriageFilter,
@@ -44,6 +51,13 @@ export function StudioSetsBrowser({
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StudioSetTriageFilter>('all')
   const [sort, setSort] = useState<'newest' | 'loved'>(initialSort)
+  const [visibleCount, setVisibleCount] = useState(SETS_PAGE_SIZE)
+  const scopeKey = `${clientId ?? ''}|${filter}|${sort}|${query}`
+  const [seenScope, setSeenScope] = useState(scopeKey)
+  if (scopeKey !== seenScope) {
+    setSeenScope(scopeKey)
+    setVisibleCount(SETS_PAGE_SIZE)
+  }
   const scopedSets = useMemo(
     () => (clientId == null ? sets : sets.filter((set) => set.clientId === clientId)),
     [clientId, sets],
@@ -112,6 +126,8 @@ export function StudioSetsBrowser({
   }
 
   const empty = emptyCopy()
+  const shownSets = studioSetsVisibleSlice(visible, visibleCount)
+  const remaining = Math.max(0, visible.length - shownSets.length)
   const view = resolveListViewState({ loaded, error, count: visible.length })
 
   const scopedClientName =
@@ -193,11 +209,11 @@ export function StudioSetsBrowser({
         })}
       </div>
       <p className="meta">
-        {visible.length} of {scopedSets.length} sets
+        {studioSetsCountLabel(shownSets.length, visible.length, scopedSets.length)}
       </p>
       {visible.length ? (
         <div className="stack">
-          {visible.map((set) => (
+          {shownSets.map((set) => (
             <StudioSetRow
               key={set.id}
               id={set.id}
@@ -230,6 +246,15 @@ export function StudioSetsBrowser({
               </>
             </StudioSetRow>
           ))}
+          {remaining ? (
+            <button
+              className="btn btn-ghost"
+              type="button"
+              onClick={() => setVisibleCount((count) => nextStudioSetsVisibleCount(count, visible.length))}
+            >
+              {studioSetsShowMoreLabel(remaining)}
+            </button>
+          ) : null}
         </div>
       ) : view === 'empty' ? (
         <EmptyState title={empty.title} body={empty.body} />

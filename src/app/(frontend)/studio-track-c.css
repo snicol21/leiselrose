@@ -179,6 +179,9 @@
   line-height: 1;
   margin-top: 2px;
 }
+.studio-route-skeleton {
+  min-height: 36rem;
+}
 .btn:disabled,
 .btn[aria-disabled='true'] {
   cursor: not-allowed;

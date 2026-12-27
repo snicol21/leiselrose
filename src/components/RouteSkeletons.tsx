@@ -122,7 +122,7 @@ export function LoginPageSkeleton() {
 
 export function StudioHomeSkeleton() {
   return (
-    <SkeletonScreen label="Loading studio home">
+    <SkeletonScreen label="Loading studio home" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <section className="panel stack studio-activity">
         <Skeleton className="skeleton-line skeleton-line-lg" />
@@ -143,7 +143,7 @@ export function StudioHomeSkeleton() {
 
 export function StudioSetsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading sets">
+    <SkeletonScreen label="Loading sets" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <div className="hero-actions">
@@ -162,7 +162,7 @@ export function StudioSetsPageSkeleton() {
 
 export function StudioSetEditorSkeleton() {
   return (
-    <SkeletonScreen label="Loading set editor">
+    <SkeletonScreen label="Loading set editor" className="studio-route-skeleton">
       <BackBreadcrumbBarSkeleton />
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
@@ -176,7 +176,7 @@ export function StudioSetEditorSkeleton() {
 
 export function StudioClientsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading clients">
+    <SkeletonScreen label="Loading clients" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <Skeleton className="skeleton-input" />
@@ -187,7 +187,7 @@ export function StudioClientsPageSkeleton() {
 
 export function StudioClientHistorySkeleton() {
   return (
-    <SkeletonScreen label="Loading client history">
+    <SkeletonScreen label="Loading client history" className="studio-route-skeleton">
       <BackBreadcrumbBarSkeleton />
       <Skeleton className="skeleton-line skeleton-line-sm" />
       <Skeleton className="skeleton-title" />
@@ -211,7 +211,7 @@ export function StudioClientHistorySkeleton() {
 
 export function StudioActivityPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading studio activity">
+    <SkeletonScreen label="Loading studio activity" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <div className="skeleton-chip-row">
@@ -228,7 +228,7 @@ export function StudioActivityPageSkeleton() {
 
 export function StudioAppointmentsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading appointments">
+    <SkeletonScreen label="Loading appointments" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <AppointmentCardSkeleton />
@@ -240,7 +240,7 @@ export function StudioAppointmentsPageSkeleton() {
 
 export function StudioAdminsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading admins">
+    <SkeletonScreen label="Loading admins" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <FormSkeleton fields={3} />
@@ -251,7 +251,7 @@ export function StudioAdminsPageSkeleton() {
 
 export function StudioSmsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading SMS log">
+    <SkeletonScreen label="Loading SMS log" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <div className="stack">
