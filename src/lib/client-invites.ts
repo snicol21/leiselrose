@@ -16,7 +16,11 @@ export async function sendWelcomeText(opts: {
       payload: opts.payload,
       client: opts.client,
       kind: 'invite',
-      body: inviteSmsBody(inviteUrl),
+      body: inviteSmsBody(inviteUrl, {
+        firstName: opts.client.firstName,
+        lastName: opts.client.lastName,
+        displayName: opts.client.displayName,
+      }),
     })
     smsStatus = sms.status
   }
