@@ -37,7 +37,7 @@ export function receiptSmsBody(
 ): string {
   const trimmedTitle = title?.trim()
   const setLabel = trimmedTitle ? `Your "${trimmedTitle}" set` : 'Your new set'
-  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} Reply STOP to opt out.`
+  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.`
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
