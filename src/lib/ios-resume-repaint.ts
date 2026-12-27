@@ -57,6 +57,7 @@ function collectPaintTargets(): StyleNode[] {
     document.body,
     document.querySelector('main'),
     document.querySelector(SCROLL_ROOT_SELECTOR),
+    document.querySelector('.page-enter'),
   ]
   const targets: StyleNode[] = []
   for (const node of nodes) {

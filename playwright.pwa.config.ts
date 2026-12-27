@@ -50,12 +50,12 @@ export default defineConfig({
   projects: [
     {
       name: 'webkit-mobile',
-      testMatch: '**/pwa-visual-harness.spec.ts',
+      testMatch: ['**/pwa-visual-harness.spec.ts', '**/pwa-navigation.spec.ts'],
       use: iphoneWebKit,
     },
     {
       name: 'webkit-standalone',
-      testMatch: '**/pwa-visual-harness.spec.ts',
+      testMatch: ['**/pwa-visual-harness.spec.ts', '**/pwa-navigation.spec.ts'],
       use: iphoneWebKit,
     },
     {

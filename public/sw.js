@@ -1,0 +1,188 @@
+/* Leisel Rose PWA service worker.
+   Network-only for documents, RSC, API, auth, and media.
+   Cache-first only for hashed /_next/static assets and a tiny offline shell.
+   Range requests are never intercepted so iOS video can receive 206 responses. */
+
+const CACHE_VERSION = 'leiselrose-pwa-v1'
+const SHELL_CACHE = CACHE_VERSION + '-shell'
+const STATIC_CACHE = CACHE_VERSION + '-static'
+const STATIC_CACHE_LIMIT = 64
+const PRECACHE_URLS = [
+  '/offline.html',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/apple-touch-icon.png',
+]
+const PRIVATE_PATH_PREFIXES = ['/studio', '/my-nails', '/login', '/admin', '/api/']
+
+function headerValue(request, name) {
+  return request.headers.get(name) || ''
+}
+
+function isSafeMethod(method) {
+  const value = String(method || 'GET').toUpperCase()
+  return value === 'GET' || value === 'HEAD'
+}
+
+function isRangeRequest(request) {
+  return Boolean(headerValue(request, 'range'))
+}
+
+function isRscRequest(request, url) {
+  if (headerValue(request, 'rsc') === '1') return true
+  if (headerValue(request, 'next-router-state-tree')) return true
+  if (headerValue(request, 'next-router-prefetch')) return true
+  if (url.searchParams.has('_rsc')) return true
+  return headerValue(request, 'accept').includes('text/x-component')
+}
+
+function isPrivateAppPath(pathname) {
+  return PRIVATE_PATH_PREFIXES.some(function (prefix) {
+    return pathname === prefix.replace(/\/$/, '') || pathname.indexOf(prefix) === 0
+  })
+}
+
+function isMediaPath(pathname) {
+  return pathname.indexOf('/api/media/') === 0
+}
+
+function isHashedStaticAsset(pathname) {
+  return pathname.indexOf('/_next/static/') === 0
+}
+
+function isDocumentNavigation(request) {
+  return request.mode === 'navigate' || request.destination === 'document'
+}
+
+function shouldNetworkOnly(request, url) {
+  if (isDocumentNavigation(request)) return true
+  if (isRscRequest(request, url)) return true
+  if (isPrivateAppPath(url.pathname)) return true
+  if (isMediaPath(url.pathname)) return true
+  if (url.pathname === '/sw.js' || url.pathname === '/manifest.webmanifest') return true
+  return false
+}
+
+function shouldCacheFirstStatic(request, url) {
+  if (shouldNetworkOnly(request, url)) return false
+  return isHashedStaticAsset(url.pathname)
+}
+
+async function trimCache(cacheName, limit) {
+  const cache = await caches.open(cacheName)
+  const keys = await cache.keys()
+  const extra = keys.length - limit
+  if (extra <= 0) return
+  for (let index = 0; index < extra; index += 1) {
+    await cache.delete(keys[index])
+  }
+}
+
+async function cacheFirst(request, cacheName, limit) {
+  const cache = await caches.open(cacheName)
+  const cached = await cache.match(request)
+  if (cached) return cached
+  const response = await fetch(request)
+  if (response && response.ok && response.type === 'basic') {
+    await cache.put(request, response.clone())
+    if (limit) await trimCache(cacheName, limit)
+  }
+  return response
+}
+
+async function networkOnlyNavigation(request) {
+  try {
+    return await fetch(request)
+  } catch (_error) {
+    const fallback = await caches.match('/offline.html')
+    if (fallback) return fallback
+    return new Response('You are offline. Reconnect and try again.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    })
+  }
+}
+
+async function networkOnly(request) {
+  try {
+    return await fetch(request)
+  } catch (_error) {
+    return new Response('You are offline. Reconnect and try again.', {
+      status: 503,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
+    })
+  }
+}
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches
+      .open(SHELL_CACHE)
+      .then(function (cache) {
+        return cache.addAll(PRECACHE_URLS)
+      })
+      .then(function () {
+        return self.skipWaiting()
+      }),
+  )
+})
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(function (keys) {
+        return Promise.all(
+          keys
+            .filter(function (key) {
+              return key !== SHELL_CACHE && key !== STATIC_CACHE
+            })
+            .map(function (key) {
+              return caches.delete(key)
+            }),
+        )
+      })
+      .then(function () {
+        return self.clients.claim()
+      }),
+  )
+})
+
+self.addEventListener('message', function (event) {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting()
+  }
+})
+
+self.addEventListener('fetch', function (event) {
+  const request = event.request
+  if (!isSafeMethod(request.method)) return
+  if (isRangeRequest(request)) return
+
+  let url
+  try {
+    url = new URL(request.url)
+  } catch (_error) {
+    return
+  }
+  if (url.origin !== self.location.origin) return
+
+  if (isDocumentNavigation(request)) {
+    event.respondWith(networkOnlyNavigation(request))
+    return
+  }
+
+  if (shouldNetworkOnly(request, url)) {
+    event.respondWith(networkOnly(request))
+    return
+  }
+
+  if (PRECACHE_URLS.indexOf(url.pathname) !== -1) {
+    event.respondWith(cacheFirst(request, SHELL_CACHE))
+    return
+  }
+
+  if (shouldCacheFirstStatic(request, url)) {
+    event.respondWith(cacheFirst(request, STATIC_CACHE, STATIC_CACHE_LIMIT))
+  }
+})

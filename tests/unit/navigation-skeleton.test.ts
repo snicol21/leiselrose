@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
+  shouldClearCommittedNavigationSkeleton,
   shouldRevealNavigationSkeleton,
 } from '../../src/lib/navigation-skeleton'
 
@@ -43,6 +44,33 @@ describe('navigation skeleton click safety', () => {
     expect(NAV_SKELETON).toContain('isSameDocumentHashChange')
     expect(NAV_SKELETON).toContain('resolveClickedUrl')
     expect(NAV_SKELETON).toContain("window.addEventListener('hashchange', onHashChange)")
+    expect(NAV_SKELETON).toContain("document.addEventListener('visibilitychange', onResume)")
+    expect(NAV_SKELETON).toContain("window.addEventListener('pageshow', onPageShow as EventListener)")
+    expect(NAV_SKELETON).toContain('shouldClearCommittedNavigationSkeleton')
     expect(NAV_SKELETON).not.toContain('new URL(href, window.location.origin)')
+  })
+
+  it('clears a leftover skeleton once the destination route has painted', () => {
+    expect(
+      shouldClearCommittedNavigationSkeleton({
+        pendingPath: '/lookbook',
+        currentPathname: '/lookbook',
+        destinationReady: true,
+      }),
+    ).toBe(true)
+    expect(
+      shouldClearCommittedNavigationSkeleton({
+        pendingPath: '/lookbook',
+        currentPathname: '/lookbook',
+        destinationReady: false,
+      }),
+    ).toBe(false)
+    expect(
+      shouldClearCommittedNavigationSkeleton({
+        pendingPath: '/lookbook',
+        currentPathname: '/',
+        destinationReady: true,
+      }),
+    ).toBe(false)
   })
 })

@@ -611,6 +611,7 @@ a.btn .btn-icon,
 .page-enter {
   animation: page-enter 320ms var(--ease);
   animation-fill-mode: none;
+  opacity: 1;
 }
 @keyframes page-enter {
   from {
@@ -2559,6 +2560,17 @@ body.has-studio-nav .toast-stack,
   .site-shell:has(.studio-nav) .toast-stack {
     bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));
   }
+}
+
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 130;
+  padding: 10px 16px;
+  background: #3a2420;
+  color: #f7f3ee;
+  text-align: center;
+  font-size: 0.92rem;
 }
 
 .route-progress {
