@@ -88,7 +88,7 @@ export function HeartButton({
 
   return (
     <button
-      className={`heart-toggle${liked ? ' is-hearted' : ''}${pop ? ' is-pop' : ''}${className ? ` ${className}` : ''}`}
+      className={`heart-toggle${liked ? ' is-hearted' : ''}${pop ? ' is-pop' : ''}${countLabel ? ' has-count' : ''}${className ? ` ${className}` : ''}`}
       type="button"
       aria-pressed={liked}
       aria-label={liked ? `Remove heart from ${title}` : `Heart ${title}`}

@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
 import { CardTagRow } from './CardTagRow'
-import { HeartButton } from './HeartButton'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
@@ -75,6 +74,9 @@ export function SetCard({
           sharePath={sharePath}
           photoUrl={shareImageUrl(set.photos)}
           editHref={editHref}
+          setId={set.id}
+          hearted={Boolean(set.hearted)}
+          heartCount={set.heartCount || 0}
         />
       </div>
       <div className="card-body">
@@ -85,12 +87,6 @@ export function SetCard({
         ) : (
           details
         )}
-        <HeartButton
-          setId={set.id}
-          title={set.title}
-          hearted={Boolean(set.hearted)}
-          count={set.heartCount || 0}
-        />
       </div>
       {!href && active != null ? (
         <PhotoViewer
