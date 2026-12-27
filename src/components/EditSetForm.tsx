@@ -13,9 +13,11 @@ import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
 import { normalizePhotoFraming, type PhotoFraming } from '@/lib/photo-framing'
 import {
+  saveChangesDisabled,
   studioSetDetailsSnapshot,
   studioSetEditIsDirty,
   studioSetPhotosSnapshot,
+  type StudioEditPhotoDraft,
   type StudioSetDetailsDraft,
 } from '@/lib/studio-edit-dirty'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
@@ -76,6 +78,17 @@ function photosFromSet(photos: StudioPhoto[]): EditorPhoto[] {
     thumbUrl: photo.thumbUrl,
     width: photo.width,
     height: photo.height,
+    focalX: photo.focalX,
+    focalY: photo.focalY,
+    focalZoom: photo.focalZoom,
+  }))
+}
+
+function savedPhotoDrafts(photos: StudioPhoto[]): StudioEditPhotoDraft[] {
+  return photos.map((photo) => ({
+    key: String(photo.id),
+    persistedId: photo.id,
+    alt: photo.alt,
     focalX: photo.focalX,
     focalY: photo.focalY,
     focalZoom: photo.focalZoom,
@@ -154,15 +167,7 @@ export function EditSetForm({
   const dirty = studioSetEditIsDirty(
     studioSetDetailsSnapshot(savedDetails),
     studioSetDetailsSnapshot(currentDetails),
-    studioSetPhotosSnapshot(
-      savedPhotos.map((photo) => ({
-        key: String(photo.id),
-        persistedId: photo.id,
-        focalX: photo.focalX,
-        focalY: photo.focalY,
-        focalZoom: photo.focalZoom,
-      })),
-    ),
+    studioSetPhotosSnapshot(savedPhotoDrafts(savedPhotos)),
     studioSetPhotosSnapshot(photos),
   )
   useUnsavedChanges(dirty && !pending)
@@ -318,6 +323,7 @@ export function EditSetForm({
 
   async function saveFields(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (!dirty || pending) return
     setPending(true)
     setError('')
     setNotice('')
@@ -350,16 +356,7 @@ export function EditSetForm({
     }
     setSavedDetails(currentDetails)
 
-    const photosDirty =
-      studioSetPhotosSnapshot(
-        savedPhotos.map((photo) => ({
-          key: String(photo.id),
-          persistedId: photo.id,
-          focalX: photo.focalX,
-          focalY: photo.focalY,
-          focalZoom: photo.focalZoom,
-        })),
-      ) !== studioSetPhotosSnapshot(photos)
+    const photosDirty = studioSetPhotosSnapshot(savedPhotoDrafts(savedPhotos)) !== studioSetPhotosSnapshot(photos)
     const nextPhotos = photosDirty ? await persistPhotos() : savedPhotos
     setPending(false)
     if (!nextPhotos) return
@@ -615,7 +612,7 @@ export function EditSetForm({
             {notice}
           </p>
         ) : null}
-        <button className="btn btn-primary" type="submit" disabled={pending}>
+        <button className="btn btn-primary" type="submit" disabled={saveChangesDisabled(dirty, pending)}>
           {pending ? 'Saving...' : 'Save changes'}
         </button>
         <StickySaveBar dirty={dirty} pending={pending} formId="edit-set-form" onDiscard={discardChanges} />

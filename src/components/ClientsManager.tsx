@@ -18,6 +18,12 @@ import {
   formatClientNailHistorySummary,
   type ClientNailHistory,
 } from '@/lib/studio-client-history'
+import {
+  saveChangesDisabled,
+  studioClientEditSnapshot,
+  studioSnapshotsAreDirty,
+  type StudioClientEditDraft,
+} from '@/lib/studio-edit-dirty'
 import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientRow = {
@@ -288,7 +294,6 @@ export function ClientsManager({
         {visibleClients.map((client) => {
           const nailHistory = client.nailHistory || emptyClientNailHistory()
           const clientName = getFullName(client) || client.displayName
-          const nameDefaults = nameFormDefaults(client)
           const canSendWelcome = hasWelcomeInviteContact(client)
           const contactHintId = `welcome-contact-hint-${client.id}`
           const overflowHref =
@@ -340,12 +345,13 @@ export function ClientsManager({
             ) : null}
             <p className="status-badge">{client.isStudioAdmin ? 'Studio admin' : clientInviteStatusLabel(client)}</p>
             {!client.isStudioAdmin && editingId === client.id ? (
-              <form
-                className="stack"
-                onSubmit={async (event) => {
-                  event.preventDefault()
+              <ClientEditForm
+                key={client.id}
+                client={client}
+                saving={savingEditId === client.id}
+                onCancel={() => setEditingId(null)}
+                onSave={async (draft) => {
                   if (savingEditId != null) return
-                  const form = new FormData(event.currentTarget)
                   setSavingEditId(client.id)
                   setError('')
                   const response = await fetch(`/api/studio/clients/${client.id}`, {
@@ -353,11 +359,11 @@ export function ClientsManager({
                     credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                      firstName: form.get('firstName'),
-                      lastName: form.get('lastName'),
-                      phone: form.get('phone'),
-                      email: form.get('email'),
-                      smsOptIn: form.get('smsOptIn') === 'on',
+                      firstName: draft.firstName,
+                      lastName: draft.lastName,
+                      phone: draft.phone,
+                      email: draft.email,
+                      smsOptIn: draft.smsOptIn,
                     }),
                   })
                   const data = await response.json()
@@ -371,67 +377,7 @@ export function ClientsManager({
                   showToast(`Client saved · ${clientName}`)
                   router.refresh()
                 }}
-              >
-                <div className="name-fields">
-                  <div className="field">
-                    <label htmlFor={`edit-first-name-${client.id}`}>First name</label>
-                    <input
-                      id={`edit-first-name-${client.id}`}
-                      name="firstName"
-                      autoComplete="given-name"
-                      defaultValue={nameDefaults.firstName}
-                      required
-                    />
-                  </div>
-                  <div className="field">
-                    <label htmlFor={`edit-last-name-${client.id}`}>Last name</label>
-                    <input
-                      id={`edit-last-name-${client.id}`}
-                      name="lastName"
-                      autoComplete="family-name"
-                      defaultValue={nameDefaults.lastName || ''}
-                    />
-                  </div>
-                </div>
-                <div className="field">
-                  <label htmlFor={`edit-phone-${client.id}`}>Phone number</label>
-                  <input
-                    id={`edit-phone-${client.id}`}
-                    name="phone"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    defaultValue={client.phone || ''}
-                  />
-                </div>
-                <div className="field">
-                  <label htmlFor={`edit-email-${client.id}`}>Email address</label>
-                  <input
-                    id={`edit-email-${client.id}`}
-                    name="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    defaultValue={client.email || ''}
-                  />
-                </div>
-                <label>
-                  <input type="checkbox" name="smsOptIn" defaultChecked={Boolean(client.smsOptIn)} /> SMS opt-in
-                </label>
-                <div className="chip-row">
-                  <button className="btn btn-primary" type="submit" disabled={savingEditId === client.id}>
-                    {savingEditId === client.id ? 'Saving...' : 'Save changes'}
-                  </button>
-                  <button
-                    className="btn btn-ghost"
-                    type="button"
-                    disabled={savingEditId === client.id}
-                    onClick={() => setEditingId(null)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
+              />
             ) : null}
             {client.isStudioAdmin ? (
               <div className="client-card-action-row">
@@ -511,5 +457,108 @@ export function ClientsManager({
         })}
       </div>
     </div>
+  )
+}
+
+function clientEditDraftFromRow(client: ClientRow): StudioClientEditDraft {
+  const nameDefaults = nameFormDefaults(client)
+  return {
+    firstName: nameDefaults.firstName,
+    lastName: nameDefaults.lastName || '',
+    phone: client.phone || '',
+    email: client.email || '',
+    smsOptIn: Boolean(client.smsOptIn),
+  }
+}
+
+function ClientEditForm({
+  client,
+  saving,
+  onCancel,
+  onSave,
+}: {
+  client: ClientRow
+  saving: boolean
+  onCancel: () => void
+  onSave: (draft: StudioClientEditDraft) => Promise<void>
+}) {
+  const baseline = clientEditDraftFromRow(client)
+  const [draft, setDraft] = useState(baseline)
+  const dirty = studioSnapshotsAreDirty(studioClientEditSnapshot(baseline), studioClientEditSnapshot(draft))
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (saveChangesDisabled(dirty, saving)) return
+        void onSave(draft)
+      }}
+    >
+      <div className="name-fields">
+        <div className="field">
+          <label htmlFor={`edit-first-name-${client.id}`}>First name</label>
+          <input
+            id={`edit-first-name-${client.id}`}
+            name="firstName"
+            autoComplete="given-name"
+            value={draft.firstName}
+            onChange={(event) => setDraft((current) => ({ ...current, firstName: event.target.value }))}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor={`edit-last-name-${client.id}`}>Last name</label>
+          <input
+            id={`edit-last-name-${client.id}`}
+            name="lastName"
+            autoComplete="family-name"
+            value={draft.lastName}
+            onChange={(event) => setDraft((current) => ({ ...current, lastName: event.target.value }))}
+          />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor={`edit-phone-${client.id}`}>Phone number</label>
+        <input
+          id={`edit-phone-${client.id}`}
+          name="phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          value={draft.phone}
+          onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))}
+        />
+      </div>
+      <div className="field">
+        <label htmlFor={`edit-email-${client.id}`}>Email address</label>
+        <input
+          id={`edit-email-${client.id}`}
+          name="email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          value={draft.email}
+          onChange={(event) => setDraft((current) => ({ ...current, email: event.target.value }))}
+        />
+      </div>
+      <label>
+        <input
+          type="checkbox"
+          name="smsOptIn"
+          checked={draft.smsOptIn}
+          onChange={(event) => setDraft((current) => ({ ...current, smsOptIn: event.target.checked }))}
+        />{' '}
+        SMS opt-in
+      </label>
+      <div className="chip-row">
+        <button className="btn btn-primary" type="submit" disabled={saveChangesDisabled(dirty, saving)}>
+          {saving ? 'Saving...' : 'Save changes'}
+        </button>
+        <button className="btn btn-ghost" type="button" disabled={saving} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }
