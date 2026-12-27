@@ -910,6 +910,9 @@ a.btn .btn-icon,
   min-width: 0;
   max-width: 100%;
 }
+.timeline-card .photo-single {
+  margin-bottom: 12px;
+}
 .history-thumb {
   width: 88px;
   height: 112px;
