@@ -1989,6 +1989,8 @@ body.has-studio-nav .toast-stack,
   .site-shell:has(.sticky-save) .back-to-top,
   .site-shell:has(.sticky-save) .floating-back {
     bottom: calc(var(--studio-savebar-height) + 16px);
+    opacity: 0;
+    pointer-events: none;
   }
   .site-shell:has(.sticky-save) .toast-stack {
     bottom: calc(var(--studio-savebar-height) + 16px);
