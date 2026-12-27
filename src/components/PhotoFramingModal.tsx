@@ -11,8 +11,11 @@ import {
   DEFAULT_FOCAL_ZOOM,
   MAX_FOCAL_ZOOM,
   MIN_FOCAL_ZOOM,
-  clampFocal,
+  clampFocalZoom,
+  focalFromPointerDrag,
+  imagePointAtFrame,
   normalizePhotoFraming,
+  type CoverFrameMetrics,
   type PhotoFraming,
   type PhotoFramingLike,
 } from '@/lib/photo-framing'
@@ -22,6 +25,39 @@ type FramingMedia = MediaLike &
   PhotoFramingLike & {
     alt?: string | null
   }
+
+type DragState = {
+  pointerId: number
+  grabU: number
+  grabV: number
+  startFocalX: number
+  startFocalY: number
+  metrics: CoverFrameMetrics
+}
+
+function readFrameMetrics(frame: HTMLDivElement): CoverFrameMetrics {
+  const rect = frame.getBoundingClientRect()
+  const media = frame.querySelector('img, video')
+  let imageWidth = rect.width
+  let imageHeight = rect.height
+  if (media instanceof HTMLImageElement && media.naturalWidth && media.naturalHeight) {
+    imageWidth = media.naturalWidth
+    imageHeight = media.naturalHeight
+  } else if (media instanceof HTMLVideoElement && media.videoWidth && media.videoHeight) {
+    imageWidth = media.videoWidth
+    imageHeight = media.videoHeight
+  }
+  return {
+    frameWidth: rect.width,
+    frameHeight: rect.height,
+    imageWidth,
+    imageHeight,
+  }
+}
+
+function pointerDistance(a: { x: number; y: number }, b: { x: number; y: number }) {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
 
 export function PhotoFramingModal({
   media,
@@ -37,17 +73,19 @@ export function PhotoFramingModal({
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
-  const dragRef = useRef<{
-    pointerId: number
-    startX: number
-    startY: number
-    startFocalX: number
-    startFocalY: number
-  } | null>(null)
+  const framingRef = useRef<PhotoFraming>(normalizePhotoFraming(media))
+  const dragRef = useRef<DragState | null>(null)
+  const pointersRef = useRef(new Map<number, { x: number; y: number }>())
+  const pinchRef = useRef<{ startDistance: number; startZoom: number } | null>(null)
   const [framing, setFraming] = useState<PhotoFraming>(() => normalizePhotoFraming(media))
   const [saving, setSaving] = useState(false)
+  const [dragging, setDragging] = useState(false)
 
   useDialogFocus(true, closeRef, dialogRef)
+
+  useEffect(() => {
+    framingRef.current = framing
+  }, [framing])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -55,47 +93,115 @@ export function PhotoFramingModal({
     }
     document.addEventListener('keydown', onKey)
     const previousOverflow = document.body.style.overflow
+    const previousTouchAction = document.body.style.touchAction
     document.body.style.overflow = 'hidden'
+    document.body.style.touchAction = 'none'
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = previousOverflow
+      document.body.style.touchAction = previousTouchAction
     }
   }, [onClose])
 
-  function updateFocal(nextX: number, nextY: number) {
-    setFraming((current) => ({
-      ...current,
-      focalX: clampFocal(nextX),
-      focalY: clampFocal(nextY),
-    }))
+  useEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const preventScroll = (event: TouchEvent) => {
+      event.preventDefault()
+    }
+    frame.addEventListener('touchmove', preventScroll, { passive: false })
+    return () => frame.removeEventListener('touchmove', preventScroll)
+  }, [])
+
+  function commitFraming(next: PhotoFraming) {
+    framingRef.current = next
+    setFraming(next)
+  }
+
+  function beginPinch() {
+    const points = [...pointersRef.current.values()]
+    if (points.length < 2) return
+    dragRef.current = null
+    pinchRef.current = {
+      startDistance: Math.max(1, pointerDistance(points[0], points[1])),
+      startZoom: framingRef.current.focalZoom,
+    }
+    setDragging(true)
   }
 
   function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     if (pending || saving) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointersRef.current.size >= 2) {
+      beginPinch()
+      return
+    }
+    const frame = frameRef.current
+    if (!frame) return
+    const rect = frame.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    const metrics = readFrameMetrics(frame)
+    const current = framingRef.current
+    const grab = imagePointAtFrame(
+      { x: event.clientX - rect.left, y: event.clientY - rect.top },
+      current,
+      metrics,
+    )
     dragRef.current = {
       pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      startFocalX: framing.focalX,
-      startFocalY: framing.focalY,
+      grabU: grab.x,
+      grabV: grab.y,
+      startFocalX: current.focalX,
+      startFocalY: current.focalY,
+      metrics,
     }
+    setDragging(true)
   }
 
   function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!pointersRef.current.has(event.pointerId)) return
+    event.preventDefault()
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    const pinch = pinchRef.current
+    if (pinch && pointersRef.current.size >= 2) {
+      const points = [...pointersRef.current.values()]
+      const nextZoom = clampFocalZoom(pinch.startZoom * (pointerDistance(points[0], points[1]) / pinch.startDistance))
+      commitFraming({ ...framingRef.current, focalZoom: nextZoom })
+      return
+    }
     const drag = dragRef.current
     const frame = frameRef.current
     if (!drag || drag.pointerId !== event.pointerId || !frame) return
     const rect = frame.getBoundingClientRect()
     if (!rect.width || !rect.height) return
-    const nextX = drag.startFocalX - ((event.clientX - drag.startX) / rect.width) * 100
-    const nextY = drag.startFocalY - ((event.clientY - drag.startY) / rect.height) * 100
-    updateFocal(nextX, nextY)
+    const next = focalFromPointerDrag({
+      startFocalX: drag.startFocalX,
+      startFocalY: drag.startFocalY,
+      zoom: framingRef.current.focalZoom,
+      grabU: drag.grabU,
+      grabV: drag.grabV,
+      pointerX: event.clientX - rect.left,
+      pointerY: event.clientY - rect.top,
+      metrics: {
+        ...drag.metrics,
+        frameWidth: rect.width,
+        frameHeight: rect.height,
+      },
+    })
+    commitFraming({
+      ...framingRef.current,
+      focalX: next.focalX,
+      focalY: next.focalY,
+    })
   }
 
-  function onPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+  function endPointer(event: React.PointerEvent<HTMLDivElement>) {
+    pointersRef.current.delete(event.pointerId)
+    if (pointersRef.current.size < 2) pinchRef.current = null
     if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null
+    if (!dragRef.current && !pinchRef.current) setDragging(false)
   }
 
   async function save() {
@@ -128,11 +234,11 @@ export function PhotoFramingModal({
         </div>
         <div
           ref={frameRef}
-          className={styles.previewFrame}
+          className={`${styles.previewFrame}${dragging ? ` ${styles.previewDragging}` : ''}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerUp={endPointer}
+          onPointerCancel={endPointer}
         >
           <SetMedia
             media={{ ...media, ...framing }}
@@ -151,10 +257,10 @@ export function PhotoFramingModal({
             value={framing.focalZoom}
             disabled={pending || saving}
             onChange={(event) =>
-              setFraming((current) => ({
-                ...current,
+              commitFraming({
+                ...framingRef.current,
                 focalZoom: Number(event.target.value),
-              }))
+              })
             }
           />
         </label>
@@ -164,7 +270,7 @@ export function PhotoFramingModal({
             type="button"
             disabled={pending || saving}
             onClick={() =>
-              setFraming({
+              commitFraming({
                 focalX: DEFAULT_FOCAL_X,
                 focalY: DEFAULT_FOCAL_Y,
                 focalZoom: DEFAULT_FOCAL_ZOOM,

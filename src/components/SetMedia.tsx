@@ -32,11 +32,12 @@ export function SetMedia({
           autoPlay
           preload="metadata"
           aria-label={label || 'Nail clip'}
+          draggable={false}
           style={framingStyle}
         />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className={className} src={media.url || undefined} alt={label} style={framingStyle} />
+        <img className={className} src={media.url || undefined} alt={label} draggable={false} style={framingStyle} />
       )}
       {video ? (
         <span className="video-badge" aria-hidden="true">

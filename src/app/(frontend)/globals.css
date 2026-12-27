@@ -565,6 +565,12 @@ a.btn .btn-icon,
 .card .photo-open video {
   border-radius: var(--radius) var(--radius) 0 0;
 }
+.card .photo-open,
+.card .photo-open .set-media {
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+}
 .card-photo-actions {
   position: absolute;
   top: 10px;
@@ -629,6 +635,21 @@ a.btn .btn-icon,
 .photo-single.card-media {
   position: relative;
 }
+.set-row-media {
+  width: 72px;
+  height: 90px;
+  overflow: hidden;
+  border-radius: 14px;
+  isolation: isolate;
+  transform: translateZ(0);
+}
+.set-row-media .set-media,
+.set-row-media .set-row-thumb,
+.set-row-media .set-media img,
+.set-row-media .set-media video {
+  width: 72px;
+  height: 90px;
+}
 .history-thumbs .card-photo-actions {
   top: 6px;
   right: 6px;
@@ -677,6 +698,13 @@ a.btn .btn-icon,
   object-fit: cover;
   border-radius: 16px;
   background: #09090b;
+}
+.photo-editor .set-media,
+.photo-editor-thumb {
+  overflow: hidden;
+  border-radius: 16px;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .history-thumbs {
   display: flex;
@@ -734,6 +762,13 @@ a.btn .btn-icon,
   width: 100%;
   min-width: 0;
   overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+  border-radius: inherit;
+}
+.set-media img,
+.set-media video {
+  transition: none;
 }
 .set-media video,
 .photo-editor-thumb,
@@ -755,7 +790,12 @@ a.btn .btn-icon,
 .history-thumbs .photo-open,
 .history-thumbs .set-media {
   width: 88px;
+  height: 112px;
   flex: none;
+  overflow: hidden;
+  border-radius: 16px;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .history-thumb,
 .set-media video.history-thumb,
@@ -804,6 +844,12 @@ a.btn .btn-icon,
 .client-set-thumb video {
   width: 100%;
   height: 100%;
+}
+.client-set-thumb .set-media {
+  overflow: hidden;
+  border-radius: inherit;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .client-set-thumb video {
   object-fit: cover;
@@ -1248,6 +1294,13 @@ input[type='time']::-webkit-calendar-picker-indicator {
   width: 56px;
   height: 72px;
 }
+.set-picker-option .set-media,
+.linked-set-row .set-media {
+  overflow: hidden;
+  border-radius: 12px;
+  isolation: isolate;
+  transform: translateZ(0);
+}
 .set-picker-copy {
   display: grid;
   gap: 4px;
@@ -1522,6 +1575,8 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   cursor: pointer;
   border-radius: var(--radius);
   overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .lightbox {
   position: fixed;
@@ -1725,6 +1780,13 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .photo-viewer-prev { left: 12px; }
 .photo-viewer-next { right: 12px; }
 .photo-single .card-photo { width: 100%; }
+.photo-single .set-media,
+.lookbook-photos .set-media,
+.receipt-card .set-media {
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
+}
 .history-thumbs .photo-open,
 .history-thumbs .history-thumb-open {
   width: auto;
@@ -1988,7 +2050,11 @@ body.has-studio-nav .toast-stack,
   .hero { grid-template-columns: 1.2fr 0.8fr; align-items: center; }
   .card-grid { grid-template-columns: repeat(3, 1fr); }
   .photo-editor { grid-template-columns: repeat(2, 1fr); }
-  .set-row-thumb { width: 96px; height: 120px; }
+  .set-row-thumb,
+  .set-row-media,
+  .set-row-media .set-media,
+  .set-row-media .set-media img,
+  .set-row-media .set-media video { width: 96px; height: 120px; }
   .stat-grid { grid-template-columns: repeat(4, 1fr); }
   .filter-row { grid-template-columns: repeat(4, 1fr); }
   .set-detail-row { grid-template-columns: repeat(3, 1fr); }
