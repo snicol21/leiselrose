@@ -38,6 +38,7 @@ describe('back breadcrumb visibility', () => {
     expect(shouldShowBackBreadcrumb('/sets/12')).toBe(true)
     expect(shouldShowBackBreadcrumb('/my-nails/12')).toBe(true)
     expect(shouldShowBackBreadcrumb('/login')).toBe(true)
+    expect(shouldShowBackBreadcrumb('/legal')).toBe(true)
     expect(shouldShowBackBreadcrumb('/refer/ab23cd34')).toBe(true)
     expect(shouldShowBackBreadcrumb('/receipt/abc')).toBe(true)
     expect(shouldShowBackBreadcrumb('/studio/sets/new')).toBe(true)
@@ -107,6 +108,7 @@ describe('breadcrumb trails and fallbacks', () => {
     ])
     expect(backBreadcrumbForPath('/studio/sets/9', 'Christmas Storybook')?.fallbackHref).toBe('/studio/sets')
     expect(backBreadcrumbForPath('/studio/sets/new')?.crumbs.map((crumb) => crumb.label)).toEqual(['Sets', 'New set'])
+    expect(backBreadcrumbForPath('/legal', 'Legal')?.crumbs.map((crumb) => crumb.label)).toEqual(['Home', 'Legal'])
   })
 
   it('falls back to the deterministic parent when a page is opened directly', () => {
@@ -117,6 +119,7 @@ describe('breadcrumb trails and fallbacks', () => {
     expect(parentRouteForPath('/studio/clients/4')).toBe('/studio/clients')
     expect(parentRouteForPath('/studio/clients/4/preview')).toBe('/studio/clients/4')
     expect(parentRouteForPath('/login')).toBe('/')
+    expect(parentRouteForPath('/legal')).toBe('/')
   })
 
   it('returns no model for top-level tabs', () => {

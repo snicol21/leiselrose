@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { LegalConsentNote } from '@/components/LegalConsentNote'
 import { REFERRAL_NOTE_MAX_LENGTH } from '@/lib/constants'
 import { REFERRAL_SENT_MESSAGE } from '@/lib/referral-share'
 
@@ -103,6 +104,10 @@ export function ReferralRequestForm({
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {pending ? 'Sending...' : 'Request an invite'}
       </button>
+      <LegalConsentNote
+        lead="By requesting an invite, you agree to our"
+        extra="Accepting an invite includes hands-only Lookbook photo permission and SMS notices."
+      />
     </form>
   )
 }

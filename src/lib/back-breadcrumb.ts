@@ -39,7 +39,7 @@ export function shouldShowBackBreadcrumb(pathname: string): boolean {
   if (path.startsWith('/lookbook/')) return true
   if (path.startsWith('/sets/')) return true
   if (path.startsWith('/my-nails/')) return true
-  if (path === '/login' || path.startsWith('/invite/') || path.startsWith('/refer/')) return true
+  if (path === '/login' || path === '/legal' || path.startsWith('/invite/') || path.startsWith('/refer/')) return true
   if (path.startsWith('/receipt/')) return true
   if (path.startsWith('/studio/sets/')) return true
   if (path.startsWith('/studio/clients/')) return true
@@ -120,7 +120,13 @@ export function parentRouteForPath(pathname: string, previousPath?: string | nul
     return '/studio/appointments'
   }
   if (path.startsWith('/studio/')) return '/studio'
-  if (path === '/login' || path.startsWith('/invite/') || path.startsWith('/refer/') || path.startsWith('/receipt/')) {
+  if (
+    path === '/login' ||
+    path === '/legal' ||
+    path.startsWith('/invite/') ||
+    path.startsWith('/refer/') ||
+    path.startsWith('/receipt/')
+  ) {
     return '/'
   }
   return '/'
@@ -140,7 +146,7 @@ function parentLabelForPath(pathname: string, previousPath?: string | null): str
   if (/^\/studio\/clients\/[^/]+\/preview$/.test(path)) return 'Client'
   if (path.startsWith('/studio/clients/')) return 'Clients'
   if (path.startsWith('/studio/appointments/')) return 'Appointments'
-  if (path === '/login' || path.startsWith('/invite/') || path.startsWith('/refer/')) return 'Home'
+  if (path === '/login' || path === '/legal' || path.startsWith('/invite/') || path.startsWith('/refer/')) return 'Home'
   if (path.startsWith('/receipt/')) return 'Home'
   return 'Back'
 }
@@ -154,6 +160,7 @@ function currentLabelForPath(pathname: string, currentLabel?: string): string {
   if (path === '/studio/appointments/new') return 'New appointment'
   if (path.endsWith('/preview')) return 'Preview'
   if (path === '/login') return 'Sign in'
+  if (path === '/legal') return 'Legal'
   if (path.startsWith('/refer/')) return 'Invite'
   if (path.startsWith('/receipt/')) return 'Receipt'
   if (path.startsWith('/studio/sets/')) return 'Set'

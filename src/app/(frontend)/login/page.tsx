@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
+import { LegalConsentNote } from '@/components/LegalConsentNote'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { LoginForm } from '@/components/LoginForm'
 import { FormSkeleton } from '@/components/Skeleton'
@@ -28,6 +29,7 @@ export default async function LoginPage() {
         <Suspense fallback={<FormSkeleton fields={2} />}>
           <LoginForm />
         </Suspense>
+        <LegalConsentNote lead="By signing in, you agree to our" />
       </div>
     </>
   )
