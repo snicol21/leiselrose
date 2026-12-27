@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { formatDateTime } from '../../src/lib/analytics'
 import { isSmsConfigured } from '../../src/lib/sms'
-import { inviteSmsBody, isStopMessage, receiptSmsBody, reminderSmsBody } from '../../src/lib/sms-templates'
+import { inviteSmsBody, isStopMessage, receiptSmsBody, referralAdminSmsBody, reminderSmsBody } from '../../src/lib/sms-templates'
 import { hashInviteToken, inviteTokensMatch, createInviteToken } from '../../src/lib/invites'
 
 const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL
@@ -45,6 +45,14 @@ describe('sms templates and invite-only helpers', () => {
     expect(inviteSmsBody('https://leiselrose.com/login')).toContain('/login')
     expect(reminderSmsBody(REMINDER_WHEN)).toContain('reminder')
     expect(receiptSmsBody('tok_123', 'Peach set')).toContain('/receipt/tok_123')
+    expect(
+      referralAdminSmsBody({
+        admin: { firstName: 'Leisel' },
+        referrerName: 'Sarah',
+        friendName: 'Maya',
+        studioUrl: 'https://leiselrose.com/studio/clients',
+      }),
+    ).toContain('Review it in Studio')
   })
 
   it('personalizes appointment reminders with a first name and omits planned style', () => {

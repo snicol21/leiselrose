@@ -23,6 +23,14 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('homepage_settings_id')
   })
 
+  it('adds referral columns, the referrals table, and the referral SMS kind safely', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referral_code" varchar')
+    expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referred_by_id" integer')
+    expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."referrals"')
+    expect(joined).toContain(`ADD VALUE 'referral'`)
+  })
+
   it('clears leftover Acrylic techniques without dropping the production enum', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain(`UPDATE "nail_sets" SET "technique" = NULL WHERE "technique"::text = 'Acrylic'`)

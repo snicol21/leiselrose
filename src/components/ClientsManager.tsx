@@ -14,6 +14,7 @@ import { useToast } from './ToastProvider'
 import { formatPhoneDisplay, hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
+import { referredCountLabel } from '@/lib/referral-share'
 import { composeFullName, getFullName, nameFormDefaults } from '@/lib/names'
 import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
 import {
@@ -43,6 +44,8 @@ export type ClientRow = {
   firstSignedInAt?: string | null
   lastLoginAt?: string | null
   isStudioAdmin?: boolean | null
+  referredByName?: string | null
+  referredCount?: number | null
   nailHistory?: ClientNailHistory | null
 }
 
@@ -353,6 +356,10 @@ export function ClientsManager({
               </div>
             ) : null}
             <p className="status-badge">{client.isStudioAdmin ? 'Studio admin' : clientInviteStatusLabel(client)}</p>
+            {client.referredByName ? <p className="meta">Referred by {client.referredByName}</p> : null}
+            {referredCountLabel(client.referredCount || 0) ? (
+              <p className="meta">{referredCountLabel(client.referredCount || 0)}</p>
+            ) : null}
             {!client.isStudioAdmin && editingId === client.id ? (
               <ClientEditForm
                 key={client.id}

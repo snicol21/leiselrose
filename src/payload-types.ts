@@ -73,6 +73,7 @@ export interface Config {
     appointments: Appointment;
     'sms-messages': SmsMessage;
     'login-codes': LoginCode;
+    referrals: Referral;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +87,7 @@ export interface Config {
     appointments: AppointmentsSelect<false> | AppointmentsSelect<true>;
     'sms-messages': SmsMessagesSelect<false> | SmsMessagesSelect<true>;
     'login-codes': LoginCodesSelect<false> | LoginCodesSelect<true>;
+    referrals: ReferralsSelect<false> | ReferralsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -157,6 +159,11 @@ export interface User {
   firstSignedInAt?: string | null;
   lastLoginAt?: string | null;
   lastActivitySeenAt?: string | null;
+  /**
+   * Personal invite link code for this client.
+   */
+  referralCode?: string | null;
+  referredBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -315,7 +322,7 @@ export interface SmsMessage {
   id: number;
   client?: (number | null) | User;
   toPhone: string;
-  kind: 'reminder' | 'receipt' | 'invite' | 'login';
+  kind: 'reminder' | 'receipt' | 'invite' | 'login' | 'referral';
   body: string;
   status: 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out';
   providerSid?: string | null;
@@ -337,6 +344,24 @@ export interface LoginCode {
   expiresAt: string;
   attempts: number;
   consumedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "referrals".
+ */
+export interface Referral {
+  id: number;
+  referrer: number | User;
+  firstName: string;
+  lastName?: string | null;
+  phone: string;
+  note?: string | null;
+  status: 'pending' | 'approved' | 'declined';
+  createdClient?: (number | null) | User;
+  reviewedBy?: (number | null) | User;
+  reviewedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -387,6 +412,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'login-codes';
         value: number | LoginCode;
+      } | null)
+    | ({
+        relationTo: 'referrals';
+        value: number | Referral;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -451,6 +480,8 @@ export interface UsersSelect<T extends boolean = true> {
   firstSignedInAt?: T;
   lastLoginAt?: T;
   lastActivitySeenAt?: T;
+  referralCode?: T;
+  referredBy?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -591,6 +622,23 @@ export interface LoginCodesSelect<T extends boolean = true> {
   expiresAt?: T;
   attempts?: T;
   consumedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "referrals_select".
+ */
+export interface ReferralsSelect<T extends boolean = true> {
+  referrer?: T;
+  firstName?: T;
+  lastName?: T;
+  phone?: T;
+  note?: T;
+  status?: T;
+  createdClient?: T;
+  reviewedBy?: T;
+  reviewedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -16,6 +16,31 @@ export const HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS = [
   `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN CREATE INDEX IF NOT EXISTS "payload_locked_documents_rels_homepage_settings_id_idx" ON "public"."payload_locked_documents_rels" USING btree ("homepage_settings_id"); END IF; END $$;`,
 ] as const
 
+const REFERRAL_SCHEMA_STATEMENTS = [
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referral_code" varchar`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referred_by_id" integer`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "users_referral_code_idx" ON "users" USING btree ("referral_code")`,
+  `CREATE INDEX IF NOT EXISTS "users_referred_by_idx" ON "users" USING btree ("referred_by_id")`,
+  `DO $$ BEGIN ALTER TABLE ONLY "users" ADD CONSTRAINT "users_referred_by_id_users_id_fk" FOREIGN KEY ("referred_by_id") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN CREATE TYPE "public"."enum_referrals_status" AS ENUM ('pending', 'approved', 'declined'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `CREATE SEQUENCE IF NOT EXISTS "public"."referrals_id_seq" AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1`,
+  `CREATE TABLE IF NOT EXISTS "public"."referrals" ("id" integer PRIMARY KEY NOT NULL DEFAULT nextval('"public"."referrals_id_seq"'::regclass), "referrer_id" integer NOT NULL, "first_name" varchar NOT NULL, "last_name" varchar, "phone" varchar NOT NULL, "note" varchar, "status" "public"."enum_referrals_status" DEFAULT 'pending' NOT NULL, "created_client_id" integer, "reviewed_by_id" integer, "reviewed_at" timestamp(3) with time zone, "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL, "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL)`,
+  `ALTER SEQUENCE "public"."referrals_id_seq" OWNED BY "public"."referrals"."id"`,
+  `CREATE INDEX IF NOT EXISTS "referrals_referrer_idx" ON "public"."referrals" USING btree ("referrer_id")`,
+  `CREATE INDEX IF NOT EXISTS "referrals_phone_idx" ON "public"."referrals" USING btree ("phone")`,
+  `CREATE INDEX IF NOT EXISTS "referrals_created_client_idx" ON "public"."referrals" USING btree ("created_client_id")`,
+  `CREATE INDEX IF NOT EXISTS "referrals_reviewed_by_idx" ON "public"."referrals" USING btree ("reviewed_by_id")`,
+  `CREATE INDEX IF NOT EXISTS "referrals_updated_at_idx" ON "public"."referrals" USING btree ("updated_at")`,
+  `CREATE INDEX IF NOT EXISTS "referrals_created_at_idx" ON "public"."referrals" USING btree ("created_at")`,
+  `DO $$ BEGIN ALTER TABLE ONLY "public"."referrals" ADD CONSTRAINT "referrals_referrer_id_users_id_fk" FOREIGN KEY ("referrer_id") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN ALTER TABLE ONLY "public"."referrals" ADD CONSTRAINT "referrals_created_client_id_users_id_fk" FOREIGN KEY ("created_client_id") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN ALTER TABLE ONLY "public"."referrals" ADD CONSTRAINT "referrals_reviewed_by_id_users_id_fk" FOREIGN KEY ("reviewed_by_id") REFERENCES "public"."users"("id") ON DELETE SET NULL ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN ALTER TABLE "public"."payload_locked_documents_rels" ADD COLUMN IF NOT EXISTS "referrals_id" integer; END IF; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN CREATE INDEX IF NOT EXISTS "payload_locked_documents_rels_referrals_id_idx" ON "public"."payload_locked_documents_rels" USING btree ("referrals_id"); END IF; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN ALTER TABLE ONLY "public"."payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_referrals_fk" FOREIGN KEY ("referrals_id") REFERENCES "public"."referrals"("id") ON DELETE CASCADE ON UPDATE no action; END IF; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN ALTER TYPE "public"."enum_sms_messages_kind" ADD VALUE 'referral'; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+] as const
+
 export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "_objectkey" varchar`,
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_x" numeric`,
@@ -68,4 +93,5 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "nail_sets_tags_parent_idx" ON "public"."nail_sets_tags" USING btree ("parent_id")`,
   `DO $$ BEGIN ALTER TABLE ONLY "public"."nail_sets_tags" ADD CONSTRAINT "nail_sets_tags_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."nail_sets"("id") ON DELETE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
   ...HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS,
+  ...REFERRAL_SCHEMA_STATEMENTS,
 ] as const

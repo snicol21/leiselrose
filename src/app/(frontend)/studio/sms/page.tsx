@@ -105,7 +105,7 @@ export default async function StudioSmsPage({
       ) : (
         <EmptyState
           title="No texts yet"
-          body="Welcome texts, sign-in codes, reminders, and receipts will show up here."
+          body="Welcome texts, sign-in codes, reminders, receipts, and referral alerts will show up here."
         />
       )}
     </>

@@ -69,6 +69,24 @@ export async function requireStaffClientRequest(params: Promise<{ id: string }>)
   return { error: null, payload: staff.payload, client }
 }
 
+export async function requireStaffReferralRequest(params: Promise<{ id: string }>) {
+  const staff = await requireStaffPayload()
+  if (staff.error || !staff.user || !staff.payload) {
+    return {
+      error: staff.error || jsonError('Studio access required.', 401),
+      payload: null,
+      user: null,
+      referralId: null,
+    }
+  }
+  const { id } = await params
+  const referralId = parsePositiveId(id)
+  if (referralId == null) {
+    return { error: jsonError('Referral not found.', 404), payload: staff.payload, user: staff.user, referralId: null }
+  }
+  return { error: null, payload: staff.payload, user: staff.user, referralId }
+}
+
 export async function listStudioUsers(payload: Payload, where: Where) {
   return payload.find({
     collection: 'users',

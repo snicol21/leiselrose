@@ -4,7 +4,7 @@ import type { User } from '@/payload-types'
 import { SMS_DAILY_STUDIO_LIMIT, SMS_RATE_LIMIT_PER_CLIENT, SMS_RATE_LIMIT_WINDOW_MS } from './constants'
 import { normalizePhoneToE164 } from './phone'
 
-type SmsKind = 'reminder' | 'receipt' | 'invite' | 'login'
+type SmsKind = 'reminder' | 'receipt' | 'invite' | 'login' | 'referral'
 export type SmsStatus = 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out'
 
 export type SendStudioSmsInput = {
