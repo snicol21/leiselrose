@@ -7,30 +7,57 @@
     "actions actions";
   gap: 8px 10px;
   align-items: start;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease);
 }
 
-.hit {
+@media (hover: hover) and (pointer: fine) {
+  .setRow:hover {
+    border-color: var(--peach);
+  }
+}
+
+.setRow:focus-within {
+  border-color: rgb(244 178 161 / 0.55);
+}
+
+.setRow:has(.cardLink:focus-visible) {
+  outline: 2px solid #f4b2a1;
+  outline-offset: 2px;
+}
+
+.cardLink,
+.copy .cardLink,
+.copy .cardLink::after {
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink::after {
+  content: '';
   position: absolute;
   inset: 0;
   z-index: 1;
   border-radius: inherit;
 }
 
-.hit:focus-visible {
-  outline: 2px solid #f4b2a1;
-  outline-offset: 2px;
+.media,
+.copy {
+  pointer-events: none;
 }
 
-.media,
-.copy,
-.actions {
-  position: relative;
-  z-index: 2;
+.media *,
+.copy * {
+  pointer-events: none;
 }
 
 .media {
   grid-area: media;
-  pointer-events: none;
 }
 
 .copy {
@@ -39,7 +66,6 @@
   gap: 3px;
   min-width: 0;
   align-content: start;
-  pointer-events: none;
 }
 
 .copy :global(h2),
@@ -57,9 +83,17 @@
   margin-top: 2px;
 }
 
-.interactive {
+.interactive,
+.actions {
   position: relative;
-  z-index: 3;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.share,
+.editCue {
+  position: relative;
+  z-index: 2;
   pointer-events: auto;
 }
 
@@ -146,15 +180,22 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-width: var(--tap);
   height: var(--tap);
   min-height: var(--tap);
   margin: 0;
-  padding: 0 4px;
+  padding: 0 8px;
   border: 1px solid transparent;
   color: #f4b2a1;
   font-weight: 650;
   line-height: 1;
   box-sizing: border-box;
+  cursor: pointer;
+}
+
+.editCue:focus-visible {
+  outline: 2px solid #f4b2a1;
+  outline-offset: 2px;
 }
 
 .danger {

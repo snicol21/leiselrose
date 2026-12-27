@@ -769,9 +769,16 @@ a.btn .btn-icon,
   display: flex;
   align-items: center;
   gap: 6px;
+  pointer-events: auto;
+}
+.card .photo-open {
+  position: relative;
+  z-index: 0;
 }
 .card-action,
 .card-edit {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -933,6 +940,11 @@ a.btn .btn-icon,
 }
 .card:active {
   transform: translateY(-1px) scale(0.99);
+}
+.card:has(.card-photo-actions:active),
+.card:has(.card-action:active),
+.card:has(.card-edit:active) {
+  transform: none;
 }
 .card-photo, .receipt-photo, .detail-photo {
   aspect-ratio: 3 / 4;

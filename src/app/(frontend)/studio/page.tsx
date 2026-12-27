@@ -152,8 +152,8 @@ export default async function StudioHomePage() {
                 tags={set.tags}
                 colorTags={set.colorTags}
                 vibeTags={set.vibeTags}
+                headingLevel={3}
               >
-                <h3>{set.title}</h3>
                 <p className="meta">
                   {set.clientName || 'Unassigned'} · {formatDate(set.completedAt)}
                 </p>

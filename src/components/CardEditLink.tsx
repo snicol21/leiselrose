@@ -16,7 +16,6 @@ export function CardEditLink({ href }: { href: string }) {
       aria-label="Edit set"
       title="Edit set"
       onClick={stopCardGestures}
-      onPointerDown={stopCardGestures}
     >
       <ActionIcon name="edit" />
       <span className="sr-only">Edit set</span>
