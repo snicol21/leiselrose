@@ -3,7 +3,7 @@ export const STUDIO_DOMAIN = 'leiselrose.com'
 
 export const SHAPES = ['Almond', 'Coffin', 'Square', 'Stiletto', 'Round', 'Oval'] as const
 export const LENGTHS = ['Short', 'Medium', 'Long'] as const
-export const TECHNIQUES = ['Gel-X', 'Builder Gel', 'Gel Polish', 'Acrylic', 'Nail Art'] as const
+export const TECHNIQUES = ['Gel-X', 'Builder Gel', 'Gel Polish', 'Nail Art'] as const
 
 export const NAIL_SET_TAGS = [
   'holiday',

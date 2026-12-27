@@ -22,4 +22,11 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('INSERT INTO "public"."homepage_settings"')
     expect(joined).toContain('homepage_settings_id')
   })
+
+  it('clears leftover Acrylic techniques without dropping the production enum', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain(`UPDATE "nail_sets" SET "technique" = NULL WHERE "technique"::text = 'Acrylic'`)
+    expect(joined).not.toMatch(/DROP TYPE[^;]*enum_nail_sets_technique/i)
+    expect(joined).not.toMatch(/ALTER TYPE[^;]*enum_nail_sets_technique/i)
+  })
 })

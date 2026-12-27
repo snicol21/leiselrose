@@ -58,6 +58,9 @@ describe('studio set editing helpers', () => {
     expect(parseSetUpdate({ title: '', completedAt: '2026-12-20', tags: [] }).error).toMatch(/title/)
     expect(parseSetUpdate({ title: 'Set', completedAt: '2026-12-20', tags: ['not-a-tag'] }).data?.tags).toEqual([])
     expect(parseSetUpdate({ title: 'Set', completedAt: '2026-12-20', tags: [], shape: 'Nope' }).error).toMatch(/shape/)
+    expect(parseSetUpdate({ title: 'Set', completedAt: '2026-12-20', tags: [], technique: 'Acrylic' }).error).toMatch(
+      /technique/,
+    )
   })
 
   it('treats a tags-only patch as the existing studio tag editor payload', () => {

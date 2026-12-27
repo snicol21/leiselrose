@@ -6,7 +6,7 @@ type DemoSet = {
   title: string
   shape: 'Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval'
   length: 'Short' | 'Medium' | 'Long'
-  technique: 'Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art'
+  technique: 'Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Nail Art'
   colorTags: string[]
   vibeTags: string[]
   priceCents: number
@@ -108,10 +108,10 @@ const DEMO_SETS: DemoSet[] = [
     accent: '#FFFFFF',
   },
   {
-    title: 'Cocoa Round Acrylic',
+    title: 'Cocoa Round Gel',
     shape: 'Round',
     length: 'Medium',
-    technique: 'Acrylic',
+    technique: 'Gel Polish',
     colorTags: ['cocoa', 'nude'],
     vibeTags: ['warm', 'classic'],
     priceCents: 7000,
