@@ -1,0 +1,50 @@
+.sms-pager {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+.sms-pager-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  min-width: 0;
+}
+.sms-pager-meta .meta {
+  margin: 0;
+}
+.sms-pager-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.sms-pager-controls .btn,
+.sms-pager-controls a.btn,
+.sms-pager-controls span.btn {
+  width: 100%;
+  justify-content: center;
+}
+.sms-pager-controls .btn[aria-disabled='true'] {
+  opacity: 0.48;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .sms-pager {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .sms-pager-controls {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .sms-pager-controls .btn,
+  .sms-pager-controls a.btn,
+  .sms-pager-controls span.btn {
+    width: auto;
+    min-width: 112px;
+  }
+}

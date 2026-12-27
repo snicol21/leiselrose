@@ -1,26 +1,46 @@
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { EmptyState } from '@/components/EmptyState'
+import { StudioSmsPager } from '@/components/StudioSmsPager'
 import { formatStudioDateTime } from '@/lib/analytics'
-import { getPayloadClient } from '@/lib/payload'
-import { smsKindLabel, smsStatusLabel } from '@/lib/sms-labels'
 import { getFullName } from '@/lib/names'
+import { smsKindLabel, smsStatusLabel } from '@/lib/sms-labels'
+import {
+  extrasFromSearchParams,
+  firstSearchParam,
+  needsCanonicalStudioSmsPage,
+  studioSmsFilterParams,
+  studioSmsLogHref,
+} from '@/lib/studio-sms-log'
+import { getStudioSmsLogPage } from '@/lib/studio-sms-query'
 import type { SmsMessage, User } from '@/payload-types'
 import '@/app/(frontend)/studio-track-c.css'
+import '@/app/(frontend)/studio-sms.css'
 
 function smsClientName(sms: SmsMessage): string {
   const client = typeof sms.client === 'object' && sms.client ? (sms.client as User) : null
   return (client ? getFullName(client) : '') || sms.toPhone
 }
 
-export default async function StudioSmsPage() {
-  const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'sms-messages',
-    overrideAccess: true,
-    depth: 1,
-    limit: 200,
-    sort: '-sentAt',
+export default async function StudioSmsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
+  const params = await searchParams
+  const extras = extrasFromSearchParams(params)
+  const feed = await getStudioSmsLogPage({
+    page: firstSearchParam(params.page),
+    kind: firstSearchParam(params.kind),
+    status: firstSearchParam(params.status),
+    q: firstSearchParam(params.q),
   })
-  const messages = result.docs as SmsMessage[]
+  const preserved = { ...extras, ...studioSmsFilterParams(feed.query) }
+  if (needsCanonicalStudioSmsPage(params.page, feed.page)) {
+    redirect(studioSmsLogHref(feed.page, preserved))
+  }
+
+  const messages = feed.docs
 
   return (
     <>
@@ -28,6 +48,7 @@ export default async function StudioSmsPage() {
       <p className="lede">Every outbound text is logged here for studio admins.</p>
       {messages.length ? (
         <>
+          <StudioSmsPager meta={feed} extras={preserved} />
           <div className="sms-cards">
             {messages.map((sms) => (
               <article className="sms-card" key={sms.id}>
@@ -69,7 +90,18 @@ export default async function StudioSmsPage() {
               </tbody>
             </table>
           </div>
+          <StudioSmsPager meta={feed} extras={preserved} />
         </>
+      ) : feed.query.kind || feed.query.status || feed.query.q ? (
+        <EmptyState
+          title="No matching texts"
+          body="Nothing in the SMS log matches this view. Go back to page 1 to see the full log."
+          action={
+            <Link className="btn btn-primary" href="/studio/sms">
+              Back to page 1
+            </Link>
+          }
+        />
       ) : (
         <EmptyState
           title="No texts yet"
