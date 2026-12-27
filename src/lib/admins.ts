@@ -5,7 +5,7 @@ import { normalizeEmail } from './email'
 import { isPlaceholderEmail, normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from './phone'
 import { randomBytes } from 'node:crypto'
 
-export async function countStaff(payload: Payload): Promise<number> {
+async function countStaff(payload: Payload): Promise<number> {
   const result = await payload.count({
     collection: 'users',
     overrideAccess: true,

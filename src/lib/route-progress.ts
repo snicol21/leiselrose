@@ -78,7 +78,7 @@ export function routeKey(pathname: string, search = ''): string {
   return query ? `${pathname}?${query}` : pathname
 }
 
-export function routeKeyFromUrl(url: URL): string {
+function routeKeyFromUrl(url: URL): string {
   return routeKey(url.pathname, url.search)
 }
 

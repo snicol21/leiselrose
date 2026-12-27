@@ -11,7 +11,7 @@ export function StudioDisclosure({
 }) {
   return (
     <div className={disclosureClassName(open, className)} aria-hidden={!open} inert={!open}>
-      <div className="studio-disclosure-inner">
+      <div className="surface-expand-inner studio-disclosure-inner">
         <div className="studio-disclosure-body">{children}</div>
       </div>
     </div>

@@ -1,28 +1,26 @@
 import { NextResponse } from 'next/server'
 import { applyAppointmentSetLink, toStudioAppointmentRecord } from '@/lib/appointment-sets'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getPayloadClient } from '@/lib/payload'
+import { readAppointmentPatch } from '@/lib/studio-route'
+import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { relationId } from '@/lib/studio-sets'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
 import type { Appointment } from '@/payload-types'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
+  const patch = await readAppointmentPatch(request, params)
+  if (patch.error) return patch.error
 
-  const { id } = await params
-  const appointmentId = Number(id)
-  if (!Number.isFinite(appointmentId)) return jsonError('Appointment not found.', 404)
-
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   let nextSetId: number | null = null
-  if (body.nailSetId !== undefined && body.nailSetId !== null && String(body.nailSetId).trim() !== '') {
-    nextSetId = relationId(body.nailSetId)
+  const nailSetId = patch.body.nailSetId
+  if (nailSetId !== undefined && nailSetId !== null && String(nailSetId).trim() !== '') {
+    nextSetId = relationId(nailSetId)
     if (nextSetId == null) return jsonError('Choose an existing nail set.')
   }
 
-  const payload = await getPayloadClient()
+  const appointmentId = patch.appointmentId
+  const payload = patch.payload
+
   try {
     const existing = (await payload.findByID({
       collection: 'appointments',

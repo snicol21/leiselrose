@@ -1,6 +1,6 @@
 import { lookbookListHref } from './lookbook-filters'
 
-export type BreadcrumbItem = {
+type BreadcrumbItem = {
   label: string
   href?: string
 }
@@ -24,10 +24,10 @@ const TOP_LEVEL_PATHS = new Set([
   '/studio/sms',
 ])
 
-export const BACK_BREADCRUMB_PREV_KEY = 'lr-back-breadcrumb-prev'
-export const BACK_BREADCRUMB_CURRENT_KEY = 'lr-back-breadcrumb-current'
+const BACK_BREADCRUMB_PREV_KEY = 'lr-back-breadcrumb-prev'
+const BACK_BREADCRUMB_CURRENT_KEY = 'lr-back-breadcrumb-current'
 
-export function normalizePathname(pathname: string): string {
+function normalizePathname(pathname: string): string {
   const path = (pathname.split('?')[0] || '/').trim() || '/'
   if (path.length > 1 && path.endsWith('/')) return path.slice(0, -1)
   return path.startsWith('/') ? path : `/${path}`
@@ -124,7 +124,7 @@ export function parentRouteForPath(pathname: string, previousPath?: string | nul
   return '/'
 }
 
-export function parentLabelForPath(pathname: string, previousPath?: string | null): string {
+function parentLabelForPath(pathname: string, previousPath?: string | null): string {
   const path = normalizePathname(pathname)
   const previous = previousPath ? normalizePathname(previousPath) : null
 
@@ -188,7 +188,7 @@ export function backBreadcrumbForPath(
   return { fallbackHref, parentLabel, crumbs }
 }
 
-export function readStoredPath(
+function readStoredPath(
   storage: Pick<Storage, 'getItem'> | null | undefined,
   key: string,
 ): string | null {
@@ -201,7 +201,7 @@ export function readStoredPath(
   }
 }
 
-export function writeStoredPath(
+function writeStoredPath(
   storage: Pick<Storage, 'setItem'> | null | undefined,
   key: string,
   path: string,

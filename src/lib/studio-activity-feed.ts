@@ -5,8 +5,8 @@ export type StudioActivityFilter = (typeof STUDIO_ACTIVITY_FILTERS)[number]
 
 export const STUDIO_ACTIVITY_PAGE_SIZE = 20
 export const STUDIO_ACTIVITY_DASHBOARD_LIMIT = 5
-export const STUDIO_ACTIVITY_MAX_LIMIT = 50
-export const STUDIO_ACTIVITY_NULL_SEEN_DAYS = 7
+const STUDIO_ACTIVITY_MAX_LIMIT = 50
+const STUDIO_ACTIVITY_NULL_SEEN_DAYS = 7
 
 const FILTER_KINDS: Record<Exclude<StudioActivityFilter, 'all'>, StudioActivityKind[]> = {
   clients: ['client_added', 'client_signed_in'],
@@ -34,7 +34,7 @@ export type StudioActivityPage = {
   lastActivitySeenAt: string | null
 }
 
-export function isStudioActivityFilter(value: unknown): value is StudioActivityFilter {
+function isStudioActivityFilter(value: unknown): value is StudioActivityFilter {
   return STUDIO_ACTIVITY_FILTERS.includes(value as StudioActivityFilter)
 }
 
@@ -65,7 +65,7 @@ export function filterStudioActivity(
   return items.filter((item) => kinds.has(item.kind))
 }
 
-export function activitySeenCutoff(
+function activitySeenCutoff(
   lastActivitySeenAt: string | null | undefined,
   now: Date = new Date(),
 ): Date {
@@ -94,7 +94,7 @@ export function countUnreadStudioActivity(
   return items.filter((item) => isStudioActivityUnread(item.at, lastActivitySeenAt, now)).length
 }
 
-export function annotateStudioActivity(
+function annotateStudioActivity(
   items: StudioActivityItem[],
   lastActivitySeenAt: string | null | undefined,
   now: Date = new Date(),

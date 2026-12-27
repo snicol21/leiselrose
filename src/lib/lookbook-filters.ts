@@ -17,7 +17,7 @@ export type LookbookFilterPill = {
   label: string
 }
 
-export const LOOKBOOK_QUERY_STORAGE_KEY = 'lr-lookbook-query'
+const LOOKBOOK_QUERY_STORAGE_KEY = 'lr-lookbook-query'
 export const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
 export const LOOKBOOK_QUERY_EVENT = 'lr-lookbook-query'
 
@@ -125,7 +125,7 @@ export function lookbookSetCountLabel(visible: number, total: number, filtered: 
   return visible === 1 ? '1 set' : `${visible} sets`
 }
 
-export function normalizeLookbookQuery(raw?: string | null): string {
+function normalizeLookbookQuery(raw?: string | null): string {
   if (!raw) return ''
   const source = raw.startsWith('?') ? raw.slice(1) : raw
   const params = new URLSearchParams(source)

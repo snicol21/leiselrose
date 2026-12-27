@@ -1,20 +1,16 @@
 import { NextResponse } from 'next/server'
 import { applyAppointmentSetLink, toStudioAppointmentRecord } from '@/lib/appointment-sets'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getPayloadClient } from '@/lib/payload'
+import { readAppointmentPatch } from '@/lib/studio-route'
+import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import type { Appointment } from '@/payload-types'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
-
-  const { id } = await params
-  const appointmentId = Number(id)
-  if (!Number.isFinite(appointmentId)) return jsonError('Appointment not found.', 404)
-
-  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
-  const payload = await getPayloadClient()
+  const patch = await readAppointmentPatch(request, params)
+  if (patch.error) return patch.error
+  const appointmentId = patch.appointmentId
+  const payload = patch.payload
+  const body = patch.body
 
   let appointment: Appointment
   try {

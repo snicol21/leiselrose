@@ -37,7 +37,7 @@ export function loginCodeEmailHtml(code: string): string {
 </html>`
 }
 
-export function welcomeEmailHtml(body: string): string {
+function welcomeEmailHtml(body: string): string {
   return `<!doctype html>
 <html>
   <body style="margin:0;padding:24px;background:#0B0A0C;color:#FFFFFF;font-family:Georgia,serif;">
@@ -50,13 +50,21 @@ export function welcomeEmailHtml(body: string): string {
 </html>`
 }
 
-export async function sendWelcomeEmail(opts: {
+async function sendResendEmail(opts: {
   to: string
-  body: string
+  subject: string
+  html: string
+  text: string
+  missingKeyError: string
+  missingKeyLog?: string
+  rejectLog: string
+  failLog: string
+  failError: string
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const apiKey = process.env.RESEND_API_KEY?.trim()
   if (!apiKey) {
-    return { ok: false, error: 'Email sending needs RESEND_API_KEY.' }
+    if (opts.missingKeyLog) console.warn(opts.missingKeyLog)
+    return { ok: false, error: opts.missingKeyError }
   }
 
   try {
@@ -69,60 +77,54 @@ export async function sendWelcomeEmail(opts: {
       body: JSON.stringify({
         from: emailFromAddress(),
         to: [opts.to],
-        subject: 'Welcome to Leisel Rose',
-        html: welcomeEmailHtml(opts.body),
-        text: opts.body,
+        subject: opts.subject,
+        html: opts.html,
+        text: opts.text,
       }),
     })
     if (!response.ok) {
       const detail = await response.text().catch(() => '')
-      console.warn('[email] Resend rejected the welcome email.', response.status, detail)
-      return { ok: false, error: 'Could not send the welcome email. Copy the message instead.' }
+      console.warn(opts.rejectLog, response.status, detail)
+      return { ok: false, error: opts.failError }
     }
     return { ok: true }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown email error.'
-    console.warn('[email] Could not send the welcome email.', message)
-    return { ok: false, error: 'Could not send the welcome email. Copy the message instead.' }
+    console.warn(opts.failLog, message)
+    return { ok: false, error: opts.failError }
   }
+}
+
+export async function sendWelcomeEmail(opts: {
+  to: string
+  body: string
+}): Promise<{ ok: true } | { ok: false; error: string }> {
+  return sendResendEmail({
+    to: opts.to,
+    subject: 'Welcome to Leisel Rose',
+    html: welcomeEmailHtml(opts.body),
+    text: opts.body,
+    missingKeyError: 'Email sending needs RESEND_API_KEY.',
+    rejectLog: '[email] Resend rejected the welcome email.',
+    failLog: '[email] Could not send the welcome email.',
+    failError: 'Could not send the welcome email. Copy the message instead.',
+  })
 }
 
 export async function sendLoginCodeEmail(opts: {
   to: string
   code: string
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const apiKey = process.env.RESEND_API_KEY?.trim()
-  if (!apiKey) {
-    console.warn(
+  return sendResendEmail({
+    to: opts.to,
+    subject: 'Your Leisel Rose sign-in code',
+    html: loginCodeEmailHtml(opts.code),
+    text: loginCodeEmailText(opts.code),
+    missingKeyError: EMAIL_UNAVAILABLE_ERROR,
+    missingKeyLog:
       '[email] RESEND_API_KEY is not set. Email sign-in codes cannot be sent. SMS login is unchanged.',
-    )
-    return { ok: false, error: EMAIL_UNAVAILABLE_ERROR }
-  }
-
-  try {
-    const response = await fetch(RESEND_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from: emailFromAddress(),
-        to: [opts.to],
-        subject: 'Your Leisel Rose sign-in code',
-        html: loginCodeEmailHtml(opts.code),
-        text: loginCodeEmailText(opts.code),
-      }),
-    })
-    if (!response.ok) {
-      const detail = await response.text().catch(() => '')
-      console.warn('[email] Resend rejected the sign-in email.', response.status, detail)
-      return { ok: false, error: 'Could not send the sign-in email. Try again in a moment.' }
-    }
-    return { ok: true }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown email error.'
-    console.warn('[email] Could not send the sign-in email.', message)
-    return { ok: false, error: 'Could not send the sign-in email. Try again in a moment.' }
-  }
+    rejectLog: '[email] Resend rejected the sign-in email.',
+    failLog: '[email] Could not send the sign-in email.',
+    failError: 'Could not send the sign-in email. Try again in a moment.',
+  })
 }

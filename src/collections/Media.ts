@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from '../lib/access'
+import { staffOnlyAccess } from '../lib/access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -12,9 +12,9 @@ export const Media: CollectionConfig = {
   },
   access: {
     read: () => true,
-    create: ({ req }) => isStaff(req.user),
-    update: ({ req }) => isStaff(req.user),
-    delete: ({ req }) => isStaff(req.user),
+    create: staffOnlyAccess,
+    update: staffOnlyAccess,
+    delete: staffOnlyAccess,
   },
   upload: {
     staticDir: 'media',

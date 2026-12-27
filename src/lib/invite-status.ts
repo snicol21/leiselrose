@@ -3,7 +3,7 @@ import { isStaff } from './access'
 import { formatShortDate } from './analytics'
 import { isPlaceholderEmail, normalizePhoneToE164, visibleEmail } from './phone'
 
-export const WELCOME_LOGIN_URL = 'https://leiselrose.com/login'
+const WELCOME_LOGIN_URL = 'https://leiselrose.com/login'
 
 export type ClientInviteStatus = 'Not Invited' | 'Invited' | 'Active'
 

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
 import { clearAppointmentLinksForSet, unlinkSetAppointmentIfClientChanged } from '@/lib/appointment-sets'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getPayloadClient } from '@/lib/payload'
+import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import {
   isTagsOnlyPatch,
@@ -10,42 +9,25 @@ import {
   relationId,
   toStudioSetRecord,
 } from '@/lib/studio-sets'
+import { requireStaffNailSet } from '@/lib/studio-route'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
 import type { NailSet } from '@/payload-types'
 
 export const maxDuration = 60
 
-async function loadSet(id: string) {
-  const payload = await getPayloadClient()
-  try {
-    const set = await payload.findByID({
-      collection: 'nail-sets',
-      id,
-      overrideAccess: true,
-      depth: 1,
-    })
-    return { payload, set: set as NailSet }
-  } catch {
-    return { payload, set: null }
-  }
-}
-
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
   const { id } = await params
-  const { set } = await loadSet(id)
-  if (!set) return jsonError('Set not found.', 404)
-  return NextResponse.json({ set: toStudioSetRecord(set) })
+  const loaded = await requireStaffNailSet(id)
+  if (loaded.error) return loaded.error
+  return NextResponse.json({ set: toStudioSetRecord(loaded.set) })
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
   const { id } = await params
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
-  const { payload, set } = await loadSet(id)
-  if (!set) return jsonError('Set not found.', 404)
+  const loaded = await requireStaffNailSet(id)
+  if (loaded.error) return loaded.error
+  const { payload, set } = loaded
 
   const previousClientId = relationId(set.client)
 
@@ -115,11 +97,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
   const { id } = await params
-  const { payload, set } = await loadSet(id)
-  if (!set) return jsonError('Set not found.', 404)
+  const loaded = await requireStaffNailSet(id)
+  if (loaded.error) return loaded.error
+  const { payload, set } = loaded
 
   const clientId = relationId(set.client)
   await clearAppointmentLinksForSet(payload, Number(id))

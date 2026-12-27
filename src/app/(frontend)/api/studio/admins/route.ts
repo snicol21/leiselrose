@@ -1,22 +1,16 @@
 import { NextResponse } from 'next/server'
-import { jsonError, requireStaffRequest } from '@/lib/http'
+import { jsonError, requireStaffPayload, requireStaffRequest } from '@/lib/http'
 import { getFullName } from '@/lib/names'
 import { changeStudioRole, createStudioAdmin, updateStudioAdminAlsoClient } from '@/lib/admins'
 import { getPayloadClient } from '@/lib/payload'
 import { visibleEmail } from '@/lib/phone'
 import { isAlsoClient, parseAdminAlsoClientUpdate } from '@/lib/studio-clients'
+import { listStudioUsers } from '@/lib/studio-route'
 
 export async function GET() {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
-  const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'users',
-    overrideAccess: true,
-    limit: 200,
-    sort: 'displayName',
-    where: { role: { in: ['admin', 'co_admin', 'client'] } },
-  })
+  const staff = await requireStaffPayload()
+  if (staff.error) return staff.error
+  const result = await listStudioUsers(staff.payload, { role: { in: ['admin', 'co_admin', 'client'] } })
   return NextResponse.json({
     users: result.docs.map((user) => ({
       id: user.id,

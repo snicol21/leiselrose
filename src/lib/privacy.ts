@@ -1,4 +1,6 @@
 import { PII_KEYS } from './constants'
+import { freeformTagsOf } from './freeform-tags'
+import { mediaSizeUrl, type MediaLike } from './media'
 
 export type PublicPhoto = {
   url: string
@@ -42,36 +44,6 @@ export type PublicReceipt = {
   photo: PublicPhoto | null
 }
 
-type MediaSizeLike = {
-  url?: string | null
-  filename?: string | null
-}
-
-type MediaLike = {
-  url?: string | null
-  alt?: string | null
-  width?: number | null
-  height?: number | null
-  filename?: string | null
-  mimeType?: string | null
-  cardUrl?: string | null
-  thumbUrl?: string | null
-  sizes?: {
-    card?: MediaSizeLike | null
-    thumb?: MediaSizeLike | null
-  } | null
-  focalX?: number | null
-  focalY?: number | null
-  focalZoom?: number | null
-}
-
-function mediaSizeUrl(size?: MediaSizeLike | null): string | null {
-  if (!size) return null
-  if (size.url) return size.url
-  if (size.filename) return `/api/media/file/${size.filename}`
-  return null
-}
-
 type SetLike = {
   id: string | number
   title?: string | null
@@ -108,14 +80,6 @@ export function mediaUrl(media: MediaLike | string | number | null | undefined):
   }
 }
 
-function tagsOf(value: SetLike['colorTags']): string[] {
-  if (!value) return []
-  return value
-    .map((item) => (typeof item === 'string' ? item : item?.tag || ''))
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-}
-
 export type PublicShareSet = PublicLookbookSet & {
   sharePath: string
 }
@@ -147,8 +111,8 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
     shape: doc.shape || '',
     length: doc.length || '',
     technique: doc.technique || '',
-    colorTags: tagsOf(doc.colorTags),
-    vibeTags: tagsOf(doc.vibeTags),
+    colorTags: freeformTagsOf(doc.colorTags),
+    vibeTags: freeformTagsOf(doc.vibeTags),
     tags: (doc.tags || []).map((tag) => String(tag).trim()).filter(Boolean),
     completedAt: doc.completedAt || '',
     leiselsPick: Boolean(doc.leiselsPick),
@@ -167,8 +131,8 @@ export function toPublicReceipt(doc: SetLike, aftercareTip: string): PublicRecei
     shape: doc.shape || '',
     length: doc.length || '',
     technique: doc.technique || '',
-    colorTags: tagsOf(doc.colorTags),
-    vibeTags: tagsOf(doc.vibeTags),
+    colorTags: freeformTagsOf(doc.colorTags),
+    vibeTags: freeformTagsOf(doc.vibeTags),
     completedAt: doc.completedAt || '',
     priceCents: doc.priceCents || 0,
     aftercareTip,
@@ -176,7 +140,7 @@ export function toPublicReceipt(doc: SetLike, aftercareTip: string): PublicRecei
   }
 }
 
-export function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
+function collectKeys(value: unknown, keys = new Set<string>()): Set<string> {
   if (Array.isArray(value)) {
     for (const item of value) collectKeys(item, keys)
     return keys

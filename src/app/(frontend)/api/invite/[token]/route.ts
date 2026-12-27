@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { hashInviteToken, isInviteExpired } from '@/lib/invites'
 import { getFullName } from '@/lib/names'
-import { recordSuccessfulLogin } from '@/lib/login-activity'
+import { loginWithPassword } from '@/lib/login'
 import { getPayloadClient } from '@/lib/payload'
 import { formatPhoneDisplay } from '@/lib/phone'
+import { sessionCookieOptions } from '@/lib/session'
 
 async function findInvite(token: string) {
   const payload = await getPayloadClient()
@@ -54,22 +55,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     },
   })
 
-  const login = await payload.login({
-    collection: 'users',
-    data: { email: user.email, password },
-  })
-  if (login.user) {
-    await recordSuccessfulLogin(payload, login.user as typeof user)
-  }
+  const login = await loginWithPassword(payload, user.email, password)
 
   const response = NextResponse.json({ ok: true })
   if (login.token) {
-    response.cookies.set('payload-token', login.token, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-    })
+    response.cookies.set('payload-token', login.token, sessionCookieOptions())
   }
   return response
 }

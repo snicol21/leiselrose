@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
+import { recordSuccessfulLogin } from './login-activity'
 import { looksLikeEmail, normalizePhoneToE164 } from './phone'
 
 export async function findUserForLogin(payload: Payload, identifier: string): Promise<User | null> {
@@ -26,4 +27,15 @@ export async function findUserForLogin(payload: Payload, identifier: string): Pr
     where: { phone: { equals: phone } },
   })
   return (byPhone.docs[0] as User | undefined) ?? null
+}
+
+export async function loginWithPassword(payload: Payload, email: string, password: string) {
+  const login = await payload.login({
+    collection: 'users',
+    data: { email, password },
+  })
+  if (login.user) {
+    await recordSuccessfulLogin(payload, login.user as User)
+  }
+  return login
 }

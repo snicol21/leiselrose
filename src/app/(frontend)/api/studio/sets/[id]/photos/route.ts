@@ -1,34 +1,18 @@
 import { NextResponse } from 'next/server'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getPayloadClient } from '@/lib/payload'
+import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { mimeTypeFromUpload, validateStudioMediaFiles } from '@/lib/media'
+import { requireStaffNailSet } from '@/lib/studio-route'
 import { photoIdsOf, relationId, reorderPhotoIds, toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
 export const maxDuration = 60
 
-async function loadSet(id: string) {
-  const payload = await getPayloadClient()
-  try {
-    const set = await payload.findByID({
-      collection: 'nail-sets',
-      id,
-      overrideAccess: true,
-      depth: 1,
-    })
-    return { payload, set: set as NailSet }
-  } catch {
-    return { payload, set: null }
-  }
-}
-
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
   const { id } = await params
-  const { payload, set } = await loadSet(id)
-  if (!set) return jsonError('Set not found.', 404)
+  const loaded = await requireStaffNailSet(id)
+  if (loaded.error) return loaded.error
+  const { payload, set } = loaded
 
   const form = await request.formData()
   const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
@@ -65,11 +49,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
   const { id } = await params
-  const { payload, set } = await loadSet(id)
-  if (!set) return jsonError('Set not found.', 404)
+  const loaded = await requireStaffNailSet(id)
+  if (loaded.error) return loaded.error
+  const { payload, set } = loaded
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   const nextIds = reorderPhotoIds(photoIdsOf(set), body.photoIds)

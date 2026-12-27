@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from '../lib/access'
+import { staffOnlyAccess } from '../lib/access'
 
 export const SmsMessages: CollectionConfig = {
   slug: 'sms-messages',
@@ -13,10 +13,10 @@ export const SmsMessages: CollectionConfig = {
     group: 'Studio',
   },
   access: {
-    read: ({ req }) => isStaff(req.user),
-    create: ({ req }) => isStaff(req.user),
-    update: ({ req }) => isStaff(req.user),
-    delete: ({ req }) => isStaff(req.user),
+    read: staffOnlyAccess,
+    create: staffOnlyAccess,
+    update: staffOnlyAccess,
+    delete: staffOnlyAccess,
   },
   fields: [
     {

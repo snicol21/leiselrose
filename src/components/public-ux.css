@@ -152,16 +152,6 @@
   grid-template-rows: 1fr;
 }
 
-.lookbook-filter-panel-inner {
-  min-height: 0;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
-    transform 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
-}
-
 .lookbook-filter-panel-body {
   display: grid;
   gap: 12px;

@@ -45,7 +45,7 @@ export function FetchErrorState({
   )
 }
 
-export function SetCardSkeleton() {
+function SetCardSkeleton() {
   return (
     <article className="card skeleton-set-card" aria-hidden="true">
       <Skeleton className="skeleton-card-photo" />
@@ -81,7 +81,7 @@ export function PickStripSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
-export function StudioSetRowSkeleton() {
+function StudioSetRowSkeleton() {
   return (
     <article className="panel set-row skeleton-set-row" aria-hidden="true">
       <Skeleton className="skeleton-set-row-thumb" />
@@ -108,7 +108,7 @@ export function StudioSetListSkeleton({ count = 6 }: { count?: number }) {
   )
 }
 
-export function HistoryThumbsSkeleton({ count = 3 }: { count?: number }) {
+function HistoryThumbsSkeleton({ count = 3 }: { count?: number }) {
   return (
     <div className="history-thumbs">
       {Array.from({ length: count }, (_, index) => (
@@ -118,7 +118,7 @@ export function HistoryThumbsSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
-export function TimelineCardSkeleton() {
+function TimelineCardSkeleton() {
   return (
     <article className="timeline-card" aria-hidden="true">
       <HistoryThumbsSkeleton />
@@ -142,7 +142,7 @@ export function TimelineSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
-export function ClientCardSkeleton() {
+function ClientCardSkeleton() {
   return (
     <article className="panel stack client-card" aria-hidden="true">
       <Skeleton className="skeleton-line skeleton-line-lg" />
