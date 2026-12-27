@@ -48,6 +48,22 @@ async function assertJumpedTo(page: Page, id: string) {
     return window.scrollY
   })
   expect(scrolled).toBeGreaterThan(80)
+  const clearance = await page.evaluate((sectionId) => {
+    const heading = document.getElementById(sectionId)
+    const bar = document.querySelector('.back-breadcrumb-bar')
+    const section = heading?.closest('.legal-section')
+    const previous = section?.previousElementSibling
+    const headingBox = heading?.getBoundingClientRect()
+    const barBox = bar?.getBoundingClientRect()
+    const previousBox = previous?.getBoundingClientRect()
+    return {
+      headingTop: headingBox?.top ?? -1,
+      barBottom: barBox?.bottom ?? -1,
+      previousBottom: previousBox?.bottom ?? -1,
+    }
+  }, id)
+  expect(clearance.headingTop).toBeGreaterThanOrEqual(clearance.barBottom)
+  expect(clearance.previousBottom).toBeGreaterThanOrEqual(clearance.barBottom)
 }
 
 async function tapAndAssertJump(page: Page, locator: Locator, id: string) {

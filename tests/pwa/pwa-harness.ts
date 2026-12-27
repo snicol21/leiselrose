@@ -343,6 +343,24 @@ export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
       return window.scrollY
     })
     expect(scrolled, `${jump.label} scrolled the inner root`).toBeGreaterThan(40)
+    const clearance = await page.evaluate((sectionId) => {
+      const heading = document.getElementById(sectionId)
+      const bar = document.querySelector('.back-breadcrumb-bar')
+      const section = heading?.closest('.legal-section')
+      const previous = section?.previousElementSibling
+      return {
+        headingTop: heading?.getBoundingClientRect().top ?? -1,
+        barBottom: bar?.getBoundingClientRect().bottom ?? -1,
+        previousBottom: previous?.getBoundingClientRect().bottom ?? -1,
+      }
+    }, jump.id)
+    expect(clearance.headingTop, `${jump.label} heading clears the breadcrumb`).toBeGreaterThanOrEqual(
+      clearance.barBottom,
+    )
+    expect(
+      clearance.previousBottom,
+      `${jump.label} previous block clears the breadcrumb`,
+    ).toBeGreaterThanOrEqual(clearance.barBottom)
     await page.waitForTimeout(250)
     await assertNoStuckRouteChrome(page)
     await captureRouteScreenshot(page, testInfo, '/legal', `jump-${jump.id}`)

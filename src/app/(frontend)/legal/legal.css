@@ -75,6 +75,8 @@
 
 @media (max-width: 768px), (display-mode: standalone) {
   .legal-section h2 {
-    scroll-margin-top: 68px;
+    /* Sticky breadcrumb: 4px top + 44px bar. Previous section keeps a 32px
+       bottom margin, so the heading needs that stack plus a clean gap. */
+    scroll-margin-top: 96px;
   }
 }
