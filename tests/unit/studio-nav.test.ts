@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  STUDIO_MOBILE_ACCOUNT_LINKS,
   STUDIO_MOBILE_MORE_LINKS,
   STUDIO_MOBILE_PRIMARY_LINKS,
   STUDIO_NAV_LINKS,
   isStudioMorePath,
   isStudioNavLinkActive,
+  isStudioPath,
 } from '../../src/lib/studio-nav'
 
 describe('studio nav links', () => {
@@ -25,6 +27,17 @@ describe('studio nav links', () => {
       'Appts',
     ])
     expect(STUDIO_MOBILE_MORE_LINKS.map((link) => link.label)).toEqual(['Activity', 'Admins', 'SMS'])
+    expect(STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => link.label)).toEqual(['My Nails'])
+  })
+
+  it('treats studio index and nested studio pages as studio routes', () => {
+    expect(isStudioPath('/studio')).toBe(true)
+    expect(isStudioPath('/studio/sets')).toBe(true)
+    expect(isStudioPath('/studio/clients/4')).toBe(true)
+    expect(isStudioPath('/')).toBe(false)
+    expect(isStudioPath('/lookbook')).toBe(false)
+    expect(isStudioPath('/my-nails')).toBe(false)
+    expect(isStudioPath('/login')).toBe(false)
   })
 })
 

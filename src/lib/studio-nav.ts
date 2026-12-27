@@ -26,6 +26,14 @@ export const STUDIO_MOBILE_MORE_LINKS: StudioNavLink[] = [
   { href: '/studio/sms', label: 'SMS' },
 ]
 
+export const STUDIO_MOBILE_ACCOUNT_LINKS: StudioNavLink[] = [
+  { href: '/my-nails', label: 'My Nails' },
+]
+
+export function isStudioPath(pathname: string): boolean {
+  return pathname === '/studio' || pathname.startsWith('/studio/')
+}
+
 export function isStudioNavLinkActive(pathname: string, href: string): boolean {
   if (href === '/studio') return pathname === '/studio'
   return pathname.startsWith(href)

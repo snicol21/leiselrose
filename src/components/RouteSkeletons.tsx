@@ -14,6 +14,7 @@ import {
   StudioSetListSkeleton,
   TimelineSkeleton,
 } from '@/components/Skeleton'
+import { BackBreadcrumbBarSkeleton } from '@/components/BackBreadcrumbBarSkeleton'
 import '@/app/(frontend)/studio-track-c.css'
 
 export function HomePageSkeleton() {
@@ -72,6 +73,7 @@ export function LookbookBrowserSkeleton() {
 export function DetailRouteSkeleton() {
   return (
     <SkeletonScreen label="Loading set">
+      <BackBreadcrumbBarSkeleton />
       <DetailPageSkeleton />
     </SkeletonScreen>
   )
@@ -80,6 +82,7 @@ export function DetailRouteSkeleton() {
 export function ReceiptRouteSkeleton() {
   return (
     <SkeletonScreen label="Loading receipt">
+      <BackBreadcrumbBarSkeleton />
       <ReceiptSkeleton />
     </SkeletonScreen>
   )
@@ -102,6 +105,7 @@ export function MyNailsPageSkeleton() {
 export function LoginPageSkeleton() {
   return (
     <SkeletonScreen label="Loading sign in">
+      <BackBreadcrumbBarSkeleton />
       <div className="auth-card panel">
         <Skeleton className="skeleton-logo" />
         <Skeleton className="skeleton-line skeleton-line-sm" />
@@ -156,10 +160,10 @@ export function StudioSetsPageSkeleton() {
 export function StudioSetEditorSkeleton() {
   return (
     <SkeletonScreen label="Loading set editor">
+      <BackBreadcrumbBarSkeleton />
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <div className="hero-actions">
-        <Skeleton className="skeleton-btn" />
         <Skeleton className="skeleton-btn" />
       </div>
       <FormSkeleton fields={6} />
@@ -181,6 +185,7 @@ export function StudioClientsPageSkeleton() {
 export function StudioClientHistorySkeleton() {
   return (
     <SkeletonScreen label="Loading client history">
+      <BackBreadcrumbBarSkeleton />
       <Skeleton className="skeleton-line skeleton-line-sm" />
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
+import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate } from '@/lib/analytics'
@@ -53,6 +54,7 @@ export default async function LookbookDetailPage({
 
   return (
     <article className="share-set">
+      <BackBreadcrumbBar currentLabel={set.title} fallbackHref="/lookbook" />
       <p className="kicker">Lookbook set</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">
@@ -83,10 +85,6 @@ export default async function LookbookDetailPage({
           path={`/sets/${set.id}`}
           photoUrl={shareImageUrl(set.photos)}
         />
-        <Link className="btn btn-ghost" href="/lookbook">
-          <ActionIcon name="back" />
-          Back to lookbook
-        </Link>
         {canEdit ? (
           <Link className="btn btn-ghost" href={`/studio/sets/${set.id}`}>
             <ActionIcon name="edit" />

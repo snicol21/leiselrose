@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { Allura, Fraunces, Outfit } from 'next/font/google'
 import { Suspense } from 'react'
+import { BackBreadcrumbPathMemory } from '@/components/BackBreadcrumbPathMemory'
 import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
-import { FloatingBackButton } from '@/components/FloatingBackButton'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
 import { RouteProgress } from '@/components/RouteProgress'
@@ -108,7 +108,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             </div>
             <StudioNav />
             <BackToTop />
-            <FloatingBackButton />
+            <BackBreadcrumbPathMemory />
             <ScrollRootReset />
           </div>
         </ToastProvider>

@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
 import { SetMedia } from '@/components/SetMedia'
@@ -23,6 +24,7 @@ export default async function ReceiptPage({
 
   return (
     <div className="receipt-wrap">
+      <BackBreadcrumbBar currentLabel={receipt.title} fallbackHref="/" />
       <article className="receipt-card">
         <Logo />
         {receipt.photo ? <SetMedia media={receipt.photo} className="receipt-photo" alt={receipt.photo.alt} /> : null}
