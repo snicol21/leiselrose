@@ -1,12 +1,12 @@
-export const STUDIO_SMS_PAGE_SIZE = 20
-export const STUDIO_SMS_MAX_LIMIT = 50
-export const STUDIO_SMS_PATH = '/studio/sms'
+const STUDIO_SMS_PAGE_SIZE = 20
+const STUDIO_SMS_MAX_LIMIT = 50
+const STUDIO_SMS_PATH = '/studio/sms'
 
-export const STUDIO_SMS_KINDS = ['reminder', 'receipt', 'invite', 'login'] as const
-export const STUDIO_SMS_STATUSES = ['sent', 'dry_run', 'failed', 'skipped_opt_out'] as const
+const STUDIO_SMS_KINDS = ['reminder', 'receipt', 'invite', 'login'] as const
+const STUDIO_SMS_STATUSES = ['sent', 'dry_run', 'failed', 'skipped_opt_out'] as const
 
-export type StudioSmsKind = (typeof STUDIO_SMS_KINDS)[number]
-export type StudioSmsStatus = (typeof STUDIO_SMS_STATUSES)[number]
+type StudioSmsKind = (typeof STUDIO_SMS_KINDS)[number]
+type StudioSmsStatus = (typeof STUDIO_SMS_STATUSES)[number]
 
 export type StudioSmsLogQuery = {
   page: number
@@ -41,11 +41,11 @@ function parsePositiveInt(value: unknown, fallback: number): number {
   return Math.floor(parsed)
 }
 
-export function isStudioSmsKind(value: unknown): value is StudioSmsKind {
+function isStudioSmsKind(value: unknown): value is StudioSmsKind {
   return STUDIO_SMS_KINDS.includes(value as StudioSmsKind)
 }
 
-export function isStudioSmsStatus(value: unknown): value is StudioSmsStatus {
+function isStudioSmsStatus(value: unknown): value is StudioSmsStatus {
   return STUDIO_SMS_STATUSES.includes(value as StudioSmsStatus)
 }
 

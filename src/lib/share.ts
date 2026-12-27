@@ -1,5 +1,5 @@
-export const PUBLIC_SITE_HOST = 'leiselrose.com'
-export const PUBLIC_SITE_ORIGIN = `https://${PUBLIC_SITE_HOST}`
+const PUBLIC_SITE_HOST = 'leiselrose.com'
+const PUBLIC_SITE_ORIGIN = `https://${PUBLIC_SITE_HOST}`
 
 export function sharePathForSet(opts: {
   id: string | number

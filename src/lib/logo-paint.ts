@@ -32,7 +32,7 @@ export type StrokeCue = {
   group: LetterKey | 'cream' | 'vine'
 }
 
-export type PreparedStroke = StrokeCue & {
+type PreparedStroke = StrokeCue & {
   path: Path2D
   length: number
   probe: SVGPathElement

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isStaff } from './access'
 import { getCurrentUser } from './auth'
+import { getPayloadClient } from './payload'
 
 export function jsonError(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status })
@@ -12,6 +13,19 @@ export async function requireStaffRequest() {
     return { user: null, error: jsonError('Studio access required.', 401) }
   }
   return { user, error: null }
+}
+
+export async function requireStaffPayload() {
+  const auth = await requireStaffRequest()
+  if (auth.error) {
+    return { user: null, payload: null, error: auth.error }
+  }
+  return { user: auth.user, payload: await getPayloadClient(), error: null }
+}
+
+export function parsePositiveId(id: string): number | null {
+  const value = Number(id)
+  return Number.isFinite(value) ? value : null
 }
 
 export function parseTags(value: FormDataEntryValue | null): { tag: string }[] {

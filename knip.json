@@ -1,0 +1,41 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/collections/*.{ts,tsx}",
+    "src/globals/*.{ts,tsx}",
+    "scripts/**/*.{ts,mjs,js}",
+    "tests/**/*.{ts,tsx}"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx,js}",
+    "scripts/**/*.{ts,mjs,js}",
+    "tests/**/*.{ts,tsx}",
+    "!src/payload-types.ts",
+    "!src/payload-generated-schema.ts",
+    "!src/app/(payload)/admin/importMap.js"
+  ],
+  "ignoreDependencies": ["@payloadcms/ui"],
+  "next": {
+    "entry": [
+      "next.config.{js,ts,mjs}",
+      "src/app/**/{manifest,robots}.{js,ts}",
+      "src/app/**/sitemap.{js,ts}",
+      "src/app/**/{icon,apple-icon,opengraph-image,twitter-image}.{js,jsx,ts,tsx}",
+      "src/{instrumentation,instrumentation-client,middleware,proxy}.{js,jsx,ts,tsx}",
+      "src/app/global-{error,not-found}.{js,jsx,ts,tsx}",
+      "src/app/**/{default,error,forbidden,loading,not-found,unauthorized}.{js,jsx,ts,tsx}",
+      "src/app/**/{layout,page,route,template}.{js,jsx,ts,tsx}"
+    ]
+  },
+  "payload": {
+    "config": ["src/payload.config.ts"]
+  },
+  "vitest": {
+    "config": ["vitest.config.{ts,mts}"],
+    "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts", "tests/setup.ts"]
+  },
+  "playwright": {
+    "config": ["playwright.config.ts"],
+    "entry": ["tests/e2e/**/*.spec.ts"]
+  }
+}

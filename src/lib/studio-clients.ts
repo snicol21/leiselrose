@@ -3,6 +3,7 @@ import type { User } from '@/payload-types'
 import { isStaff } from './access'
 import { getFullName } from './names'
 import { getPayloadClient } from './payload'
+import { visibleEmail } from './phone'
 import type { StudioClientOption } from './receipt-sms'
 import {
   canLinkStudioClient,
@@ -13,17 +14,23 @@ import {
 
 export type { StudioClientOption }
 export {
-  canLinkStudioClient,
-  canViewStudioClientHistory,
   filterStudioClientUsers,
   isAlsoClient,
-  isStudioClientUser,
   parseAdminAlsoClientUpdate,
-  parseAlsoClientFlag,
-  studioClientPickerLabel,
   studioClientsWhere,
-  studioClientsWhereIncluding,
 } from './studio-client-flags'
+
+export function toStudioClientSummary(client: User) {
+  return {
+    id: client.id,
+    firstName: client.firstName,
+    lastName: client.lastName,
+    displayName: getFullName(client) || client.displayName,
+    email: visibleEmail(client.email),
+    phone: client.phone,
+    smsOptIn: client.smsOptIn,
+  }
+}
 
 function toStudioClientOption(client: User): StudioClientOption {
   return {
@@ -50,7 +57,7 @@ export async function listStudioClients(opts?: {
   return filterStudioClientUsers(clients.docs as User[], opts?.includeIds).map(toStudioClientOption)
 }
 
-export async function userHasLinkedStudioRecords(payload: Payload, userId: number): Promise<boolean> {
+async function userHasLinkedStudioRecords(payload: Payload, userId: number): Promise<boolean> {
   const [sets, appointments] = await Promise.all([
     payload.count({
       collection: 'nail-sets',
@@ -70,6 +77,32 @@ export async function canOpenStudioClientHistory(payload: Payload, user: User): 
   if (canViewStudioClientHistory(user, false)) return true
   if (!isStaff(user)) return false
   return canViewStudioClientHistory(user, await userHasLinkedStudioRecords(payload, user.id))
+}
+
+export async function loadStudioUserById(payload: Payload, id: string | number): Promise<User | null> {
+  try {
+    return (await payload.findByID({
+      collection: 'users',
+      id,
+      overrideAccess: true,
+    })) as User
+  } catch {
+    return null
+  }
+}
+
+export async function findUserByUniqueField(
+  payload: Payload,
+  field: 'phone' | 'email',
+  value: string,
+): Promise<boolean> {
+  const result = await payload.find({
+    collection: 'users',
+    overrideAccess: true,
+    limit: 1,
+    where: { [field]: { equals: value } },
+  })
+  return result.totalDocs > 0
 }
 
 export async function requireLinkableStudioClient(

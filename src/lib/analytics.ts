@@ -82,7 +82,7 @@ export function formatMoney(cents: number): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(safe / 100)
 }
 
-export function formatCompactMoney(cents: number): string {
+function formatCompactMoney(cents: number): string {
   const safe = Math.max(0, Math.round(cents || 0))
   if (safe % 100 === 0) return `$${safe / 100}`
   return formatMoney(safe)
@@ -107,9 +107,14 @@ export function formatStudioSetListMoney(priceCents?: number | null, tipCents?: 
   return formatStudioSetMoney(priceCents, tipCents)
 }
 
-export function formatDate(value: string | Date): string {
+function parseDate(value: string | Date): Date | null {
   const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return ''
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+export function formatDate(value: string | Date): string {
+  const date = parseDate(value)
+  if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -118,26 +123,17 @@ export function formatDate(value: string | Date): string {
 }
 
 export function formatShortDate(value: string | Date): string {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return ''
+  const date = parseDate(value)
+  if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
   }).format(date)
 }
 
-export function formatClockTime(value: string | Date): string {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-}
-
 export function formatDateTime(value: string | Date): string {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return ''
+  const date = parseDate(value)
+  if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
@@ -148,8 +144,8 @@ export function formatDateTime(value: string | Date): string {
 }
 
 export function formatStudioDateTime(value: string | Date): string {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return ''
+  const date = parseDate(value)
+  if (!date) return ''
   const formatted = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/Denver',
     month: 'short',

@@ -3,32 +3,20 @@ import { NextResponse } from 'next/server'
 import { isStaff } from '@/lib/access'
 import { sendWelcomeText } from '@/lib/client-invites'
 import { normalizeEmail } from '@/lib/email'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getFullName, parsePersonNameInput } from '@/lib/names'
+import { jsonError, requireStaffPayload, requireStaffRequest } from '@/lib/http'
+import { parsePersonNameInput } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
-import { normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
-import { isAlsoClient, studioClientsWhere } from '@/lib/studio-clients'
+import { normalizePhoneToE164, placeholderEmailForPhone } from '@/lib/phone'
+import { findUserByUniqueField, isAlsoClient, studioClientsWhere, toStudioClientSummary } from '@/lib/studio-clients'
+import { listStudioUsers } from '@/lib/studio-route'
 
 export async function GET() {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
-  const payload = await getPayloadClient()
-  const result = await payload.find({
-    collection: 'users',
-    overrideAccess: true,
-    limit: 200,
-    sort: 'displayName',
-    where: studioClientsWhere(),
-  })
+  const staff = await requireStaffPayload()
+  if (staff.error) return staff.error
+  const result = await listStudioUsers(staff.payload, studioClientsWhere())
   return NextResponse.json({
     clients: result.docs.map((client) => ({
-      id: client.id,
-      firstName: client.firstName,
-      lastName: client.lastName,
-      displayName: getFullName(client) || client.displayName,
-      email: visibleEmail(client.email),
-      phone: client.phone,
-      smsOptIn: client.smsOptIn,
+      ...toStudioClientSummary(client),
       smsOptedOutAt: client.smsOptedOutAt,
       inviteAcceptedAt: client.inviteAcceptedAt,
       inviteExpiresAt: client.inviteExpiresAt,
@@ -54,23 +42,11 @@ export async function POST(request: Request) {
   if (phoneInput && !phone) return jsonError('Enter a valid phone number.')
 
   const payload = await getPayloadClient()
-  if (phone) {
-    const duplicatePhone = await payload.find({
-      collection: 'users',
-      overrideAccess: true,
-      limit: 1,
-      where: { phone: { equals: phone } },
-    })
-    if (duplicatePhone.totalDocs > 0) return jsonError('That phone number is already on file.')
+  if (phone && (await findUserByUniqueField(payload, 'phone', phone))) {
+    return jsonError('That phone number is already on file.')
   }
-  if (email) {
-    const duplicateEmail = await payload.find({
-      collection: 'users',
-      overrideAccess: true,
-      limit: 1,
-      where: { email: { equals: email } },
-    })
-    if (duplicateEmail.totalDocs > 0) return jsonError('That email address is already on file.')
+  if (email && (await findUserByUniqueField(payload, 'email', email))) {
+    return jsonError('That email address is already on file.')
   }
 
   try {

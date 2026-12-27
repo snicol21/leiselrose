@@ -4,8 +4,6 @@ export const LOGO_VIEWBOX = '0 0 825 320'
 export const LOGO_WIDTH = 825
 export const LOGO_HEIGHT = 320
 
-export type LogoStroke = { d: string; points: ReadonlyArray<readonly [number, number]> }
-
 export const LOGO_STROKES = {
   L: [
     {

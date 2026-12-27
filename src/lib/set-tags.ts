@@ -38,7 +38,7 @@ export const VIBE_TAG_OPTIONS = [
   'classic',
 ] as const
 
-export const COLOR_TAG_SWATCHES: Record<string, string> = {
+const COLOR_TAG_SWATCHES: Record<string, string> = {
   peachy: '#f4b2a1',
   sheer: '#f7e7e1',
   cherry: '#9b1b30',
@@ -57,7 +57,7 @@ export const COLOR_TAG_SWATCHES: Record<string, string> = {
   silver: '#c0c6ce',
 }
 
-export type SetTagKind = 'color' | 'vibe' | 'studio'
+type SetTagKind = 'color' | 'vibe' | 'studio'
 
 export type SetTagSelection = {
   tags: NailSetTag[]
@@ -72,7 +72,7 @@ export type ActiveTagItem = {
   swatch?: string
 }
 
-export function normalizeFreeformTag(value: string): string {
+function normalizeFreeformTag(value: string): string {
   return value.replace(/,/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
@@ -80,7 +80,7 @@ export function tagKey(value: string): string {
   return normalizeFreeformTag(value).toLowerCase()
 }
 
-export function uniqueFreeformTags(values: string[]): string[] {
+function uniqueFreeformTags(values: string[]): string[] {
   const seen = new Set<string>()
   const next: string[] = []
   for (const value of values) {
@@ -94,7 +94,7 @@ export function uniqueFreeformTags(values: string[]): string[] {
   return next
 }
 
-export function uniqueStudioTags(values: string[]): NailSetTag[] {
+function uniqueStudioTags(values: string[]): NailSetTag[] {
   const seen = new Set<NailSetTag>()
   const next: NailSetTag[] = []
   for (const value of values) {
@@ -130,7 +130,7 @@ export function toggleStudioTag(values: NailSetTag[], tag: NailSetTag): NailSetT
   return uniqueStudioTags([...values, tag])
 }
 
-export function removeStudioTag(values: NailSetTag[], tag: string): NailSetTag[] {
+function removeStudioTag(values: NailSetTag[], tag: string): NailSetTag[] {
   return values.filter((item) => item !== tag)
 }
 

@@ -6,7 +6,7 @@ export const LOGO_BUD_START_MS = 1580
 export const LOGO_BUD_END_MS = 2300
 export const LOGO_SETTLE_MS = 2340
 export const LOGO_ANIMATION_MS = 2620
-export const LOGO_PEN_SPEED = 3.15
+const LOGO_PEN_SPEED = 3.15
 export const LOGO_STROKE_OVERLAP_MS = 72
 
 export type CalligraphyPhase = 'write' | 'vine' | 'bloom' | 'settled'
@@ -61,7 +61,7 @@ export function shouldPlayCalligraphy(options: {
   return !options.seenInSession
 }
 
-export function clamp01(value: number) {
+function clamp01(value: number) {
   return Math.min(1, Math.max(0, value))
 }
 
@@ -130,33 +130,3 @@ export function strokeDurationMs(points: ReadonlyArray<readonly [number, number]
   return Math.max(90, polylineLength(points) / speed)
 }
 
-export function pointAlong(
-  points: ReadonlyArray<readonly [number, number]>,
-  t: number,
-): { x: number; y: number } {
-  if (!points.length) return { x: 0, y: 0 }
-  if (points.length === 1 || t <= 0) return { x: points[0][0], y: points[0][1] }
-  if (t >= 1) {
-    const last = points[points.length - 1]
-    return { x: last[0], y: last[1] }
-  }
-  const lengths = [0]
-  for (let i = 1; i < points.length; i += 1) {
-    const dx = points[i][0] - points[i - 1][0]
-    const dy = points[i][1] - points[i - 1][1]
-    lengths.push(lengths[i - 1] + Math.hypot(dx, dy))
-  }
-  const target = lengths[lengths.length - 1] * t
-  for (let i = 1; i < points.length; i += 1) {
-    if (lengths[i] >= target) {
-      const span = lengths[i] - lengths[i - 1] || 1
-      const local = (target - lengths[i - 1]) / span
-      return {
-        x: points[i - 1][0] + (points[i][0] - points[i - 1][0]) * local,
-        y: points[i - 1][1] + (points[i][1] - points[i - 1][1]) * local,
-      }
-    }
-  }
-  const last = points[points.length - 1]
-  return { x: last[0], y: last[1] }
-}

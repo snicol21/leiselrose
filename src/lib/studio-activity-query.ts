@@ -20,7 +20,7 @@ function clientNameOf(value: unknown): string {
   return 'Client'
 }
 
-export async function loadStudioActivityItems(payloadClient?: Payload): Promise<StudioActivityItem[]> {
+async function loadStudioActivityItems(payloadClient?: Payload): Promise<StudioActivityItem[]> {
   const payload = payloadClient || (await getPayloadClient())
   const [clients, appointments, sets, messages] = await Promise.all([
     payload.find({
@@ -101,11 +101,7 @@ export async function loadStudioActivityItems(payloadClient?: Payload): Promise<
   })
 }
 
-export async function getRecentStudioActivity(limit = 16): Promise<StudioActivityItem[]> {
-  return (await loadStudioActivityItems()).slice(0, limit)
-}
-
-export async function readLastActivitySeenAt(
+async function readLastActivitySeenAt(
   payload: Payload,
   userId: number,
 ): Promise<string | null> {

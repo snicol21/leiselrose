@@ -8,9 +8,12 @@ import {
   type NailShape,
   type NailTechnique,
 } from './constants'
+import { freeformTagsOf } from './freeform-tags'
 import { getFullName } from './names'
 import { mediaUrl, type PublicPhoto } from './privacy'
 import type { Media, NailSet, User } from '@/payload-types'
+
+export { freeformTagsOf }
 
 export type StudioPhoto = PublicPhoto & { id: number }
 
@@ -84,16 +87,6 @@ export function todayLocalDateInputValue(now = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
-}
-
-export function freeformTagsOf(
-  value: NailSet['colorTags'] | NailSet['vibeTags'] | string[] | null | undefined,
-): string[] {
-  if (!value) return []
-  return value
-    .map((item) => (typeof item === 'string' ? item : item?.tag || ''))
-    .map((tag) => tag.trim())
-    .filter(Boolean)
 }
 
 export function parseFreeformTags(value: unknown): { tag: string }[] {
@@ -197,7 +190,7 @@ export function clientHistoryMetrics(
   }
 }
 
-export function parseTagsInput(value: unknown): NailSetTag[] | null {
+function parseTagsInput(value: unknown): NailSetTag[] | null {
   if (!Array.isArray(value)) return null
   const tags = value.map((tag) => String(tag)).filter(isNailSetTag)
   return tags

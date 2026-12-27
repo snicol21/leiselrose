@@ -25,7 +25,7 @@ export function receiptSmsBody(shareToken: string, title?: string | null): strin
   return `${STUDIO_NAME}: your set${setName} is finished. Open your photo-card receipt: ${appUrl(`/receipt/${shareToken}`)} Reply STOP to opt out.`
 }
 
-export const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
+const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
 
 export function isStopMessage(body: string | null | undefined): boolean {
   const normalized = (body || '').trim().toUpperCase()

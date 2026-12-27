@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
+import { loadStudioUserById } from '@/lib/studio-clients'
 import { enableAndSendWelcomeInvite } from '@/lib/welcome'
 
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -10,13 +11,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const { id } = await params
   const payload = await getPayloadClient()
 
-  let client
-  try {
-    client = await payload.findByID({ collection: 'users', id, overrideAccess: true })
-  } catch {
-    return jsonError('Client not found.', 404)
-  }
-  if (client.role !== 'client') return jsonError('Client not found.', 404)
+  const client = await loadStudioUserById(payload, id)
+  if (!client || client.role !== 'client') return jsonError('Client not found.', 404)
 
   if (!hasWelcomeInviteContact(client)) {
     return jsonError(WELCOME_INVITE_CONTACT_HINT, 400)

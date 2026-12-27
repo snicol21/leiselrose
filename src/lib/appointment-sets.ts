@@ -57,11 +57,11 @@ export type StudioAppointmentRecord = {
   nailSet: LinkedSetSummary | null
 }
 
-export function appointmentClientId(appointment: Pick<Appointment, 'client'>): number | null {
+function appointmentClientId(appointment: Pick<Appointment, 'client'>): number | null {
   return relationId(appointment.client)
 }
 
-export function appointmentClientName(appointment: Pick<Appointment, 'client'>): string {
+function appointmentClientName(appointment: Pick<Appointment, 'client'>): string {
   if (appointment.client && typeof appointment.client === 'object') {
     return getFullName(appointment.client as User) || 'Client'
   }
@@ -78,7 +78,7 @@ export function isHistoricalAppointment(
   return !Number.isNaN(scheduled.getTime()) && scheduled.getTime() < now.getTime()
 }
 
-export function linkedSetSummary(set: NailSet | number | null | undefined): LinkedSetSummary | null {
+function linkedSetSummary(set: NailSet | number | null | undefined): LinkedSetSummary | null {
   if (set == null || typeof set === 'number') return null
   const photo = studioPhotosOf(set)[0]
   return {

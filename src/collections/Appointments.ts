@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from '../lib/access'
+import { isStaff, staffOnlyAccess } from '../lib/access'
 
 export const Appointments: CollectionConfig = {
   slug: 'appointments',
@@ -18,9 +18,9 @@ export const Appointments: CollectionConfig = {
       if (req.user?.role === 'client') return { client: { equals: req.user.id } }
       return false
     },
-    create: ({ req }) => isStaff(req.user),
-    update: ({ req }) => isStaff(req.user),
-    delete: ({ req }) => isStaff(req.user),
+    create: staffOnlyAccess,
+    update: staffOnlyAccess,
+    delete: staffOnlyAccess,
   },
   fields: [
     {

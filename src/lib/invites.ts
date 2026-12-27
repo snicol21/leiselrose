@@ -1,5 +1,4 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { INVITE_TTL_MS } from './constants'
 
 export function createInviteToken(): string {
   return randomBytes(32).toString('base64url')
@@ -7,10 +6,6 @@ export function createInviteToken(): string {
 
 export function hashInviteToken(token: string): string {
   return createHash('sha256').update(token).digest('hex')
-}
-
-export function inviteExpiryDate(from: Date = new Date()): Date {
-  return new Date(from.getTime() + INVITE_TTL_MS)
 }
 
 export function inviteTokensMatch(token: string, hash: string | null | undefined): boolean {
