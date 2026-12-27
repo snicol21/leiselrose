@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import {
-  mediaContentTypeFromFilename,
+  safeServedMediaContentType,
   sanitizeMediaFilename,
   vercelBlobObjectUrl,
   vercelBlobPublicBaseUrl,
@@ -38,7 +38,7 @@ async function localMediaSource(filename: string): Promise<MediaFileSource | nul
     return {
       filename,
       size: info.size,
-      contentType: mediaContentTypeFromFilename(filename),
+      contentType: safeServedMediaContentType(filename),
       read: async (range) => {
         const stream = createReadStream(filePath, range ? { start: range.start, end: range.end } : undefined)
         const chunks: Buffer[] = []
@@ -61,7 +61,7 @@ async function blobMediaSource(filename: string): Promise<MediaFileSource | null
   if (!head.ok) return null
   const size = Number(head.headers.get('content-length') || '')
   if (!Number.isFinite(size) || size < 0) return null
-  const contentType = head.headers.get('content-type') || mediaContentTypeFromFilename(filename)
+  const contentType = safeServedMediaContentType(filename, head.headers.get('content-type'))
   return {
     filename,
     size,

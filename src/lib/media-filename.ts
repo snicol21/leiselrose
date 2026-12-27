@@ -14,7 +14,19 @@ export function sanitizeMediaFilename(value: string | null | undefined): string 
   return decoded
 }
 
-export function mediaContentTypeFromFilename(filename: string): string {
+const SAFE_SERVED_MEDIA_TYPES = new Set([
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+])
+
+function mediaContentTypeFromFilename(filename: string): string {
   const extension = filename.split('.').pop()?.toLowerCase() || ''
   if (extension === 'mp4') return 'video/mp4'
   if (extension === 'mov') return 'video/quicktime'
@@ -25,6 +37,17 @@ export function mediaContentTypeFromFilename(filename: string): string {
   if (extension === 'gif') return 'image/gif'
   if (extension === 'heic') return 'image/heic'
   if (extension === 'heif') return 'image/heif'
+  return 'application/octet-stream'
+}
+
+export function safeServedMediaContentType(filename: string, declared?: string | null): string {
+  const fromName = mediaContentTypeFromFilename(filename)
+  if (fromName !== 'application/octet-stream') return fromName
+  const normalized = String(declared || '')
+    .split(';')[0]
+    ?.trim()
+    .toLowerCase()
+  if (normalized && SAFE_SERVED_MEDIA_TYPES.has(normalized)) return normalized
   return 'application/octet-stream'
 }
 

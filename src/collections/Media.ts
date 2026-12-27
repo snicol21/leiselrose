@@ -1,6 +1,18 @@
 import type { CollectionConfig } from 'payload'
 import { staffOnlyAccess } from '../lib/access'
 
+const SAFE_MEDIA_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+  'video/mp4',
+  'video/quicktime',
+  'video/webm',
+]
+
 export const Media: CollectionConfig = {
   slug: 'media',
   labels: {
@@ -11,14 +23,14 @@ export const Media: CollectionConfig = {
     group: 'Studio',
   },
   access: {
-    read: () => true,
+    read: staffOnlyAccess,
     create: staffOnlyAccess,
     update: staffOnlyAccess,
     delete: staffOnlyAccess,
   },
   upload: {
     staticDir: 'media',
-    mimeTypes: ['image/*', 'video/mp4', 'video/quicktime', 'video/webm'],
+    mimeTypes: SAFE_MEDIA_MIME_TYPES,
     imageSizes: [
       { name: 'card', width: 900, height: 1200, position: 'centre' },
       { name: 'thumb', width: 480, height: 640, position: 'centre' },

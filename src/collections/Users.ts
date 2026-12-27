@@ -1,5 +1,6 @@
-import type { CollectionConfig } from 'payload'
+import { AuthenticationError, type CollectionConfig } from 'payload'
 import { isStaff, staffOnlyFieldAccess } from '../lib/access'
+import { canClientSignIn } from '../lib/invite-status'
 import { syncUserNameFields } from '../lib/names'
 import { normalizePhoneToE164, placeholderEmailForPhone } from '../lib/phone'
 import { isReferralCode, uniqueReferralCode } from '../lib/referral-code'
@@ -40,6 +41,14 @@ export const Users: CollectionConfig = {
     delete: ({ req }) => isStaff(req.user),
   },
   hooks: {
+    beforeLogin: [
+      ({ req, user }) => {
+        if (!canClientSignIn(user)) {
+          throw new AuthenticationError(req.t)
+        }
+        return user
+      },
+    ],
     beforeValidate: [
       async ({ data, operation, req, originalDoc }) => {
         syncUserNameFields(data as Record<string, unknown> | undefined, originalDoc)

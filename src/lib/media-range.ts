@@ -66,6 +66,7 @@ export function mediaFileHeaders(options: {
   headers.set('Content-Length', String(options.contentLength))
   headers.set('Cache-Control', MEDIA_FILE_CACHE_CONTROL)
   headers.set('Vary', 'Range')
+  headers.set('X-Content-Type-Options', 'nosniff')
   if (options.filename) {
     headers.set('Content-Disposition', `inline; filename="${options.filename.replace(/"/g, '')}"`)
   }

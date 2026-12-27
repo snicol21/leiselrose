@@ -37,7 +37,9 @@ describe('isVideoMedia', () => {
 
 describe('studio media upload validation', () => {
   it('keeps the Camera Roll accept list for photos and short clips', () => {
-    expect(MEDIA_FILE_ACCEPT).toBe('image/*,video/mp4,video/quicktime,video/webm')
+    expect(MEDIA_FILE_ACCEPT).toBe(
+      'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm',
+    )
   })
 
   it('accepts image uploads and the allowed video mime types', () => {
@@ -50,6 +52,11 @@ describe('studio media upload validation', () => {
     expect(isAllowedStudioMedia({ name: 'clip.webm', type: 'video/webm', size: 1200 })).toBe(true)
     expect(isAllowedStudioMedia({ name: 'clip.mov', type: '', size: 1200 })).toBe(true)
     expect(validateStudioMediaFile({ name: 'notes.pdf', type: 'application/pdf', size: 1200 })).toBe(
+      'Choose a photo or a short MP4, MOV, or WebM clip.',
+    )
+    expect(isAllowedStudioMedia({ name: 'xss.svg', type: 'image/svg+xml', size: 1200 })).toBe(false)
+    expect(isAllowedStudioMedia({ name: 'xss.svg', type: '', size: 1200 })).toBe(false)
+    expect(validateStudioMediaFile({ name: 'page.html', type: 'text/html', size: 1200 })).toBe(
       'Choose a photo or a short MP4, MOV, or WebM clip.',
     )
   })
