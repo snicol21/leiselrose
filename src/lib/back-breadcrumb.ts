@@ -72,6 +72,19 @@ export function pathFromReferrer(referrer: string, origin: string): string | nul
   }
 }
 
+export function resolveBackHref(opts: {
+  pathname: string
+  fallbackHref?: string | null
+  modelFallbackHref?: string | null
+  lookbookQuery?: string | null
+}): string {
+  const path = normalizePathname(opts.pathname)
+  if (path.startsWith('/lookbook/')) return lookbookListHref(opts.lookbookQuery)
+  const fallback = (opts.fallbackHref || opts.modelFallbackHref || '').trim()
+  if (fallback) return fallback
+  return parentRouteForPath(path)
+}
+
 export function applyLookbookReturnHref(
   model: BackBreadcrumbModel,
   pathname: string,
