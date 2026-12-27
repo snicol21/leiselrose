@@ -4,11 +4,13 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useMemo, useSyncExternalStore } from 'react'
 import {
+  applyLookbookReturnHref,
   backBreadcrumbForPath,
   canUseHistoryBack,
   previousPathFor,
   shouldShowBackBreadcrumb,
 } from '@/lib/back-breadcrumb'
+import { LOOKBOOK_QUERY_EVENT, lookbookListHref, readLookbookQuery } from '@/lib/lookbook-filters'
 import { requestRouteProgress } from '@/lib/route-progress'
 import './back-breadcrumb.css'
 
@@ -23,12 +25,19 @@ function getServerPreviousPath() {
   return null
 }
 
+function subscribeLookbookQuery(onStoreChange: () => void) {
+  window.addEventListener(LOOKBOOK_QUERY_EVENT, onStoreChange)
+  return () => window.removeEventListener(LOOKBOOK_QUERY_EVENT, onStoreChange)
+}
+
 export function BackBreadcrumbBar({
   currentLabel,
   fallbackHref,
+  lookbookQuery = '',
 }: {
   currentLabel?: string
   fallbackHref?: string
+  lookbookQuery?: string
 }) {
   const pathname = usePathname()
   const router = useRouter()
@@ -37,15 +46,23 @@ export function BackBreadcrumbBar({
     () => previousPathFor(window.sessionStorage, pathname, document.referrer, window.location.origin),
     getServerPreviousPath,
   )
-
-  const model = useMemo(
-    () => backBreadcrumbForPath(pathname, currentLabel, previousPath),
-    [pathname, currentLabel, previousPath],
+  const savedLookbookQuery = useSyncExternalStore(
+    subscribeLookbookQuery,
+    () => readLookbookQuery(window.sessionStorage) || lookbookQuery,
+    () => lookbookQuery,
   )
+
+  const model = useMemo(() => {
+    const next = backBreadcrumbForPath(pathname, currentLabel, previousPath)
+    return next ? applyLookbookReturnHref(next, pathname, savedLookbookQuery) : null
+  }, [pathname, currentLabel, previousPath, savedLookbookQuery])
 
   if (!shouldShowBackBreadcrumb(pathname) || !model) return null
 
-  const resolvedFallback = fallbackHref || model.fallbackHref
+  const lookbookFallback = pathname.startsWith('/lookbook/')
+    ? lookbookListHref(savedLookbookQuery)
+    : null
+  const resolvedFallback = lookbookFallback || fallbackHref || model.fallbackHref
 
   function goBack() {
     requestRouteProgress()

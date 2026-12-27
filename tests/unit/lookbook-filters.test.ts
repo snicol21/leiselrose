@@ -3,7 +3,20 @@ import {
   availableLookbookFilterOptions,
   filterLookbookSets,
   hasActiveLookbookFilters,
+  lookbookBreadcrumbOverrideHref,
+  lookbookFilterPills,
+  lookbookFiltersFromSearchParams,
+  lookbookListHref,
+  lookbookPanelFilterCount,
+  decodeLookbookQueryCookieValue,
+  lookbookQueryCookieHeader,
+  readLookbookQueryCookie,
+  lookbookSearchParams,
+  lookbookSetCountLabel,
+  readLookbookQuery,
+  rememberLookbookQuery,
   seasonalLookbookSets,
+  withoutLookbookFilter,
 } from '../../src/lib/lookbook-filters'
 import type { PublicLookbookSet } from '../../src/lib/privacy'
 
@@ -77,5 +90,130 @@ describe('lookbook filters', () => {
     expect(emptySearch.techniques).toEqual(['Gel-X', 'Gel Polish'])
     expect(emptySearch.tags).toEqual(['christmas', 'chrome', 'minimal'])
     expect(emptySearch.colorTags).toEqual(['milky', 'peachy'])
+  })
+
+  it('counts only non-search filters for the Filters badge', () => {
+    expect(lookbookPanelFilterCount({})).toBe(0)
+    expect(lookbookPanelFilterCount({ q: 'chrome' })).toBe(0)
+    expect(lookbookPanelFilterCount({ shape: 'Almond', tag: 'chrome' })).toBe(2)
+    expect(
+      lookbookPanelFilterCount({
+        q: 'cherry',
+        shape: 'Almond',
+        length: 'Medium',
+        technique: 'Gel-X',
+        tag: 'chrome',
+        pick: '1',
+      }),
+    ).toBe(5)
+  })
+
+  it('builds removable pill descriptors for active filters', () => {
+    expect(lookbookFilterPills({})).toEqual([])
+    expect(
+      lookbookFilterPills({
+        q: 'cherry',
+        shape: 'Almond',
+        tag: 'chrome',
+        pick: '1',
+      }),
+    ).toEqual([
+      { key: 'q', label: 'cherry' },
+      { key: 'shape', label: 'Almond' },
+      { key: 'tag', label: 'Chrome' },
+      { key: 'pick', label: "Leisel's Pick" },
+    ])
+    expect(withoutLookbookFilter({ shape: 'Almond', tag: 'chrome' }, 'shape')).toEqual({
+      shape: undefined,
+      tag: 'chrome',
+    })
+  })
+
+  it('labels the compact set count for filtered and unfiltered views', () => {
+    expect(lookbookSetCountLabel(75, 75, false)).toBe('75 sets')
+    expect(lookbookSetCountLabel(1, 1, false)).toBe('1 set')
+    expect(lookbookSetCountLabel(12, 75, true)).toBe('12 of 75 sets')
+  })
+
+  it('reads filters from the URL and does not invent them from empty params', () => {
+    expect(lookbookFiltersFromSearchParams(new URLSearchParams())).toEqual({
+      q: undefined,
+      shape: undefined,
+      length: undefined,
+      technique: undefined,
+      tag: undefined,
+      pick: undefined,
+    })
+    expect(
+      lookbookFiltersFromSearchParams(new URLSearchParams('q=cherry&shape=Almond&pick=1')),
+    ).toEqual({
+      q: 'cherry',
+      shape: 'Almond',
+      length: undefined,
+      technique: undefined,
+      tag: undefined,
+      pick: '1',
+    })
+  })
+
+  it('stores and clears the lookbook query for set-detail return trips', () => {
+    const store = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, value)
+      },
+      removeItem: (key: string) => {
+        store.delete(key)
+      },
+    }
+
+    rememberLookbookQuery(storage, lookbookSearchParams({ shape: 'Almond', tag: 'chrome', pick: '1' }))
+    expect(readLookbookQuery(storage)).toBe('?shape=Almond&tag=chrome&pick=1')
+    expect(lookbookListHref(readLookbookQuery(storage))).toBe('/lookbook?shape=Almond&tag=chrome&pick=1')
+
+    rememberLookbookQuery(storage, '')
+    expect(readLookbookQuery(storage)).toBe('')
+    expect(lookbookListHref(readLookbookQuery(storage))).toBe('/lookbook')
+  })
+
+  it('encodes the lookbook query cookie for server-rendered return links', () => {
+    expect(lookbookQueryCookieHeader('?shape=Almond&tag=chrome')).toContain(
+      'lr_lookbook_query=%3Fshape%3DAlmond%26tag%3Dchrome',
+    )
+    expect(readLookbookQueryCookie('lr_lookbook_query=%3Fshape%3DAlmond%26tag%3Dchrome')).toBe(
+      '?shape=Almond&tag=chrome',
+    )
+    expect(decodeLookbookQueryCookieValue('?shape%3DAlmond%26tag%3Dchrome')).toBe('?shape=Almond&tag=chrome')
+    expect(decodeLookbookQueryCookieValue('?shape=Almond&tag=chrome')).toBe('?shape=Almond&tag=chrome')
+    expect(lookbookQueryCookieHeader('')).toContain('Max-Age=0')
+    expect(readLookbookQueryCookie('')).toBe('')
+  })
+
+  it('overrides a stale lookbook breadcrumb href with the saved filter query', () => {
+    expect(
+      lookbookBreadcrumbOverrideHref({
+        pathname: '/lookbook/5',
+        linkHref: '/lookbook',
+        inBreadcrumbBar: true,
+        savedQuery: '?shape=Almond',
+      }),
+    ).toBe('/lookbook?shape=Almond')
+    expect(
+      lookbookBreadcrumbOverrideHref({
+        pathname: '/lookbook/5',
+        linkHref: '/lookbook?shape=Almond',
+        inBreadcrumbBar: true,
+        savedQuery: '?shape=Almond',
+      }),
+    ).toBe(null)
+    expect(
+      lookbookBreadcrumbOverrideHref({
+        pathname: '/lookbook/5',
+        linkHref: '/lookbook',
+        inBreadcrumbBar: false,
+        savedQuery: '?shape=Almond',
+      }),
+    ).toBe(null)
   })
 })

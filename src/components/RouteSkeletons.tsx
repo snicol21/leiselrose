@@ -16,6 +16,7 @@ import {
 } from '@/components/Skeleton'
 import { BackBreadcrumbBarSkeleton } from '@/components/BackBreadcrumbBarSkeleton'
 import '@/app/(frontend)/studio-track-c.css'
+import '@/components/public-ux.css'
 
 export function HomePageSkeleton() {
   return (
@@ -51,7 +52,7 @@ export function HomePageSkeleton() {
 
 export function LookbookPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading lookbook">
+    <SkeletonScreen label="Loading lookbook" className="lookbook-page">
       <Skeleton className="skeleton-line skeleton-line-sm" />
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />

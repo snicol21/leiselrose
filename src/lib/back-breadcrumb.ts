@@ -1,3 +1,5 @@
+import { lookbookListHref } from './lookbook-filters'
+
 export type BreadcrumbItem = {
   label: string
   href?: string
@@ -67,6 +69,21 @@ export function pathFromReferrer(referrer: string, origin: string): string | nul
     return normalizePathname(url.pathname)
   } catch {
     return null
+  }
+}
+
+export function applyLookbookReturnHref(
+  model: BackBreadcrumbModel,
+  pathname: string,
+  savedQuery?: string | null,
+): BackBreadcrumbModel {
+  const path = normalizePathname(pathname)
+  if (!path.startsWith('/lookbook/')) return model
+  const href = lookbookListHref(savedQuery)
+  return {
+    ...model,
+    fallbackHref: href,
+    crumbs: model.crumbs.map((crumb, index) => (index === 0 ? { ...crumb, href } : crumb)),
   }
 }
 
