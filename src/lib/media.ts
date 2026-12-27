@@ -1,9 +1,20 @@
-export const MEDIA_FILE_ACCEPT = 'image/*,video/mp4,video/quicktime,video/webm'
+export const MEDIA_FILE_ACCEPT =
+  'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm'
 export const VIDEO_MAX_BYTES = 25 * 1024 * 1024
 export const VIDEO_SIZE_ERROR = 'Short videos must be 25 MB or smaller.'
 const MEDIA_TYPE_ERROR = 'Choose a photo or a short MP4, MOV, or WebM clip.'
 
 const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/quicktime', 'video/webm'])
+const SAFE_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/heic',
+  'image/heif',
+])
+const BLOCKED_UPLOAD_EXTENSIONS = new Set(['svg', 'html', 'htm', 'js', 'mjs', 'xml', 'xhtml'])
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'webm'])
 const IMAGE_EXTENSION_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
@@ -191,8 +202,10 @@ export function mimeTypeFromUpload(file: MediaFileLike): string {
 }
 
 export function isAllowedStudioMedia(file: MediaFileLike): boolean {
+  const extension = extensionOf(file.name)
+  if (BLOCKED_UPLOAD_EXTENSIONS.has(extension)) return false
   const mimeType = mimeTypeFromUpload(file)
-  if (mimeType.startsWith('image/')) return true
+  if (SAFE_IMAGE_MIME_TYPES.has(mimeType)) return true
   return isAllowedVideoMime(mimeType)
 }
 
