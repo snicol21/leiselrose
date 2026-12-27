@@ -8,6 +8,8 @@ export function PwaSplashOverlay() {
         width={825}
         height={320}
         decoding="sync"
+        fetchPriority="high"
+        loading="eager"
       />
     </div>
   )

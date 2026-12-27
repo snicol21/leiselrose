@@ -8,6 +8,7 @@ import {
   appleStartupImages,
 } from '../../src/lib/apple-startup-images'
 import {
+  PWA_SPLASH_CRITICAL_CSS,
   PWA_SPLASH_DISMISS_MS,
   PWA_SPLASH_FADE_MS,
   PWA_SPLASH_HOLD_MS,
@@ -177,18 +178,43 @@ describe('PWA cold launch splash handoff', () => {
     expect(PWA_SPLASH_WORDMARK_HEIGHT_RATIO).toBe(0.22)
     expect(generator).toContain('pixelWidth * 0.62')
     expect(generator).toContain('pixelHeight * 0.22')
-    expect(css).toContain('width: min(62vw, calc(22vh * 825 / 320))')
-    expect(css).toContain('.pwa-splash {\n  display: none;')
+    const splashRule = css.match(/\.pwa-splash \{[\s\S]*?\n\}/)?.[0] ?? ''
+    const splashMarkRule = css.match(/\.pwa-splash-mark \{[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(splashMarkRule).toContain('width: min(62vw, calc(22vh * 825 / 320))')
+    expect(splashMarkRule).toContain('width: min(62vw, calc(22lvh * 825 / 320))')
+    expect(splashRule).toContain('display: none;')
+    expect(splashRule).toContain('position: fixed;')
+    expect(splashRule).toContain('top: 0;')
+    expect(splashRule).toContain('left: 0;')
+    expect(splashRule).toContain('width: 100vw;')
+    expect(splashRule).toContain('height: 100vh;')
+    expect(splashRule).toContain('height: 100lvh;')
+    expect(splashRule).toContain('min-height: 100vh;')
+    expect(splashRule).toContain('min-height: 100lvh;')
+    expect(splashRule).not.toContain('inset: 0;')
     expect(css).toContain('background: #0B0A0C')
     expect(css).toContain('z-index: 9999')
     expect(css).toContain('html[data-pwa-splash="hold"] .pwa-splash')
     expect(css).toContain('html[data-pwa-splash="fade"] .pwa-splash')
     expect(css).toContain('transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)')
+    expect(PWA_SPLASH_CRITICAL_CSS).toContain('height:100lvh')
+    expect(PWA_SPLASH_CRITICAL_CSS).toContain('min-height:100lvh')
+    expect(PWA_SPLASH_CRITICAL_CSS).toContain('22lvh')
+    expect(PWA_SPLASH_CRITICAL_CSS).toContain('html[data-pwa-splash="hold"] .pwa-splash')
+    expect(PWA_SPLASH_CRITICAL_CSS).toContain('.pwa-splash-mark')
     expect(layout).toContain('<PwaSplashOverlay />')
     expect(layout).toContain('<PwaSplashScript />')
     expect(overlay).toContain('aria-hidden="true"')
     expect(overlay).toContain('/brand/leisel-rose-wordmark.png')
+    expect(overlay).toContain('fetchPriority="high"')
+    expect(overlay).toContain('loading="eager"')
     expect(script).toContain('useServerInsertedHTML')
+    expect(script).toContain('PWA_SPLASH_CRITICAL_CSS')
+    expect(script).toContain('lr-pwa-splash-css')
+    expect(script).toContain('rel="preload"')
+    expect(script).toContain('as="image"')
+    expect(script).toContain('/brand/leisel-rose-wordmark.png')
+    expect(script).toContain('fetchPriority="high"')
     expect(PWA_SPLASH_HOLD_MS).toBe(900)
     expect(PWA_SPLASH_FADE_MS).toBe(380)
     expect(PWA_SPLASH_DISMISS_MS).toBe(420)
