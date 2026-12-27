@@ -37,26 +37,35 @@ export function SetCard({
       <CardTagRow tags={lookbookSetTagLabels(set)} />
     </div>
   )
+  const photoMedia = photo ? (
+    <SetMedia
+      media={photo}
+      className="card-photo"
+      alt={photo.alt}
+      display="card"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchPriority={eager ? 'high' : 'low'}
+    />
+  ) : null
 
   return (
     <article className="card">
       <div className="card-media">
         {photo ? (
-          <button
-            className="photo-open"
-            type="button"
-            onClick={() => setActive(0)}
-            aria-label={`View photos for ${set.title}`}
-          >
-            <SetMedia
-              media={photo}
-              className="card-photo"
-              alt={photo.alt}
-              display="card"
-              loading={eager ? 'eager' : 'lazy'}
-              fetchPriority={eager ? 'high' : 'low'}
-            />
-          </button>
+          href ? (
+            <Link className="photo-open" href={href} aria-label={`View ${set.title}`}>
+              {photoMedia}
+            </Link>
+          ) : (
+            <button
+              className="photo-open"
+              type="button"
+              onClick={() => setActive(0)}
+              aria-label={`View photos for ${set.title}`}
+            >
+              {photoMedia}
+            </button>
+          )
         ) : (
           <div className="card-photo" />
         )}
@@ -74,7 +83,7 @@ export function SetCard({
       ) : (
         details
       )}
-      {active != null ? (
+      {!href && active != null ? (
         <PhotoViewer
           photos={set.photos}
           index={active}
