@@ -3,6 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
+import {
+  OTP_REQUEST_TIMEOUT_MS,
+  fetchWithTimeout,
+  isTransportFailure,
+  otpRequestErrorMessage,
+  otpSentNotice,
+  shouldRecoverOtpRequestOnResume,
+  type LoginOtpChannel,
+} from '@/lib/login-otp-client'
 import './public-ux.css'
 
 const RESEND_SECONDS = Math.round(OTP_RESEND_COOLDOWN_MS / 1000)
@@ -13,11 +22,24 @@ function otpErrorMessage(error: string | undefined) {
   return error
 }
 
+type OtpFlight = {
+  id: number
+  startedAt: number
+  phone: string
+  email: string
+  channel: LoginOtpChannel
+  mode: 'request' | 'resend'
+}
+
+type OtpSendResult =
+  | { type: 'response'; ok: boolean; data: { error?: string; message?: string } }
+  | { type: 'transport' }
+
 export function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [backup, setBackup] = useState(false)
-  const [channel, setChannel] = useState<'phone' | 'email'>('phone')
+  const [channel, setChannel] = useState<LoginOtpChannel>('phone')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -27,6 +49,10 @@ export function LoginForm() {
   const [pending, setPending] = useState(false)
   const [resendIn, setResendIn] = useState(0)
   const verifyLock = useRef(false)
+  const otpFlight = useRef<OtpFlight | null>(null)
+  const otpAbort = useRef<AbortController | null>(null)
+  const otpSeq = useRef(0)
+  const recoverOtpFlightRef = useRef<(flight: OtpFlight) => void>(() => undefined)
 
   useEffect(() => {
     if (!codeSent || pending) return
@@ -48,61 +74,138 @@ export function LoginForm() {
     router.refresh()
   }
 
-  async function sendCode(nextPhone: string, nextEmail: string) {
-    const response = await fetch('/api/auth/otp/request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(channel === 'email' ? { email: nextEmail } : { phone: nextPhone }),
-    })
-    const data = await response.json().catch(() => ({}))
-    return { response, data }
+  function clearOtpFlight(id?: number) {
+    if (id != null && otpFlight.current?.id !== id) return
+    otpFlight.current = null
+    otpAbort.current = null
+  }
+
+  function abortOtpFlight() {
+    otpAbort.current?.abort()
+    clearOtpFlight()
+  }
+
+  function recoverOtpFlight(flight: OtpFlight) {
+    if (otpFlight.current?.id !== flight.id) return
+    otpAbort.current?.abort()
+    otpFlight.current = null
+    otpAbort.current = null
+    setPending(false)
+    setError('')
+    setPhone(flight.phone)
+    setEmail(flight.email)
+    setCode('')
+    if (flight.mode === 'request') setCodeSent(true)
+    setResendIn(RESEND_SECONDS)
+    setNotice(otpSentNotice(flight.channel, flight.mode === 'resend'))
+  }
+  recoverOtpFlightRef.current = recoverOtpFlight
+
+  useEffect(() => {
+    function onResume() {
+      const flight = otpFlight.current
+      if (!flight) return
+      if (
+        !shouldRecoverOtpRequestOnResume({
+          startedAt: flight.startedAt,
+          now: Date.now(),
+          visibilityState: document.visibilityState,
+        })
+      ) {
+        return
+      }
+      recoverOtpFlightRef.current(flight)
+    }
+
+    document.addEventListener('visibilitychange', onResume)
+    window.addEventListener('pageshow', onResume)
+    window.addEventListener('focus', onResume)
+    return () => {
+      document.removeEventListener('visibilitychange', onResume)
+      window.removeEventListener('pageshow', onResume)
+      window.removeEventListener('focus', onResume)
+    }
+  }, [])
+
+  async function sendCode(
+    nextPhone: string,
+    nextEmail: string,
+    flightChannel: LoginOtpChannel,
+  ): Promise<OtpSendResult> {
+    const controller = new AbortController()
+    otpAbort.current = controller
+    try {
+      const response = await fetchWithTimeout(
+        '/api/auth/otp/request',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(flightChannel === 'email' ? { email: nextEmail } : { phone: nextPhone }),
+          signal: controller.signal,
+        },
+        OTP_REQUEST_TIMEOUT_MS,
+      )
+      const data = (await response.json().catch(() => ({}))) as { error?: string; message?: string }
+      return { type: 'response', ok: response.ok, data }
+    } catch (error) {
+      if (isTransportFailure(error) || controller.signal.aborted) return { type: 'transport' }
+      return { type: 'transport' }
+    }
+  }
+
+  async function dispatchOtpRequest(flight: OtpFlight) {
+    otpFlight.current = flight
+    setPending(true)
+    setError('')
+    try {
+      const result = await sendCode(flight.phone, flight.email, flight.channel)
+      if (otpFlight.current?.id !== flight.id) return
+      if (result.type === 'transport') {
+        recoverOtpFlight(flight)
+        return
+      }
+      if (!result.ok) {
+        setError(otpRequestErrorMessage(result.data))
+        return
+      }
+      setPhone(flight.phone)
+      setEmail(flight.email)
+      setCode('')
+      if (flight.mode === 'request') setCodeSent(true)
+      setResendIn(RESEND_SECONDS)
+      setNotice(result.data.message || otpSentNotice(flight.channel, flight.mode === 'resend'))
+      if (flight.mode === 'resend') document.getElementById('code')?.focus()
+    } catch {
+      if (otpFlight.current?.id === flight.id) recoverOtpFlight(flight)
+    } finally {
+      if (otpFlight.current?.id === flight.id) clearOtpFlight(flight.id)
+      setPending(false)
+    }
   }
 
   async function requestCode(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setPending(true)
-    setError('')
     const form = new FormData(event.currentTarget)
-    const nextPhone = String(form.get('phone') || '')
-    const nextEmail = String(form.get('email') || '')
-    const { response, data } = await sendCode(nextPhone, nextEmail)
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || data.message || 'Could not send a sign-in code.')
-      return
-    }
-    setPhone(nextPhone)
-    setEmail(nextEmail)
-    setCode('')
-    setCodeSent(true)
-    setResendIn(RESEND_SECONDS)
-    setNotice(
-      data.message ||
-        (channel === 'email'
-          ? 'If this email is on file, we sent a sign-in code.'
-          : 'If this number is on file, we sent a sign-in code.'),
-    )
+    await dispatchOtpRequest({
+      id: ++otpSeq.current,
+      startedAt: Date.now(),
+      phone: String(form.get('phone') || ''),
+      email: String(form.get('email') || ''),
+      channel,
+      mode: 'request',
+    })
   }
 
   async function resendCode() {
     if (pending || resendIn > 0) return
-    setPending(true)
-    setError('')
-    const { response, data } = await sendCode(phone, email)
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || data.message || 'Could not send a sign-in code.')
-      return
-    }
-    setCode('')
-    setResendIn(RESEND_SECONDS)
-    setNotice(
-      data.message ||
-        (channel === 'email'
-          ? 'If this email is on file, we sent a new sign-in code.'
-          : 'If this number is on file, we sent a new sign-in code.'),
-    )
-    document.getElementById('code')?.focus()
+    await dispatchOtpRequest({
+      id: ++otpSeq.current,
+      startedAt: Date.now(),
+      phone,
+      email,
+      channel,
+      mode: 'resend',
+    })
   }
 
   async function verifyCodeValue(rawCode: string) {
@@ -111,25 +214,32 @@ export function LoginForm() {
     verifyLock.current = true
     setPending(true)
     setError('')
-    const response = await fetch('/api/auth/otp/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        phone: channel === 'phone' ? phone : undefined,
-        email: channel === 'email' ? email : undefined,
-        code: nextCode,
-      }),
-    })
-    const data = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
+    try {
+      const response = await fetch('/api/auth/otp/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          phone: channel === 'phone' ? phone : undefined,
+          email: channel === 'email' ? email : undefined,
+          code: nextCode,
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        verifyLock.current = false
+        setError(otpErrorMessage(data.error))
+        setCode('')
+        return
+      }
+      finish(data?.user?.role)
+    } catch {
       verifyLock.current = false
-      setError(otpErrorMessage(data.error))
+      setError('Could not sign in.')
       setCode('')
-      return
+    } finally {
+      setPending(false)
     }
-    finish(data?.user?.role)
   }
 
   async function verifyCode(event: React.FormEvent<HTMLFormElement>) {
@@ -149,22 +259,27 @@ export function LoginForm() {
     setPending(true)
     setError('')
     const form = new FormData(event.currentTarget)
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        email: form.get('email'),
-        password: form.get('password'),
-      }),
-    })
-    const data = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
-      setError(data.error || 'Could not sign in.')
-      return
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          email: form.get('email'),
+          password: form.get('password'),
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Could not sign in.')
+        return
+      }
+      finish(data?.user?.role)
+    } catch {
+      setError('Could not sign in.')
+    } finally {
+      setPending(false)
     }
-    finish(data?.user?.role)
   }
 
   return (
@@ -288,6 +403,8 @@ export function LoginForm() {
             className="btn btn-ghost"
             type="button"
             onClick={() => {
+              abortOtpFlight()
+              setPending(false)
               setCodeSent(false)
               setNotice('')
               setCode('')
@@ -327,6 +444,8 @@ export function LoginForm() {
         className="btn btn-ghost"
         type="button"
         onClick={() => {
+          abortOtpFlight()
+          setPending(false)
           setBackup((value) => !value)
           setError('')
           setCodeSent(false)
