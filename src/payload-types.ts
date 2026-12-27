@@ -239,7 +239,7 @@ export interface NailSet {
   tipCents?: number | null;
   shape?: ('Almond' | 'Coffin' | 'Square' | 'Stiletto' | 'Round' | 'Oval') | null;
   length?: ('Short' | 'Medium' | 'Long') | null;
-  technique?: ('Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Acrylic' | 'Nail Art') | null;
+  technique?: ('Gel-X' | 'Builder Gel' | 'Gel Polish' | 'Nail Art') | null;
   /**
    * Studio tags for seasons, holidays, and signature styles.
    */
