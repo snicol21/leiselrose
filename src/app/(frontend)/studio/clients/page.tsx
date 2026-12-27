@@ -1,8 +1,10 @@
 import { ClientsManager } from '@/components/ClientsManager'
+import { PendingReferrals } from '@/components/PendingReferrals'
 import { isStaff } from '@/lib/access'
 import { getPayloadClient } from '@/lib/payload'
 import { getFullName } from '@/lib/names'
 import { visibleEmail } from '@/lib/phone'
+import { approvedReferralCounts, listPendingReferrals, referredByName } from '@/lib/referrals'
 import {
   emptyClientNailHistory,
   groupClientNailHistory,
@@ -13,10 +15,11 @@ import type { NailSet } from '@/payload-types'
 
 export default async function StudioClientsPage() {
   const payload = await getPayloadClient()
-  const [result, sets] = await Promise.all([
+  const [result, sets, pendingReferrals, referralCounts] = await Promise.all([
     payload.find({
       collection: 'users',
       overrideAccess: true,
+      depth: 1,
       limit: 200,
       sort: 'displayName',
       where: studioClientsWhere(),
@@ -28,6 +31,8 @@ export default async function StudioClientsPage() {
       limit: 1000,
       sort: '-completedAt',
     }),
+    listPendingReferrals(payload),
+    approvedReferralCounts(payload),
   ])
   const historyByClient = groupClientNailHistory(
     sets.docs.map((doc) => {
@@ -50,6 +55,7 @@ export default async function StudioClientsPage() {
     <>
       <h1 className="page-title">Clients & invites</h1>
       <p className="lede">Search by name, phone, or email. Add a client when you are ready to send an invite.</p>
+      <PendingReferrals referrals={pendingReferrals} />
       <ClientsManager
         clients={result.docs.map((client) => ({
           id: client.id,
@@ -65,6 +71,8 @@ export default async function StudioClientsPage() {
           firstSignedInAt: client.firstSignedInAt,
           lastLoginAt: client.lastLoginAt,
           isStudioAdmin: isStaff(client),
+          referredByName: referredByName(client),
+          referredCount: referralCounts.get(client.id) || 0,
           nailHistory: historyByClient.get(client.id) || emptyClientNailHistory(),
         }))}
         loaded

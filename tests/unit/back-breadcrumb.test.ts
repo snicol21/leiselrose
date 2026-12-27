@@ -38,6 +38,7 @@ describe('back breadcrumb visibility', () => {
     expect(shouldShowBackBreadcrumb('/sets/12')).toBe(true)
     expect(shouldShowBackBreadcrumb('/my-nails/12')).toBe(true)
     expect(shouldShowBackBreadcrumb('/login')).toBe(true)
+    expect(shouldShowBackBreadcrumb('/refer/ab23cd34')).toBe(true)
     expect(shouldShowBackBreadcrumb('/receipt/abc')).toBe(true)
     expect(shouldShowBackBreadcrumb('/studio/sets/new')).toBe(true)
     expect(shouldShowBackBreadcrumb('/studio/sets/9')).toBe(true)

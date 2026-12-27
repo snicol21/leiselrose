@@ -23,6 +23,8 @@ export function smsKindLabel(kind: string | null | undefined): string {
       return 'Invite'
     case 'login':
       return 'Login code'
+    case 'referral':
+      return 'Referral'
     default:
       return kind ? String(kind) : 'Text'
   }

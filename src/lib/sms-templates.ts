@@ -20,6 +20,16 @@ export function reminderSmsBody(when: string | Date, person: NamedPerson = {}): 
   return `${clientGreeting(person)} Just a reminder from ${STUDIO_NAME}: see you ${formatDateTime(when)} for your nail appointment. Reply STOP to opt out.`
 }
 
+export function referralAdminSmsBody(opts: {
+  admin?: NamedPerson | null
+  referrerName: string
+  friendName: string
+  studioUrl?: string | null
+}): string {
+  const studioUrl = String(opts.studioUrl || '').trim() || appUrl('/studio/clients')
+  return `${clientGreeting(opts.admin)} ${opts.referrerName} referred ${opts.friendName} to Leisel Rose. Review it in Studio: ${studioUrl}`
+}
+
 export function receiptSmsBody(
   shareToken: string,
   title?: string | null,

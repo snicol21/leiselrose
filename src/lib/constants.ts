@@ -88,6 +88,8 @@ export const SMS_RATE_LIMIT_PER_CLIENT = 3
 export const SMS_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000
 export const SMS_DAILY_STUDIO_LIMIT = 80
 
+export const REFERRAL_NOTE_MAX_LENGTH = 240
+
 export const OTP_TTL_MS = 10 * 60 * 1000
 export const OTP_MAX_ATTEMPTS = 5
 export const OTP_MAX_SENDS_PER_HOUR = 5

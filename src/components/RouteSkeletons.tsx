@@ -99,6 +99,7 @@ export function MyNailsPageSkeleton() {
       <div className="hero-actions">
         <Skeleton className="skeleton-btn" />
       </div>
+      <Skeleton className="skeleton-line" />
       <TimelineSkeleton />
     </SkeletonScreen>
   )

@@ -2,7 +2,7 @@ const STUDIO_SMS_PAGE_SIZE = 20
 const STUDIO_SMS_MAX_LIMIT = 50
 const STUDIO_SMS_PATH = '/studio/sms'
 
-const STUDIO_SMS_KINDS = ['reminder', 'receipt', 'invite', 'login'] as const
+const STUDIO_SMS_KINDS = ['reminder', 'receipt', 'invite', 'login', 'referral'] as const
 const STUDIO_SMS_STATUSES = ['sent', 'dry_run', 'failed', 'skipped_opt_out'] as const
 
 type StudioSmsKind = (typeof STUDIO_SMS_KINDS)[number]

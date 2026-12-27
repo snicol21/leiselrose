@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { isStaff, staffOnlyFieldAccess } from '../lib/access'
 import { syncUserNameFields } from '../lib/names'
 import { normalizePhoneToE164, placeholderEmailForPhone } from '../lib/phone'
+import { isReferralCode, uniqueReferralCode } from '../lib/referral-code'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -42,6 +43,21 @@ export const Users: CollectionConfig = {
     beforeValidate: [
       async ({ data, operation, req, originalDoc }) => {
         syncUserNameFields(data as Record<string, unknown> | undefined, originalDoc)
+        if (data) {
+          const incomingCode = typeof data.referralCode === 'string' ? data.referralCode.trim().toLowerCase() : ''
+          const existingCode =
+            originalDoc && typeof originalDoc.referralCode === 'string'
+              ? originalDoc.referralCode.trim().toLowerCase()
+              : ''
+          if (incomingCode) {
+            data.referralCode = incomingCode
+          } else if (!existingCode) {
+            data.referralCode = await uniqueReferralCode(req.payload)
+          }
+          if (data.referralCode && !isReferralCode(data.referralCode)) {
+            throw new Error('Referral codes must be 8 letters or numbers.')
+          }
+        }
         if (operation === 'create') {
           const existing = await req.payload.count({ collection: 'users', overrideAccess: true })
           if (existing.totalDocs === 0) {
@@ -93,6 +109,8 @@ export const Users: CollectionConfig = {
           if ('lastLoginAt' in next) delete next.lastLoginAt
           if ('lastActivitySeenAt' in next) delete next.lastActivitySeenAt
           if ('alsoClient' in next) delete next.alsoClient
+          if ('referralCode' in next) delete next.referralCode
+          if ('referredBy' in next) delete next.referredBy
           syncUserNameFields(next as Record<string, unknown>, originalDoc)
           return next
         }
@@ -228,6 +246,30 @@ export const Users: CollectionConfig = {
       name: 'lastActivitySeenAt',
       type: 'date',
       admin: { readOnly: true },
+      access: {
+        read: staffOnlyFieldAccess,
+        update: staffOnlyFieldAccess,
+      },
+    },
+    {
+      name: 'referralCode',
+      type: 'text',
+      unique: true,
+      index: true,
+      label: 'Referral code',
+      admin: {
+        readOnly: true,
+        description: 'Personal invite link code for this client.',
+      },
+      access: {
+        update: staffOnlyFieldAccess,
+      },
+    },
+    {
+      name: 'referredBy',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Referred by',
       access: {
         read: staffOnlyFieldAccess,
         update: staffOnlyFieldAccess,

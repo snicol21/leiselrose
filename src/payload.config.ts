@@ -10,6 +10,7 @@ import { Appointments } from './collections/Appointments'
 import { LoginCodes } from './collections/LoginCodes'
 import { Media } from './collections/Media'
 import { NailSets } from './collections/NailSets'
+import { Referrals } from './collections/Referrals'
 import { SmsMessages } from './collections/SmsMessages'
 import { Users } from './collections/Users'
 import { HomepageSettings } from './globals/HomepageSettings'
@@ -30,7 +31,7 @@ export default buildConfig({
       titleSuffix: ' · Leisel Rose Studio',
     },
   },
-  collections: [Users, Media, NailSets, Appointments, SmsMessages, LoginCodes],
+  collections: [Users, Media, NailSets, Appointments, SmsMessages, LoginCodes, Referrals],
   globals: [HomepageSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
