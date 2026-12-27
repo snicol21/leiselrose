@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { DisclosureChevron } from './DisclosureChevron'
-import { LookbookPhotos } from './LookbookPhotos'
 import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
@@ -389,33 +388,10 @@ export function EditSetForm({
     router.refresh()
   }
 
-  const previewPhotos = photos.map((photo) => ({
-    url: photo.url,
-    alt: photo.alt,
-    mimeType: photo.mimeType,
-    filename: photo.filename,
-    focalX: photo.focalX,
-    focalY: photo.focalY,
-    focalZoom: photo.focalZoom,
-  }))
-
   return (
     <div className="stack">
       <section className="panel stack">
         <h2>Photos</h2>
-        {photos.length ? (
-          <LookbookPhotos
-            photos={previewPhotos}
-            share={{
-              title: set.title,
-              path: set.featuredInLookbook
-                ? `/sets/${set.id}`
-                : set.receiptShareToken
-                  ? `/sets/${set.id}?share=${set.receiptShareToken}`
-                  : `/sets/${set.id}`,
-            }}
-          />
-        ) : null}
         {photos.length ? null : (
           <p className="meta">No photos on this set yet. Paid visits can stay photo-less.</p>
         )}
@@ -476,7 +452,7 @@ export function EditSetForm({
           }}
           onAddError={setError}
         />
-        <p className="meta">Tap a photo to reposition the crop. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
+        <p className="meta">Drag the grip to reorder. Slot 1 is the cover. Use Frame to reposition the crop, Set as cover to promote a photo, and Delete to remove one. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
       </section>
 
       <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>
