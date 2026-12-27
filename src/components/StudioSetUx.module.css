@@ -202,30 +202,57 @@
 
 .stickySave {
   position: sticky;
-  bottom: 12px;
+  bottom: 0;
   z-index: 20;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 10px;
+  padding: 8px 12px;
   border: 1px solid var(--line);
-  border-radius: 18px;
-  background: rgb(11 10 12 / 0.96);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  border-radius: 0;
+  background: rgb(11 10 12 / 0.97);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.28);
 }
 
-.stickySave p {
+.stickySaveStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 550;
   white-space: nowrap;
+}
+
+.stickySaveDot {
+  width: 7px;
+  height: 7px;
+  min-width: 7px;
+  border-radius: 999px;
+  background: var(--peach);
+  box-shadow: 0 0 0 3px rgb(244 178 161 / 0.16);
+}
+
+.stickySaveActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.stickySaveActions :global(.btn) {
+  padding: 0 12px;
 }
 
 @media (max-width: 768px), (display-mode: standalone) {
   .stickySave {
-    bottom: 12px;
+    bottom: 0;
     flex-wrap: nowrap;
-    padding: 12px 14px;
+    padding: 8px 12px;
   }
 }
 

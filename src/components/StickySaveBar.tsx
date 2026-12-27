@@ -23,13 +23,15 @@ function getServerPinSnapshot() {
 export function StickySaveBar({
   dirty,
   pending,
-  label,
   formId,
+  onDiscard,
+  saveLabel = 'Save changes',
 }: {
   dirty: boolean
   pending: boolean
-  label: string
   formId: string
+  onDiscard: () => void
+  saveLabel?: string
 }) {
   const pinToShell = useSyncExternalStore(subscribePin, getPinSnapshot, getServerPinSnapshot)
 
@@ -55,17 +57,23 @@ export function StickySaveBar({
   if (!dirty) return null
 
   const bar = (
-    <div className={`${styles.stickySave} sticky-save`}>
-      <p className="meta">Unsaved changes</p>
-      <button className="btn btn-primary" type="submit" form={formId} disabled={pending}>
-        {pending ? 'Saving...' : label}
-      </button>
+    <div className={`${styles.stickySave} sticky-save`} role="region" aria-label="Unsaved changes">
+      <p className={styles.stickySaveStatus}>
+        <span className={styles.stickySaveDot} aria-hidden="true" />
+        Unsaved changes
+      </p>
+      <div className={styles.stickySaveActions}>
+        <button className="btn btn-ghost" type="button" disabled={pending} onClick={onDiscard}>
+          Discard
+        </button>
+        <button className="btn btn-primary" type="submit" form={formId} disabled={pending}>
+          {pending ? 'Saving...' : saveLabel}
+        </button>
+      </div>
     </div>
   )
 
-  if (pinToShell) {
-    const shell = document.querySelector('.site-shell')
-    if (shell) return createPortal(bar, shell)
-  }
+  const shell = document.querySelector('.site-shell')
+  if (shell) return createPortal(bar, shell)
   return bar
 }

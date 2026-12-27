@@ -44,6 +44,7 @@ export function LogSetForm({
   defaultClientId?: string
 }) {
   const router = useRouter()
+  const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -70,6 +71,21 @@ export function LogSetForm({
 
   function markDirty() {
     setDirty(true)
+  }
+
+  function discardChanges() {
+    formRef.current?.reset()
+    for (const photo of photos) URL.revokeObjectURL(photo.url)
+    objectUrlsRef.current = []
+    setPhotos([])
+    setTags([])
+    setColorTags([])
+    setVibeTags([])
+    setClientId(defaultClientId || '')
+    setCompletedAtOverride(null)
+    setSendReceiptSms(false)
+    setError('')
+    setDirty(false)
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -125,7 +141,14 @@ export function LogSetForm({
   }
 
   return (
-    <form id="log-set-form" className="stack" onSubmit={onSubmit} onInput={markDirty} onChange={markDirty}>
+    <form
+      ref={formRef}
+      id="log-set-form"
+      className="stack"
+      onSubmit={onSubmit}
+      onInput={markDirty}
+      onChange={markDirty}
+    >
       <div className="field">
         <p className="meta">Photos & clips</p>
         <SetPhotoGrid
@@ -319,7 +342,7 @@ export function LogSetForm({
       <button className="btn btn-primary" type="submit" disabled={pending}>
         {pending ? 'Saving...' : 'Save finished set'}
       </button>
-      <StickySaveBar dirty={dirty} pending={pending} label="Save finished set" formId="log-set-form" />
+      <StickySaveBar dirty={dirty} pending={pending} formId="log-set-form" onDiscard={discardChanges} />
     </form>
   )
 }
