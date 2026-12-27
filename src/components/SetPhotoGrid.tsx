@@ -213,11 +213,6 @@ export function SetPhotoGrid({
     commitOrder(moveItem(items, index, nextIndex))
   }
 
-  function setAsCover(index: number) {
-    if (disabled || index <= 0) return
-    commitOrder(moveItem(items, index, 0))
-  }
-
   const framingItem = framingId ? items.find((item) => item.id === framingId) : null
   const fromIndex = draggingId ? items.findIndex((item) => item.id === draggingId) : -1
 
@@ -252,45 +247,45 @@ export function SetPhotoGrid({
               role="listitem"
               data-photo-id={item.id}
             >
-              <div className={styles.media}>
-                <button
-                  className={styles.photoButton}
-                  type="button"
-                  disabled={disabled || Boolean(draggingId)}
-                  aria-label={isCover ? 'Reposition cover photo' : `Reposition photo ${visualIndex + 1}`}
-                  onClick={() => setFramingId(item.id)}
-                >
-                  <SetMedia
-                    media={item.media}
-                    className={styles.thumb}
-                    alt={item.media.alt || `Photo ${index + 1}`}
-                    display="thumb"
-                    loading="lazy"
-                  />
-                </button>
-                {isCover ? <span className={styles.coverBadge}>Cover</span> : null}
-                <button
-                  className={styles.handle}
-                  type="button"
-                  disabled={disabled}
-                  aria-label={`Reorder photo ${index + 1}. Use arrow keys to move.`}
-                  onPointerDown={(event) => onHandlePointerDown(event, item.id)}
-                  onPointerMove={onHandlePointerMove}
-                  onPointerUp={finishDrag}
-                  onPointerCancel={finishDrag}
-                  onLostPointerCapture={finishDrag}
-                  onKeyDown={(event) => onHandleKeyDown(event, index)}
-                >
-                  <span className={styles.grip} aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                </button>
-              </div>
+              <button
+                className={styles.photoButton}
+                type="button"
+                disabled={disabled || Boolean(draggingId)}
+                aria-label={
+                  isCover ? 'Adjust crop and zoom for cover photo' : `Adjust crop and zoom for photo ${visualIndex + 1}`
+                }
+                onClick={() => setFramingId(item.id)}
+              >
+                <SetMedia
+                  media={item.media}
+                  className={styles.thumb}
+                  alt={item.media.alt || `Photo ${index + 1}`}
+                  display="thumb"
+                  loading="lazy"
+                />
+              </button>
+              {isCover ? <span className={styles.coverBadge}>Cover</span> : null}
+              <button
+                className={styles.handle}
+                type="button"
+                disabled={disabled}
+                aria-label={`Reorder photo ${index + 1}. Use arrow keys to move.`}
+                onPointerDown={(event) => onHandlePointerDown(event, item.id)}
+                onPointerMove={onHandlePointerMove}
+                onPointerUp={finishDrag}
+                onPointerCancel={finishDrag}
+                onLostPointerCapture={finishDrag}
+                onKeyDown={(event) => onHandleKeyDown(event, index)}
+              >
+                <span className={styles.grip} aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </button>
               {confirming ? (
                 <div className={styles.confirm}>
                   <p>Remove this photo?</p>
@@ -310,38 +305,15 @@ export function SetPhotoGrid({
                   </button>
                 </div>
               ) : (
-                <div className={styles.actions}>
-                  {index === 0 ? null : (
-                    <button
-                      className={styles.coverAction}
-                      type="button"
-                      disabled={disabled || Boolean(draggingId)}
-                      onClick={() => setAsCover(index)}
-                    >
-                      Set as cover
-                    </button>
-                  )}
-                  <div className={styles.actionRow}>
-                    <button
-                      className={styles.action}
-                      type="button"
-                      disabled={disabled || Boolean(draggingId)}
-                      aria-label={`Frame photo ${index + 1}`}
-                      onClick={() => setFramingId(item.id)}
-                    >
-                      Frame
-                    </button>
-                    <button
-                      className={`${styles.action} ${styles.deleteAction}`}
-                      type="button"
-                      disabled={disabled || Boolean(draggingId)}
-                      aria-label={`Delete photo ${index + 1}`}
-                      onClick={() => setConfirmRemoveId(item.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
+                <button
+                  className={styles.remove}
+                  type="button"
+                  disabled={disabled || Boolean(draggingId)}
+                  aria-label={`Remove photo ${visualIndex + 1}`}
+                  onClick={() => setConfirmRemoveId(item.id)}
+                >
+                  ×
+                </button>
               )}
             </article>
           )
