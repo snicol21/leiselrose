@@ -32,7 +32,7 @@ Pass means:
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: header, inner scroll root, footer, and Studio tab bar when signed in as staff.
 3. On `/legal`, tapping Privacy, SMS Policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
 
-`pnpm verify:pwa` is the on-demand WebKit harness for that live pass. It is not part of default CI. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
+`pnpm verify:pwa` is the on-demand harness for that live pass. It is not part of default CI. One command runs desktop Chromium at 1440x900, mobile WebKit at 390x844, and standalone PWA emulation together. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
 
 If a live browser pass is out of scope, run the automated invariants in `pnpm check:hygiene` and `pnpm test` and report the live shell/hash checks as inconclusive.
 
@@ -80,7 +80,12 @@ Prefer existing harnesses:
 - PWA visual harness, whenever a PR touches UI, shared shell, or PWA layout: `pnpm verify:pwa`
 - HTTP: `GET` the route, then follow redirects
 
-`pnpm verify:pwa` drives Playwright WebKit at iPhone 390x844 (`hasTouch`, `isMobile`, `deviceScaleFactor` 3) in a normal mobile viewport and in standalone PWA emulation. Default base URL is `http://localhost:3000`. Point it at a preview or production host with `PLAYWRIGHT_BASE_URL`:
+`pnpm verify:pwa` drives three projects in one on-demand command:
+
+- Desktop Chromium at 1440x900: `/`, `/lookbook`, `/login`, `/legal`. Pass means zero console and page errors, zero horizontal overflow, a visible home hero wordmark, and healthy lookbook media (muted inline autoplay and poster presence on videos).
+- Playwright WebKit at iPhone 390x844 (`hasTouch`, `isMobile`, `deviceScaleFactor` 3) in a normal mobile viewport and in standalone PWA emulation.
+
+Default base URL is `http://localhost:3000`. Point it at a preview or production host with `PLAYWRIGHT_BASE_URL`:
 
 ```bash
 pnpm verify:pwa
@@ -88,7 +93,7 @@ PLAYWRIGHT_BASE_URL=https://your-preview.vercel.app pnpm verify:pwa
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 ```
 
-Public routes: `/`, `/lookbook`, `/legal`. Studio `/studio` and `/studio/sets` run only when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set. Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install WebKit once with `pnpm exec playwright install webkit` if the browser is missing.
+Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. Studio `/studio` and `/studio/sets` run only when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set. Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install browsers once with `pnpm exec playwright install chromium webkit` if they are missing. Do not add those browser binaries to GitHub Actions CI.
 
 Phone width already triggers the shared shell through `@media (max-width: 768px), (display-mode: standalone)`. The standalone project also patches `matchMedia('(display-mode: standalone)')` and applies the 390x844 standalone safe-area floor, because Linux Playwright WebKit cannot flip the CSS `display-mode` feature by itself.
 
@@ -109,7 +114,7 @@ Capture the action and the resulting state.
 
 - Automated: command, exit code, and failing assertion text
 - Live UI: screenshot at 390x844 with the route visible, plus the URL after the action
-- PWA harness: before-scroll and after-scroll PNGs from `pnpm verify:pwa`, plus `/legal` jump shots
+- PWA harness: before-scroll and after-scroll PNGs from `pnpm verify:pwa`, plus `/legal` jump shots and desktop 1440x900 route shots
 - Hash jumps: URL hash, target heading in view, and absence of the loading skeleton
 - Auth gates: redirect Location or landed path
 - Privacy: public HTML/JSON with no client name, email, phone, or street address

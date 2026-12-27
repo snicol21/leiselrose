@@ -7,11 +7,12 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 - App URL: `http://localhost:3000`
 - Seed staff with `pnpm seed:admins` and demo sets with `SEED_DEMO=true pnpm seed:demo`
 - Phone proof viewport: 390x844
+- Desktop proof viewport: 1440x900
 - Shared shell on every frontend route: `src/app/(frontend)/layout.tsx` (`.site-shell`, `.site-scroll[data-scroll-root]`), `src/app/(frontend)/template.tsx` (`.page-enter`), `src/app/(frontend)/globals.css`, `src/components/NavigationSkeleton.tsx`, `src/components/IosResumeRepaint.tsx`
 - Studio routes also use `src/app/(frontend)/studio/layout.tsx`
 - Never drive an instance this run did not start
 - Lean default proof is `pnpm check:hygiene` and `pnpm test`
-- UI, shared shell, or PWA layout PRs also run `pnpm verify:pwa` (localhost or `PLAYWRIGHT_BASE_URL`)
+- UI, shared shell, or PWA layout PRs also run `pnpm verify:pwa` (localhost or `PLAYWRIGHT_BASE_URL`). That command covers desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA.
 
 ## Shared shell files
 
@@ -39,7 +40,7 @@ Blast radius: a PR that touches any of those files must verify 390x844 plus stan
 
 - Automated proof: `pnpm check:hygiene` and `pnpm test`
 - PWA visual proof, when UI or shared shell is in scope: `pnpm verify:pwa`
-- Live proof, when in scope: screenshot at 390x844 and the URL after the action
+- Live proof, when in scope: screenshot at 390x844 and the URL after the action, plus desktop 1440x900 when the combined harness runs
 - Hash proof: URL hash, target heading, no stuck skeleton
 - Do not mark a skipped live check as passed
 
