@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { EmptyState } from '@/components/EmptyState'
+import { StudioSmsFilters } from '@/components/StudioSmsFilters'
 import { StudioSmsPager } from '@/components/StudioSmsPager'
 import { formatStudioDateTime } from '@/lib/analytics'
 import { getFullName } from '@/lib/names'
@@ -10,7 +11,9 @@ import {
   firstSearchParam,
   needsCanonicalStudioSmsPage,
   studioSmsFilterParams,
+  studioSmsHasActiveFilters,
   studioSmsLogHref,
+  studioSmsShowingLabel,
 } from '@/lib/studio-sms-log'
 import { getStudioSmsLogPage } from '@/lib/studio-sms-query'
 import type { SmsMessage, User } from '@/payload-types'
@@ -41,13 +44,18 @@ export default async function StudioSmsPage({
   }
 
   const messages = feed.docs
+  const filtered = studioSmsHasActiveFilters(feed.query)
 
   return (
     <>
       <h1 className="page-title">SMS activity log</h1>
       <p className="lede">Every outbound text is logged here for studio admins.</p>
+      <StudioSmsFilters query={feed.query} />
       {messages.length ? (
         <>
+          {feed.totalPages <= 1 ? (
+            <p className="meta sms-log-count">{studioSmsShowingLabel(feed)}</p>
+          ) : null}
           <StudioSmsPager meta={feed} extras={preserved} />
           <div className="sms-cards">
             {messages.map((sms) => (
@@ -92,13 +100,17 @@ export default async function StudioSmsPage({
           </div>
           <StudioSmsPager meta={feed} extras={preserved} />
         </>
-      ) : feed.query.kind || feed.query.status || feed.query.q ? (
+      ) : filtered ? (
         <EmptyState
           title="No matching texts"
-          body="Nothing in the SMS log matches this view. Go back to page 1 to see the full log."
+          body={
+            feed.query.kind
+              ? 'Nothing in the SMS log matches this type. Show all texts to see the full log.'
+              : 'Nothing in the SMS log matches this view. Go back to page 1 to see the full log.'
+          }
           action={
             <Link className="btn btn-primary" href="/studio/sms">
-              Back to page 1
+              {feed.query.kind ? 'Show all texts' : 'Back to page 1'}
             </Link>
           }
         />
