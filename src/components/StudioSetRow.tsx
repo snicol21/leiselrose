@@ -89,6 +89,7 @@ export function StudioSetRow({
           photoUrl={sharePhotoUrl ?? (photo && !isVideoMedia(photo) ? photo.url : null)}
           iconOnly
         />
+        <Link className={styles.actionsHit} href={href} tabIndex={-1} aria-hidden="true" />
         <Link className={styles.editCue} href={href}>
           Edit <span aria-hidden="true">›</span>
         </Link>

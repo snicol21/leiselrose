@@ -91,7 +91,8 @@
 }
 
 .share,
-.editCue {
+.editCue,
+.actionsHit {
   position: relative;
   z-index: 2;
   pointer-events: auto;
@@ -104,6 +105,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.actionsHit {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: var(--tap);
+  min-height: var(--tap);
 }
 
 .share {

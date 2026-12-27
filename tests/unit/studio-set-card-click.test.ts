@@ -1,8 +1,9 @@
+import { spawn, type ChildProcess } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { chromium, type Browser } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
+import { chromium, type Browser, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { StudioSetRow } from '../../src/components/StudioSetRow'
 
@@ -81,7 +82,7 @@ function fixtureHtml() {
       ${GLOBALS}
       ${CSS.replace(/:global\(([^)]+)\)/g, '$1')}
       body { margin: 0; background: #0b0a0c; color: #fff; }
-      .setRow, .media, .copy, .actions, .cardLink, .share, .editCue, .interactive { }
+      .setRow, .media, .copy, .actions, .cardLink, .share, .editCue, .interactive, .actionsHit { }
       article.set-row { width: 358px; }
     </style>
   </head>
@@ -99,6 +100,7 @@ function fixtureHtml() {
       </div>
       <div class="actions interactive">
         <button class="share" type="button" aria-label="Share set">Share</button>
+        <a class="actionsHit" href="/studio/sets/12" tabindex="-1" aria-hidden="true"></a>
         <a class="editCue" href="/studio/sets/12">Edit</a>
       </div>
     </article>
@@ -115,6 +117,7 @@ describe('Studio set card stretched link', () => {
     expect(html).toMatch(/<h2[^>]*>\s*<a[^>]*href="\/studio\/sets\/12"[^>]*>Peach Glass Almonds<\/a>/)
     expect(html).toContain('aria-label="Share set"')
     expect(html).toMatch(/<a[^>]*href="\/studio\/sets\/12"[^>]*>Edit/)
+    expect(html).toMatch(/<a[^>]*class="[^"]*actionsHit[^"]*"[^>]*href="\/studio\/sets\/12"/)
     expect(nestedInteractive(html)).toBe(false)
     expect(html).not.toContain('\u2014')
     expect(ROW).not.toContain('\u2014')
@@ -130,8 +133,11 @@ describe('Studio set card stretched link', () => {
     expect(CSS).toMatch(/\.cardLink::after \{[\s\S]*?inset: 0;/)
     expect(CSS).toMatch(/\.cardLink::after \{[\s\S]*?z-index: 1;/)
     expect(CSS).toMatch(/\.setRow \{[\s\S]*?position: relative;/)
-    expect(CSS).toMatch(/\.share,\s*\.editCue \{[\s\S]*?z-index: 2;/)
-    expect(CSS).toMatch(/\.share,\s*\.editCue \{[\s\S]*?pointer-events: auto;/)
+    expect(ROW).toContain('className={styles.actionsHit}')
+    expect(CSS).toMatch(/\.share,\s*\.editCue,\s*\.actionsHit \{[\s\S]*?z-index: 2;/)
+    expect(CSS).toMatch(/\.share,\s*\.editCue,\s*\.actionsHit \{[\s\S]*?pointer-events: auto;/)
+    expect(CSS).toMatch(/\.actionsHit \{[\s\S]*?flex: 1 1 auto;/)
+    expect(CSS).toMatch(/\.actionsHit \{[\s\S]*?align-self: stretch;/)
     expect(CSS).toContain('.setRow:has(.cardLink:focus-visible)')
     expect(BROWSER).toContain('headingLevel={2}')
     expect(BROWSER).not.toContain('<h2>{set.title}</h2>')
@@ -173,6 +179,7 @@ describe('Studio set card hit targets at 390x844', () => {
       const share = document.querySelector('.share') as HTMLElement
       const edit = document.querySelector('.editCue') as HTMLElement
       const actions = document.querySelector('.actions') as HTMLElement
+      const actionsHit = document.querySelector('.actionsHit') as HTMLElement
 
       function targetAt(node: HTMLElement) {
         const box = node.getBoundingClientRect()
@@ -189,11 +196,12 @@ describe('Studio set card hit targets at 390x844', () => {
 
       const cardBox = card.getBoundingClientRect()
       const empty = document.elementFromPoint(cardBox.right - 18, cardBox.top + 18)
+      const shareBox = share.getBoundingClientRect()
+      const editBox = edit.getBoundingClientRect()
       const actionsBox = actions.getBoundingClientRect()
-      const emptyActions = document.elementFromPoint(
-        actionsBox.left + actionsBox.width / 2,
-        actionsBox.top + actionsBox.height / 2,
-      )
+      const gapX = (shareBox.right + editBox.left) / 2
+      const gapY = actionsBox.top + actionsBox.height / 2
+      const emptyActions = document.elementFromPoint(gapX, gapY)
 
       return {
         thumb: targetAt(thumb),
@@ -207,7 +215,9 @@ describe('Studio set card hit targets at 390x844', () => {
         emptyActions: {
           href: emptyActions?.closest('a')?.getAttribute('href') ?? null,
           button: emptyActions?.closest('button')?.getAttribute('aria-label') ?? null,
+          className: (emptyActions as HTMLElement | null)?.className ?? null,
         },
+        actionsHit: targetAt(actionsHit),
       }
     })
 
@@ -217,6 +227,8 @@ describe('Studio set card hit targets at 390x844', () => {
     expect(hits.empty.href).toBe('/studio/sets/12')
     expect(hits.emptyActions.href).toBe('/studio/sets/12')
     expect(hits.emptyActions.button).toBeNull()
+    expect(hits.emptyActions.className).toContain('actionsHit')
+    expect(hits.actionsHit.href).toBe('/studio/sets/12')
     expect(hits.share.buttonLabel).toBe('Share set')
     expect(hits.share.href).toBeNull()
     expect(hits.edit.href).toBe('/studio/sets/12')
@@ -224,4 +236,130 @@ describe('Studio set card hit targets at 390x844', () => {
 
     await page.close()
   })
+})
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'leisel@example.com'
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || ''
+
+async function appReachable(url: string) {
+  try {
+    const response = await fetch(url, { redirect: 'manual' })
+    return response.status > 0
+  } catch {
+    return false
+  }
+}
+
+async function waitForApp(url: string, timeoutMs = 90000) {
+  const started = Date.now()
+  while (Date.now() - started < timeoutMs) {
+    if (await appReachable(url)) return
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+  throw new Error(`Next.js app did not become ready at ${url}`)
+}
+
+async function loginAsAdmin(page: Page) {
+  const response = await page.request.post(`${APP_URL}/api/auth/login`, {
+    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
+  })
+  expect(response.ok()).toBe(true)
+}
+
+async function openStudioCards(page: Page, pathName: string) {
+  await page.goto(`${APP_URL}${pathName}`, { waitUntil: 'networkidle' })
+  const card = page.locator('article.set-row').first()
+  await card.waitFor({ state: 'visible' })
+  await card.scrollIntoViewIfNeeded()
+  return card
+}
+
+async function gapMidpoint(card: ReturnType<Page['locator']>) {
+  const share = await card.locator('button[aria-label="Share set"]').boundingBox()
+  const edit = await card.locator('a', { hasText: 'Edit' }).boundingBox()
+  if (!share || !edit) throw new Error('Share or Edit control is missing from the set card')
+  return {
+    x: (share.x + share.width + edit.x) / 2,
+    y: share.y + share.height / 2,
+  }
+}
+
+describe.skipIf(!ADMIN_PASSWORD)('Studio set card live app hit targets at 390x844', () => {
+  let browser: Browser
+  let server: ChildProcess | null = null
+
+  beforeAll(async () => {
+    if (!(await appReachable(`${APP_URL}/login`))) {
+      const startCmd = existsSync(path.join(ROOT, '.next')) ? 'start' : 'dev'
+      server = spawn('pnpm', [startCmd], {
+        cwd: ROOT,
+        env: process.env,
+        stdio: 'ignore',
+      })
+      await waitForApp(`${APP_URL}/login`)
+    }
+    browser = await launchBrowser()
+  }, 120000)
+
+  afterAll(async () => {
+    await browser?.close()
+    if (server?.pid) {
+      server.kill('SIGTERM')
+    }
+  })
+
+  it.each(['/studio/sets', '/studio'] as const)(
+    'opens the editor from the Share to Edit gap on %s and keeps Share on the list',
+    async (pathName) => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+      await loginAsAdmin(page)
+
+      const card = await openStudioCards(page, pathName)
+      const live = await page.evaluate(() => {
+        const row = document.querySelector('article.set-row') as HTMLElement
+        const actions = row.querySelector('[class*="actions"]') as HTMLElement
+        const hit = row.querySelector('[class*="actionsHit"]') as HTMLElement
+        const share = row.querySelector('button[aria-label="Share set"]') as HTMLElement
+        const edit = [...row.querySelectorAll('a')].find((node) => /Edit/.test(node.textContent || '')) as HTMLElement
+        const shareBox = share.getBoundingClientRect()
+        const editBox = edit.getBoundingClientRect()
+        const gap = document.elementFromPoint((shareBox.right + editBox.left) / 2, (shareBox.top + shareBox.bottom) / 2)
+        const actionsStyle = getComputedStyle(actions)
+        const hitStyle = getComputedStyle(hit)
+        return {
+          hashedModuleCss: [...row.classList].some((name) => name.includes('setRow')),
+          actionsPointerEvents: actionsStyle.pointerEvents,
+          actionsZIndex: actionsStyle.zIndex,
+          hitPointerEvents: hitStyle.pointerEvents,
+          hitHref: hit.getAttribute('href'),
+          gapClass: (gap as HTMLElement | null)?.className ?? null,
+          gapHref: gap?.closest('a')?.getAttribute('href') ?? null,
+        }
+      })
+
+      expect(live.hashedModuleCss).toBe(true)
+      expect(live.actionsPointerEvents).toBe('none')
+      expect(live.actionsZIndex).toBe('2')
+      expect(live.hitHref).toMatch(/^\/studio\/sets\/\d+$/)
+      expect(live.hitPointerEvents).toBe('auto')
+      expect(live.gapHref).toBe(live.hitHref)
+      expect(String(live.gapClass)).toContain('actionsHit')
+      expect(GLOBALS).toContain('.set-row')
+      expect(CSS).toContain('.actionsHit')
+
+      const point = await gapMidpoint(card)
+      await page.mouse.click(point.x, point.y)
+      await page.waitForURL(/\/studio\/sets\/\d+$/, { timeout: 15000 })
+      expect(page.url()).toContain(live.hitHref)
+
+      const shareCard = await openStudioCards(page, pathName)
+      await shareCard.locator('button[aria-label="Share set"]').click()
+      await page.locator('[role="dialog"]').waitFor({ state: 'visible' })
+      expect(page.url()).toContain(pathName)
+      expect(page.url()).not.toMatch(/\/studio\/sets\/\d+$/)
+
+      await page.close()
+    },
+  )
 })
