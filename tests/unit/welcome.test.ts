@@ -1,9 +1,32 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { welcomeInviteSmsBody } from '../../src/lib/sms-templates'
-import { canClientSignIn, clientInviteStatus, clientInviteStatusLabel, welcomeInviteMessage } from '../../src/lib/invite-status'
+import {
+  canClientSignIn,
+  clientInviteStatus,
+  clientInviteStatusLabel,
+  welcomeInviteMessage,
+} from '../../src/lib/invite-status'
+import { welcomeLoginUrl } from '../../src/lib/otp'
 import { hasWelcomeInviteContact, placeholderEmailForPhone } from '../../src/lib/phone'
 
+const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL
+
+function withProductionAppUrl<T>(fn: () => T): T {
+  process.env.NEXT_PUBLIC_APP_URL = 'https://leiselrose.com'
+  try {
+    return fn()
+  } finally {
+    if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+    else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL
+  }
+}
+
 describe('welcome invite helpers', () => {
+  afterEach(() => {
+    if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+    else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL
+  })
+
   it('blocks disabled clients and keeps admins able to sign in', () => {
     expect(canClientSignIn({ role: 'client', accountEnabled: false })).toBe(false)
     expect(canClientSignIn({ role: 'client', accountEnabled: true })).toBe(true)
@@ -17,11 +40,45 @@ describe('welcome invite helpers', () => {
     )
     expect(clientInviteStatus({ inviteAcceptedAt: '2026-12-25T00:00:00.000Z' })).toBe('Active')
     expect(clientInviteStatusLabel({ accountEnabled: false })).toBe('Not invited yet')
-    const message = welcomeInviteMessage({ phone: '+15555550101' })
-    expect(message).toContain('https://leiselrose.com/login')
-    expect(message).toContain('6-digit code')
-    expect(message).toContain('Add to Home Screen')
-    expect(welcomeInviteSmsBody({ phone: '+15555550101' })).toContain('leiselrose.com/login')
+    withProductionAppUrl(() => {
+      const loginUrl = welcomeLoginUrl()
+      expect(loginUrl).toBe('https://leiselrose.com/login')
+      const message = welcomeInviteMessage({ firstName: 'Sarah', loginUrl })
+      expect(message).toBe(
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen.',
+      )
+      expect(welcomeInviteSmsBody({ firstName: 'Sarah', loginUrl })).toBe(
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+      )
+    })
+  })
+
+  it('personalizes the welcome SMS with a trimmed first name', () => {
+    withProductionAppUrl(() => {
+      expect(welcomeInviteSmsBody({ firstName: '  Sarah  ' })).toBe(
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+      )
+    })
+  })
+
+  it('falls back to the first word of a combined name when first name is missing', () => {
+    withProductionAppUrl(() => {
+      expect(welcomeInviteSmsBody({ displayName: 'Sarah Lane' })).toBe(
+        'Hi Sarah! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+      )
+      expect(welcomeInviteSmsBody({ name: 'Sarah Lane' })).toContain('Hi Sarah!')
+    })
+  })
+
+  it('uses a blank greeting when first name and full name are missing', () => {
+    withProductionAppUrl(() => {
+      expect(welcomeInviteSmsBody({ firstName: '   ', displayName: '' })).toBe(
+        'Hi! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen. Reply STOP to opt out.',
+      )
+      expect(welcomeInviteMessage({})).toBe(
+        'Hi! Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at https://leiselrose.com/login using this phone number. Tip: in Safari, tap Share > Add to Home Screen.',
+      )
+    })
   })
 
   it('enables welcome send when a client has a phone, a real email, or both', () => {

@@ -1,14 +1,14 @@
 import { STUDIO_NAME } from './constants'
 import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
+import { welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
 
-export function inviteSmsBody(inviteUrl: string): string {
-  return `${STUDIO_NAME}: you're invited. Sign in with your phone number at ${inviteUrl} Reply STOP to opt out.`
+export function inviteSmsBody(inviteUrl: string, opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteSmsBody({ ...opts, loginUrl: inviteUrl })
 }
 
-export function welcomeInviteSmsBody(opts: { phone?: string | null; email?: string | null }): string {
-  const channel = opts.phone ? 'phone number' : opts.email ? 'email address' : 'phone number or email'
-  return `${STUDIO_NAME}: welcome! Sign in at https://leiselrose.com/login with your ${channel} and the 6-digit code we send you. Tip: in Safari, tap Share, then Add to Home Screen. Reply STOP to opt out.`
+export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
+  return `${welcomeInviteMessage(opts)} Reply STOP to opt out.`
 }
 
 export function loginCodeSmsBody(code: string): string {

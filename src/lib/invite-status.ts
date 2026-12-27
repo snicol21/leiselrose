@@ -1,9 +1,8 @@
 import type { User } from '@/payload-types'
 import { isStaff } from './access'
 import { formatShortDate } from './analytics'
-import { isPlaceholderEmail, normalizePhoneToE164, visibleEmail } from './phone'
-
-const WELCOME_LOGIN_URL = 'https://leiselrose.com/login'
+import { appUrl } from './app-url'
+import { getFirstName, type NamedPerson } from './names'
 
 export type ClientInviteStatus = 'Not Invited' | 'Invited' | 'Active'
 
@@ -36,14 +35,18 @@ export function clientInviteStatusLabel(
   return 'Not invited yet'
 }
 
-export function welcomeInviteMessage(opts: { phone?: string | null; email?: string | null }): string {
-  const channel = normalizePhoneToE164(opts.phone)
-    ? 'phone number'
-    : visibleEmail(opts.email) || (!isPlaceholderEmail(opts.email) && opts.email)
-      ? 'email address'
-      : 'phone number or email'
-  return [
-    `Welcome to Leisel Rose! Sign in at ${WELCOME_LOGIN_URL} with your ${channel} and the 6-digit code we send you.`,
-    'Tip: in Safari, tap Share, then Add to Home Screen.',
-  ].join(' ')
+export type WelcomeInviteCopyOpts = NamedPerson & {
+  loginUrl?: string | null
+}
+
+function welcomeInviteLoginUrl(loginUrl?: string | null): string {
+  const trimmed = String(loginUrl || '').trim()
+  return trimmed || appUrl('/login')
+}
+
+export function welcomeInviteMessage(opts: WelcomeInviteCopyOpts = {}): string {
+  const firstName = getFirstName(opts)
+  const greeting = firstName ? `Hi ${firstName}!` : 'Hi!'
+  const loginUrl = welcomeInviteLoginUrl(opts.loginUrl)
+  return `${greeting} Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at ${loginUrl} using this phone number. Tip: in Safari, tap Share > Add to Home Screen.`
 }

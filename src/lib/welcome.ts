@@ -10,6 +10,7 @@ import {
 import { sendStudioSms } from './sms'
 import { welcomeInviteSmsBody } from './sms-templates'
 import { welcomeInviteMessage } from './invite-status'
+import { welcomeLoginUrl } from './otp'
 
 export async function enableAndSendWelcomeInvite(opts: {
   payload: Payload
@@ -27,10 +28,13 @@ export async function enableAndSendWelcomeInvite(opts: {
   }
 
   const welcomeSentAt = new Date().toISOString()
-  const welcomeMessage = welcomeInviteMessage({
-    phone: opts.client.phone,
-    email: opts.client.email,
-  })
+  const welcomeCopy = {
+    firstName: opts.client.firstName,
+    lastName: opts.client.lastName,
+    displayName: opts.client.displayName,
+    loginUrl: welcomeLoginUrl(),
+  }
+  const welcomeMessage = welcomeInviteMessage(welcomeCopy)
 
   await opts.payload.update({
     collection: 'users',
@@ -51,10 +55,7 @@ export async function enableAndSendWelcomeInvite(opts: {
         smsOptIn: opts.client.smsOptedOutAt ? false : true,
       },
       kind: 'invite',
-      body: welcomeInviteSmsBody({
-        phone,
-        email: opts.client.email,
-      }),
+      body: welcomeInviteSmsBody(welcomeCopy),
       skipStudioRateLimit: true,
     })
     return {
