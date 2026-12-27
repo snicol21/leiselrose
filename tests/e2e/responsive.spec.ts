@@ -17,6 +17,7 @@ for (const route of routes) {
         .filter((node) => {
           const style = window.getComputedStyle(node)
           if (style.display === 'none' || style.visibility === 'hidden') return false
+          if (node.classList.contains('skip-link') && document.activeElement !== node) return false
           const rect = node.getBoundingClientRect()
           if (rect.width === 0 || rect.height === 0) return false
           return rect.height < 44 || rect.width < 44
