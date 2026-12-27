@@ -6,10 +6,10 @@
   align-items: center;
   gap: 8px;
   width: max-content;
-  max-width: calc(100% - 8px);
+  max-width: calc(100% - (var(--floating-chrome-gap, 4px) * 2));
   min-width: 0;
   min-height: 44px;
-  margin: 0 0 14px 4px;
+  margin: 0 0 14px var(--floating-chrome-gap, 4px);
   padding: 2px 10px 2px 2px;
   border: 1px solid var(--glass-border, rgb(244 178 161 / 0.22));
   border-radius: 16px;
