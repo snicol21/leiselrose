@@ -10,6 +10,7 @@ import { getStudioActivityPage } from '@/lib/studio-activity-query'
 import { shareImageUrl } from '@/lib/media'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
+import '@/components/section-head.css'
 
 export default async function StudioHomePage() {
   const payload = await getPayloadClient()
@@ -94,8 +95,8 @@ export default async function StudioHomePage() {
       <section className="section">
         <div className="section-head">
           <h2>Recent sets</h2>
-          <Link className="nav-link" href="/studio/sets">
-            See all
+          <Link className="section-head-link" href="/studio/sets">
+            See all <span aria-hidden="true">›</span>
           </Link>
         </div>
         <div className="stack">
