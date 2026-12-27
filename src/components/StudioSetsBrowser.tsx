@@ -186,9 +186,9 @@ export function StudioSetsBrowser({
               tags={set.tags}
               colorTags={set.colorTags}
               vibeTags={set.vibeTags}
+              headingLevel={2}
             >
               <>
-                <h2>{set.title}</h2>
                 <p className="meta">
                   {[set.clientName || 'Unassigned', formatDate(set.completedAt)]
                     .filter(Boolean)

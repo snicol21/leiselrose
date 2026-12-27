@@ -19,6 +19,7 @@ export function StudioSetRow({
   tags = [],
   colorTags = [],
   vibeTags = [],
+  headingLevel = 2,
   children,
 }: {
   id: number
@@ -41,14 +42,16 @@ export function StudioSetRow({
   tags?: NailSetTag[]
   colorTags?: string[]
   vibeTags?: string[]
-  children: ReactNode
+  headingLevel?: 2 | 3
+  children?: ReactNode
 }) {
   const money = formatStudioSetListMoney(priceCents, tipCents)
   const tagItems = activeTagItems({ tags, colorTags, vibeTags })
+  const Heading = headingLevel === 3 ? 'h3' : 'h2'
+  const href = `/studio/sets/${id}`
 
   return (
     <article className={`panel set-row ${styles.setRow}`}>
-      <Link className={styles.hit} href={`/studio/sets/${id}`} aria-label={`Edit ${title}`} />
       <div className={`card-media set-row-media ${styles.media}`}>
         {photo ? (
           <SetMedia media={photo} className="set-row-thumb" alt={photo.alt} compactBadge display="thumb" loading="lazy" />
@@ -57,6 +60,11 @@ export function StudioSetRow({
         )}
       </div>
       <div className={`${styles.copy}`}>
+        <Heading>
+          <Link className={styles.cardLink} href={href}>
+            {title}
+          </Link>
+        </Heading>
         {children}
         {money ? <p className={`meta ${styles.money}`}>{money}</p> : null}
         {tagItems.length ? (
@@ -81,7 +89,7 @@ export function StudioSetRow({
           photoUrl={sharePhotoUrl ?? (photo && !isVideoMedia(photo) ? photo.url : null)}
           iconOnly
         />
-        <Link className={styles.editCue} href={`/studio/sets/${id}`}>
+        <Link className={styles.editCue} href={href}>
           Edit <span aria-hidden="true">›</span>
         </Link>
       </div>
