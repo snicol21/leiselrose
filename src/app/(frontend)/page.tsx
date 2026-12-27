@@ -5,6 +5,7 @@ import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getLeiselsPicks, getPublicLookbook, getSeasonalSpotlight } from '@/lib/queries'
+import '@/components/section-head.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,8 +55,8 @@ export default async function HomePage() {
         <section className="section">
           <div className="section-head">
             <h2>Seasonal & Holiday Spotlight</h2>
-            <Link className="nav-link" href="/lookbook?tag=holiday">
-              See all
+            <Link className="section-head-link" href="/lookbook?tag=holiday">
+              See all <span aria-hidden="true">›</span>
             </Link>
           </div>
           <div className="pick-strip">
@@ -76,8 +77,8 @@ export default async function HomePage() {
       <section className="section">
         <div className="section-head">
           <h2>Leisel&apos;s Picks</h2>
-          <Link className="nav-link" href="/lookbook">
-            See all
+          <Link className="section-head-link" href="/lookbook">
+            See all <span aria-hidden="true">›</span>
           </Link>
         </div>
         {picks.length ? (

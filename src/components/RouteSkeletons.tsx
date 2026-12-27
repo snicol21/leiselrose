@@ -17,6 +17,7 @@ import {
 import { BackBreadcrumbBarSkeleton } from '@/components/BackBreadcrumbBarSkeleton'
 import '@/app/(frontend)/studio-track-c.css'
 import '@/components/public-ux.css'
+import '@/components/section-head.css'
 
 export function HomePageSkeleton() {
   return (
