@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { LegalConsentNote } from '@/components/LegalConsentNote'
+import { PhoneInput } from '@/components/PhoneInput'
 import { REFERRAL_NOTE_MAX_LENGTH } from '@/lib/constants'
 import { REFERRAL_SENT_MESSAGE } from '@/lib/referral-share'
 
@@ -71,14 +72,11 @@ export function ReferralRequestForm({
       </div>
       <div className="field">
         <label htmlFor="referral-phone">Phone number</label>
-        <input
+        <PhoneInput
           id="referral-phone"
           name="phone"
-          type="tel"
-          inputMode="tel"
           autoComplete="tel"
           enterKeyHint="next"
-          placeholder="(801) 555-1234"
           required
         />
       </div>

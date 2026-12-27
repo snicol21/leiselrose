@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { PhoneInput } from './PhoneInput'
 import { RoleSettings } from './RoleSettings'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { useToast } from './ToastProvider'
@@ -147,7 +148,7 @@ export function AdminsManager({
         <p className="meta">Add a phone number, an email address, or both.</p>
         <div className="field">
           <label htmlFor="phone">Phone number</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="(801) 555-1234" />
+          <PhoneInput id="phone" name="phone" autoComplete="tel" enterKeyHint="next" />
         </div>
         <div className="field">
           <label htmlFor="email">Email address</label>
