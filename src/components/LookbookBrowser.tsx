@@ -187,7 +187,7 @@ export function LookbookBrowser({
         aria-hidden={panelState.hidden}
         inert={panelState.inert}
       >
-        <div className="lookbook-filter-panel-inner">
+        <div className="surface-expand-inner lookbook-filter-panel-inner">
         <div className="lookbook-filter-panel-body">
         {options.tags.length ? (
           <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">

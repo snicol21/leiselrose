@@ -1,4 +1,4 @@
-export const PLACEHOLDER_EMAIL_DOMAIN = 'clients.leiselrose.invalid'
+const PLACEHOLDER_EMAIL_DOMAIN = 'clients.leiselrose.invalid'
 
 export function normalizePhoneToE164(value?: string | null): string | null {
   if (!value) return null
@@ -24,7 +24,7 @@ export function normalizePhoneToE164(value?: string | null): string | null {
   return null
 }
 
-export function phoneDigits(value?: string | null): string | null {
+function phoneDigits(value?: string | null): string | null {
   const normalized = normalizePhoneToE164(value)
   if (!normalized) return null
   return normalized.replace(/\D/g, '')

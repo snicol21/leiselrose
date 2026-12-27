@@ -1,81 +1,56 @@
 import { NextResponse } from 'next/server'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getPayloadClient } from '@/lib/payload'
+import { jsonError } from '@/lib/http'
 import { parsePhotoFraming } from '@/lib/photo-framing'
 import { revalidateStudioPaths } from '@/lib/revalidate'
-import { photoIdsOf, relationId, toStudioSetRecord } from '@/lib/studio-sets'
+import { requireStaffNailSet, studioSetResponse } from '@/lib/studio-route'
+import { photoIdsOf, relationId } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
 export const maxDuration = 60
+
+async function loadSetPhoto(params: Promise<{ id: string; photoId: string }>) {
+  const { id, photoId } = await params
+  const loaded = await requireStaffNailSet(id)
+  if (loaded.error) return { error: loaded.error }
+
+  const current = photoIdsOf(loaded.set)
+  const mediaId = Number(photoId)
+  if (!current.includes(mediaId)) return { error: jsonError('That photo is not on this set.', 404) }
+  return { id, payload: loaded.payload, set: loaded.set, current, mediaId }
+}
 
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string; photoId: string }> },
 ) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
-  const { id, photoId } = await params
-  const payload = await getPayloadClient()
+  const loaded = await loadSetPhoto(params)
+  if ('error' in loaded) return loaded.error
 
-  let set: NailSet
-  try {
-    set = (await payload.findByID({
-      collection: 'nail-sets',
-      id,
-      overrideAccess: true,
-      depth: 1,
-    })) as NailSet
-  } catch {
-    return jsonError('Set not found.', 404)
-  }
-
-  const current = photoIdsOf(set)
-  const removeId = Number(photoId)
-  if (!current.includes(removeId)) return jsonError('That photo is not on this set.', 404)
-
-  const updated = (await payload.update({
+  const updated = (await loaded.payload.update({
     collection: 'nail-sets',
-    id,
+    id: loaded.id,
     overrideAccess: true,
     depth: 1,
-    data: { photos: current.filter((item) => item !== removeId) },
+    data: { photos: loaded.current.filter((item) => item !== loaded.mediaId) },
   })) as NailSet
-  revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
-  return NextResponse.json({ set: toStudioSetRecord(updated) })
+  revalidateStudioPaths({ setId: loaded.id, clientId: relationId(loaded.set.client) })
+  return NextResponse.json(studioSetResponse(updated))
 }
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string; photoId: string }> },
 ) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
-  const { id, photoId } = await params
-  const payload = await getPayloadClient()
-
-  let set: NailSet
-  try {
-    set = (await payload.findByID({
-      collection: 'nail-sets',
-      id,
-      overrideAccess: true,
-      depth: 1,
-    })) as NailSet
-  } catch {
-    return jsonError('Set not found.', 404)
-  }
-
-  const current = photoIdsOf(set)
-  const mediaId = Number(photoId)
-  if (!current.includes(mediaId)) return jsonError('That photo is not on this set.', 404)
+  const loaded = await loadSetPhoto(params)
+  if ('error' in loaded) return loaded.error
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>
   const parsed = parsePhotoFraming(body)
   if (!parsed.data) return jsonError(parsed.error || 'Choose a valid photo framing.')
 
-  await payload.update({
+  await loaded.payload.update({
     collection: 'media',
-    id: mediaId,
+    id: loaded.mediaId,
     overrideAccess: true,
     data: {
       focalX: parsed.data.focalX,
@@ -84,12 +59,12 @@ export async function PATCH(
     },
   })
 
-  const updated = (await payload.findByID({
+  const updated = (await loaded.payload.findByID({
     collection: 'nail-sets',
-    id,
+    id: loaded.id,
     overrideAccess: true,
     depth: 1,
   })) as NailSet
-  revalidateStudioPaths({ setId: id, clientId: relationId(set.client) })
-  return NextResponse.json({ set: toStudioSetRecord(updated) })
+  revalidateStudioPaths({ setId: loaded.id, clientId: relationId(loaded.set.client) })
+  return NextResponse.json(studioSetResponse(updated))
 }

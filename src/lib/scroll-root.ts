@@ -1,12 +1,12 @@
 export const SCROLL_ROOT_SELECTOR = '[data-scroll-root]'
 
-export function isScrollableElement(node: Element | null | undefined): node is HTMLElement {
+function isScrollableElement(node: Element | null | undefined): node is HTMLElement {
   if (!(node instanceof HTMLElement)) return false
   const overflowY = window.getComputedStyle(node).overflowY
   return overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay'
 }
 
-export function getScrollRootElement(): HTMLElement | null {
+function getScrollRootElement(): HTMLElement | null {
   if (typeof document === 'undefined') return null
   const root = document.querySelector(SCROLL_ROOT_SELECTOR)
   return isScrollableElement(root) ? root : null

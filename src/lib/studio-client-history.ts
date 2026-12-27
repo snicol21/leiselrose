@@ -1,6 +1,6 @@
 import { formatShortDate } from './analytics'
 
-export const CLIENT_RECENT_SET_THUMB_LIMIT = 4
+const CLIENT_RECENT_SET_THUMB_LIMIT = 4
 
 export type ClientNailHistorySetInput = {
   id: number
@@ -21,7 +21,7 @@ export type ClientNailHistorySetInput = {
   clientId?: number | null
 }
 
-export type ClientRecentSetThumb = {
+type ClientRecentSetThumb = {
   id: number
   title: string
   thumbnailUrl: string

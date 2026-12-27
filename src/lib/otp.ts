@@ -17,12 +17,12 @@ import { loginCodeSmsBody } from './sms-templates'
 
 const dryRunCodes = new Map<string, string>()
 
-export const GENERIC_OTP_RESPONSE = {
+const GENERIC_OTP_RESPONSE = {
   ok: true,
   message: 'If this number is on file, we sent a sign-in code.',
 }
 
-export const GENERIC_EMAIL_OTP_RESPONSE = {
+const GENERIC_EMAIL_OTP_RESPONSE = {
   ok: true,
   message: 'If this email is on file, we sent a sign-in code.',
 }
@@ -52,10 +52,6 @@ export function getDryRunLoginCode(phone: string): string | null {
   return dryRunCodes.get(normalized) || null
 }
 
-export function clearDryRunLoginCodes() {
-  dryRunCodes.clear()
-}
-
 async function findUserByPhone(payload: Payload, phone: string): Promise<User | null> {
   const result = await payload.find({
     collection: 'users',
@@ -77,81 +73,64 @@ async function findUserByEmail(payload: Payload, email: string): Promise<User | 
   return (result.docs[0] as User | undefined) ?? null
 }
 
-export async function requestLoginCode(payload: Payload, rawPhone: string) {
-  const phone = normalizePhoneToE164(rawPhone)
-  if (!phone) {
-    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: false }
-  }
+type LoginCodeChannel = 'phone' | 'email'
 
-  const client = await findUserByPhone(payload, phone)
-  if (!client || !canClientSignIn(client)) {
-    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: false }
-  }
-
+async function loginCodeSendState(payload: Payload, channel: LoginCodeChannel, value: string) {
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+  const where = {
+    and: [{ [channel]: { equals: value } }, { createdAt: { greater_than: hourAgo } }],
+  }
   const recent = await payload.find({
     collection: 'login-codes',
     overrideAccess: true,
     limit: 1,
     sort: '-createdAt',
-    where: {
-      and: [{ phone: { equals: phone } }, { createdAt: { greater_than: hourAgo } }],
-    },
+    where,
   })
   const hourCount = await payload.count({
     collection: 'login-codes',
     overrideAccess: true,
-    where: {
-      and: [{ phone: { equals: phone } }, { createdAt: { greater_than: hourAgo } }],
-    },
+    where,
   })
+  return { latest: recent.docs[0], hourCount: hourCount.totalDocs }
+}
 
-  const latest = recent.docs[0]
+function loginCodeRateLimited(latest: { createdAt?: string | null } | undefined, hourCount: number) {
   if (latest?.createdAt && Date.now() - new Date(latest.createdAt).getTime() < OTP_RESEND_COOLDOWN_MS) {
-    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: true }
+    return true
   }
-  if (hourCount.totalDocs >= OTP_MAX_SENDS_PER_HOUR) {
-    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: true }
-  }
+  return hourCount >= OTP_MAX_SENDS_PER_HOUR
+}
 
-  const code = generateLoginCode()
+async function storeLoginCode(
+  payload: Payload,
+  clientId: number,
+  channel: LoginCodeChannel,
+  value: string,
+  code: string,
+) {
   await payload.create({
     collection: 'login-codes',
     overrideAccess: true,
     data: {
-      phone,
-      client: client.id,
+      [channel]: value,
+      client: clientId,
       codeHash: hashLoginCode(code),
       expiresAt: new Date(Date.now() + OTP_TTL_MS).toISOString(),
       attempts: 0,
     },
   })
-
-  if (!isSmsConfigured()) {
-    dryRunCodes.set(phone, code)
-    console.info('[sms:otp-dry-run]', { toPhone: phone, code })
-  }
-
-  await sendStudioSms({
-    payload,
-    client: { ...client, smsOptIn: true, smsOptedOutAt: null },
-    kind: 'login',
-    body: loginCodeSmsBody(code),
-    skipStudioRateLimit: true,
-  })
-
-  return { ...GENERIC_OTP_RESPONSE, sent: true, rateLimited: false }
 }
 
-export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCode: string) {
-  const phone = normalizePhoneToE164(rawPhone)
+async function verifyStoredLoginCode(
+  payload: Payload,
+  client: User,
+  channel: LoginCodeChannel,
+  value: string,
+  rawCode: string,
+) {
   const code = String(rawCode || '').replace(/\D/g, '')
-  if (!phone || code.length !== 6) {
-    return { ok: false as const, error: 'Could not sign in.' }
-  }
-
-  const client = await findUserByPhone(payload, phone)
-  if (!client || !canClientSignIn(client)) {
+  if (!value || code.length !== 6) {
     return { ok: false as const, error: 'Could not sign in.' }
   }
 
@@ -161,7 +140,7 @@ export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCod
     limit: 1,
     sort: '-createdAt',
     where: {
-      and: [{ phone: { equals: phone } }, { consumedAt: { exists: false } }],
+      and: [{ [channel]: { equals: value } }, { consumedAt: { exists: false } }],
     },
   })
   const record = latest.docs[0]
@@ -194,6 +173,55 @@ export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCod
 
   const signedIn = await recordSuccessfulLogin(payload, client)
   return { ok: true as const, user: signedIn }
+}
+
+export async function requestLoginCode(payload: Payload, rawPhone: string) {
+  const phone = normalizePhoneToE164(rawPhone)
+  if (!phone) {
+    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: false }
+  }
+
+  const client = await findUserByPhone(payload, phone)
+  if (!client || !canClientSignIn(client)) {
+    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: false }
+  }
+
+  const sendState = await loginCodeSendState(payload, 'phone', phone)
+  if (loginCodeRateLimited(sendState.latest, sendState.hourCount)) {
+    return { ...GENERIC_OTP_RESPONSE, sent: false, rateLimited: true }
+  }
+
+  const code = generateLoginCode()
+  await storeLoginCode(payload, client.id, 'phone', phone, code)
+
+  if (!isSmsConfigured()) {
+    dryRunCodes.set(phone, code)
+    console.info('[sms:otp-dry-run]', { toPhone: phone, code })
+  }
+
+  await sendStudioSms({
+    payload,
+    client: { ...client, smsOptIn: true, smsOptedOutAt: null },
+    kind: 'login',
+    body: loginCodeSmsBody(code),
+    skipStudioRateLimit: true,
+  })
+
+  return { ...GENERIC_OTP_RESPONSE, sent: true, rateLimited: false }
+}
+
+export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCode: string) {
+  const phone = normalizePhoneToE164(rawPhone)
+  if (!phone) {
+    return { ok: false as const, error: 'Could not sign in.' }
+  }
+
+  const client = await findUserByPhone(payload, phone)
+  if (!client || !canClientSignIn(client)) {
+    return { ok: false as const, error: 'Could not sign in.' }
+  }
+
+  return verifyStoredLoginCode(payload, client, 'phone', phone, rawCode)
 }
 
 export async function requestEmailLoginCode(payload: Payload, rawEmail: string) {
@@ -220,44 +248,13 @@ export async function requestEmailLoginCode(payload: Payload, rawEmail: string) 
     }
   }
 
-  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString()
-  const recent = await payload.find({
-    collection: 'login-codes',
-    overrideAccess: true,
-    limit: 1,
-    sort: '-createdAt',
-    where: {
-      and: [{ email: { equals: email } }, { createdAt: { greater_than: hourAgo } }],
-    },
-  })
-  const hourCount = await payload.count({
-    collection: 'login-codes',
-    overrideAccess: true,
-    where: {
-      and: [{ email: { equals: email } }, { createdAt: { greater_than: hourAgo } }],
-    },
-  })
-
-  const latest = recent.docs[0]
-  if (latest?.createdAt && Date.now() - new Date(latest.createdAt).getTime() < OTP_RESEND_COOLDOWN_MS) {
-    return { ...GENERIC_EMAIL_OTP_RESPONSE, sent: false, rateLimited: true }
-  }
-  if (hourCount.totalDocs >= OTP_MAX_SENDS_PER_HOUR) {
+  const sendState = await loginCodeSendState(payload, 'email', email)
+  if (loginCodeRateLimited(sendState.latest, sendState.hourCount)) {
     return { ...GENERIC_EMAIL_OTP_RESPONSE, sent: false, rateLimited: true }
   }
 
   const code = generateLoginCode()
-  await payload.create({
-    collection: 'login-codes',
-    overrideAccess: true,
-    data: {
-      email,
-      client: client.id,
-      codeHash: hashLoginCode(code),
-      expiresAt: new Date(Date.now() + OTP_TTL_MS).toISOString(),
-      attempts: 0,
-    },
-  })
+  await storeLoginCode(payload, client.id, 'email', email, code)
 
   const delivered = await sendLoginCodeEmail({ to: email, code })
   if (!delivered.ok) {
@@ -275,8 +272,7 @@ export async function requestEmailLoginCode(payload: Payload, rawEmail: string) 
 
 export async function verifyEmailLoginCode(payload: Payload, rawEmail: string, rawCode: string) {
   const email = normalizeEmail(rawEmail)
-  const code = String(rawCode || '').replace(/\D/g, '')
-  if (!email || code.length !== 6) {
+  if (!email) {
     return { ok: false as const, error: 'Could not sign in.' }
   }
 
@@ -285,45 +281,7 @@ export async function verifyEmailLoginCode(payload: Payload, rawEmail: string, r
     return { ok: false as const, error: 'Could not sign in.' }
   }
 
-  const latest = await payload.find({
-    collection: 'login-codes',
-    overrideAccess: true,
-    limit: 1,
-    sort: '-createdAt',
-    where: {
-      and: [{ email: { equals: email } }, { consumedAt: { exists: false } }],
-    },
-  })
-  const record = latest.docs[0]
-  if (!record) {
-    return { ok: false as const, error: 'Could not sign in.' }
-  }
-  if (new Date(record.expiresAt).getTime() <= Date.now()) {
-    return { ok: false as const, error: 'That code has expired. Request a new one.' }
-  }
-  if ((record.attempts || 0) >= OTP_MAX_ATTEMPTS) {
-    return { ok: false as const, error: 'Too many attempts. Request a new code.' }
-  }
-
-  if (!loginCodesMatch(code, record.codeHash)) {
-    await payload.update({
-      collection: 'login-codes',
-      id: record.id,
-      overrideAccess: true,
-      data: { attempts: (record.attempts || 0) + 1 },
-    })
-    return { ok: false as const, error: OTP_MISMATCH_ERROR }
-  }
-
-  await payload.update({
-    collection: 'login-codes',
-    id: record.id,
-    overrideAccess: true,
-    data: { consumedAt: new Date().toISOString() },
-  })
-
-  const signedIn = await recordSuccessfulLogin(payload, client)
-  return { ok: true as const, user: signedIn }
+  return verifyStoredLoginCode(payload, client, 'email', email, rawCode)
 }
 
 export function welcomeLoginUrl() {

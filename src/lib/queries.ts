@@ -7,7 +7,7 @@ import {
   type HomepageSpotlightSettings,
 } from './homepage-spotlight'
 import { readHomepageSpotlight } from './homepage-spotlight-store'
-import { filterLookbookSets, seasonalLookbookSets, type LookbookFilters } from './lookbook-filters'
+import { filterLookbookSets, type LookbookFilters } from './lookbook-filters'
 import { getPayloadClient } from './payload'
 import {
   toPublicLookbookSet,
@@ -83,11 +83,6 @@ export async function getLeiselsPicks(): Promise<PublicLookbookSet[]> {
   const sets = await getPublicLookbook()
   const picks = sets.filter((set) => set.leiselsPick)
   return (picks.length ? picks : sets).slice(0, 8)
-}
-
-export async function getSeasonalSpotlight(): Promise<PublicLookbookSet[]> {
-  const sets = await getPublicLookbook()
-  return seasonalLookbookSets(sets).slice(0, 8)
 }
 
 export async function getHomepageSpotlightSettings(): Promise<HomepageSpotlightSettings> {

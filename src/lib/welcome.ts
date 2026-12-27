@@ -11,14 +11,6 @@ import { sendStudioSms } from './sms'
 import { welcomeInviteSmsBody } from './sms-templates'
 import { welcomeInviteMessage } from './invite-status'
 
-export {
-  WELCOME_LOGIN_URL,
-  canClientSignIn,
-  clientInviteStatus,
-  welcomeInviteMessage,
-  type ClientInviteStatus,
-} from './invite-status'
-
 export async function enableAndSendWelcomeInvite(opts: {
   payload: Payload
   client: User

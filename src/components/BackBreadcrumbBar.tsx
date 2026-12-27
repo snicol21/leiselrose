@@ -1,16 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useMemo, useSyncExternalStore } from 'react'
 import {
   applyLookbookReturnHref,
   backBreadcrumbForPath,
-  canUseHistoryBack,
   previousPathFor,
+  resolveBackHref,
   shouldShowBackBreadcrumb,
 } from '@/lib/back-breadcrumb'
-import { LOOKBOOK_QUERY_EVENT, lookbookListHref, readLookbookQuery } from '@/lib/lookbook-filters'
+import { LOOKBOOK_QUERY_EVENT, readLookbookQuery } from '@/lib/lookbook-filters'
 import { requestRouteProgress } from '@/lib/route-progress'
 import './back-breadcrumb.css'
 
@@ -40,7 +40,6 @@ export function BackBreadcrumbBar({
   lookbookQuery?: string
 }) {
   const pathname = usePathname()
-  const router = useRouter()
   const previousPath = useSyncExternalStore(
     subscribePreviousPath,
     () => previousPathFor(window.sessionStorage, pathname, document.referrer, window.location.origin),
@@ -59,29 +58,21 @@ export function BackBreadcrumbBar({
 
   if (!shouldShowBackBreadcrumb(pathname) || !model) return null
 
-  const lookbookFallback = pathname.startsWith('/lookbook/')
-    ? lookbookListHref(savedLookbookQuery)
-    : null
-  const resolvedFallback = lookbookFallback || fallbackHref || model.fallbackHref
-
-  function goBack() {
-    requestRouteProgress()
-    if (
-      canUseHistoryBack({
-        referrer: document.referrer,
-        origin: window.location.origin,
-        historyLength: window.history.length,
-      })
-    ) {
-      router.back()
-      return
-    }
-    router.push(resolvedFallback)
-  }
+  const resolvedFallback = resolveBackHref({
+    pathname,
+    fallbackHref,
+    modelFallbackHref: model.fallbackHref,
+    lookbookQuery: savedLookbookQuery,
+  })
 
   return (
     <nav className="back-breadcrumb-bar" aria-label="Back and breadcrumbs">
-      <button className="back-breadcrumb-back" type="button" onClick={goBack} aria-label="Back">
+      <Link
+        className="back-breadcrumb-back"
+        href={resolvedFallback}
+        aria-label="Back"
+        onClick={() => requestRouteProgress()}
+      >
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
           <path
             d="M18.5 12H5.5M11 6.5 5.5 12 11 17.5"
@@ -93,7 +84,7 @@ export function BackBreadcrumbBar({
           />
         </svg>
         Back
-      </button>
+      </Link>
       <ol className="back-breadcrumb-trail">
         {model.crumbs.map((crumb, index) => {
           const last = index === model.crumbs.length - 1

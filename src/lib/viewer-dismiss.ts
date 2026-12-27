@@ -1,6 +1,6 @@
-export const VIEWER_DISMISS_SWIPE_PX = 70
-export const VIEWER_DISMISS_DISTANCE_PX = 118
-export const VIEWER_DISMISS_VELOCITY = 0.55
+const VIEWER_DISMISS_SWIPE_PX = 70
+const VIEWER_DISMISS_DISTANCE_PX = 118
+const VIEWER_DISMISS_VELOCITY = 0.55
 export const VIEWER_GESTURE_LOCK_PX = 10
 
 export function isViewerDismissSwipe(dx: number, dy: number, threshold = VIEWER_DISMISS_SWIPE_PX) {

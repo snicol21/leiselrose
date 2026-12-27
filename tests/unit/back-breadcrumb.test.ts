@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   applyLookbookReturnHref,
@@ -7,9 +9,15 @@ import {
   pathFromReferrer,
   previousPathFor,
   rememberPathVisit,
+  resolveBackHref,
   shouldShowBackBreadcrumb,
 } from '../../src/lib/back-breadcrumb'
 import { lookbookListHref } from '../../src/lib/lookbook-filters'
+
+const ROOT = path.resolve(__dirname, '../..')
+const BACK_BAR = readFileSync(path.join(ROOT, 'src/components/BackBreadcrumbBar.tsx'), 'utf8')
+const BACK_CSS = readFileSync(path.join(ROOT, 'src/components/back-breadcrumb.css'), 'utf8')
+const NAV_SKELETON = readFileSync(path.join(ROOT, 'src/components/NavigationSkeleton.tsx'), 'utf8')
 
 describe('back breadcrumb visibility', () => {
   it('hides the bar on top-level client and studio tabs', () => {
@@ -130,6 +138,25 @@ describe('breadcrumb trails and fallbacks', () => {
     expect(lookbookListHref('')).toBe('/lookbook')
   })
 
+  it('always resolves Back to a deterministic parent href, including saved Lookbook filters', () => {
+    expect(
+      resolveBackHref({
+        pathname: '/lookbook/12',
+        fallbackHref: '/lookbook',
+        lookbookQuery: '?shape=Almond&tag=chrome',
+      }),
+    ).toBe('/lookbook?shape=Almond&tag=chrome')
+    expect(
+      resolveBackHref({
+        pathname: '/studio/sets/9',
+        fallbackHref: '/studio/sets',
+        modelFallbackHref: '/studio/sets',
+      }),
+    ).toBe('/studio/sets')
+    expect(resolveBackHref({ pathname: '/studio/clients/4/preview' })).toBe('/studio/clients/4')
+    expect(resolveBackHref({ pathname: '/login' })).toBe('/')
+  })
+
   it('does not rewrite non-lookbook breadcrumbs with a saved lookbook query', () => {
     const model = backBreadcrumbForPath('/sets/12', 'Holiday Chrome')
     expect(applyLookbookReturnHref(model!, '/sets/12', '?shape=Almond').crumbs[0]?.href).toBe('/lookbook')
@@ -149,5 +176,33 @@ describe('in-app path memory', () => {
     expect(rememberPathVisit(storage, '/sets/12')).toBe('/my-nails')
     expect(rememberPathVisit(storage, '/sets/12')).toBe('/my-nails')
     expect(previousPathFor(storage, '/sets/12', '', 'https://leiselrose.com')).toBe('/my-nails')
+  })
+})
+
+describe('reliable back and breadcrumb activation', () => {
+  it('renders Back as a parent link instead of history.back()', () => {
+    expect(BACK_BAR).toContain('href={resolvedFallback}')
+    expect(BACK_BAR).toContain('resolveBackHref')
+    expect(BACK_BAR).toContain('<Link href={crumb.href}>{crumb.label}</Link>')
+    expect(BACK_BAR).not.toContain('router.back()')
+    expect(BACK_BAR).not.toContain('canUseHistoryBack')
+    expect(BACK_BAR).not.toContain('\u2014')
+  })
+
+  it('keeps breadcrumb controls as active tap targets', () => {
+    expect(BACK_CSS).toContain('pointer-events: auto;')
+    expect(BACK_CSS).toContain('touch-action: manipulation;')
+    expect(BACK_CSS).toMatch(/\.back-breadcrumb-trail a \{[\s\S]*?min-height: 44px;/)
+    expect(BACK_CSS).toContain(".back-breadcrumb-bar[aria-hidden='true']")
+  })
+
+  it('does not hide the tapped page during the click that starts navigation', () => {
+    expect(NAV_SKELETON).toContain('NAVIGATION_SKELETON_SHOW_DELAY_MS')
+    expect(NAV_SKELETON).toContain('schedulePending')
+    expect(NAV_SKELETON).toContain('shouldRevealNavigationSkeleton')
+    expect(NAV_SKELETON).not.toMatch(
+      /nextHost\?\.classList\.add\('is-route-pending'\)\s*\n\s*setHost\(nextHost\)\s*\n\s*setPendingPath\(next\.pathname\)/,
+    )
+    expect(NAV_SKELETON).not.toContain('\u2014')
   })
 })

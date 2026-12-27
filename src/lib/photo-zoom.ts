@@ -1,6 +1,6 @@
 export const MIN_ZOOM = 1
-export const MAX_ZOOM = 4
-export const DOUBLE_TAP_ZOOM = 2.5
+const MAX_ZOOM = 4
+const DOUBLE_TAP_ZOOM = 2.5
 export const DOUBLE_TAP_MS = 280
 
 export function clampZoom(value: number): number {

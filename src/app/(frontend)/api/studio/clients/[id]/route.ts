@@ -1,23 +1,19 @@
 import { NextResponse } from 'next/server'
 import { normalizeEmail } from '@/lib/email'
-import { jsonError, requireStaffRequest } from '@/lib/http'
-import { getFullName, parsePersonNameInput } from '@/lib/names'
-import { getPayloadClient } from '@/lib/payload'
+import { jsonError, requireStaffPayload } from '@/lib/http'
+import { parsePersonNameInput } from '@/lib/names'
 import { isPlaceholderEmail, normalizePhoneToE164, placeholderEmailForPhone, visibleEmail } from '@/lib/phone'
-import { canOpenStudioClientHistory } from '@/lib/studio-clients'
+import { canOpenStudioClientHistory, findUserByUniqueField, loadStudioUserById, toStudioClientSummary } from '@/lib/studio-clients'
+import { requireStaffClientRequest } from '@/lib/studio-route'
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
+  const staff = await requireStaffPayload()
+  if (staff.error) return staff.error
   const { id } = await params
-  const payload = await getPayloadClient()
+  const payload = staff.payload
   try {
-    const client = await payload.findByID({
-      collection: 'users',
-      id,
-      overrideAccess: true,
-    })
-    if (!(await canOpenStudioClientHistory(payload, client))) return jsonError('Client not found.', 404)
+    const client = await loadStudioUserById(payload, id)
+    if (!client || !(await canOpenStudioClientHistory(payload, client))) return jsonError('Client not found.', 404)
     const sets = await payload.find({
       collection: 'nail-sets',
       overrideAccess: true,
@@ -26,15 +22,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       where: { client: { equals: client.id } },
     })
     return NextResponse.json({
-      client: {
-        id: client.id,
-        firstName: client.firstName,
-        lastName: client.lastName,
-        displayName: getFullName(client) || client.displayName,
-        email: visibleEmail(client.email),
-        phone: client.phone,
-        smsOptIn: client.smsOptIn,
-      },
+      client: toStudioClientSummary(client),
       sets: sets.docs.map((set) => ({
         id: set.id,
         title: set.title,
@@ -48,20 +36,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireStaffRequest()
-  if (auth.error) return auth.error
-  const { id } = await params
+  const staff = await requireStaffClientRequest(params)
+  if (staff.error) return staff.error
   const body = await request.json().catch(() => ({}))
-  const payload = await getPayloadClient()
+  const payload = staff.payload
+  const client = staff.client
 
   try {
-    const client = await payload.findByID({
-      collection: 'users',
-      id,
-      overrideAccess: true,
-    })
-    if (client.role !== 'client') return jsonError('Client not found.', 404)
-
     const parsedName = parsePersonNameInput({
       firstName: body.firstName ?? client.firstName,
       lastName: body.lastName === undefined ? client.lastName : body.lastName,
@@ -78,23 +59,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     if (phoneInput && !phone) return jsonError('Enter a valid phone number.')
 
-    if (phone && phone !== client.phone) {
-      const duplicatePhone = await payload.find({
-        collection: 'users',
-        overrideAccess: true,
-        limit: 1,
-        where: { phone: { equals: phone } },
-      })
-      if (duplicatePhone.totalDocs > 0) return jsonError('That phone number is already on file.')
+    if (phone && phone !== client.phone && (await findUserByUniqueField(payload, 'phone', phone))) {
+      return jsonError('That phone number is already on file.')
     }
-    if (email && email !== client.email) {
-      const duplicateEmail = await payload.find({
-        collection: 'users',
-        overrideAccess: true,
-        limit: 1,
-        where: { email: { equals: email } },
-      })
-      if (duplicateEmail.totalDocs > 0) return jsonError('That email address is already on file.')
+    if (email && email !== client.email && (await findUserByUniqueField(payload, 'email', email))) {
+      return jsonError('That email address is already on file.')
     }
 
     const nextEmail = email || (phone ? placeholderEmailForPhone(phone) : client.email)
@@ -116,15 +85,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       },
     })
 
-    return NextResponse.json({
-      id: updated.id,
-      firstName: updated.firstName,
-      lastName: updated.lastName,
-      displayName: getFullName(updated) || updated.displayName,
-      email: visibleEmail(updated.email),
-      phone: updated.phone,
-      smsOptIn: updated.smsOptIn,
-    })
+    return NextResponse.json(toStudioClientSummary(updated))
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not update client.'
     return jsonError(message)

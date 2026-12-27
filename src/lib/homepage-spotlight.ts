@@ -1,10 +1,11 @@
 import { NAIL_SET_TAGS, SEASONAL_TAGS, isNailSetTag } from './constants'
+import { freeformTagsOf } from './freeform-tags'
 import type { PublicLookbookSet } from './privacy'
 
 export const DEFAULT_SPOTLIGHT_TITLE = 'Seasonal & Holiday Spotlight'
 export const DEFAULT_SPOTLIGHT_TAG = 'holiday'
-export const SPOTLIGHT_TITLE_MAX = 80
-export const SPOTLIGHT_TAG_MAX = 40
+const SPOTLIGHT_TITLE_MAX = 80
+const SPOTLIGHT_TAG_MAX = 40
 
 export type HomepageSpotlightSettings = {
   spotlightEnabled: boolean
@@ -28,12 +29,12 @@ export type HomepageSpotlightDraft = HomepageSpotlightSettings
 
 const SEASONAL_TAG_SET = new Set<string>(SEASONAL_TAGS)
 
-export function normalizeSpotlightTitle(value: unknown): string {
+function normalizeSpotlightTitle(value: unknown): string {
   const title = String(value ?? '').trim()
   return title || DEFAULT_SPOTLIGHT_TITLE
 }
 
-export function normalizeSpotlightTag(value: unknown): string {
+function normalizeSpotlightTag(value: unknown): string {
   return String(value ?? '').trim()
 }
 
@@ -66,7 +67,7 @@ export function homepageSpotlightFromUnknown(value: unknown): HomepageSpotlightS
   })
 }
 
-export function homepageSpotlightSnapshot(settings: HomepageSpotlightDraft): string {
+function homepageSpotlightSnapshot(settings: HomepageSpotlightDraft): string {
   return JSON.stringify({
     spotlightEnabled: Boolean(settings.spotlightEnabled),
     spotlightTitle: String(settings.spotlightTitle ?? ''),
@@ -85,7 +86,7 @@ export function saveSpotlightDisabled(isDirty: boolean, isSaving: boolean): bool
   return !isDirty || isSaving
 }
 
-export function setHasSpotlightTag(set: SpotlightTagSet, tag: string): boolean {
+function setHasSpotlightTag(set: SpotlightTagSet, tag: string): boolean {
   const needle = tag.trim().toLowerCase()
   if (!needle) return false
   const pools = [...(set.tags || []), ...(set.colorTags || []), ...(set.vibeTags || [])]
@@ -201,17 +202,9 @@ export function featuredLookbookTagSets(
     })
     .map((set) => ({
       tags: Array.isArray(set.tags) ? set.tags.map((tag) => String(tag)) : [],
-      colorTags: freeformTagList(set.colorTags),
-      vibeTags: freeformTagList(set.vibeTags),
+      colorTags: freeformTagsOf(set.colorTags),
+      vibeTags: freeformTagsOf(set.vibeTags),
     }))
-}
-
-function freeformTagList(value: string[] | { tag?: string | null }[] | null | undefined): string[] {
-  if (!value) return []
-  return value
-    .map((item) => (typeof item === 'string' ? item : item?.tag || ''))
-    .map((tag) => tag.trim())
-    .filter(Boolean)
 }
 
 export const PRESET_SPOTLIGHT_TAGS = NAIL_SET_TAGS

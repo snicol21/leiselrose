@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff } from '../lib/access'
+import { isStaff, staffOnlyFieldAccess } from '../lib/access'
 import { syncUserNameFields } from '../lib/names'
 import { normalizePhoneToE164, placeholderEmailForPhone } from '../lib/phone'
 
@@ -202,8 +202,8 @@ export const Users: CollectionConfig = {
       type: 'date',
       admin: { readOnly: true },
       access: {
-        read: ({ req }) => isStaff(req.user),
-        update: ({ req }) => isStaff(req.user),
+        read: staffOnlyFieldAccess,
+        update: staffOnlyFieldAccess,
       },
     },
     {
@@ -211,8 +211,8 @@ export const Users: CollectionConfig = {
       type: 'date',
       admin: { readOnly: true },
       access: {
-        read: ({ req }) => isStaff(req.user),
-        update: ({ req }) => isStaff(req.user),
+        read: staffOnlyFieldAccess,
+        update: staffOnlyFieldAccess,
       },
     },
     {
@@ -220,8 +220,8 @@ export const Users: CollectionConfig = {
       type: 'date',
       admin: { readOnly: true },
       access: {
-        read: ({ req }) => isStaff(req.user),
-        update: ({ req }) => isStaff(req.user),
+        read: staffOnlyFieldAccess,
+        update: staffOnlyFieldAccess,
       },
     },
     {
@@ -229,8 +229,8 @@ export const Users: CollectionConfig = {
       type: 'date',
       admin: { readOnly: true },
       access: {
-        read: ({ req }) => isStaff(req.user),
-        update: ({ req }) => isStaff(req.user),
+        read: staffOnlyFieldAccess,
+        update: staffOnlyFieldAccess,
       },
     },
   ],

@@ -331,7 +331,7 @@ export function SetPhotoGrid({
       <input
         ref={fileRef}
         id={addInputId}
-        className={styles.fileInput}
+        className="sr-only"
         type="file"
         accept={MEDIA_FILE_ACCEPT}
         multiple

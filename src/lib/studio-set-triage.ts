@@ -5,18 +5,18 @@ export type StudioSetTriageRecord = {
   photos: unknown[]
 }
 
-export function isUnassignedSet(set: { clientId: number | null }): boolean {
+function isUnassignedSet(set: { clientId: number | null }): boolean {
   return set.clientId == null
 }
 
-export function needsPhotos(set: { photos?: unknown[]; photoIds?: unknown[]; photoCount?: number }): boolean {
+function needsPhotos(set: { photos?: unknown[]; photoIds?: unknown[]; photoCount?: number }): boolean {
   if (typeof set.photoCount === 'number') return set.photoCount === 0
   if (Array.isArray(set.photos)) return set.photos.length === 0
   if (Array.isArray(set.photoIds)) return set.photoIds.length === 0
   return true
 }
 
-export function matchesStudioSetTriage(set: StudioSetTriageRecord, filter: StudioSetTriageFilter): boolean {
+function matchesStudioSetTriage(set: StudioSetTriageRecord, filter: StudioSetTriageFilter): boolean {
   if (filter === 'unassigned') return isUnassignedSet(set)
   if (filter === 'needs-photos') return needsPhotos(set)
   return true

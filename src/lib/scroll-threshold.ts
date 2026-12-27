@@ -1,4 +1,4 @@
-import { getScrollRootElement, getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
+import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
 
 export function subscribeScrollThreshold(
   threshold: number,
@@ -28,21 +28,4 @@ export function subscribeScrollThreshold(
     unsubscribe()
     window.removeEventListener('resize', onScroll)
   }
-}
-
-export function observeScrollMarker(
-  marker: Element | null,
-  onChange: (passed: boolean) => void,
-): () => void {
-  if (!marker || typeof IntersectionObserver === 'undefined') {
-    return () => undefined
-  }
-  const observer = new IntersectionObserver(
-    ([entry]) => {
-      onChange(!entry.isIntersecting)
-    },
-    { threshold: 0, root: getScrollRootElement() },
-  )
-  observer.observe(marker)
-  return () => observer.disconnect()
 }

@@ -8,7 +8,7 @@ import {
 } from './homepage-spotlight'
 import { HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS } from './schema'
 
-export async function ensureHomepageSettingsSchema(payload: Payload): Promise<void> {
+async function ensureHomepageSettingsSchema(payload: Payload): Promise<void> {
   for (const statement of HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS) {
     try {
       await payload.db.drizzle.execute(sql.raw(statement))

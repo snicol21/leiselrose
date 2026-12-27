@@ -65,6 +65,9 @@ See `.env.example`.
 
 - `pnpm lint`
 - `pnpm typecheck`
+- `pnpm check:deadcode`
+- `pnpm check:dupes`
+- `pnpm check:hygiene`
 - `pnpm build`
 - `pnpm test`
 - `pnpm test:e2e`
@@ -80,7 +83,3 @@ See `.env.example`.
 - No home street address is collected or displayed
 - SMS opt-in is tracked per client; `STOP` on `/api/twilio/inbound` opts the matching phone out
 - Co-admin can see clients, sets, and the SMS activity log
-
-## Phase 3 note
-
-`src/types/phase3-pricing-guide.ts` reserves a future `PricingGuide` type. It is not part of the Phase 1 UI.

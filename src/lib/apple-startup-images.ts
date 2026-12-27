@@ -1,5 +1,3 @@
-export const APPLE_STARTUP_IMAGE_BG = '#0B0A0C'
-
 export type AppleStartupScreen = {
   cssWidth: number
   cssHeight: number

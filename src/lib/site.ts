@@ -1,4 +1,4 @@
-export const DEFAULT_SITE_URL = 'https://leiselrose.com'
+const DEFAULT_SITE_URL = 'https://leiselrose.com'
 export const SITE_NAME = 'Leisel Rose'
 export const SITE_TAGLINE = 'Hand-painted nails, made just for you.'
 export const SITE_DESCRIPTION =
@@ -29,5 +29,3 @@ export function firstName(displayName: string | null | undefined): string {
   if (!trimmed) return 'friend'
   return trimmed.split(/\s+/)[0] || 'friend'
 }
-
-export { getFirstName, getFullName, greetingFirstName } from './names'

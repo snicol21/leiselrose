@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { findUserForLogin } from '@/lib/login'
+import { findUserForLogin, loginWithPassword } from '@/lib/login'
 import { getPayloadClient } from '@/lib/payload'
 import { sessionCookieOptions } from '@/lib/session'
 import { isStaff } from '@/lib/access'
 import { getFullName } from '@/lib/names'
-import { recordSuccessfulLogin } from '@/lib/login-activity'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
@@ -21,13 +20,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const login = await payload.login({
-      collection: 'users',
-      data: { email: user.email, password },
-    })
-    if (login.user) {
-      await recordSuccessfulLogin(payload, login.user as typeof user)
-    }
+    const login = await loginWithPassword(payload, user.email, password)
     const response = NextResponse.json({
       user: {
         id: login.user?.id,

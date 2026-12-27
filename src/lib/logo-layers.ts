@@ -2,11 +2,11 @@ import { isPeachPixel, isWordmarkPixelVisible } from '@/lib/logo-calligraphy'
 import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from '@/components/logoWritePaths'
 
 export type LetterKey = 'L' | 'eisel' | 'dot' | 'R' | 'ose'
-export type LogoLayerKey = LetterKey | 'vine'
+type LogoLayerKey = LetterKey | 'vine'
 export type LogoLayerBitmaps = Record<LogoLayerKey, ImageBitmap>
 
 export const LETTER_KEYS: LetterKey[] = ['L', 'eisel', 'dot', 'R', 'ose']
-export const LAYER_KEYS: LogoLayerKey[] = [...LETTER_KEYS, 'vine']
+const LAYER_KEYS: LogoLayerKey[] = [...LETTER_KEYS, 'vine']
 
 let cachedLayers: Promise<{ layers: LogoLayerBitmaps; master: ImageBitmap }> | null = null
 

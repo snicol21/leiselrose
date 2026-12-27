@@ -1,7 +1,7 @@
 export const MEDIA_FILE_ACCEPT = 'image/*,video/mp4,video/quicktime,video/webm'
 export const VIDEO_MAX_BYTES = 25 * 1024 * 1024
 export const VIDEO_SIZE_ERROR = 'Short videos must be 25 MB or smaller.'
-export const MEDIA_TYPE_ERROR = 'Choose a photo or a short MP4, MOV, or WebM clip.'
+const MEDIA_TYPE_ERROR = 'Choose a photo or a short MP4, MOV, or WebM clip.'
 
 const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/quicktime', 'video/webm'])
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'webm'])
@@ -35,6 +35,9 @@ export type MediaLike = {
   filename?: string | null
   url?: string | null
   name?: string | null
+  alt?: string | null
+  width?: number | null
+  height?: number | null
   cardUrl?: string | null
   thumbUrl?: string | null
   sizes?: {
@@ -47,25 +50,25 @@ export type MediaLike = {
 }
 
 export const CARD_IMAGE_SIZES = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
-export const THUMB_IMAGE_SIZES = '96px'
-export const CARD_IMAGE_WIDTH = 900
-export const THUMB_IMAGE_WIDTH = 480
+const THUMB_IMAGE_SIZES = '96px'
+const CARD_IMAGE_WIDTH = 900
+const THUMB_IMAGE_WIDTH = 480
 
-function sizeUrl(size?: MediaSizeLike | null): string | null {
+export function mediaSizeUrl(size?: MediaSizeLike | null): string | null {
   if (!size) return null
   if (size.url) return size.url
   if (size.filename) return `/api/media/file/${size.filename}`
   return null
 }
 
-export function mediaCardUrl(media?: MediaLike | null): string | null {
+function mediaCardUrl(media?: MediaLike | null): string | null {
   if (!media) return null
-  return media.cardUrl || sizeUrl(media.sizes?.card) || null
+  return media.cardUrl || mediaSizeUrl(media.sizes?.card) || null
 }
 
-export function mediaThumbUrl(media?: MediaLike | null): string | null {
+function mediaThumbUrl(media?: MediaLike | null): string | null {
   if (!media) return null
-  return media.thumbUrl || sizeUrl(media.sizes?.thumb) || null
+  return media.thumbUrl || mediaSizeUrl(media.sizes?.thumb) || null
 }
 
 export function mediaDisplayUrl(media?: MediaLike | null, size: MediaSizeName = 'full'): string | null {
@@ -116,7 +119,7 @@ export function isVideoFile(file?: MediaFileLike | null): boolean {
   return isVideoMedia({ mimeType: file.type, filename: file.name, name: file.name })
 }
 
-export function isAllowedVideoMime(mimeType: string | null | undefined): boolean {
+function isAllowedVideoMime(mimeType: string | null | undefined): boolean {
   return Boolean(mimeType && VIDEO_MIME_TYPES.has(mimeType))
 }
 
@@ -157,8 +160,4 @@ export function firstImageMedia<T extends MediaLike>(items: Array<T | null | und
 
 export function shareImageUrl(items: Array<MediaLike | null | undefined> | null | undefined): string | null {
   return firstImageMedia(items)?.url || null
-}
-
-export function imageMediaSources<T extends MediaLike>(items: T[]): T[] {
-  return items.filter((item) => !isVideoMedia(item))
 }
