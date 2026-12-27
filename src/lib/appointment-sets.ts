@@ -1,9 +1,11 @@
 import { formatDate } from './analytics'
+import { withLockedRows } from './db-lock'
 import { getFullName } from './names'
 import { mediaUrl } from './privacy'
+import { STALE_SET_LINK_ERROR } from './stale-update'
 import { clientNameOf, relationId, studioPhotosOf } from './studio-sets'
 import type { Appointment, Media, NailSet, User } from '@/payload-types'
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 export type AppointmentLinkState = {
   id: number
@@ -250,30 +252,47 @@ export function planSetClientUnlink(opts: {
   }
 }
 
-async function loadAppointment(payload: Payload, id: number) {
+async function loadAppointment(payload: Payload, id: number, req?: Partial<PayloadRequest>) {
   try {
     return (await payload.findByID({
       collection: 'appointments',
       id,
       overrideAccess: true,
       depth: 1,
+      req,
     })) as Appointment
   } catch {
     return null
   }
 }
 
-async function loadSet(payload: Payload, id: number) {
+async function loadSet(payload: Payload, id: number, req?: Partial<PayloadRequest>) {
   try {
     return (await payload.findByID({
       collection: 'nail-sets',
       id,
       overrideAccess: true,
       depth: 0,
+      req,
     })) as NailSet
   } catch {
     return null
   }
+}
+
+export function appointmentLinkStateChanged(
+  before: { appointment: AppointmentLinkState; sets: SetLinkState[] },
+  after: { appointment: AppointmentLinkState; sets: SetLinkState[] },
+): boolean {
+  if (before.appointment.clientId !== after.appointment.clientId) return true
+  if (before.appointment.nailSetId !== after.appointment.nailSetId) return true
+  if (before.appointment.status !== after.appointment.status) return true
+  for (const set of before.sets) {
+    const current = after.sets.find((row) => row.id === set.id)
+    if (!current) return true
+    if (current.clientId !== set.clientId || current.appointmentId !== set.appointmentId) return true
+  }
+  return false
 }
 
 export async function applyAppointmentSetLink(
@@ -327,54 +346,93 @@ export async function applyAppointmentSetLink(
   const previousSet =
     appointmentState.nailSetId != null ? sets.find((set) => set.id === appointmentState.nailSetId) : null
 
-  const appointmentUnlinks = plan.appointmentPatches.filter((patch) => patch.nailSetId == null)
-  const appointmentLinks = plan.appointmentPatches.filter((patch) => patch.nailSetId != null)
-  const setUnlinks = plan.setPatches.filter((patch) => patch.appointmentId == null)
-  const setLinks = plan.setPatches.filter((patch) => patch.appointmentId != null)
+  try {
+    return await withLockedRows(
+      payload,
+      [
+        { table: 'appointments', id: appointmentId },
+        ...sets.map((set) => ({ table: 'nail_sets' as const, id: set.id })),
+        ...plan.appointmentPatches.map((patch) => ({ table: 'appointments' as const, id: patch.id })),
+      ],
+      async (req) => {
+        const lockedAppointment = await loadAppointment(payload, appointmentId, req)
+        const lockedAppointmentState = lockedAppointment ? appointmentStateOf(lockedAppointment) : null
+        if (!lockedAppointment || !lockedAppointmentState) {
+          return { error: 'Appointment not found.', status: 404 }
+        }
 
-  for (const patch of appointmentUnlinks) {
-    await payload.update({
-      collection: 'appointments',
-      id: patch.id,
-      overrideAccess: true,
-      data: { nailSet: null },
-    })
-  }
+        const lockedSets: SetLinkState[] = []
+        for (const setId of relatedSetIds) {
+          const set = await loadSet(payload, setId, req)
+          if (set) lockedSets.push(setStateOf(set))
+        }
 
-  for (const patch of setUnlinks) {
-    await payload.update({
-      collection: 'nail-sets',
-      id: patch.id,
-      overrideAccess: true,
-      data: { appointment: null },
-    })
-  }
+        if (
+          appointmentLinkStateChanged(
+            { appointment: appointmentState, sets },
+            { appointment: lockedAppointmentState, sets: lockedSets },
+          )
+        ) {
+          return { error: STALE_SET_LINK_ERROR, status: 409 }
+        }
 
-  for (const patch of setLinks) {
-    await payload.update({
-      collection: 'nail-sets',
-      id: patch.id,
-      overrideAccess: true,
-      data: {
-        appointment: patch.appointmentId,
-        ...(patch.clientId !== undefined ? { client: patch.clientId } : {}),
+        const appointmentUnlinks = plan.appointmentPatches.filter((patch) => patch.nailSetId == null)
+        const appointmentLinks = plan.appointmentPatches.filter((patch) => patch.nailSetId != null)
+        const setUnlinks = plan.setPatches.filter((patch) => patch.appointmentId == null)
+        const setLinks = plan.setPatches.filter((patch) => patch.appointmentId != null)
+
+        for (const patch of appointmentUnlinks) {
+          await payload.update({
+            collection: 'appointments',
+            id: patch.id,
+            overrideAccess: true,
+            data: { nailSet: null },
+            req,
+          })
+        }
+
+        for (const patch of setUnlinks) {
+          await payload.update({
+            collection: 'nail-sets',
+            id: patch.id,
+            overrideAccess: true,
+            data: { appointment: null },
+            req,
+          })
+        }
+
+        for (const patch of setLinks) {
+          await payload.update({
+            collection: 'nail-sets',
+            id: patch.id,
+            overrideAccess: true,
+            data: {
+              appointment: patch.appointmentId,
+              ...(patch.clientId !== undefined ? { client: patch.clientId } : {}),
+            },
+            req,
+          })
+        }
+
+        for (const patch of appointmentLinks) {
+          await payload.update({
+            collection: 'appointments',
+            id: patch.id,
+            overrideAccess: true,
+            data: { nailSet: patch.nailSetId },
+            req,
+          })
+        }
+
+        const updated = await loadAppointment(payload, appointmentId, req)
+        return {
+          appointment: updated || lockedAppointment,
+          previousClientId: previousSet?.clientId ?? null,
+        }
       },
-    })
-  }
-
-  for (const patch of appointmentLinks) {
-    await payload.update({
-      collection: 'appointments',
-      id: patch.id,
-      overrideAccess: true,
-      data: { nailSet: patch.nailSetId },
-    })
-  }
-
-  const updated = await loadAppointment(payload, appointmentId)
-  return {
-    appointment: updated || appointment,
-    previousClientId: previousSet?.clientId ?? null,
+    )
+  } catch {
+    return { error: STALE_SET_LINK_ERROR, status: 409 }
   }
 }
 
@@ -382,12 +440,13 @@ export async function unlinkSetAppointmentIfClientChanged(
   payload: Payload,
   setId: number,
   nextClientId: number | null,
+  req?: Partial<PayloadRequest>,
 ): Promise<void> {
-  const set = await loadSet(payload, setId)
+  const set = await loadSet(payload, setId, req)
   if (!set) return
   const appointmentId = relationId(set.appointment)
   if (appointmentId == null) return
-  const appointment = await loadAppointment(payload, appointmentId)
+  const appointment = await loadAppointment(payload, appointmentId, req)
   const appointmentState = appointment ? appointmentStateOf(appointment) : null
   const plan = planSetClientUnlink({
     set: setStateOf(set),
@@ -400,6 +459,7 @@ export async function unlinkSetAppointmentIfClientChanged(
       id: patch.id,
       overrideAccess: true,
       data: { appointment: patch.appointmentId },
+      req,
     })
   }
   for (const patch of plan.appointmentPatches) {
@@ -408,6 +468,7 @@ export async function unlinkSetAppointmentIfClientChanged(
       id: patch.id,
       overrideAccess: true,
       data: { nailSet: patch.nailSetId },
+      req,
     })
   }
 }

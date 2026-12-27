@@ -3,6 +3,34 @@ import { getFieldsToSign, jwtSign, type Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { SESSION_MAX_AGE_SECONDS } from './constants'
 
+type SessionUser = User & { _sid?: string | null }
+
+export function remainingSessionsAfterLogout(
+  sessions: User['sessions'],
+  sid: string | null | undefined,
+  now: Date = new Date(),
+): NonNullable<User['sessions']> {
+  return (sessions || []).filter((session) => {
+    if (sid && session.id === sid) return false
+    if (!sid) return false
+    return new Date(session.expiresAt) > now
+  })
+}
+
+export async function revokeRequestSession(payload: Payload, headers: Headers): Promise<void> {
+  const { user } = await payload.auth({ headers })
+  const current = (user as SessionUser | null) ?? null
+  if (!current) return
+
+  const sessions = remainingSessionsAfterLogout(current.sessions, current._sid)
+  await payload.update({
+    collection: 'users',
+    id: current.id,
+    overrideAccess: true,
+    data: { sessions },
+  })
+}
+
 export async function issueUserSession(payload: Payload, user: User) {
   const sid = randomUUID()
   const now = new Date()

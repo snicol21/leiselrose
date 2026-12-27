@@ -43,6 +43,7 @@ export type ClientRow = {
   welcomeSentAt?: string | null
   firstSignedInAt?: string | null
   lastLoginAt?: string | null
+  updatedAt?: string | null
   isStudioAdmin?: boolean | null
   referredByName?: string | null
   referredCount?: number | null
@@ -380,12 +381,14 @@ export function ClientsManager({
                       phone: draft.phone,
                       email: draft.email,
                       smsOptIn: draft.smsOptIn,
+                      updatedAt: client.updatedAt,
                     }),
                   })
                   const data = await response.json()
                   setSavingEditId(null)
                   if (!response.ok) {
                     setError(data.error || 'Could not update client.')
+                    if (response.status === 409) router.refresh()
                     return
                   }
                   setEditingId(null)

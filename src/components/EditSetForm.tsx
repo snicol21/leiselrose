@@ -141,7 +141,12 @@ export function EditSetForm({
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [savedDetails, setSavedDetails] = useState(initialDetails)
+  const [updatedAt, setUpdatedAt] = useState(set.updatedAt)
   const objectUrlsRef = useRef<string[]>([])
+
+  function rememberSetVersion(next: { updatedAt?: string | null } | null | undefined) {
+    if (next?.updatedAt) setUpdatedAt(next.updatedAt)
+  }
 
   useEffect(() => {
     return () => {
@@ -222,6 +227,7 @@ export function EditSetForm({
       latestPhotos = data.set?.photos || latestPhotos.filter((photo) => photo.id !== photoId)
       baseline = latestPhotos
       setSavedPhotos(latestPhotos)
+      rememberSetVersion(data.set)
     }
 
     const added = workingPhotos.filter((photo) => photo.file)
@@ -242,6 +248,7 @@ export function EditSetForm({
         return null
       }
       latestPhotos = data.set?.photos || latestPhotos
+      rememberSetVersion(data.set)
       const uploaded = latestPhotos.filter((photo) => !remainingIds.includes(photo.id))
       if (uploaded.length !== added.length) {
         setSavedPhotos(latestPhotos)
@@ -298,6 +305,7 @@ export function EditSetForm({
       }
       latestPhotos = data.set?.photos || latestPhotos
       setSavedPhotos(latestPhotos)
+      rememberSetVersion(data.set)
     }
 
     for (const photo of workingPhotos) {
@@ -319,6 +327,7 @@ export function EditSetForm({
       }
       latestPhotos = data.set?.photos || latestPhotos
       setSavedPhotos(latestPhotos)
+      rememberSetVersion(data.set)
       baseline = latestPhotos
     }
 
@@ -350,14 +359,17 @@ export function EditSetForm({
         clientId: clientId || null,
         price,
         tip,
+        updatedAt,
       }),
     })
     const data = await response.json().catch(() => ({}))
     if (!response.ok) {
       setPending(false)
       setError(data.error || 'Could not save this set.')
+      if (response.status === 409) router.refresh()
       return
     }
+    rememberSetVersion(data.set)
     setSavedDetails(currentDetails)
 
     const photosDirty = studioSetPhotosSnapshot(savedPhotoDrafts(savedPhotos)) !== studioSetPhotosSnapshot(photos)

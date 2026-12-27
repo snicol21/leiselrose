@@ -89,6 +89,7 @@ export function AppointmentSetLinker({
     setPending(false)
     if (!response.ok) {
       setError(data.error || 'Could not update the linked set.')
+      if (response.status === 409) router.refresh()
       return
     }
     const nextTitle = data.appointment?.nailSet?.title

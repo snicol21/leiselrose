@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { clearAppointmentLinksForSet, unlinkSetAppointmentIfClientChanged } from '@/lib/appointment-sets'
+import { withLockedRows } from '@/lib/db-lock'
 import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import {
@@ -11,6 +12,7 @@ import {
 } from '@/lib/studio-sets'
 import { requireStaffNailSet } from '@/lib/studio-route'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
+import { STALE_SET_UPDATE_ERROR, updatedAtMatches } from '@/lib/stale-update'
 import type { NailSet } from '@/payload-types'
 
 export const maxDuration = 60
@@ -31,6 +33,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const previousClientId = relationId(set.client)
 
+  if (!isTagsOnlyPatch(body) && !updatedAtMatches(set.updatedAt, body.updatedAt)) {
+    return jsonError(STALE_SET_UPDATE_ERROR, 409)
+  }
+
   if (isTagsOnlyPatch(body)) {
     const parsed = parseTagsOnlyPatch(body)
     if (!parsed.data) return jsonError(parsed.error || 'Could not update tags.')
@@ -47,53 +53,76 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const parsed = parseSetUpdate(body)
   if (!parsed.data) return jsonError(parsed.error || 'Could not update this set.')
+  const update = parsed.data
 
-  if (parsed.data.clientId) {
-    const linked = await requireLinkableStudioClient(payload, parsed.data.clientId, {
+  if (update.clientId) {
+    const linked = await requireLinkableStudioClient(payload, update.clientId, {
       alreadyLinkedId: previousClientId,
     })
     if ('error' in linked) return jsonError(linked.error)
   }
 
-  await unlinkSetAppointmentIfClientChanged(payload, Number(id), parsed.data.clientId)
+  try {
+    const refreshed = await withLockedRows(payload, [{ table: 'nail_sets', id: Number(id) }], async (req) => {
+      const fresh = (await payload.findByID({
+        collection: 'nail-sets',
+        id,
+        overrideAccess: true,
+        depth: 0,
+        req,
+      })) as NailSet
+      if (!updatedAtMatches(fresh.updatedAt, body.updatedAt)) {
+        return null
+      }
 
-  await payload.update({
-    collection: 'nail-sets',
-    id,
-    overrideAccess: true,
-    depth: 1,
-    data: {
-      title: parsed.data.title,
-      notes: parsed.data.notes,
-      completedAt: parsed.data.completedAt,
-      shape: parsed.data.shape,
-      length: parsed.data.length,
-      technique: parsed.data.technique,
-      tags: parsed.data.tags,
-      ...(Object.prototype.hasOwnProperty.call(body, 'colorTags') ? { colorTags: parsed.data.colorTags } : {}),
-      ...(Object.prototype.hasOwnProperty.call(body, 'vibeTags') ? { vibeTags: parsed.data.vibeTags } : {}),
-      featuredInLookbook: parsed.data.featuredInLookbook,
-      leiselsPick: parsed.data.leiselsPick,
-      client: parsed.data.clientId,
-      priceCents: parsed.data.priceCents,
-      tipCents: parsed.data.tipCents,
-    },
-  })
+      await unlinkSetAppointmentIfClientChanged(payload, Number(id), update.clientId, req)
 
-  const refreshed = (await payload.findByID({
-    collection: 'nail-sets',
-    id,
-    overrideAccess: true,
-    depth: 1,
-  })) as NailSet
+      await payload.update({
+        collection: 'nail-sets',
+        id,
+        overrideAccess: true,
+        depth: 1,
+        req,
+        data: {
+          title: update.title,
+          notes: update.notes,
+          completedAt: update.completedAt,
+          shape: update.shape,
+          length: update.length,
+          technique: update.technique,
+          tags: update.tags,
+          ...(Object.prototype.hasOwnProperty.call(body, 'colorTags') ? { colorTags: update.colorTags } : {}),
+          ...(Object.prototype.hasOwnProperty.call(body, 'vibeTags') ? { vibeTags: update.vibeTags } : {}),
+          featuredInLookbook: update.featuredInLookbook,
+          leiselsPick: update.leiselsPick,
+          client: update.clientId,
+          priceCents: update.priceCents,
+          tipCents: update.tipCents,
+        },
+      })
 
-  revalidateStudioPaths({
-    setId: id,
-    clientId: parsed.data.clientId,
-    previousClientId,
-  })
+      return (await payload.findByID({
+        collection: 'nail-sets',
+        id,
+        overrideAccess: true,
+        depth: 1,
+        req,
+      })) as NailSet
+    })
 
-  return NextResponse.json({ set: toStudioSetRecord(refreshed) })
+    if (!refreshed) return jsonError(STALE_SET_UPDATE_ERROR, 409)
+
+    revalidateStudioPaths({
+      setId: id,
+      clientId: update.clientId,
+      previousClientId,
+    })
+
+    return NextResponse.json({ set: toStudioSetRecord(refreshed) })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not update this set.'
+    return jsonError(message)
+  }
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
