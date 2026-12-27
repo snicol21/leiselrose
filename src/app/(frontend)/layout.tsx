@@ -6,29 +6,38 @@ import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
+import { PwaSplashOverlay } from '@/components/PwaSplashOverlay'
+import { PwaSplashScript } from '@/components/PwaSplashScript'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ScrollRootReset } from '@/components/ScrollRootReset'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { StudioNav } from '@/components/StudioNav'
+import { appleStartupImages } from '@/lib/apple-startup-images'
 import { metadataBaseUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import './globals.css'
 
 const display = Fraunces({
   subsets: ['latin'],
   variable: '--font-display',
+  display: 'swap',
+  adjustFontFallback: true,
 })
 
 const sans = Outfit({
   subsets: ['latin'],
   variable: '--font-sans',
+  display: 'swap',
+  adjustFontFallback: true,
 })
 
 const script = Allura({
   subsets: ['latin'],
   weight: '400',
   variable: '--font-script',
+  display: 'swap',
+  adjustFontFallback: true,
 })
 
 export const metadata: Metadata = {
@@ -43,6 +52,7 @@ export const metadata: Metadata = {
     capable: true,
     title: SITE_NAME,
     statusBarStyle: 'black-translucent',
+    startupImage: appleStartupImages(),
   },
   openGraph: {
     type: 'website',
@@ -89,6 +99,8 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       suppressHydrationWarning
     >
       <body style={{ backgroundColor: '#0B0A0C' }}>
+        <PwaSplashScript />
+        <PwaSplashOverlay />
         <LogoPlayScript />
         <Suspense fallback={null}>
           <RouteProgress />

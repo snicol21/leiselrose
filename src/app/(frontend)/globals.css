@@ -30,41 +30,79 @@
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --safe-area-left: env(safe-area-inset-left, 0px);
+  --header-logo-width: 168px;
+  --header-logo-height: calc(var(--header-logo-width) * 320 / 825);
+  --header-row-height: calc(24px + max(var(--tap), var(--header-logo-height)));
 }
 
 /*
   iOS standalone can publish safe-area-inset-top as 0 on the first paint,
   then replace it with the real inset. These portrait floors keep the header
   at its final offset from frame 1. env() still wins when it is already live.
+  Floors match each device's real inset so WebKit never jumps by 3px to 15px.
 */
 @media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 47px);
   }
 }
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) and (max-height: 736px) {
+@media (display-mode: standalone) and (orientation: portrait) and (max-height: 736px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 20px);
   }
 }
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) and (min-height: 812px) and (max-height: 812px) {
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 375px) and (device-height: 812px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 375px) and (height: 812px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 44px);
   }
 }
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) and (min-height: 896px) and (max-height: 896px) {
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 414px) and (device-height: 896px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 414px) and (height: 896px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 48px);
   }
 }
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) and (min-height: 852px) {
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 390px) and (device-height: 844px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 390px) and (height: 844px) {
+  :root {
+    --safe-area-top: max(env(safe-area-inset-top, 0px), 47px);
+  }
+}
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 428px) and (device-height: 926px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 428px) and (height: 926px) {
+  :root {
+    --safe-area-top: max(env(safe-area-inset-top, 0px), 47px);
+  }
+}
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 393px) and (device-height: 852px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 393px) and (height: 852px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 59px);
   }
 }
-@media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) and (min-height: 874px) {
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 430px) and (device-height: 932px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 430px) and (height: 932px) {
+  :root {
+    --safe-area-top: max(env(safe-area-inset-top, 0px), 59px);
+  }
+}
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 402px) and (device-height: 874px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 402px) and (height: 874px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 62px);
+  }
+}
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 440px) and (device-height: 956px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 440px) and (height: 956px) {
+  :root {
+    --safe-area-top: max(env(safe-area-inset-top, 0px), 62px);
+  }
+}
+@media (display-mode: standalone) and (orientation: portrait) and (device-width: 420px) and (device-height: 912px),
+  (display-mode: standalone) and (orientation: portrait) and (width: 420px) and (height: 912px) {
+  :root {
+    --safe-area-top: max(env(safe-area-inset-top, 0px), 68px);
   }
 }
 
@@ -77,6 +115,40 @@ html, body {
   background: #0b0a0c;
   color: var(--text);
   color-scheme: dark;
+}
+.pwa-splash {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  background: #0B0A0C;
+  opacity: 1;
+  pointer-events: auto;
+}
+html[data-pwa-splash="hold"] .pwa-splash,
+html[data-pwa-splash="fade"] .pwa-splash {
+  display: flex;
+}
+html[data-pwa-splash="fade"] .pwa-splash {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pwa-splash-mark {
+  display: block;
+  width: min(62vw, calc(22vh * 825 / 320));
+  height: auto;
+  max-width: none;
+  aspect-ratio: 825 / 320;
+  object-fit: contain;
+  object-position: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-pwa-splash] .pwa-splash {
+    display: none !important;
+  }
 }
 html {
   overflow-x: clip;
@@ -267,6 +339,9 @@ html.is-photo-reordering body {
   gap: 8px;
   padding: 12px 0;
   flex-wrap: nowrap;
+  height: var(--header-row-height);
+  min-height: var(--header-row-height);
+  box-sizing: border-box;
 }
 .site-header a,
 .site-header button {
@@ -274,6 +349,15 @@ html.is-photo-reordering body {
   min-width: var(--tap);
   display: inline-flex;
   align-items: center;
+}
+.site-header-logo {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  min-width: var(--header-logo-width);
+  width: var(--header-logo-width);
+  height: var(--header-logo-height);
 }
 .logo,
 .lr-logo {
@@ -301,7 +385,18 @@ html.is-photo-reordering body {
   background: transparent;
 }
 .lr-logo-nav {
-  width: 168px;
+  width: var(--header-logo-width);
+  height: var(--header-logo-height);
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  aspect-ratio: 825 / 320;
+}
+.lr-logo-nav .lr-logo-img {
+  width: var(--header-logo-width);
+  height: var(--header-logo-height);
+  max-width: none;
+  aspect-ratio: 825 / 320;
+  flex-shrink: 0;
 }
 .lr-logo-hero {
   width: min(100%, 320px);
@@ -347,8 +442,19 @@ input[type='checkbox'] {
   justify-content: flex-end;
   margin-left: auto;
   min-width: 0;
+  flex-shrink: 0;
 }
 .nav-link { padding: 0 12px; white-space: nowrap; }
+.site-header .nav-link,
+.site-header .nav-home,
+.site-header .nav-lookbook,
+.site-header .nav-menu-btn {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.site-header .nav-lookbook { min-width: 92px; }
+.site-header .nav-menu-btn { min-width: 68px; }
 .nav-home,
 a.nav-link.nav-home,
 button.nav-link.nav-home {
@@ -2136,12 +2242,15 @@ body.has-studio-nav .toast-stack,
 }
 
 @media (max-width: 420px) {
-  .lr-logo-nav { width: 118px; }
+  :root { --header-logo-width: 118px; }
+  .lr-logo-nav { width: var(--header-logo-width); }
   .nav { gap: 4px; }
   .nav-link { padding: 0 10px; font-size: 0.92rem; }
   .nav-home,
   a.nav-link.nav-home,
   button.nav-link.nav-home { padding: 0; }
+  .site-header .nav-lookbook { min-width: 86px; }
+  .site-header .nav-menu-btn { min-width: 64px; }
 }
 
 @media (min-width: 640px) {

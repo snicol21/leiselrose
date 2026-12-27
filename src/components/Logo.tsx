@@ -52,6 +52,7 @@ export function LeiselRoseLogo({
         className="lr-logo-img"
         width={825}
         height={320}
+        decoding={size === 'nav' ? 'sync' : 'async'}
       />
     </span>
   )

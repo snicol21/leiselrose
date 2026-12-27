@@ -74,7 +74,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
       className={`site-header${scrolled ? ' is-scrolled' : ''}${studioActive ? ' is-studio' : ''}`}
     >
       <div className="site-header-inner">
-        <Link href="/" aria-label="Leisel Rose home">
+        <Link className="site-header-logo" href="/" aria-label="Leisel Rose home">
           <LeiselRoseLogo size="nav" />
         </Link>
         <nav className="nav" aria-label="Primary">
