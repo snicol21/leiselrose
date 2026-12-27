@@ -11,12 +11,14 @@ function muteInline(video: HTMLVideoElement) {
 
 export function AutoPlayVideo({
   src,
+  poster,
   className,
   ariaLabel,
   style,
   autoPlay,
 }: {
   src?: string
+  poster?: string
   className?: string
   ariaLabel?: string
   style?: CSSProperties
@@ -64,6 +66,7 @@ export function AutoPlayVideo({
       }}
       className={className}
       src={src}
+      poster={poster}
       muted
       loop={autoPlay}
       playsInline

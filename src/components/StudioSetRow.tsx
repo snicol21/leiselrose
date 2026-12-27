@@ -56,7 +56,15 @@ export function StudioSetRow({
     <article className={`panel set-row ${styles.setRow}`}>
       <div className={`card-media set-row-media ${styles.media}`}>
         {photo ? (
-          <SetMedia media={photo} className="set-row-thumb" alt={photo.alt} compactBadge display="thumb" loading="lazy" />
+          <SetMedia
+            media={photo}
+            className="set-row-thumb"
+            alt={photo.alt}
+            compactBadge
+            display="thumb"
+            playback="auto"
+            loading="lazy"
+          />
         ) : (
           <div className="set-row-thumb" />
         )}

@@ -59,6 +59,7 @@ export function LookbookPhotos({
               alt={photo.alt}
               compactBadge={layout === 'thumbs'}
               display={layout === 'thumbs' ? 'thumb' : 'card'}
+              playback="auto"
               loading={index < 4 ? 'eager' : 'lazy'}
               fetchPriority={index < 4 ? 'high' : 'low'}
             />

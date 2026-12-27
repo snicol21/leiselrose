@@ -23,6 +23,7 @@ export function SetMedia({
   display = 'full',
   loading = 'lazy',
   fetchPriority,
+  playback,
 }: {
   media: SetMediaItem
   className?: string
@@ -31,10 +32,16 @@ export function SetMedia({
   display?: MediaSizeName
   loading?: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'low' | 'auto'
+  playback?: 'auto' | 'still'
 }) {
   const video = isVideoMedia(media)
   const poster = video ? videoPosterUrl(media) : null
-  const renderVideo = video && !poster
+  const stillThumb =
+    video &&
+    Boolean(poster) &&
+    (playback === 'still' || (playback !== 'auto' && display === 'thumb'))
+  const renderVideo = Boolean(video && !stillThumb)
+  const autoPlay = Boolean(renderVideo && (playback === 'auto' || display !== 'thumb'))
   const label = alt ?? media.alt ?? ''
   const framingStyle = photoFramingStyle(media)
   const src = renderVideo
@@ -49,7 +56,8 @@ export function SetMedia({
         <AutoPlayVideo
           className={className}
           src={src}
-          autoPlay={display !== 'thumb'}
+          poster={poster || undefined}
+          autoPlay={autoPlay}
           ariaLabel={label || 'Nail clip'}
           style={framingStyle}
         />

@@ -271,6 +271,13 @@ async function assertCardPaint(card: Locator, label: string) {
       visibility: style.visibility,
       display: style.display,
       hasVideo: Boolean(video),
+      videoMuted: video ? video.muted || video.defaultMuted || video.hasAttribute('muted') : true,
+      videoPlaysInline: video
+        ? video.playsInline || video.hasAttribute('playsinline') || video.hasAttribute('playsInline')
+        : true,
+      videoAutoplay: video ? video.autoplay || video.hasAttribute('autoplay') : true,
+      videoLoop: video ? video.loop || video.hasAttribute('loop') : true,
+      videoPoster: video ? video.getAttribute('poster') || video.poster || '' : '',
       imgComplete: img ? img.complete && img.naturalWidth > 0 : true,
       mediaWidth: media instanceof HTMLElement ? media.getBoundingClientRect().width : rect.width,
       mediaHeight: media instanceof HTMLElement ? media.getBoundingClientRect().height : rect.height,
@@ -285,13 +292,20 @@ async function assertCardPaint(card: Locator, label: string) {
   expect(metrics.mediaWidth, `${label} media width`).toBeGreaterThan(0)
   expect(metrics.mediaHeight, `${label} media height`).toBeGreaterThan(0)
 
-  if (!metrics.hasVideo) {
+  if (metrics.hasVideo) {
+    expect(metrics.videoMuted, `${label} video muted`).toBe(true)
+    expect(metrics.videoPlaysInline, `${label} video playsInline`).toBe(true)
+    expect(metrics.videoAutoplay, `${label} video autoPlay`).toBe(true)
+    expect(metrics.videoLoop, `${label} video loop`).toBe(true)
+    expect(metrics.videoPoster, `${label} video poster`).not.toBe('')
+  } else {
     expect(metrics.imgComplete, `${label} image decoded`).toBe(true)
-    const buffer = await card.screenshot({ animations: 'disabled' })
-    const stats = await sharp(buffer).stats()
-    const maxStdev = Math.max(...stats.channels.slice(0, 3).map((channel) => channel.stdev))
-    expect(maxStdev, `${label} looks blank or clipped`).toBeGreaterThan(4)
   }
+
+  const buffer = await card.screenshot({ animations: 'disabled' })
+  const stats = await sharp(buffer).stats()
+  const maxStdev = Math.max(...stats.channels.slice(0, 3).map((channel) => channel.stdev))
+  expect(maxStdev, `${label} looks blank or clipped`).toBeGreaterThan(4)
 }
 
 export async function assertLookbookCardsPainted(page: Page) {

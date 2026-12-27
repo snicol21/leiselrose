@@ -87,7 +87,7 @@ describe('SetMedia video playback', () => {
     expect(html).toContain('video-badge')
   })
 
-  it('renders a still image for video cards when a poster URL exists', () => {
+  it('autoplays muted looping card clips with a still poster fallback', () => {
     const html = renderToStaticMarkup(
       createElement(SetMedia, {
         media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
@@ -95,16 +95,41 @@ describe('SetMedia video playback', () => {
         display: 'card',
       }),
     )
-    expect(html).toContain('<img')
-    expect(html).toContain('src="/media/shine-thumb.jpg"')
-    expect(html).not.toContain('<video')
+    const tag = videoTag(html)
+    expect(tag).toContain('src="/media/shine.mp4#t=0.001"')
+    expect(tag).toContain('poster="/media/shine-thumb.jpg"')
+    expect(tag).toMatch(/\bmuted\b/)
+    expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
+    expect(tag).toMatch(/\bloop\b/)
+    expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
+    expect(tag).toContain('preload="metadata"')
     expect(html).toContain('video-badge')
+    expect(html).not.toContain('<img')
+  })
+
+  it('autoplays gallery and studio thumbs when playback is auto', () => {
+    const html = renderToStaticMarkup(
+      createElement(SetMedia, {
+        media: { ...clip, thumbUrl: '/media/shine-thumb.jpg' },
+        className: 'history-thumb',
+        display: 'thumb',
+        playback: 'auto',
+      }),
+    )
+    const tag = videoTag(html)
+    expect(tag).toContain('poster="/media/shine-thumb.jpg"')
+    expect(tag).toMatch(/\bmuted\b/)
+    expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
+    expect(tag).toMatch(/\bloop\b/)
+    expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
+    expect(html).not.toContain('<img')
   })
 
   it('uses AutoPlayVideo and never preload none for set clips', () => {
     expect(SET_MEDIA).toContain("from './AutoPlayVideo'")
     expect(SET_MEDIA).toContain('videoPreviewSrc(media.url)')
-    expect(SET_MEDIA).toContain("autoPlay={display !== 'thumb'}")
+    expect(SET_MEDIA).toContain("playback === 'auto' || display !== 'thumb'")
+    expect(SET_MEDIA).toContain('poster={poster || undefined}')
     expect(SET_MEDIA).not.toContain('preload="none"')
     expect(SET_MEDIA).not.toContain("preload={preview ? 'none' : 'metadata'}")
   })
@@ -118,6 +143,7 @@ describe('SetMedia video playback', () => {
     expect(AUTO_PLAY_VIDEO).toContain('video.pause()')
     expect(AUTO_PLAY_VIDEO).toContain('prefersReducedMotion()')
     expect(AUTO_PLAY_VIDEO).toContain('preload="metadata"')
+    expect(AUTO_PLAY_VIDEO).toContain('poster={poster}')
   })
 
   it('keeps new video sources free of em dashes', () => {
