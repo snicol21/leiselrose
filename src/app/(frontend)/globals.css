@@ -760,7 +760,7 @@ a.btn .btn-icon,
 .stat-grid { grid-template-columns: 1fr 1fr; }
 .lookbook-photos { animation: page-enter 280ms var(--ease); }
 
-.card-link { display: block; color: inherit; }
+.card-link { display: block; flex: 1; min-width: 0; color: inherit; }
 .card-media {
   position: relative;
 }
@@ -949,6 +949,9 @@ a.btn .btn-icon,
   overflow: visible;
 }
 .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   transition: transform 200ms var(--ease), border-color 200ms var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1071,7 +1074,21 @@ a.btn .btn-icon,
   max-width: none;
 }
 .card-body, .panel, .timeline-card { padding: 20px; }
-.card-body { min-width: 0; }
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.card-heart-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.card-heart-row .heart-toggle {
+  margin: 0;
+}
 .panel.set-row { padding: 10px; }
 .card h2, .card h3, .timeline-card h2, .timeline-card h3 { margin: 0 0 8px; font-size: 1.2rem; }
 .panel h2, .panel h3 { margin-top: 0; }
@@ -2940,13 +2957,16 @@ body.has-studio-nav .toast-stack,
   padding-bottom: 6px;
 }
 .favorited-set-card {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   min-width: 0;
+  height: 100%;
 }
 .favorited-set-link {
   display: grid;
   gap: 8px;
+  flex: 1;
   color: inherit;
   text-decoration: none;
 }
@@ -2958,9 +2978,8 @@ body.has-studio-nav .toast-stack,
   object-fit: cover;
   border-radius: 16px;
 }
-.favorited-set-card .heart-toggle {
-  margin-top: 0;
-  justify-self: start;
+.favorited-set-card .card-heart-row {
+  padding-top: 0;
 }
 @keyframes heart-pop {
   0% { transform: scale(1); }

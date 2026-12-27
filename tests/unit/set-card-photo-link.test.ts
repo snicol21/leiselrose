@@ -72,6 +72,15 @@ describe('SetCard photo tap target', () => {
     expect(html).toContain('href="/studio/sets/set-peach"')
     expect(html).toContain('aria-label="Edit set"')
     expect(html).toContain('class="card-link"')
+    expect(html).toContain('class="card-heart-row"')
+    expect(html).toContain('aria-pressed="false"')
+    expect(html).toContain('aria-label="Heart Peach Glass Almonds"')
+    expect(html).not.toContain('heart-count')
+
+    const cardLink = html.match(/<a[^>]*class="card-link"[^>]*>[\s\S]*?<\/a>/)
+    expect(cardLink?.[0]).toBeTruthy()
+    expect(cardLink?.[0]).not.toContain('heart-toggle')
+    expect(cardLink?.[0]).not.toContain('card-heart-row')
   })
 
   it('keeps the PhotoViewer button fallback when href is omitted', () => {
@@ -105,5 +114,14 @@ describe('SetCard photo tap target', () => {
     expect(GLOBALS).toContain('border-radius: var(--radius) var(--radius) 0 0;')
     expect(SET_CARD).not.toContain('\u2014')
     expect(LOOKBOOK_PHOTOS).not.toContain('\u2014')
+  })
+
+  it('pins the heart button to the bottom-right of the card body', () => {
+    expect(SET_CARD).toContain('className="card-heart-row"')
+    expect(GLOBALS).toMatch(/\.card \{[\s\S]*?display: flex;[\s\S]*?flex-direction: column;/)
+    expect(GLOBALS).toMatch(/\.card-body \{[\s\S]*?display: flex;[\s\S]*?flex-direction: column;[\s\S]*?flex: 1;/)
+    expect(GLOBALS).toMatch(/\.card-heart-row \{[\s\S]*?justify-content: flex-end;[\s\S]*?margin-top: auto;/)
+    expect(GLOBALS).toContain('.favorited-set-card .card-heart-row')
+    expect(GLOBALS).not.toContain('\u2014')
   })
 })

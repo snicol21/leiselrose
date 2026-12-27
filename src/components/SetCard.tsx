@@ -85,12 +85,14 @@ export function SetCard({
         ) : (
           details
         )}
-        <HeartButton
-          setId={set.id}
-          title={set.title}
-          hearted={Boolean(set.hearted)}
-          count={set.heartCount || 0}
-        />
+        <div className="card-heart-row">
+          <HeartButton
+            setId={set.id}
+            title={set.title}
+            hearted={Boolean(set.hearted)}
+            count={set.heartCount || 0}
+          />
+        </div>
       </div>
       {!href && active != null ? (
         <PhotoViewer

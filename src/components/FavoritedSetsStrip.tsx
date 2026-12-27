@@ -32,17 +32,19 @@ export function FavoritedSetsStrip({ sets }: { sets: PublicLookbookSet[] }) {
               )}
               <span>{set.title}</span>
             </Link>
-            <HeartButton
-              setId={set.id}
-              title={set.title}
-              hearted
-              count={set.heartCount || 1}
-              onChange={(next) => {
-                if (!next.hearted) {
-                  setFavorites((current) => current.filter((item) => item.id !== set.id))
-                }
-              }}
-            />
+            <div className="card-heart-row">
+              <HeartButton
+                setId={set.id}
+                title={set.title}
+                hearted
+                count={set.heartCount || 1}
+                onChange={(next) => {
+                  if (!next.hearted) {
+                    setFavorites((current) => current.filter((item) => item.id !== set.id))
+                  }
+                }}
+              />
+            </div>
           </article>
         ))}
       </div>
