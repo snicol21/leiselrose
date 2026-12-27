@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DisclosureChevron } from './DisclosureChevron'
 import { LookbookPhotos } from './LookbookPhotos'
 import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
@@ -543,7 +544,10 @@ export function EditSetForm({
           Feature in Lookbook
         </label>
         <details className="set-more">
-          <summary>More details</summary>
+          <summary className="disclosure-toggle">
+            More details
+            <DisclosureChevron />
+          </summary>
           <div className="stack">
             <div className="set-detail-row">
               <div className="field">

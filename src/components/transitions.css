@@ -1,3 +1,53 @@
+.disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.disclosure-chevron,
+.lookbook-filters-chevron {
+  display: block;
+  flex: none;
+  transition: transform 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.disclosure-toggle.is-open .disclosure-chevron,
+.disclosure-toggle[aria-expanded='true'] .disclosure-chevron,
+details[open] > summary .disclosure-chevron,
+.lookbook-filters-toggle.is-open .lookbook-filters-chevron,
+.lookbook-filters-toggle.is-open .disclosure-chevron {
+  transform: rotate(180deg);
+}
+
+.btn.disclosure-toggle.is-open,
+.btn-ghost.disclosure-toggle.is-open,
+.btn.disclosure-toggle[aria-expanded='true'] {
+  border-color: var(--peach);
+  background: rgb(244 178 161 / 0.14);
+  color: var(--peach);
+}
+
+.role-settings-toggle.disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.role-settings-toggle.is-open,
+.role-settings.is-open .role-settings-toggle {
+  color: var(--peach);
+}
+
+.set-more[open] {
+  border-color: var(--peach);
+  background: rgb(244 178 161 / 0.08);
+}
+
+.set-more[open] > summary {
+  color: var(--peach);
+}
+
 .studio-disclosure {
   display: grid;
   grid-template-rows: 0fr;
@@ -192,6 +242,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .disclosure-chevron,
+  .lookbook-filters-chevron,
   .studio-disclosure,
   .studio-disclosure-inner,
   .role-settings-panel,

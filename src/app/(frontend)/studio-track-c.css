@@ -104,25 +104,17 @@
   width: 100%;
   justify-content: center;
 }
-.client-more {
-  position: relative;
+.client-more-toggle {
+  width: 100%;
   min-width: 0;
 }
-.client-more > summary {
-  list-style: none;
-  cursor: pointer;
-  width: 100%;
-}
-.client-more > summary::-webkit-details-marker {
-  display: none;
-}
-.client-more[open] {
+.client-more-panel {
   grid-column: 1 / -1;
+  min-width: 0;
 }
 .client-more-menu {
   display: grid;
   gap: 8px;
-  margin-top: 8px;
 }
 .client-more-menu .btn,
 .client-more-menu a.btn {

@@ -1198,19 +1198,13 @@ input.sr-only {
   min-height: var(--tap);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-weight: 600;
   list-style: none;
 }
 .set-more > summary::-webkit-details-marker {
   display: none;
-}
-.set-more > summary::after {
-  content: '+';
-  margin-left: auto;
-  color: var(--muted);
-}
-.set-more[open] > summary::after {
-  content: '-';
 }
 .set-more[open] > summary {
   margin-bottom: 12px;
@@ -1751,6 +1745,9 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.role-settings-toggle .disclosure-chevron {
+  text-decoration: none;
 }
 .role-settings-panel {
   display: none;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useRouter } from 'next/navigation'
+import { DisclosureChevron } from './DisclosureChevron'
 import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
@@ -280,7 +281,10 @@ export function LogSetForm({
         </>
       ) : null}
       <details className="set-more">
-        <summary>More details</summary>
+        <summary className="disclosure-toggle">
+          More details
+          <DisclosureChevron />
+        </summary>
         <div className="stack">
           <div className="set-detail-row">
             <div className="field">

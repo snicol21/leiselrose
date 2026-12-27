@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ActionIcon } from './ActionIcon'
+import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { SetMedia } from './SetMedia'
@@ -60,6 +61,7 @@ export function ClientsManager({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [moreOpenId, setMoreOpenId] = useState<number | null>(null)
   const [emailOpen, setEmailOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(!clients.length)
   const { mounted: addMounted } = usePresence(addOpen)
@@ -198,13 +200,14 @@ export function ClientsManager({
           />
         </div>
         <button
-          className="btn btn-ghost"
+          className={`btn btn-ghost disclosure-toggle${addOpen ? ' is-open' : ''}`}
           type="button"
           aria-expanded={addOpen}
           aria-controls="studio-add-client"
           onClick={() => setAddOpen((open) => !open)}
         >
           {addOpen ? 'Hide add client' : '+ Add client'}
+          <DisclosureChevron />
         </button>
       </div>
 
@@ -408,29 +411,17 @@ export function ClientsManager({
                     <ActionIcon name="edit" />
                     Edit
                   </button>
-                  <details className="client-more">
-                    <summary className="btn btn-ghost" aria-label={`More actions for ${clientName}`}>
-                      More
-                    </summary>
-                    <div className="client-more-menu">
-                      <button
-                        className="btn btn-ghost"
-                        type="button"
-                        disabled={copyingId != null}
-                        onClick={() => copyLoginLink(client.id)}
-                      >
-                        {copyingId === client.id ? 'Copying...' : 'Copy login link'}
-                      </button>
-                      <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
-                        <ActionIcon name="history" />
-                        View history
-                      </Link>
-                      <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
-                        <ActionIcon name="preview" />
-                        Preview as client
-                      </Link>
-                    </div>
-                  </details>
+                  <ClientMoreMenu
+                    clientId={client.id}
+                    clientName={clientName}
+                    open={moreOpenId === client.id}
+                    copying={copyingId === client.id}
+                    copyDisabled={copyingId != null}
+                    onToggle={() =>
+                      setMoreOpenId((current) => (current === client.id ? null : client.id))
+                    }
+                    onCopy={() => copyLoginLink(client.id)}
+                  />
                 </div>
                 <button
                   className="btn btn-primary client-card-invite"
@@ -463,6 +454,67 @@ export function ClientsManager({
         })}
       </div>
     </div>
+  )
+}
+
+function ClientMoreMenu({
+  clientId,
+  clientName,
+  open,
+  copying,
+  copyDisabled,
+  onToggle,
+  onCopy,
+}: {
+  clientId: number
+  clientName: string
+  open: boolean
+  copying: boolean
+  copyDisabled: boolean
+  onToggle: () => void
+  onCopy: () => void
+}) {
+  const { mounted } = usePresence(open)
+  const menuId = `client-more-menu-${clientId}`
+
+  return (
+    <>
+      <button
+        className={`btn btn-ghost disclosure-toggle client-more-toggle${open ? ' is-open' : ''}`}
+        type="button"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-label={`More actions for ${clientName}`}
+        onClick={onToggle}
+      >
+        More
+        <DisclosureChevron />
+      </button>
+      {mounted ? (
+        <div className="client-more-panel">
+          <StudioDisclosure open={open}>
+            <div id={menuId} className="client-more-menu">
+              <button
+                className="btn btn-ghost"
+                type="button"
+                disabled={copyDisabled}
+                onClick={onCopy}
+              >
+                {copying ? 'Copying...' : 'Copy login link'}
+              </button>
+              <Link className="btn btn-ghost" href={`/studio/clients/${clientId}`}>
+                <ActionIcon name="history" />
+                View history
+              </Link>
+              <Link className="btn btn-ghost" href={`/studio/clients/${clientId}/preview`}>
+                <ActionIcon name="preview" />
+                Preview as client
+              </Link>
+            </div>
+          </StudioDisclosure>
+        </div>
+      ) : null}
+    </>
   )
 }
 

@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
+import { DisclosureChevron } from './DisclosureChevron'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { EmptyState } from './EmptyState'
@@ -145,13 +146,14 @@ export function AppointmentsManager({
         </section>
       ) : null}
       <button
-        className="btn btn-ghost"
+        className={`btn btn-ghost disclosure-toggle${scheduleOpen ? ' is-open' : ''}`}
         type="button"
         aria-expanded={scheduleOpen}
         aria-controls="studio-schedule-appointment"
         onClick={() => setScheduleOpen((open) => !open)}
       >
         {scheduleOpen ? 'Hide schedule appointment' : '+ Schedule appointment'}
+        <DisclosureChevron />
       </button>
       {scheduleMounted ? (
       <StudioDisclosure open={scheduleOpen}>
@@ -312,9 +314,10 @@ function AppointmentCard({
       {canceled ? null : (
         <div className="chip-row">
           <button
-            className="btn btn-ghost"
+            className={`btn btn-ghost disclosure-toggle${rescheduleOpen ? ' is-open' : ''}`}
             type="button"
             disabled={saving || canceling}
+            aria-expanded={rescheduleOpen}
             onClick={() => {
               setCancelConfirm(false)
               setRemindConfirm(false)
@@ -326,6 +329,7 @@ function AppointmentCard({
             }}
           >
             {rescheduleOpen ? 'Hide reschedule' : 'Reschedule'}
+            <DisclosureChevron />
           </button>
           <button
             className="btn btn-ghost"

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, SkeletonScreen } from './Skeleton'
 import { SetCard } from './SetCard'
@@ -130,30 +131,14 @@ export function LookbookBrowser({
         </div>
         <button
           ref={filterToggleRef}
-          className={`lookbook-filters-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
+          className={`lookbook-filters-toggle disclosure-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
           type="button"
           aria-expanded={panelState.expanded}
           aria-controls={FILTER_PANEL_ID}
           onClick={() => setFiltersOpen((open) => !open)}
         >
           {panelCount ? `Filters · ${panelCount}` : 'Filters'}
-          <svg
-            className="lookbook-filters-chevron"
-            viewBox="0 0 16 16"
-            width="14"
-            height="14"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M3.2 5.8 8 10.6l4.8-4.8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <DisclosureChevron className="lookbook-filters-chevron" />
         </button>
       </div>
 

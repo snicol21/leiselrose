@@ -136,6 +136,7 @@ describe('surface transition wiring', () => {
     expect(LOOKBOOK).toContain('inert={panelState.inert}')
     expect(LOOKBOOK).toContain('lookbook-filter-panel-inner')
     expect(LOOKBOOK).toContain('lookbook-filter-panel-body')
+    expect(LOOKBOOK).toContain('DisclosureChevron')
     expect(LOOKBOOK).toContain('lookbook-filters-chevron')
     expect(LOOKBOOK).toContain('filterToggleRef.current?.focus()')
     expect(LOOKBOOK).not.toContain('\u2014')
@@ -144,7 +145,9 @@ describe('surface transition wiring', () => {
   it('animates lookbook filters with grid rows, opacity, and reduced motion fallbacks', () => {
     expect(PUBLIC_UX).toContain('grid-template-rows: 0fr')
     expect(PUBLIC_UX).toContain('grid-template-rows: 1fr')
-    expect(PUBLIC_UX).toContain('.lookbook-filters-toggle.is-open .lookbook-filters-chevron')
+    expect(PUBLIC_UX).toContain('.lookbook-filters-toggle.is-open')
+    expect(TRANSITIONS).toContain('.lookbook-filters-toggle.is-open .lookbook-filters-chevron')
+    expect(TRANSITIONS).toContain('rotate(180deg)')
     expect(PUBLIC_UX).toContain('lookbook-pill-in')
     expect(PUBLIC_UX).toContain('@media (prefers-reduced-motion: reduce)')
     expect(PUBLIC_UX).not.toContain('display: none')
