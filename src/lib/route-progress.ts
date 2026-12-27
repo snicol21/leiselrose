@@ -13,7 +13,60 @@ export type RouteClickIntent = {
 }
 
 export const ROUTE_PROGRESS_TIMEOUT_MS = 8000
+export const ROUTE_PROGRESS_SHOW_DELAY_MS = 180
 export const ROUTE_PROGRESS_START_EVENT = 'leiselrose:route-progress-start'
+
+type ShowTimerId = ReturnType<typeof setTimeout>
+
+export type RouteProgressShowDelay = {
+  getStartKey: () => string | null
+  isShown: () => boolean
+  start: (key: string, onShow: () => void) => void
+  finish: () => boolean
+  cancel: () => void
+}
+
+export function createRouteProgressShowDelay(
+  delayMs: number = ROUTE_PROGRESS_SHOW_DELAY_MS,
+): RouteProgressShowDelay {
+  let startKey: string | null = null
+  let shown = false
+  let showTimer: ShowTimerId | 0 = 0
+
+  function clearShowTimer() {
+    if (!showTimer) return
+    clearTimeout(showTimer)
+    showTimer = 0
+  }
+
+  return {
+    getStartKey: () => startKey,
+    isShown: () => shown,
+    start(key, onShow) {
+      clearShowTimer()
+      startKey = key
+      shown = false
+      showTimer = setTimeout(() => {
+        showTimer = 0
+        if (!startKey) return
+        shown = true
+        onShow()
+      }, delayMs)
+    },
+    finish() {
+      const wasShown = shown && startKey !== null
+      clearShowTimer()
+      startKey = null
+      shown = false
+      return wasShown
+    },
+    cancel() {
+      clearShowTimer()
+      startKey = null
+      shown = false
+    },
+  }
+}
 
 export function requestRouteProgress(): void {
   if (typeof window === 'undefined') return

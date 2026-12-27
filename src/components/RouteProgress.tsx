@@ -4,8 +4,10 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  ROUTE_PROGRESS_SHOW_DELAY_MS,
   ROUTE_PROGRESS_START_EVENT,
   ROUTE_PROGRESS_TIMEOUT_MS,
+  createRouteProgressShowDelay,
   routeKey,
   shouldFinishRouteProgress,
   shouldStartRouteProgress,
@@ -41,22 +43,40 @@ export function RouteProgress() {
   const crawlRef = useRef(0)
   const finishTimerRef = useRef(0)
   const hideTimerRef = useRef(0)
+  const showTimerRef = useRef(0)
   const startRef = useRef<() => void>(() => undefined)
   const finishRef = useRef<() => void>(() => undefined)
 
   useEffect(() => {
+    const showDelay = createRouteProgressShowDelay(ROUTE_PROGRESS_SHOW_DELAY_MS)
+
+    function clearShowTimer() {
+      window.clearTimeout(showTimerRef.current)
+      showTimerRef.current = 0
+      showDelay.cancel()
+    }
+
     function clearTimers() {
       window.clearTimeout(timeoutRef.current)
       window.clearTimeout(finishTimerRef.current)
       window.clearTimeout(hideTimerRef.current)
       window.cancelAnimationFrame(crawlRef.current)
+      clearShowTimer()
     }
 
     function finishProgress() {
       if (!startKeyRef.current) return
+      const wasShown = showDelay.finish()
       startKeyRef.current = null
+      window.clearTimeout(showTimerRef.current)
+      showTimerRef.current = 0
       window.clearTimeout(timeoutRef.current)
       window.cancelAnimationFrame(crawlRef.current)
+      if (!wasShown) {
+        setProgress(0)
+        setState('idle')
+        return
+      }
       setProgress(1)
       setState('finishing')
       const reduced = prefersReducedMotion()
@@ -72,23 +92,29 @@ export function RouteProgress() {
       const reduced = prefersReducedMotion()
       clearTimers()
       startKeyRef.current = currentLocationKey()
-      setProgress(reduced ? 1 : 0.14)
-      setState('loading')
-      timeoutRef.current = window.setTimeout(() => {
-        finishRef.current()
-      }, ROUTE_PROGRESS_TIMEOUT_MS)
-
-      if (reduced) return
-
-      const startedAt = performance.now()
-      const crawl = (now: number) => {
+      setProgress(0)
+      setState('idle')
+      showDelay.start(startKeyRef.current, () => {
         if (!startKeyRef.current) return
-        const elapsed = now - startedAt
-        const next = Math.min(0.82, 0.14 + (1 - Math.exp(-elapsed / 720)) * 0.68)
-        setProgress(next)
+        showTimerRef.current = 0
+        setProgress(reduced ? 1 : 0.14)
+        setState('loading')
+        timeoutRef.current = window.setTimeout(() => {
+          finishRef.current()
+        }, ROUTE_PROGRESS_TIMEOUT_MS)
+
+        if (reduced) return
+
+        const startedAt = performance.now()
+        const crawl = (now: number) => {
+          if (!startKeyRef.current) return
+          const elapsed = now - startedAt
+          const next = Math.min(0.82, 0.14 + (1 - Math.exp(-elapsed / 720)) * 0.68)
+          setProgress(next)
+          crawlRef.current = window.requestAnimationFrame(crawl)
+        }
         crawlRef.current = window.requestAnimationFrame(crawl)
-      }
-      crawlRef.current = window.requestAnimationFrame(crawl)
+      })
     }
 
     startRef.current = startProgress

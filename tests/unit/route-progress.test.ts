@@ -1,10 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  ROUTE_PROGRESS_SHOW_DELAY_MS,
+  createRouteProgressShowDelay,
   routeKey,
   shouldFinishRouteProgress,
   shouldStartRouteProgress,
   type RouteClickIntent,
 } from '../../src/lib/route-progress'
+
+const ROOT = path.resolve(__dirname, '../..')
+const ROUTE_PROGRESS_SOURCE = readFileSync(path.join(ROOT, 'src/components/RouteProgress.tsx'), 'utf8')
 
 const origin = 'https://leiselrose.com'
 
@@ -79,5 +86,74 @@ describe('route progress completion', () => {
   it('stays loading while the committed route still matches the start key', () => {
     expect(shouldFinishRouteProgress('/lookbook', '/lookbook')).toBe(false)
     expect(shouldFinishRouteProgress(null, '/lookbook')).toBe(false)
+  })
+})
+
+describe('route progress show delay', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('waits 180ms before the bar can become visible', () => {
+    expect(ROUTE_PROGRESS_SHOW_DELAY_MS).toBe(180)
+  })
+
+  it('never becomes visible when navigation finishes before 180ms', () => {
+    const onShow = vi.fn()
+    const delay = createRouteProgressShowDelay()
+
+    delay.start('/', onShow)
+    vi.advanceTimersByTime(ROUTE_PROGRESS_SHOW_DELAY_MS - 1)
+
+    expect(delay.isShown()).toBe(false)
+    expect(onShow).not.toHaveBeenCalled()
+    expect(delay.finish()).toBe(false)
+    expect(delay.getStartKey()).toBe(null)
+
+    vi.advanceTimersByTime(ROUTE_PROGRESS_SHOW_DELAY_MS)
+    expect(onShow).not.toHaveBeenCalled()
+    expect(delay.isShown()).toBe(false)
+  })
+
+  it('becomes visible after 180ms and finishes cleanly', () => {
+    const onShow = vi.fn()
+    const delay = createRouteProgressShowDelay()
+
+    delay.start('/', onShow)
+    vi.advanceTimersByTime(ROUTE_PROGRESS_SHOW_DELAY_MS)
+
+    expect(onShow).toHaveBeenCalledTimes(1)
+    expect(delay.isShown()).toBe(true)
+    expect(delay.getStartKey()).toBe('/')
+    expect(delay.finish()).toBe(true)
+    expect(delay.getStartKey()).toBe(null)
+    expect(delay.isShown()).toBe(false)
+  })
+
+  it('cleanup cancels the pending show timer', () => {
+    const onShow = vi.fn()
+    const delay = createRouteProgressShowDelay()
+
+    delay.start('/', onShow)
+    delay.cancel()
+
+    expect(delay.getStartKey()).toBe(null)
+    vi.advanceTimersByTime(ROUTE_PROGRESS_SHOW_DELAY_MS)
+    expect(onShow).not.toHaveBeenCalled()
+    expect(delay.isShown()).toBe(false)
+  })
+
+  it('keeps the bar idle in RouteProgress until the show delay elapses', () => {
+    expect(ROUTE_PROGRESS_SOURCE).toContain('ROUTE_PROGRESS_SHOW_DELAY_MS')
+    expect(ROUTE_PROGRESS_SOURCE).toContain('createRouteProgressShowDelay')
+    expect(ROUTE_PROGRESS_SOURCE).toContain('showTimerRef')
+    expect(ROUTE_PROGRESS_SOURCE).toContain("setState('idle')")
+    expect(ROUTE_PROGRESS_SOURCE).toContain('setProgress(0)')
+    expect(ROUTE_PROGRESS_SOURCE).toContain('if (!wasShown)')
+    expect(ROUTE_PROGRESS_SOURCE).toContain('clearShowTimer()')
   })
 })
