@@ -7,7 +7,7 @@ import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
 import { RouteProgress } from '@/components/RouteProgress'
-import { ScrollRootReset } from '@/components/ScrollRootReset'
+import { ScrollToTopOnRouteChange } from '@/components/ScrollToTopOnRouteChange'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -101,6 +101,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>
+        <ScrollToTopOnRouteChange />
         <Suspense fallback={null}>
           <NavigationSkeleton />
         </Suspense>
@@ -123,7 +124,6 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             <StudioNav />
             <BackToTop />
             <BackBreadcrumbPathMemory />
-            <ScrollRootReset />
           </div>
         </ToastProvider>
         <FixedChromeSync />
