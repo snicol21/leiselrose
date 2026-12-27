@@ -1,0 +1,42 @@
+.card {
+  display: grid;
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.card .lede {
+  margin: 0;
+}
+
+.toggle {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+}
+
+.preview {
+  margin: 0;
+}
+
+.previewEmpty {
+  margin: 0;
+  color: var(--peach-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.customTag {
+  display: grid;
+  gap: 8px;
+}
