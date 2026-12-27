@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   CARD_IMAGE_SIZES,
+  attachVideoPosters,
   firstImageMedia,
   isAllowedStudioMedia,
   isVideoFile,
@@ -133,5 +134,25 @@ describe('studio media upload validation', () => {
       }),
     ).toBe('/api/media/file/clip-480x640.jpg')
     expect(videoPosterUrl({ url: '/api/media/file/set.jpg', mimeType: 'image/jpeg' })).toBeNull()
+  })
+
+  it('copies a sibling still onto a video so cards can render a poster image', () => {
+    const photos = attachVideoPosters([
+      {
+        url: '/api/media/file/clip.mp4',
+        mimeType: 'video/mp4',
+        filename: 'clip.mp4',
+      },
+      {
+        url: '/api/media/file/clip-poster.jpg',
+        mimeType: 'image/jpeg',
+        filename: 'clip-poster.jpg',
+        cardUrl: '/api/media/file/clip-poster-900x1200.jpg',
+        thumbUrl: '/api/media/file/clip-poster-480x640.jpg',
+      },
+    ])
+    expect(photos[0]?.cardUrl).toBe('/api/media/file/clip-poster-900x1200.jpg')
+    expect(photos[0]?.thumbUrl).toBe('/api/media/file/clip-poster-480x640.jpg')
+    expect(videoPosterUrl(photos[0])).toBe('/api/media/file/clip-poster-480x640.jpg')
   })
 })

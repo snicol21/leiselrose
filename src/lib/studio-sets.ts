@@ -10,6 +10,7 @@ import {
 } from './constants'
 import { freeformTagsOf } from './freeform-tags'
 import { getFullName } from './names'
+import { attachVideoPosters } from './media'
 import { mediaUrl, type PublicPhoto } from './privacy'
 import type { Media, NailSet, User } from '@/payload-types'
 
@@ -141,7 +142,7 @@ export function studioPhotosOf(set: Pick<NailSet, 'photos'>): StudioPhoto[] {
     if (id == null || !media) continue
     photos.push({ id, ...media })
   }
-  return photos
+  return attachVideoPosters(photos)
 }
 
 export function clientNameOf(set: Pick<NailSet, 'client'>): string | null {

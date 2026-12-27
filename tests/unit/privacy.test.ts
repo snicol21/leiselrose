@@ -48,6 +48,32 @@ describe('public privacy sanitizers', () => {
     expect(JSON.stringify(publicSet)).not.toContain('tipCents')
   })
 
+  it('attaches a sibling still as the lookbook poster for a video-first set', () => {
+    const publicSet = toPublicLookbookSet({
+      ...sample,
+      photos: [
+        {
+          url: '/api/media/file/clip.mp4',
+          mimeType: 'video/mp4',
+          filename: 'clip.mp4',
+          alt: 'Clip',
+        },
+        {
+          url: '/api/media/file/clip-poster.jpg',
+          mimeType: 'image/jpeg',
+          filename: 'clip-poster.jpg',
+          alt: 'Poster',
+          sizes: {
+            card: { url: '/api/media/file/clip-poster-900x1200.jpg' },
+            thumb: { url: '/api/media/file/clip-poster-480x640.jpg' },
+          },
+        },
+      ],
+    })
+    expect(publicSet.photos[0]?.cardUrl).toBe('/api/media/file/clip-poster-900x1200.jpg')
+    expect(publicSet.photos[0]?.thumbUrl).toBe('/api/media/file/clip-poster-480x640.jpg')
+  })
+
   it('keeps receipt cards free of phone, email, and address fields', () => {
     const receipt = toPublicReceipt(sample, 'Oil your cuticles.')
     assertNoPii(receipt, 'receipt')

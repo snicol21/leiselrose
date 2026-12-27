@@ -1,6 +1,6 @@
 import { PII_KEYS } from './constants'
 import { freeformTagsOf } from './freeform-tags'
-import { mediaSizeUrl, type MediaLike } from './media'
+import { attachVideoPosters, mediaSizeUrl, type MediaLike } from './media'
 
 export type PublicPhoto = {
   url: string
@@ -103,9 +103,11 @@ export function shareSetLeaksPrivateData(
 }
 
 export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
-  const photos = (doc.photos || [])
-    .map((photo) => mediaUrl(photo))
-    .filter((photo): photo is PublicPhoto => Boolean(photo))
+  const photos = attachVideoPosters(
+    (doc.photos || [])
+      .map((photo) => mediaUrl(photo))
+      .filter((photo): photo is PublicPhoto => Boolean(photo)),
+  )
 
   return {
     id: String(doc.id),
@@ -125,9 +127,11 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
 }
 
 export function toPublicReceipt(doc: SetLike, aftercareTip: string): PublicReceipt {
-  const photos = (doc.photos || [])
-    .map((photo) => mediaUrl(photo))
-    .filter((photo): photo is PublicPhoto => Boolean(photo))
+  const photos = attachVideoPosters(
+    (doc.photos || [])
+      .map((photo) => mediaUrl(photo))
+      .filter((photo): photo is PublicPhoto => Boolean(photo)),
+  )
 
   return {
     shareToken: doc.receiptShareToken || '',

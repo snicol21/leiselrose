@@ -50,9 +50,10 @@ describe('iOS PWA video tile paint', () => {
     expect(studioSetRow).not.toContain('position: fixed')
   })
 
-  it('uses a still poster for video thumbs when one exists', () => {
+  it('uses a still poster for video cards and thumbs when one exists', () => {
     expect(setMedia).toContain('videoPosterUrl(media)')
-    expect(setMedia).toContain("display === 'thumb'")
+    expect(setMedia).toContain('const poster = video ? videoPosterUrl(media) : null')
+    expect(setMedia).not.toContain("display === 'thumb'")
     expect(setMedia).not.toContain('\u2014')
     expect(css.includes('\u2014')).toBe(false)
   })

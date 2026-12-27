@@ -23,6 +23,11 @@ export const Media: CollectionConfig = {
       { name: 'card', width: 900, height: 1200, position: 'centre' },
       { name: 'thumb', width: 480, height: 640, position: 'centre' },
     ],
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Accept-Ranges', 'bytes')
+      headers.set('Vary', 'Range')
+      return headers
+    },
   },
   fields: [
     {
