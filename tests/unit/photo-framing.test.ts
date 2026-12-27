@@ -10,7 +10,7 @@ import {
   parsePhotoFraming,
   photoFramingStyle,
 } from '../../src/lib/photo-framing'
-import { moveItem } from '../../src/lib/reorder-list'
+import { moveItem, reorderVisualIndex, slotIndexAtPoint } from '../../src/lib/reorder-list'
 
 describe('photo framing helpers', () => {
   it('defaults unset framing to a centered 1x crop', () => {
@@ -108,5 +108,24 @@ describe('photo list reordering', () => {
     expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b'])
     expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a'])
     expect(moveItem(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('maps sibling slots while a tile is dragged across the grid', () => {
+    expect(reorderVisualIndex(0, 0, 2)).toBe(2)
+    expect(reorderVisualIndex(1, 0, 2)).toBe(0)
+    expect(reorderVisualIndex(2, 0, 2)).toBe(1)
+    expect(reorderVisualIndex(0, 2, 0)).toBe(1)
+    expect(reorderVisualIndex(1, 2, 0)).toBe(2)
+    expect(reorderVisualIndex(2, 2, 0)).toBe(0)
+  })
+
+  it('hits the slot under the pointer and falls back to the nearest slot', () => {
+    const slots = [
+      { left: 0, right: 100, top: 0, bottom: 120 },
+      { left: 110, right: 210, top: 0, bottom: 120 },
+    ]
+    expect(slotIndexAtPoint(slots, 40, 40)).toBe(0)
+    expect(slotIndexAtPoint(slots, 160, 40)).toBe(1)
+    expect(slotIndexAtPoint(slots, 104, 40)).toBe(0)
   })
 })
