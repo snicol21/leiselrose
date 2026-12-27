@@ -209,7 +209,7 @@ export function LogSetForm({
           }}
           onAddError={setError}
         />
-        <p className="meta">Add photos or short videos from your iPhone Camera Roll. Drag the grip to reorder. Slot 1 is the cover. Use Frame to reposition the crop, Set as cover to promote a photo, and Delete to remove one. Clips can be up to 25 MB.</p>
+        <p className="meta">Tap a photo to adjust crop and zoom. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
       </div>
       <div className="field">
         <label htmlFor="clientId">Client</label>

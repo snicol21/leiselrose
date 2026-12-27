@@ -452,7 +452,7 @@ export function EditSetForm({
           }}
           onAddError={setError}
         />
-        <p className="meta">Drag the grip to reorder. Slot 1 is the cover. Use Frame to reposition the crop, Set as cover to promote a photo, and Delete to remove one. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
+        <p className="meta">Tap a photo to adjust crop and zoom. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
       </section>
 
       <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>
