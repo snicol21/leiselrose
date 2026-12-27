@@ -116,47 +116,6 @@ html, body {
   color: var(--text);
   color-scheme: dark;
 }
-.pwa-splash {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100lvh;
-  min-height: 100vh;
-  min-height: 100lvh;
-  z-index: 9999;
-  align-items: center;
-  justify-content: center;
-  background: #0B0A0C;
-  opacity: 1;
-  pointer-events: auto;
-}
-html[data-pwa-splash="hold"] .pwa-splash,
-html[data-pwa-splash="fade"] .pwa-splash {
-  display: flex;
-}
-html[data-pwa-splash="fade"] .pwa-splash {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.pwa-splash-mark {
-  display: block;
-  width: min(62vw, calc(22vh * 825 / 320));
-  width: min(62vw, calc(22lvh * 825 / 320));
-  height: auto;
-  max-width: none;
-  aspect-ratio: 825 / 320;
-  object-fit: contain;
-  object-position: center;
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-pwa-splash] .pwa-splash {
-    display: none !important;
-  }
-}
 html {
   overflow-x: clip;
   overflow-y: auto;

@@ -1,22 +1,11 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   APPLE_STARTUP_SCREENS,
   appleStartupImageMedia,
   appleStartupImages,
 } from '../../src/lib/apple-startup-images'
-import {
-  PWA_SPLASH_CRITICAL_CSS,
-  PWA_SPLASH_DISMISS_MS,
-  PWA_SPLASH_FADE_MS,
-  PWA_SPLASH_HOLD_MS,
-  PWA_SPLASH_SCRIPT,
-  PWA_SPLASH_SESSION_KEY,
-  PWA_SPLASH_WORDMARK_HEIGHT_RATIO,
-  PWA_SPLASH_WORDMARK_WIDTH_RATIO,
-} from '../../src/lib/pwa-splash'
 
 const ROOT = path.resolve(__dirname, '../..')
 
@@ -124,138 +113,9 @@ describe('PWA first paint chrome', () => {
       expect(statSync(filePath).size).toBeLessThan(40_000)
       expect(image.media).toContain('orientation: portrait')
     }
-  })
-})
 
-type SplashTimer = { fn: () => void; ms: number }
-
-function runPwaSplashScript(options: {
-  standalone?: boolean
-  iosStandalone?: boolean
-  reduceMotion?: boolean
-  seen?: boolean
-}) {
-  const timers: SplashTimer[] = []
-  const store = new Map<string, string>()
-  if (options.seen) store.set(PWA_SPLASH_SESSION_KEY, '1')
-  const documentElement = { dataset: {} as Record<string, string> }
-  const context = {
-    window: {
-      matchMedia: (query: string) => ({
-        matches: query.includes('display-mode: standalone')
-          ? Boolean(options.standalone)
-          : query.includes('prefers-reduced-motion: reduce')
-            ? Boolean(options.reduceMotion)
-            : false,
-      }),
-      navigator: { standalone: Boolean(options.iosStandalone) },
-      setTimeout: (fn: () => void, ms: number) => {
-        timers.push({ fn, ms })
-        return timers.length
-      },
-    },
-    document: { documentElement },
-    sessionStorage: {
-      getItem: (key: string) => store.get(key) ?? null,
-      setItem: (key: string, value: string) => {
-        store.set(key, value)
-      },
-    },
-  }
-  vm.runInNewContext(PWA_SPLASH_SCRIPT, context)
-  return { documentElement, store, timers }
-}
-
-describe('PWA cold launch splash handoff', () => {
-  it('matches the native splash wordmark ratios and stays hidden by default', () => {
-    const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
-    const layout = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
-    const overlay = readFileSync(path.join(ROOT, 'src/components/PwaSplashOverlay.tsx'), 'utf8')
-    const script = readFileSync(path.join(ROOT, 'src/components/PwaSplashScript.tsx'), 'utf8')
     const generator = readFileSync(path.join(ROOT, 'scripts/generate-splash.mjs'), 'utf8')
-
-    expect(PWA_SPLASH_WORDMARK_WIDTH_RATIO).toBe(0.62)
-    expect(PWA_SPLASH_WORDMARK_HEIGHT_RATIO).toBe(0.22)
     expect(generator).toContain('pixelWidth * 0.62')
     expect(generator).toContain('pixelHeight * 0.22')
-    const splashRule = css.match(/\.pwa-splash \{[\s\S]*?\n\}/)?.[0] ?? ''
-    const splashMarkRule = css.match(/\.pwa-splash-mark \{[\s\S]*?\n\}/)?.[0] ?? ''
-    expect(splashMarkRule).toContain('width: min(62vw, calc(22vh * 825 / 320))')
-    expect(splashMarkRule).toContain('width: min(62vw, calc(22lvh * 825 / 320))')
-    expect(splashRule).toContain('display: none;')
-    expect(splashRule).toContain('position: fixed;')
-    expect(splashRule).toContain('top: 0;')
-    expect(splashRule).toContain('left: 0;')
-    expect(splashRule).toContain('width: 100vw;')
-    expect(splashRule).toContain('height: 100vh;')
-    expect(splashRule).toContain('height: 100lvh;')
-    expect(splashRule).toContain('min-height: 100vh;')
-    expect(splashRule).toContain('min-height: 100lvh;')
-    expect(splashRule).not.toContain('inset: 0;')
-    expect(css).toContain('background: #0B0A0C')
-    expect(css).toContain('z-index: 9999')
-    expect(css).toContain('html[data-pwa-splash="hold"] .pwa-splash')
-    expect(css).toContain('html[data-pwa-splash="fade"] .pwa-splash')
-    expect(css).toContain('transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)')
-    expect(PWA_SPLASH_CRITICAL_CSS).toContain('height:100lvh')
-    expect(PWA_SPLASH_CRITICAL_CSS).toContain('min-height:100lvh')
-    expect(PWA_SPLASH_CRITICAL_CSS).toContain('22lvh')
-    expect(PWA_SPLASH_CRITICAL_CSS).toContain('html[data-pwa-splash="hold"] .pwa-splash')
-    expect(PWA_SPLASH_CRITICAL_CSS).toContain('.pwa-splash-mark')
-    expect(layout).toContain('<PwaSplashOverlay />')
-    expect(layout).toContain('<PwaSplashScript />')
-    expect(overlay).toContain('aria-hidden="true"')
-    expect(overlay).toContain('/brand/leisel-rose-wordmark.png')
-    expect(overlay).toContain('fetchPriority="high"')
-    expect(overlay).toContain('loading="eager"')
-    expect(script).toContain('useServerInsertedHTML')
-    expect(script).toContain('useRef')
-    expect(script).toContain('PWA_SPLASH_CRITICAL_CSS')
-    expect(script).toContain('lr-pwa-splash-css')
-    expect(script).toContain('rel="preload"')
-    expect(script).toContain('as="image"')
-    expect(script).toContain('/brand/leisel-rose-wordmark.png')
-    expect(script).toContain('fetchPriority="high"')
-    expect(PWA_SPLASH_HOLD_MS).toBe(900)
-    expect(PWA_SPLASH_FADE_MS).toBe(380)
-    expect(PWA_SPLASH_DISMISS_MS).toBe(420)
-  })
-
-  it('activates only for a standalone cold launch and records the session key', () => {
-    const browser = runPwaSplashScript({ standalone: false, iosStandalone: false })
-    expect(browser.documentElement.dataset.pwaSplash).toBeUndefined()
-    expect(browser.store.get(PWA_SPLASH_SESSION_KEY)).toBeUndefined()
-    expect(browser.timers).toHaveLength(0)
-
-    const cold = runPwaSplashScript({ standalone: true })
-    expect(cold.documentElement.dataset.pwaSplash).toBe('hold')
-    expect(cold.store.get(PWA_SPLASH_SESSION_KEY)).toBe('1')
-    expect(cold.timers.map((timer) => timer.ms)).toEqual([900])
-
-    const ios = runPwaSplashScript({ iosStandalone: true })
-    expect(ios.documentElement.dataset.pwaSplash).toBe('hold')
-  })
-
-  it('skips the overlay after the session key is set and when reduced motion matches', () => {
-    const seen = runPwaSplashScript({ standalone: true, seen: true })
-    expect(seen.documentElement.dataset.pwaSplash).toBeUndefined()
-    expect(seen.timers).toHaveLength(0)
-
-    const reduced = runPwaSplashScript({ standalone: true, reduceMotion: true })
-    expect(reduced.documentElement.dataset.pwaSplash).toBeUndefined()
-    expect(reduced.store.get(PWA_SPLASH_SESSION_KEY)).toBeUndefined()
-    expect(reduced.timers).toHaveLength(0)
-  })
-
-  it('dismisses from the inline timers even if React never hydrates', () => {
-    const launch = runPwaSplashScript({ standalone: true })
-    expect(launch.documentElement.dataset.pwaSplash).toBe('hold')
-
-    launch.timers[0]?.fn()
-    expect(launch.documentElement.dataset.pwaSplash).toBe('fade')
-    expect(launch.timers.map((timer) => timer.ms)).toEqual([900, 420])
-
-    launch.timers[1]?.fn()
-    expect(launch.documentElement.dataset.pwaSplash).toBeUndefined()
   })
 })
