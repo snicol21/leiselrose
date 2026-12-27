@@ -9,11 +9,13 @@ import {
 } from './constants'
 import { EMAIL_UNAVAILABLE_ERROR, isEmailConfigured, normalizeEmail, sendLoginCodeEmail } from './email'
 import { appUrl } from './invites'
+import { latestCapturedLoginCode } from './outbound-capture'
 import { isPlaceholderEmail, normalizePhoneToE164 } from './phone'
 import { canClientSignIn } from './invite-status'
 import { recordSuccessfulLogin } from './login-activity'
-import { isSmsConfigured, sendStudioSms } from './sms'
+import { sendStudioSms } from './sms'
 import { loginCodeSmsBody } from './sms-templates'
+import { isEmailDryRun, isSmsDryRun } from './test-mode'
 
 const dryRunCodes = new Map<string, string>()
 
@@ -46,10 +48,10 @@ export function loginCodesMatch(code: string, hash: string | null | undefined): 
 }
 
 export function getDryRunLoginCode(phone: string): string | null {
-  if (isSmsConfigured()) return null
+  if (!isSmsDryRun()) return null
   const normalized = normalizePhoneToE164(phone)
   if (!normalized) return null
-  return dryRunCodes.get(normalized) || null
+  return dryRunCodes.get(normalized) || latestCapturedLoginCode(normalized)
 }
 
 async function findUserByPhone(payload: Payload, phone: string): Promise<User | null> {
@@ -194,7 +196,7 @@ export async function requestLoginCode(payload: Payload, rawPhone: string) {
   const code = generateLoginCode()
   await storeLoginCode(payload, client.id, 'phone', phone, code)
 
-  if (!isSmsConfigured()) {
+  if (isSmsDryRun()) {
     dryRunCodes.set(phone, code)
     console.info('[sms:otp-dry-run]', { toPhone: phone, code })
   }
@@ -255,6 +257,10 @@ export async function requestEmailLoginCode(payload: Payload, rawEmail: string) 
 
   const code = generateLoginCode()
   await storeLoginCode(payload, client.id, 'email', email, code)
+
+  if (isEmailDryRun()) {
+    console.info('[email:otp-dry-run]', { toEmail: email, code })
+  }
 
   const delivered = await sendLoginCodeEmail({ to: email, code })
   if (!delivered.ok) {

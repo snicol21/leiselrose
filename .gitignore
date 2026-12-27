@@ -6,6 +6,7 @@
 # testing
 /coverage
 /test-results/
+/.integration-test/
 /playwright-report/
 /blob-report/
 /playwright/.cache/

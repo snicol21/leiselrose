@@ -2,7 +2,9 @@ import type { Payload, Where } from 'payload'
 import twilio from 'twilio'
 import type { User } from '@/payload-types'
 import { SMS_DAILY_STUDIO_LIMIT, SMS_RATE_LIMIT_PER_CLIENT, SMS_RATE_LIMIT_WINDOW_MS } from './constants'
+import { captureOutbound } from './outbound-capture'
 import { normalizePhoneToE164 } from './phone'
+import { assertNoProductionTestMode, isSmsDryRun, twilioEnvConfigured } from './test-mode'
 
 type SmsKind = 'reminder' | 'receipt' | 'invite' | 'login' | 'referral'
 export type SmsStatus = 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out'
@@ -16,11 +18,7 @@ export type SendStudioSmsInput = {
 }
 
 export function isSmsConfigured(): boolean {
-  return Boolean(
-    process.env.TWILIO_ACCOUNT_SID?.trim() &&
-      process.env.TWILIO_AUTH_TOKEN?.trim() &&
-      process.env.TWILIO_FROM_NUMBER?.trim(),
-  )
+  return twilioEnvConfigured()
 }
 
 async function logSms(
@@ -122,8 +120,16 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
     return { status: 'failed', id: logged.id, error: 'Rate limited' }
   }
 
-  if (!isSmsConfigured()) {
+  assertNoProductionTestMode('SMS send')
+
+  if (isSmsDryRun()) {
     console.info('[sms:dry-run]', { kind: input.kind, toPhone, body: input.body })
+    captureOutbound({
+      channel: 'sms',
+      to: toPhone,
+      kind: input.kind,
+      body: input.body,
+    })
     const logged = await logSms(input.payload, {
       client: input.client.id,
       toPhone,
@@ -132,6 +138,18 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       status: 'dry_run',
     })
     return { status: 'dry_run', id: logged.id }
+  }
+
+  if (!isSmsConfigured()) {
+    const logged = await logSms(input.payload, {
+      client: input.client.id,
+      toPhone,
+      kind: input.kind,
+      body: input.body,
+      status: 'failed',
+      errorMessage: 'SMS is not configured.',
+    })
+    return { status: 'failed', id: logged.id, error: 'SMS is not configured.' }
   }
 
   try {

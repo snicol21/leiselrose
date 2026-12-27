@@ -6,6 +6,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 
 - App URL: `http://localhost:3000`
 - Seed staff with `pnpm seed:admins` and demo sets with `SEED_DEMO=true pnpm seed:demo`
+- Integration seed: `ALLOW_TEST_SEED=true pnpm seed:integration` on local Postgres or the Neon `integration-test` branch
 - Phone proof viewport: 390x844
 - Desktop proof viewport: 1440x900
 - Shared shell on every frontend route: `src/app/(frontend)/layout.tsx` (`.site-shell`, `.site-scroll[data-scroll-root]`), `src/app/(frontend)/template.tsx` (`.page-enter`), `src/app/(frontend)/globals.css`, `src/components/NavigationSkeleton.tsx`, `src/components/IosResumeRepaint.tsx`
@@ -13,6 +14,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 - Never drive an instance this run did not start
 - Lean default proof is `pnpm check:hygiene` and `pnpm test`
 - UI, shared shell, or PWA layout PRs also run `pnpm verify:pwa` (localhost or `PLAYWRIGHT_BASE_URL`). That command covers desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA.
+- Authenticated Studio, OTP, mutation, and permission proof uses `pnpm verify:integration` against a test database.
 
 ## Shared shell files
 
