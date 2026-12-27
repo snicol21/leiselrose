@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { shouldCloseMenuOnScroll } from '@/lib/menu'
+import { overlayPathAfterNavigation, shouldCloseMenuOnScroll } from '@/lib/menu'
 import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
 import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { isStudioPath } from '@/lib/studio-nav'
@@ -20,13 +20,17 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
   const menuScrollStart = useRef(0)
   const [scrolled, setScrolled] = useState(false)
   const [openForPath, setOpenForPath] = useState<string | null>(null)
+  const syncedOpenForPath = overlayPathAfterNavigation(openForPath, pathname)
+  if (syncedOpenForPath !== openForPath) {
+    setOpenForPath(syncedOpenForPath)
+  }
   const staff = user?.role === 'admin' || user?.role === 'co_admin'
   const homeActive = pathname === '/'
   const lookbookActive = pathname === '/lookbook' || pathname.startsWith('/lookbook/')
   const nailsActive = pathname === '/my-nails' || pathname.startsWith('/my-nails/')
   const studioActive = isStudioPath(pathname)
   const showMenu = Boolean(user) && !studioActive
-  const menuOpen = showMenu && openForPath === pathname
+  const menuOpen = showMenu && syncedOpenForPath === pathname
 
   useEffect(() => {
     return subscribeScrollThreshold(12, setScrolled)
@@ -74,7 +78,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
       className={`site-header${scrolled ? ' is-scrolled' : ''}${studioActive ? ' is-studio' : ''}`}
     >
       <div className="site-header-inner">
-        <Link className="site-header-logo" href="/" aria-label="Leisel Rose home">
+        <Link className="site-header-logo" href="/" aria-label="Leisel Rose home" onClick={closeMenu}>
           <LeiselRoseLogo size="nav" />
         </Link>
         <nav className="nav" aria-label="Primary">
@@ -83,6 +87,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
             href="/"
             aria-label="Home"
             aria-current={homeActive ? 'page' : undefined}
+            onClick={closeMenu}
           >
             <ActionIcon name="home" />
           </Link>
@@ -90,6 +95,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
             className={`nav-link nav-lookbook${lookbookActive ? ' is-active' : ''}`}
             href="/lookbook"
             aria-current={lookbookActive ? 'page' : undefined}
+            onClick={closeMenu}
           >
             Lookbook
           </Link>
@@ -98,6 +104,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               className={`nav-link${user.role === 'client' ? '' : ' nav-secondary'}${nailsActive ? ' is-active' : ''}`}
               href="/my-nails"
               aria-current={nailsActive ? 'page' : undefined}
+              onClick={closeMenu}
             >
               My Nails
             </Link>
@@ -107,6 +114,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               className={`nav-link nav-secondary${studioActive ? ' is-active' : ''}`}
               href="/studio"
               aria-current={studioActive ? 'page' : undefined}
+              onClick={closeMenu}
             >
               Studio
             </Link>
@@ -114,7 +122,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           {user ? (
             <>
               <form className="nav-signout" action="/api/auth/logout" method="post">
-                <button className="nav-link" type="submit">
+                <button className="nav-link" type="submit" onClick={closeMenu}>
                   Sign out
                 </button>
               </form>
@@ -135,6 +143,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               className={`nav-link${pathname === '/login' ? ' is-active' : ''}`}
               href="/login"
               aria-current={pathname === '/login' ? 'page' : undefined}
+              onClick={closeMenu}
             >
               Sign in
             </Link>

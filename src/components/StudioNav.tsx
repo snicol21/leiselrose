@@ -5,7 +5,8 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/useDialogFocus'
 import { usePresence } from '@/components/usePresence'
-import { presenceClassName } from '@/lib/surface-transition'
+import { overlayPathAfterNavigation } from '@/lib/menu'
+import { presenceClassName, SURFACE_TRANSITION_MS } from '@/lib/surface-transition'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
 import {
   STUDIO_MOBILE_ACCOUNT_LINKS,
@@ -24,10 +25,12 @@ function StudioNavItem({
   link,
   pathname,
   unreadCount,
+  onNavigate,
 }: {
   link: StudioNavLink
   pathname: string
   unreadCount: number
+  onNavigate?: () => void
 }) {
   const active = isStudioNavLinkActive(pathname, link.href)
   const showBadge = link.href === '/studio/activity' && unreadCount > 0
@@ -36,6 +39,7 @@ function StudioNavItem({
       href={link.href}
       className={`studio-nav-link${active ? ' is-active' : ''}`}
       aria-current={active ? 'page' : undefined}
+      onClick={onNavigate}
     >
       <span className="studio-nav-label">
         {link.label}
@@ -51,9 +55,16 @@ export function StudioNav() {
   const pathname = usePathname()
   const [unreadCount, setUnreadCount] = useState(0)
   const [moreOpenForPath, setMoreOpenForPath] = useState<string | null>(null)
+  const syncedMoreOpenForPath = overlayPathAfterNavigation(moreOpenForPath, pathname)
+  if (syncedMoreOpenForPath !== moreOpenForPath) {
+    setMoreOpenForPath(syncedMoreOpenForPath)
+  }
   const onStudio = isStudioPath(pathname)
-  const moreOpen = moreOpenForPath === pathname
-  const { mounted: moreMounted, exiting: moreExiting } = usePresence(moreOpen)
+  const moreOpen = syncedMoreOpenForPath === pathname
+  const { mounted: moreMounted, exiting: moreExiting } = usePresence(
+    moreOpen,
+    onStudio ? SURFACE_TRANSITION_MS : 0,
+  )
   const moreActive = isStudioMorePath(pathname)
   const moreSheetId = useId()
   const moreTitleId = useId()
@@ -116,6 +127,10 @@ export function StudioNav() {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
+  function closeMore() {
+    setMoreOpenForPath(null)
+  }
+
   if (!onStudio) return null
 
   return (
@@ -126,7 +141,7 @@ export function StudioNav() {
             className="studio-more-backdrop"
             type="button"
             aria-label="Dismiss more menu"
-            onClick={() => setMoreOpenForPath(null)}
+            onClick={closeMore}
           />
           <div
             ref={moreSheetRef}
@@ -150,6 +165,7 @@ export function StudioNav() {
                     href={link.href}
                     className={`studio-more-link${active ? ' is-active' : ''}`}
                     aria-current={active ? 'page' : undefined}
+                    onClick={closeMore}
                   >
                     <span>{link.label}</span>
                     {showBadge ? (
@@ -159,12 +175,12 @@ export function StudioNav() {
                 )
               })}
               {STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => (
-                <Link key={link.href} href={link.href} className="studio-more-link">
+                <Link key={link.href} href={link.href} className="studio-more-link" onClick={closeMore}>
                   <span>{link.label}</span>
                 </Link>
               ))}
               <form action="/api/auth/logout" method="post">
-                <button className="studio-more-link studio-more-signout" type="submit">
+                <button className="studio-more-link studio-more-signout" type="submit" onClick={closeMore}>
                   Sign out
                 </button>
               </form>
@@ -175,12 +191,24 @@ export function StudioNav() {
       <nav className="studio-nav" aria-label="Studio">
         <div className="studio-nav-links studio-nav-links-desktop">
           {STUDIO_NAV_LINKS.map((link) => (
-            <StudioNavItem key={link.href} link={link} pathname={pathname} unreadCount={unreadCount} />
+            <StudioNavItem
+              key={link.href}
+              link={link}
+              pathname={pathname}
+              unreadCount={unreadCount}
+              onNavigate={closeMore}
+            />
           ))}
         </div>
         <div className="studio-nav-links studio-nav-links-mobile">
           {STUDIO_MOBILE_PRIMARY_LINKS.map((link) => (
-            <StudioNavItem key={link.href} link={link} pathname={pathname} unreadCount={unreadCount} />
+            <StudioNavItem
+              key={link.href}
+              link={link}
+              pathname={pathname}
+              unreadCount={unreadCount}
+              onNavigate={closeMore}
+            />
           ))}
           <button
             className={`studio-nav-link studio-nav-more${moreActive ? ' is-active' : ''}${moreOpen ? ' is-open' : ''}`}
