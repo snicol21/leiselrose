@@ -26,7 +26,7 @@ import {
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
   shouldRevealNavigationSkeleton,
 } from '@/lib/navigation-skeleton'
-import { routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
+import { isSameDocumentHashChange, resolveClickedUrl, routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
 import { skeletonKindForPath, type RouteSkeletonKind } from '@/lib/route-skeleton'
 
 function SkeletonForKind({ kind }: { kind: RouteSkeletonKind }) {
@@ -96,6 +96,7 @@ export function NavigationSkeleton() {
   const [seenKey, setSeenKey] = useState(committedKey)
   const showTimerRef = useRef(0)
   const recoverTimerRef = useRef(0)
+  const lastHrefRef = useRef('')
 
   if (committedKey !== seenKey) {
     setSeenKey(committedKey)
@@ -166,24 +167,37 @@ export function NavigationSkeleton() {
       }
       const href = anchor.getAttribute('href')
       if (!href) return
-      const next = new URL(href, window.location.origin)
+      const next = resolveClickedUrl(href, window.location.href)
+      if (!next) return
       schedulePending(next.pathname)
     }
 
+    lastHrefRef.current = currentHref()
     const onPopState = () => {
+      const nextHref = currentHref()
+      const previousHref = lastHrefRef.current || nextHref
+      lastHrefRef.current = nextHref
+      if (isSameDocumentHashChange(previousHref, nextHref)) return
       schedulePending(window.location.pathname)
+    }
+
+    const onHashChange = () => {
+      lastHrefRef.current = currentHref()
     }
 
     document.addEventListener('click', onClick, true)
     window.addEventListener('popstate', onPopState)
+    window.addEventListener('hashchange', onHashChange)
     return () => {
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('popstate', onPopState)
+      window.removeEventListener('hashchange', onHashChange)
       clearTimers()
     }
   }, [])
 
   useEffect(() => {
+    lastHrefRef.current = currentHref()
     window.clearTimeout(showTimerRef.current)
     window.clearTimeout(recoverTimerRef.current)
     showTimerRef.current = 0
