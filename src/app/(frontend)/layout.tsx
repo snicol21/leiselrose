@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { BackBreadcrumbPathMemory } from '@/components/BackBreadcrumbPathMemory'
 import { BackToTop } from '@/components/BackToTop'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
+import { IosResumeRepaint } from '@/components/IosResumeRepaint'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
 import { RouteProgress } from '@/components/RouteProgress'
@@ -103,6 +104,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
           <RouteProgress />
         </Suspense>
         <ScrollToTopOnRouteChange />
+        <IosResumeRepaint />
         <Suspense fallback={null}>
           <NavigationSkeleton />
         </Suspense>

@@ -609,6 +609,7 @@ a.btn .btn-icon,
 .site-main { flex: 1; padding: 22px 0 calc(88px + env(safe-area-inset-bottom, 0px)); }
 .page-enter {
   animation: page-enter 320ms var(--ease);
+  animation-fill-mode: none;
 }
 @keyframes page-enter {
   from {
