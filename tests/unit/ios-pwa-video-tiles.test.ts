@@ -21,7 +21,8 @@ describe('iOS PWA video tile paint', () => {
     const block = phonePwaBlock(css)
     expect(block).toContain('.page-enter,\n  .lookbook-photos {\n    animation: none;\n  }')
     expect(block).not.toContain('animation-name: page-enter-fade')
-    expect(css).toContain('.page-enter {\n  animation: page-enter 320ms var(--ease);')
+    expect(css).toContain('.page-enter {\n  animation: none;\n  opacity: 1;\n  transform: none;')
+    expect(css).not.toContain('@keyframes page-enter {\n  from {\n    opacity: 0;\n    transform: translateY(10px);')
   })
 
   it('promotes list cards that can hold video thumbs onto their own tiles', () => {

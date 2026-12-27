@@ -22,15 +22,31 @@ type FakeNode = {
   offsetHeight: number
   scrollTop: number
   scrollLeft: number
+  scrollHeight: number
+  clientHeight: number
+  scrollTo: (options?: ScrollToOptions) => void
+  addEventListener: (type: string, listener: Listener) => void
+  removeEventListener: (type: string, listener: Listener) => void
 }
 
 function createFakeNode(scrollTop = 0, scrollLeft = 0): FakeNode {
-  return {
+  const node: FakeNode = {
     style: { transform: '', webkitTransform: '' },
     offsetHeight: 1200,
     scrollTop,
     scrollLeft,
+    scrollHeight: 2400,
+    clientHeight: 640,
+    scrollTo: (options?: ScrollToOptions) => {
+      if (options && typeof options === 'object') {
+        node.scrollTop = options.top ?? node.scrollTop
+        node.scrollLeft = options.left ?? node.scrollLeft
+      }
+    },
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
   }
+  return node
 }
 
 function createHarness(options?: {
@@ -43,6 +59,7 @@ function createHarness(options?: {
   const html = createFakeNode()
   const body = createFakeNode()
   const main = createFakeNode()
+  const enter = createFakeNode()
   const root = createFakeNode(options?.rootTop ?? 640, options?.rootLeft ?? 8)
   const frames = new Map<number, FrameRequestCallback>()
   let nextFrame = 1
@@ -62,6 +79,7 @@ function createHarness(options?: {
   const fakeWindow = {
     scrollY: options?.scrollY ?? 480,
     scrollX: options?.scrollX ?? 12,
+    innerHeight: 640,
     scrollTo: vi.fn((scrollOptions?: ScrollToOptions | number, y?: number) => {
       if (typeof scrollOptions === 'object' && scrollOptions) {
         fakeWindow.scrollY = scrollOptions.top ?? fakeWindow.scrollY
@@ -73,6 +91,7 @@ function createHarness(options?: {
         fakeWindow.scrollY = y
       }
     }),
+    getComputedStyle: () => ({ overflowY: 'auto' }),
     requestAnimationFrame: vi.fn((callback: FrameRequestCallback) => {
       const id = nextFrame
       nextFrame += 1
@@ -97,6 +116,7 @@ function createHarness(options?: {
     querySelector: (selector: string) => {
       if (selector === 'main') return main
       if (selector === '[data-scroll-root]') return root
+      if (selector === '.page-enter') return enter
       return null
     },
     addEventListener: vi.fn((type: string, listener: Listener) => {
@@ -125,10 +145,15 @@ function createHarness(options?: {
     for (const listener of windowListeners.get('pageshow') ?? []) listener({ persisted })
   }
 
+  const dispatchWindow = (type: string) => {
+    for (const listener of windowListeners.get(type) ?? []) listener()
+  }
+
   return {
     html,
     body,
     main,
+    enter,
     root,
     fakeWindow,
     fakeDocument,
@@ -138,7 +163,18 @@ function createHarness(options?: {
     flushFrames,
     dispatchVisibility,
     dispatchPageShow,
+    dispatchWindow,
   }
+}
+
+function expectNoLayerPromotion(harness: ReturnType<typeof createHarness>) {
+  expect(harness.html.style.transform).toBe('')
+  expect(harness.body.style.transform).toBe('')
+  expect(harness.main.style.transform).toBe('')
+  expect(harness.enter.style.transform).toBe('')
+  expect(harness.root.style.transform).toBe('')
+  expect(harness.html.style.webkitTransform).toBe('')
+  expect(harness.root.style.webkitTransform).toBe('')
 }
 
 describe('iOS resume repaint gates', () => {
@@ -155,15 +191,13 @@ describe('IosResumeRepaint', () => {
     vi.unstubAllGlobals()
   })
 
-  it('forces a compositor cue on resume and keeps the current scroll coordinates', () => {
+  it('nudges scroll tiles on resume and keeps the current scroll coordinates', () => {
     const harness = createHarness()
     const handle = startIosResumeRepaint()
 
     expect(harness.fakeWindow.requestAnimationFrame).toHaveBeenCalled()
-    harness.flushFrames()
-
-    expect(harness.main.style.transform).toBe('translateZ(0)')
-    expect(harness.html.style.transform).toBe('translateZ(0)')
+    expect(harness.root.scrollTop).toBe(639)
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollTo).toHaveBeenCalledWith({
       top: 480,
       left: 12,
@@ -171,13 +205,11 @@ describe('IosResumeRepaint', () => {
     })
     expect(harness.fakeWindow.scrollY).toBe(480)
     expect(harness.fakeWindow.scrollX).toBe(12)
-    expect(harness.root.scrollTop).toBe(640)
     expect(harness.root.scrollLeft).toBe(8)
 
     harness.flushFrames()
 
-    expect(harness.main.style.transform).toBe('')
-    expect(harness.html.style.transform).toBe('')
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollY).toBe(480)
     expect(harness.root.scrollTop).toBe(640)
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalledWith({
@@ -195,17 +227,16 @@ describe('IosResumeRepaint', () => {
 
     harness.dispatchVisibility('hidden')
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('')
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalled()
 
     harness.dispatchVisibility('visible')
-    harness.flushFrames()
-    expect(harness.main.style.transform).toBe('translateZ(0)')
+    expect(harness.root.scrollTop).toBe(639)
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollY).toBe(480)
-    expect(harness.root.scrollTop).toBe(640)
 
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('')
+    expect(harness.root.scrollTop).toBe(640)
     expect(harness.fakeWindow.scrollY).toBe(480)
 
     unbind()
@@ -217,17 +248,30 @@ describe('IosResumeRepaint', () => {
 
     harness.dispatchPageShow(false)
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('')
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalled()
 
     harness.dispatchPageShow(true)
-    harness.flushFrames()
-    expect(harness.html.style.webkitTransform).toBe('translateZ(0)')
+    expect(harness.root.scrollTop).toBe(639)
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollY).toBe(480)
-    expect(harness.root.scrollTop).toBe(640)
 
     harness.flushFrames()
-    expect(harness.html.style.webkitTransform).toBe('')
+    expect(harness.root.scrollTop).toBe(640)
+    unbind()
+  })
+
+  it('cancels the resume nudge when the user starts scrolling', () => {
+    const harness = createHarness()
+    const unbind = bindIosResumeRepaint()
+
+    harness.dispatchVisibility('visible')
+    expect(harness.root.scrollTop).toBe(639)
+    harness.root.scrollTop = 700
+    harness.dispatchWindow('touchstart')
+    harness.flushFrames()
+    expect(harness.root.scrollTop).toBe(700)
+
     unbind()
   })
 
@@ -236,7 +280,7 @@ describe('IosResumeRepaint', () => {
     const unbind = bindIosResumeRepaint()
 
     harness.dispatchVisibility('visible')
-    expect(harness.frames.size).toBe(1)
+    expect(harness.frames.size).toBeGreaterThan(0)
 
     unbind()
 
@@ -247,7 +291,7 @@ describe('IosResumeRepaint', () => {
     harness.dispatchVisibility('visible')
     harness.dispatchPageShow(true)
     harness.flushFrames()
-    expect(harness.main.style.transform).toBe('')
+    expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollY).toBe(480)
     expect(harness.root.scrollTop).toBe(640)
   })
@@ -262,6 +306,8 @@ describe('resume repaint stays independent of route scroll reset', () => {
       'utf8',
     )
     const resumeLib = readFileSync(path.join(ROOT, 'src/lib/ios-resume-repaint.ts'), 'utf8')
+    const recoveryLib = readFileSync(path.join(ROOT, 'src/lib/route-paint-recovery.ts'), 'utf8')
+    const nudgeLib = readFileSync(path.join(ROOT, 'src/lib/scroll-tile-nudge.ts'), 'utf8')
     const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
     expect(layout).toContain('<ScrollToTopOnRouteChange />')
@@ -270,13 +316,19 @@ describe('resume repaint stays independent of route scroll reset', () => {
     expect(resume).not.toContain('resetScrollToTop')
     expect(resumeLib).not.toContain('resetScrollToTop')
     expect(resumeLib).not.toContain('top: 0')
+    expect(resumeLib).not.toContain('translateZ(0)')
+    expect(recoveryLib).not.toContain('translateZ(0)')
+    expect(nudgeLib).toContain("behavior: 'instant'")
+    expect(nudgeLib).toContain('touchstart')
     expect(routeScroll).toContain('resetScrollToTop()')
     expect(routeScroll).toContain('shouldResetScrollOnRouteChange')
+    expect(routeScroll).toContain('scheduleScrollTileNudge')
     expect(routeScroll).not.toContain('visibilitychange')
     expect(routeScroll).not.toContain('pageshow')
-    expect(css).toContain('.page-enter {\n  animation: page-enter 320ms var(--ease);\n  animation-fill-mode: none;')
-    expect(css).toContain('@keyframes page-enter {\n  from {\n    opacity: 0;\n    transform: translateY(10px);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}')
+    expect(css).toContain('.page-enter {\n  animation: none;\n  opacity: 1;\n  transform: none;')
+    expect(css).toContain('@keyframes page-enter {\n  from {\n    opacity: 0;\n  }\n  to {\n    opacity: 1;\n  }\n}')
     expect(css).not.toContain('animation: page-enter 320ms var(--ease) both')
     expect(css).not.toContain('animation: page-enter 320ms var(--ease) forwards')
+    expect(css).not.toContain('transform: translateY(10px);\n  }\n  to {\n    opacity: 1;\n    transform: none;')
   })
 })
