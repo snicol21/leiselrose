@@ -3,6 +3,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '../../src/payload.config'
 import {
   getStudioActivityPage,
+  markStudioActivityItemSeen,
   markStudioActivitySeen,
 } from '../../src/lib/studio-activity-query'
 import type { User } from '../../src/payload-types'
@@ -47,7 +48,7 @@ describe.skipIf(!hasDb)('studio activity pagination and seen tracking', () => {
       collection: 'users',
       id: admin.id,
       overrideAccess: true,
-      data: { lastActivitySeenAt: null },
+      data: { lastActivitySeenAt: null, seenActivityIds: [] },
     })
 
     const firstPage = await getStudioActivityPage({
@@ -86,8 +87,28 @@ describe.skipIf(!hasDb)('studio activity pagination and seen tracking', () => {
       true,
     )
 
-    const seenAt = await markStudioActivitySeen(payload, admin.id)
-    expect(seenAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    const unreadBeforeItem = firstPage.unreadCount
+    const unreadItem = firstPage.items.find((row) => row.unread)
+    expect(unreadItem).toBeTruthy()
+    const itemSeen = await markStudioActivityItemSeen(payload, admin.id, unreadItem!.id)
+    expect(itemSeen.seenActivityIds).toContain(unreadItem!.id)
+    expect(itemSeen.unreadCount).toBe(unreadBeforeItem - 1)
+
+    const afterItem = await getStudioActivityPage({
+      payloadClient: payload,
+      userId: admin.id,
+      filter: 'all',
+      page: 1,
+      limit: 20,
+    })
+    expect(afterItem.items.find((row) => row.id === unreadItem!.id)?.unread).toBe(false)
+    expect(afterItem.unreadCount).toBe(unreadBeforeItem - 1)
+    expect(afterItem.items.some((row) => row.unread)).toBe(unreadBeforeItem > 1)
+
+    const seen = await markStudioActivitySeen(payload, admin.id)
+    expect(seen.lastActivitySeenAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+    expect(seen.seenActivityIds).toEqual([])
+    expect(seen.unreadCount).toBe(0)
 
     const after = await getStudioActivityPage({
       payloadClient: payload,
@@ -96,8 +117,15 @@ describe.skipIf(!hasDb)('studio activity pagination and seen tracking', () => {
       page: 1,
       limit: 20,
     })
-    expect(after.lastActivitySeenAt).toBe(seenAt)
+    expect(after.lastActivitySeenAt).toBe(seen.lastActivitySeenAt)
     expect(after.unreadCount).toBe(0)
     expect(after.items.every((row) => row.unread === false)).toBe(true)
+
+    const adminAfter = (await payload.findByID({
+      collection: 'users',
+      id: admin.id,
+      overrideAccess: true,
+    })) as User
+    expect(adminAfter.seenActivityIds || []).toEqual([])
   })
 })

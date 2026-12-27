@@ -108,6 +108,7 @@ export const Users: CollectionConfig = {
           if ('firstSignedInAt' in next) delete next.firstSignedInAt
           if ('lastLoginAt' in next) delete next.lastLoginAt
           if ('lastActivitySeenAt' in next) delete next.lastActivitySeenAt
+          if ('seenActivityIds' in next) delete next.seenActivityIds
           if ('alsoClient' in next) delete next.alsoClient
           if ('referralCode' in next) delete next.referralCode
           if ('referredBy' in next) delete next.referredBy
@@ -246,6 +247,15 @@ export const Users: CollectionConfig = {
       name: 'lastActivitySeenAt',
       type: 'date',
       admin: { readOnly: true },
+      access: {
+        read: staffOnlyFieldAccess,
+        update: staffOnlyFieldAccess,
+      },
+    },
+    {
+      name: 'seenActivityIds',
+      type: 'json',
+      admin: { readOnly: true, hidden: true },
       access: {
         read: staffOnlyFieldAccess,
         update: staffOnlyFieldAccess,

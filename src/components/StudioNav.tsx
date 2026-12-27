@@ -90,7 +90,10 @@ export function StudioNav() {
 
     void loadUnread()
 
-    const onSeen = () => setUnreadCount(0)
+    const onSeen = (event: Event) => {
+      const detail = (event as CustomEvent<{ unreadCount?: number }>).detail
+      setUnreadCount(typeof detail?.unreadCount === 'number' ? Math.max(0, detail.unreadCount) : 0)
+    }
     window.addEventListener(STUDIO_ACTIVITY_SEEN_EVENT, onSeen)
     return () => {
       cancelled = true

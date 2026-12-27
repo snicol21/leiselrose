@@ -4,32 +4,33 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { StudioActivityList } from '@/components/StudioActivityList'
 import { useToast } from '@/components/ToastProvider'
-import { notifyStudioActivitySeen } from '@/lib/studio-activity-events'
 import {
-  applyStudioActivitySeen,
-  type StudioActivityPage,
-} from '@/lib/studio-activity-feed'
+  markStudioActivityAllLocally,
+  markStudioActivityItemLocally,
+  postStudioActivitySeen,
+} from '@/lib/studio-activity-client'
+import { type StudioActivityPage } from '@/lib/studio-activity-feed'
 
 export function StudioActivityFeed({ initial }: { initial: StudioActivityPage }) {
   const { showToast } = useToast()
   const [feed, setFeed] = useState(initial)
   const [marking, setMarking] = useState(false)
 
+  function markItemRead(itemId: string) {
+    setFeed(markStudioActivityItemLocally(feed, itemId))
+    void postStudioActivitySeen(itemId)
+  }
+
   async function markAllRead() {
     if (marking || feed.unreadCount < 1) return
     setMarking(true)
     try {
-      const response = await fetch('/api/studio/activity/seen', { method: 'POST' })
-      const body = (await response.json().catch(() => ({}))) as {
-        lastActivitySeenAt?: string
-        error?: string
-      }
-      if (!response.ok || !body.lastActivitySeenAt) {
+      const body = await postStudioActivitySeen()
+      if (!body.ok || !body.lastActivitySeenAt) {
         showToast(body.error || 'Could not mark activity read. Try again.')
         return
       }
-      setFeed((current) => applyStudioActivitySeen(current, body.lastActivitySeenAt as string))
-      notifyStudioActivitySeen(body.lastActivitySeenAt)
+      setFeed(markStudioActivityAllLocally(feed, body.lastActivitySeenAt as string))
       showToast('All activity marked read.')
     } catch {
       showToast('Could not mark activity read. Try again.')
@@ -62,7 +63,7 @@ export function StudioActivityFeed({ initial }: { initial: StudioActivityPage })
           </Link>
         </div>
       </div>
-      <StudioActivityList items={feed.items} loaded />
+      <StudioActivityList items={feed.items} loaded onUnreadOpen={markItemRead} />
     </section>
   )
 }

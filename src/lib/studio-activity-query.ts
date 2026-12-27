@@ -5,13 +5,21 @@ import { getPayloadClient } from './payload'
 import { buildStudioActivity, type StudioActivityItem } from './studio-activity'
 import { relationId } from './studio-sets'
 import {
-  nextLastActivitySeenAt,
+  addSeenActivityId,
+  normalizeSeenActivityIds,
+  studioActivityMarkAllData,
   paginateStudioActivity,
   parseStudioActivityQuery,
   type StudioActivityPage,
 } from './studio-activity-feed'
 
 const ACTIVITY_FETCH_LIMIT = 1000
+
+export type StudioActivitySeenState = {
+  lastActivitySeenAt: string | null
+  seenActivityIds: string[]
+  unreadCount: number
+}
 
 function clientNameOf(value: unknown): string {
   if (value && typeof value === 'object' && 'displayName' in value) {
@@ -101,16 +109,19 @@ async function loadStudioActivityItems(payloadClient?: Payload): Promise<StudioA
   })
 }
 
-async function readLastActivitySeenAt(
+async function readStudioActivitySeenState(
   payload: Payload,
   userId: number,
-): Promise<string | null> {
+): Promise<{ lastActivitySeenAt: string | null; seenActivityIds: string[] }> {
   const user = (await payload.findByID({
     collection: 'users',
     id: userId,
     overrideAccess: true,
   })) as User
-  return user.lastActivitySeenAt || null
+  return {
+    lastActivitySeenAt: user.lastActivitySeenAt || null,
+    seenActivityIds: normalizeSeenActivityIds(user.seenActivityIds),
+  }
 }
 
 export async function getStudioActivityPage(input: {
@@ -123,24 +134,57 @@ export async function getStudioActivityPage(input: {
 }): Promise<StudioActivityPage> {
   const payload = input.payloadClient || (await getPayloadClient())
   const query = parseStudioActivityQuery(input)
-  const [items, lastActivitySeenAt] = await Promise.all([
+  const [items, seenState] = await Promise.all([
     loadStudioActivityItems(payload),
-    readLastActivitySeenAt(payload, input.userId),
+    readStudioActivitySeenState(payload, input.userId),
   ])
-  return paginateStudioActivity(items, query, lastActivitySeenAt, input.now)
+  return paginateStudioActivity(
+    items,
+    query,
+    seenState.lastActivitySeenAt,
+    input.now,
+    seenState.seenActivityIds,
+  )
 }
 
 export async function markStudioActivitySeen(
   payload: Payload,
   userId: number,
   now: Date = new Date(),
-): Promise<string> {
-  const lastActivitySeenAt = nextLastActivitySeenAt(now)
+): Promise<StudioActivitySeenState> {
+  const data = studioActivityMarkAllData(now)
   await payload.update({
     collection: 'users',
     id: userId,
     overrideAccess: true,
-    data: { lastActivitySeenAt },
+    data,
   })
-  return lastActivitySeenAt
+  return { ...data, unreadCount: 0 }
+}
+
+export async function markStudioActivityItemSeen(
+  payload: Payload,
+  userId: number,
+  itemId: string,
+): Promise<StudioActivitySeenState> {
+  const current = await readStudioActivitySeenState(payload, userId)
+  const seenActivityIds = addSeenActivityId(current.seenActivityIds, itemId)
+  await payload.update({
+    collection: 'users',
+    id: userId,
+    overrideAccess: true,
+    data: { seenActivityIds },
+  })
+  const page = await getStudioActivityPage({
+    payloadClient: payload,
+    userId,
+    filter: 'all',
+    page: 1,
+    limit: 1,
+  })
+  return {
+    lastActivitySeenAt: current.lastActivitySeenAt,
+    seenActivityIds,
+    unreadCount: page.unreadCount,
+  }
 }
