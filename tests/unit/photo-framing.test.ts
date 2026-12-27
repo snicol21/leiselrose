@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  focalFromPointerDrag,
   framingIsDefault,
+  framePointForImage,
+  imagePointAtFrame,
   normalizePhotoFraming,
   parsePhotoFraming,
   photoFramingStyle,
@@ -35,6 +38,46 @@ describe('photo framing helpers', () => {
     expect(parsePhotoFraming({}).error).toMatch(/framing/)
     expect(parsePhotoFraming({ focalX: 140, focalY: 50, focalZoom: 1 }).error).toMatch(/0 and 100/)
     expect(parsePhotoFraming({ focalX: 50, focalY: 50, focalZoom: 2.4 }).error).toMatch(/1.0x and 1.8x/)
+  })
+
+  it('moves the photo 1:1 with the pointer using cropped overflow', () => {
+    const metrics = { frameWidth: 300, frameHeight: 400, imageWidth: 400, imageHeight: 400 }
+    const start = { focalX: 50, focalY: 50, focalZoom: 1 }
+    const grab = imagePointAtFrame({ x: 150, y: 200 }, start, metrics)
+    const next = focalFromPointerDrag({
+      startFocalX: 50,
+      startFocalY: 50,
+      zoom: 1,
+      grabU: grab.x,
+      grabV: grab.y,
+      pointerX: 170,
+      pointerY: 200,
+      metrics,
+    })
+    expect(next.focalX).toBeCloseTo(30, 5)
+    expect(next.focalY).toBeCloseTo(50, 5)
+    const tracked = framePointForImage(grab, { ...start, focalX: next.focalX, focalY: next.focalY }, metrics)
+    expect(tracked.x).toBeCloseTo(170, 5)
+    expect(tracked.y).toBeCloseTo(200, 5)
+  })
+
+  it('keeps the grabbed point under the finger while zoomed', () => {
+    const metrics = { frameWidth: 300, frameHeight: 400, imageWidth: 300, imageHeight: 400 }
+    const start = { focalX: 50, focalY: 50, focalZoom: 1.8 }
+    const grab = imagePointAtFrame({ x: 150, y: 200 }, start, metrics)
+    const next = focalFromPointerDrag({
+      startFocalX: 50,
+      startFocalY: 50,
+      zoom: 1.8,
+      grabU: grab.x,
+      grabV: grab.y,
+      pointerX: 170,
+      pointerY: 230,
+      metrics,
+    })
+    const tracked = framePointForImage(grab, { focalX: next.focalX, focalY: next.focalY, focalZoom: 1.8 }, metrics)
+    expect(tracked.x).toBeCloseTo(170, 5)
+    expect(tracked.y).toBeCloseTo(230, 5)
   })
 })
 

@@ -65,11 +65,18 @@
   background: #0b0a0c;
 }
 .client-set-thumb img,
-.client-set-thumb video {
+.client-set-thumb video,
+.client-set-thumb .set-media {
   width: 100%;
   height: 100%;
   max-width: none;
   object-fit: cover;
+}
+.client-set-thumb .set-media {
+  overflow: hidden;
+  border-radius: inherit;
+  isolation: isolate;
+  transform: translateZ(0);
 }
 .client-set-more {
   display: inline-flex;

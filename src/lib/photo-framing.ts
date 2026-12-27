@@ -88,3 +88,135 @@ export function framingIsDefault(value?: PhotoFramingLike | null): boolean {
   const framing = normalizePhotoFraming(value)
   return framing.focalX === DEFAULT_FOCAL_X && framing.focalY === DEFAULT_FOCAL_Y && framing.focalZoom === DEFAULT_FOCAL_ZOOM
 }
+
+export type CoverFrameMetrics = {
+  frameWidth: number
+  frameHeight: number
+  imageWidth: number
+  imageHeight: number
+}
+
+export type FramePoint = {
+  x: number
+  y: number
+}
+
+function coverLayout(metrics: CoverFrameMetrics) {
+  const frameWidth = Math.max(0, metrics.frameWidth)
+  const frameHeight = Math.max(0, metrics.frameHeight)
+  const imageWidth = metrics.imageWidth > 0 ? metrics.imageWidth : frameWidth
+  const imageHeight = metrics.imageHeight > 0 ? metrics.imageHeight : frameHeight
+  if (!frameWidth || !frameHeight || !imageWidth || !imageHeight) {
+    return { frameWidth, frameHeight, coverWidth: frameWidth, coverHeight: frameHeight, overflowX: 0, overflowY: 0 }
+  }
+  const scale = Math.max(frameWidth / imageWidth, frameHeight / imageHeight)
+  const coverWidth = imageWidth * scale
+  const coverHeight = imageHeight * scale
+  return {
+    frameWidth,
+    frameHeight,
+    coverWidth,
+    coverHeight,
+    overflowX: Math.max(0, coverWidth - frameWidth),
+    overflowY: Math.max(0, coverHeight - frameHeight),
+  }
+}
+
+function axisFocalFromGrab(
+  grab: number,
+  pointer: number,
+  coverSize: number,
+  overflow: number,
+  frameSize: number,
+  zoom: number,
+  fallback: number,
+): number {
+  if (!frameSize) return fallback
+  if (zoom <= 1) {
+    if (overflow <= 0.5) return fallback
+    return clampFocal(((grab * coverSize - pointer) / overflow) * 100, fallback)
+  }
+  const denom = frameSize * (1 - zoom) - zoom * overflow
+  if (Math.abs(denom) < 0.001) return fallback
+  return clampFocal(((pointer - zoom * grab * coverSize) / denom) * 100, fallback)
+}
+
+export function imagePointAtFrame(
+  point: FramePoint,
+  framing: PhotoFramingLike | null | undefined,
+  metrics: CoverFrameMetrics,
+): FramePoint {
+  const layout = coverLayout(metrics)
+  const next = normalizePhotoFraming(framing)
+  const zoom = next.focalZoom
+  const originX = layout.frameWidth * (next.focalX / 100)
+  const originY = layout.frameHeight * (next.focalY / 100)
+  const unscaledX = zoom > 1 ? originX + (point.x - originX) / zoom : point.x
+  const unscaledY = zoom > 1 ? originY + (point.y - originY) / zoom : point.y
+  return {
+    x: layout.coverWidth ? (unscaledX + layout.overflowX * (next.focalX / 100)) / layout.coverWidth : 0.5,
+    y: layout.coverHeight ? (unscaledY + layout.overflowY * (next.focalY / 100)) / layout.coverHeight : 0.5,
+  }
+}
+
+export function framePointForImage(
+  imagePoint: FramePoint,
+  framing: PhotoFramingLike | null | undefined,
+  metrics: CoverFrameMetrics,
+): FramePoint {
+  const layout = coverLayout(metrics)
+  const next = normalizePhotoFraming(framing)
+  const zoom = next.focalZoom
+  const unscaledX = imagePoint.x * layout.coverWidth - layout.overflowX * (next.focalX / 100)
+  const unscaledY = imagePoint.y * layout.coverHeight - layout.overflowY * (next.focalY / 100)
+  if (zoom <= 1) return { x: unscaledX, y: unscaledY }
+  const originX = layout.frameWidth * (next.focalX / 100)
+  const originY = layout.frameHeight * (next.focalY / 100)
+  return {
+    x: originX + (unscaledX - originX) * zoom,
+    y: originY + (unscaledY - originY) * zoom,
+  }
+}
+
+export function focalFromPointerDrag({
+  startFocalX,
+  startFocalY,
+  zoom,
+  grabU,
+  grabV,
+  pointerX,
+  pointerY,
+  metrics,
+}: {
+  startFocalX: number
+  startFocalY: number
+  zoom: number
+  grabU: number
+  grabV: number
+  pointerX: number
+  pointerY: number
+  metrics: CoverFrameMetrics
+}): { focalX: number; focalY: number } {
+  const layout = coverLayout(metrics)
+  const safeZoom = clampFocalZoom(zoom)
+  return {
+    focalX: axisFocalFromGrab(
+      grabU,
+      pointerX,
+      layout.coverWidth,
+      layout.overflowX,
+      layout.frameWidth,
+      safeZoom,
+      startFocalX,
+    ),
+    focalY: axisFocalFromGrab(
+      grabV,
+      pointerY,
+      layout.coverHeight,
+      layout.overflowY,
+      layout.frameHeight,
+      safeZoom,
+      startFocalY,
+    ),
+  }
+}
