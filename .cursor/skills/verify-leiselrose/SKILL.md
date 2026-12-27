@@ -24,7 +24,14 @@ Any PR that touches a shared shell file, UI layout, or PWA chrome must verify ph
 - `src/app/(frontend)/globals.css`
 - `src/components/NavigationSkeleton.tsx`
 - `src/components/IosResumeRepaint.tsx`
+- `src/components/RoutePaintRecovery.tsx`
+- `src/components/ChunkLoadRecovery.tsx`
+- `src/components/ServiceWorkerRegister.tsx`
+- `src/components/OfflineBanner.tsx`
 - `src/app/(frontend)/studio/layout.tsx`
+- `public/sw.js`
+- `public/offline.html`
+- `src/app/manifest.ts`
 
 Pass means:
 
@@ -59,6 +66,8 @@ Two instances cannot share port 3000 or the same Postgres database. Refuse to do
 
 This skill's default CI proof does not launch the app. Use Launch only when a live drive is in scope.
 
+Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-service-worker.ts`). For SW, `/offline.html`, or cache-header proof, use `pnpm build` then `pnpm start` instead of `pnpm dev`. Ready checks stay the same.
+
 ## Doctor
 
 Read-only checks, in order:
@@ -76,7 +85,7 @@ If doctor fails, stop and report the first failing check.
 Prefer existing harnesses:
 
 - Fast CI: `pnpm check:hygiene` then `pnpm test`
-- Live UI, when in scope: Playwright config at `playwright.config.ts`, base URL `http://localhost:3000`, phone viewport 390x844
+- Live UI, when in scope: Playwright config at `playwright.config.ts`, base URL `http://localhost:3000`, viewports 375x812 and 1280x800. Phone PWA proof stays 390x844 via `pnpm verify:pwa`.
 - PWA visual harness, whenever a PR touches UI, shared shell, or PWA layout: `pnpm verify:pwa`
 - HTTP: `GET` the route, then follow redirects
 
@@ -93,7 +102,11 @@ PLAYWRIGHT_BASE_URL=https://your-preview.vercel.app pnpm verify:pwa
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 ```
 
-Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. Studio `/studio` and `/studio/sets` run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`. That authenticated pass is 14 checks with 0 skipped Studio tests. Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install browsers once with `pnpm exec playwright install chromium webkit` if they are missing. Do not add those browser binaries to GitHub Actions CI.
+Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. `tests/pwa/pwa-navigation.spec.ts` also toggles `/login` and checks `/sw.js`, API `Cache-Control`, and media Range. Studio `/studio` and `/studio/sets` run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`.
+
+Without staff auth, `pnpm verify:pwa` runs 14 passing checks and skips 4 Studio visual tests. With staff auth it should run 18 checks. Current `main` applies staff cookies to every `pwa-navigation.spec.ts` test when staff storage exists, so the public rapid-toggle check looks for `Sign in` and fails. Until that product test is fixed, run public navigation without staff storage, then run Studio visual checks with staff storage.
+
+Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install browsers once with `pnpm exec playwright install chromium webkit` if they are missing. Do not add those browser binaries to GitHub Actions CI.
 
 Full write-path proof uses `pnpm verify:integration` against local Postgres or the Neon `integration-test` branch. Never point that command at production. The suite covers OTP login, `/my-nails`, logout, Studio mutations, media Range serving, SVG rejection, disabled login, IDOR, and receipt PII stripping. Dry-run flags `SMS_DRY_RUN`, `EMAIL_DRY_RUN`, and `INTEGRATION_TEST_MODE` capture outbound messages and hard-refuse when `VERCEL_ENV=production`.
 
@@ -156,6 +169,8 @@ These checks encode recurring regressions:
 2. Shared scroll shell: frontend `layout.tsx` owns `.site-shell` / `.site-scroll`, `template.tsx` owns `.page-enter`, and pages do not add a `100vh` lock, `content-visibility` clip, or `-webkit-overflow-scrolling: touch`.
 3. Same-page hash links: `shouldStartRouteProgress` and `NavigationSkeleton` ignore `#anchor` clicks on the current route so `/legal` jump pills cannot stick the loading skeleton.
 4. Locked brand artwork: `public/brand/leisel-rose-wordmark.png` and `public/icons/icon-512.png` exist and stay referenced from logo, layout, manifest, and home preload.
+5. Manifest `id` and `scope` stay `/` (`src/app/manifest.ts`).
+6. API JSON and auth redirects send `Cache-Control: private, no-store` (`src/lib/pwa-cache-headers.ts`, `src/proxy.ts`). Auth redirects also send `Vary: Cookie`.
 
 `globals.css` on current `main` still contains `-webkit-overflow-scrolling: touch` on `.site-scroll` inside the phone/PWA media query. PR #103 edits that file. The unit test does not fail `main` for that shared-shell declaration. It does fail if a page or page stylesheet adds the property.
 
@@ -169,3 +184,5 @@ These checks encode recurring regressions:
 | Same-page hash links skip route progress and navigation skeleton | `tests/unit/route-progress.test.ts`, `tests/unit/navigation-skeleton.test.ts`, `tests/unit/verify-invariants.test.ts` |
 | Wordmark and icon-512 stay present and referenced | `tests/unit/verify-invariants.test.ts` |
 | Shared shell PRs verify 390x844 PWA shell and `/legal` jumps | This skill, blast-radius section, `pnpm verify:pwa` |
+| Manifest `id` and `scope` stay `/` | `src/app/manifest.ts` |
+| API JSON and auth redirects stay `private, no-store` | `src/lib/pwa-cache-headers.ts`, `tests/pwa/pwa-navigation.spec.ts` |
