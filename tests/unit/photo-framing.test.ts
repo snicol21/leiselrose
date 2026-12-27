@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  clampFocal,
+  clampFocalZoom,
   focalFromPointerDrag,
   framingIsDefault,
   framePointForImage,
@@ -18,6 +20,26 @@ describe('photo framing helpers', () => {
       objectPosition: '50% 50%',
     })
     expect(framingIsDefault({})).toBe(true)
+  })
+
+  it('treats null, undefined, and blank focal values as the centered fallback', () => {
+    expect(clampFocal(null, 50)).toBe(50)
+    expect(clampFocal(undefined, 50)).toBe(50)
+    expect(clampFocal('', 50)).toBe(50)
+    expect(clampFocal('   ', 50)).toBe(50)
+    expect(clampFocal(0, 50)).toBe(0)
+    expect(clampFocalZoom(null, 1)).toBe(1)
+    expect(clampFocalZoom(undefined, 1)).toBe(1)
+    expect(clampFocalZoom('', 1)).toBe(1)
+    expect(normalizePhotoFraming({ focalX: null, focalY: null, focalZoom: null })).toEqual({
+      focalX: 50,
+      focalY: 50,
+      focalZoom: 1,
+    })
+    expect(photoFramingStyle({ focalX: null, focalY: null, focalZoom: null })).toEqual({
+      objectFit: 'cover',
+      objectPosition: '50% 50%',
+    })
   })
 
   it('applies saved focus and zoom to cropped frames', () => {
