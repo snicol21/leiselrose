@@ -2,6 +2,7 @@
 
 import type { MouseEvent, PointerEvent } from 'react'
 import { CardEditLink } from './CardEditLink'
+import { HeartButton } from './HeartButton'
 import { ShareButton } from './ShareButton'
 
 export function CardPhotoActions({
@@ -9,13 +10,19 @@ export function CardPhotoActions({
   sharePath,
   photoUrl,
   editHref,
+  setId,
+  hearted,
+  heartCount,
 }: {
   title: string
   sharePath?: string
   photoUrl?: string | null
   editHref?: string
+  setId?: string | number
+  hearted?: boolean
+  heartCount?: number
 }) {
-  if (!sharePath && !editHref) return null
+  if (!sharePath && !editHref && setId == null) return null
 
   function stopCardGestures(event: MouseEvent<HTMLDivElement> | PointerEvent<HTMLDivElement>) {
     event.stopPropagation()
@@ -27,6 +34,15 @@ export function CardPhotoActions({
       onClick={stopCardGestures}
       onPointerDown={stopCardGestures}
     >
+      {setId != null ? (
+        <HeartButton
+          className="card-action"
+          setId={setId}
+          title={title}
+          hearted={Boolean(hearted)}
+          count={heartCount || 0}
+        />
+      ) : null}
       {sharePath ? (
         <ShareButton
           className="card-action"
