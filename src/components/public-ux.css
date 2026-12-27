@@ -117,6 +117,9 @@
   overflow-y: hidden;
   padding: 2px 0 4px;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scroll-behavior: auto;
 }
 
 .lookbook-filter-pill {
