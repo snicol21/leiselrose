@@ -3,9 +3,14 @@ import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   bindIosResumeRepaint,
+  bindIosRouteRepaint,
+  didClearRoutePending,
+  IOS_ROUTE_REPAINT_SETTLE_MS,
   shouldRepaintOnPageShow,
+  shouldRepaintOnRouteChange,
   shouldRepaintOnVisibilityChange,
   startIosResumeRepaint,
+  startIosRouteRepaint,
 } from '../../src/lib/ios-resume-repaint'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -82,6 +87,8 @@ function createHarness(options?: {
     cancelAnimationFrame: vi.fn((id: number) => {
       frames.delete(id)
     }),
+    setTimeout: (...args: Parameters<typeof setTimeout>) => setTimeout(...args),
+    clearTimeout: (...args: Parameters<typeof clearTimeout>) => clearTimeout(...args),
     addEventListener: vi.fn((type: string, listener: Listener) => {
       addListener(windowListeners, type, listener)
     }),
@@ -267,6 +274,9 @@ describe('resume repaint stays independent of route scroll reset', () => {
     expect(layout).toContain('<ScrollToTopOnRouteChange />')
     expect(layout).toContain('<IosResumeRepaint />')
     expect(resume).toContain('useEffect(() => bindIosResumeRepaint(), [])')
+    expect(resume).toContain('useEffect(() => bindIosRouteRepaint(), [])')
+    expect(resume).toContain('startIosRouteRepaint()')
+    expect(resume).toContain('usePathname()')
     expect(resume).not.toContain('resetScrollToTop')
     expect(resumeLib).not.toContain('resetScrollToTop')
     expect(resumeLib).not.toContain('top: 0')
@@ -278,5 +288,121 @@ describe('resume repaint stays independent of route scroll reset', () => {
     expect(css).toContain('@keyframes page-enter {\n  from {\n    opacity: 0;\n    transform: translateY(10px);\n  }\n  to {\n    opacity: 1;\n    transform: none;\n  }\n}')
     expect(css).not.toContain('animation: page-enter 320ms var(--ease) both')
     expect(css).not.toContain('animation: page-enter 320ms var(--ease) forwards')
+  })
+})
+
+describe('iOS route transition repaint gates', () => {
+  it('repaints on first paint and later pathname changes', () => {
+    expect(shouldRepaintOnRouteChange(null, '/studio/sets')).toBe(true)
+    expect(shouldRepaintOnRouteChange('/studio', '/studio/sets')).toBe(true)
+    expect(shouldRepaintOnRouteChange('/studio/sets', '/studio/sets')).toBe(false)
+    expect(shouldRepaintOnRouteChange('/studio', '')).toBe(false)
+  })
+
+  it('detects the skeleton pending class clearing on the shared hosts', () => {
+    expect(didClearRoutePending('studio-shell is-route-pending', 'studio-shell')).toBe(true)
+    expect(didClearRoutePending('site-main wrap is-route-pending', 'site-main wrap')).toBe(true)
+    expect(didClearRoutePending('studio-shell', 'studio-shell is-route-pending')).toBe(false)
+    expect(didClearRoutePending('studio-shell', 'studio-shell')).toBe(false)
+  })
+})
+
+describe('IosRouteRepaint', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('nudges the compositor after a route commit and again after the entrance settles', () => {
+    vi.useFakeTimers()
+    const harness = createHarness()
+    const handle = startIosRouteRepaint()
+
+    harness.flushFrames()
+    expect(harness.main.style.transform).toBe('translateZ(0)')
+    expect(harness.root.scrollTop).toBe(640)
+
+    harness.flushFrames()
+    expect(harness.main.style.transform).toBe('')
+    expect(harness.root.scrollTop).toBe(640)
+
+    vi.advanceTimersByTime(IOS_ROUTE_REPAINT_SETTLE_MS)
+    harness.flushFrames()
+    expect(harness.html.style.transform).toBe('translateZ(0)')
+    expect(harness.fakeWindow.scrollY).toBe(480)
+    expect(harness.root.scrollTop).toBe(640)
+
+    handle.cancel()
+  })
+
+  it('repaints when a route pending class clears and when page-enter ends', () => {
+    const harness = createHarness()
+    const observers: Array<{
+      callback: MutationCallback
+      observe: ReturnType<typeof vi.fn>
+      disconnect: ReturnType<typeof vi.fn>
+    }> = []
+
+    class FakeMutationObserver {
+      callback: MutationCallback
+      observe = vi.fn()
+      disconnect = vi.fn()
+      constructor(callback: MutationCallback) {
+        this.callback = callback
+        observers.push(this)
+      }
+    }
+
+    vi.stubGlobal('MutationObserver', FakeMutationObserver)
+
+    const animationListeners = new Set<(event: { animationName: string }) => void>()
+    harness.fakeDocument.addEventListener = vi.fn((type: string, listener: (event?: { persisted?: boolean; animationName?: string }) => void) => {
+      if (type === 'animationend') {
+        animationListeners.add(listener as (event: { animationName: string }) => void)
+        return
+      }
+      const set = harness.documentListeners.get(type) ?? new Set()
+      set.add(listener)
+      harness.documentListeners.set(type, set)
+    }) as typeof harness.fakeDocument.addEventListener
+    harness.fakeDocument.removeEventListener = vi.fn((type: string, listener: (event?: { persisted?: boolean }) => void) => {
+      if (type === 'animationend') {
+        animationListeners.delete(listener as (event: { animationName: string }) => void)
+        return
+      }
+      harness.documentListeners.get(type)?.delete(listener)
+    }) as typeof harness.fakeDocument.removeEventListener
+
+    const unbind = bindIosRouteRepaint()
+    expect(observers).toHaveLength(1)
+
+    const pendingHost = {
+      className: 'studio-shell',
+      matches: (selector: string) => selector.includes('studio-shell'),
+    }
+    observers[0]?.callback(
+      [
+        {
+          type: 'attributes',
+          attributeName: 'class',
+          oldValue: 'studio-shell is-route-pending',
+          target: pendingHost,
+        } as unknown as MutationRecord,
+      ],
+      observers[0] as unknown as MutationObserver,
+    )
+    harness.flushFrames()
+    expect(harness.main.style.transform).toBe('translateZ(0)')
+    harness.flushFrames()
+    expect(harness.main.style.transform).toBe('')
+
+    for (const listener of animationListeners) listener({ animationName: 'page-enter-fade' })
+    harness.flushFrames()
+    expect(harness.html.style.webkitTransform).toBe('translateZ(0)')
+    expect(harness.root.scrollTop).toBe(640)
+
+    unbind()
+    expect(observers[0]?.disconnect).toHaveBeenCalled()
+    expect(animationListeners.size).toBe(0)
   })
 })

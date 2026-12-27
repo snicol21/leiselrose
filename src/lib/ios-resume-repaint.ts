@@ -1,6 +1,24 @@
 import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
 
 const REPAINT_CUE = 'translateZ(0)'
+export const IOS_ROUTE_REPAINT_SETTLE_MS = 360
+const ROUTE_PENDING_SELECTOR = '.site-main, .studio-shell'
+
+type RoutePendingHost = {
+  className: string
+  matches: (selector: string) => boolean
+}
+
+function isRoutePendingHost(node: unknown): node is RoutePendingHost {
+  return Boolean(
+    node &&
+      typeof node === 'object' &&
+      'className' in node &&
+      typeof (node as RoutePendingHost).className === 'string' &&
+      'matches' in node &&
+      typeof (node as RoutePendingHost).matches === 'function',
+  )
+}
 
 type ScrollNode = {
   scrollTop: number
@@ -71,6 +89,21 @@ export function shouldRepaintOnVisibilityChange(visibilityState: string | undefi
 
 export function shouldRepaintOnPageShow(persisted: boolean | undefined): boolean {
   return persisted === true
+}
+
+export function shouldRepaintOnRouteChange(
+  previousPathname: string | null | undefined,
+  nextPathname: string | null | undefined,
+): boolean {
+  if (!nextPathname) return false
+  if (previousPathname == null) return true
+  return previousPathname !== nextPathname
+}
+
+export function didClearRoutePending(previousClassName: string | null | undefined, nextClassName: string): boolean {
+  const hadPending = Boolean(previousClassName && previousClassName.split(/\s+/).includes('is-route-pending'))
+  const hasPending = nextClassName.split(/\s+/).includes('is-route-pending')
+  return hadPending && !hasPending
 }
 
 export function startIosResumeRepaint(): IosResumeRepaintHandle {
@@ -150,5 +183,71 @@ export function bindIosResumeRepaint(): () => void {
     active = null
     document.removeEventListener('visibilitychange', onVisibilityChange)
     window.removeEventListener('pageshow', onPageShow as EventListener)
+  }
+}
+
+export function startIosRouteRepaint(): IosResumeRepaintHandle {
+  const first = startIosResumeRepaint()
+  if (typeof window === 'undefined') return first
+
+  let settled: IosResumeRepaintHandle | null = null
+  const timer = window.setTimeout(() => {
+    first.cancel()
+    settled = startIosResumeRepaint()
+  }, IOS_ROUTE_REPAINT_SETTLE_MS)
+
+  return {
+    cancel() {
+      window.clearTimeout(timer)
+      first.cancel()
+      settled?.cancel()
+    },
+  }
+}
+
+export function bindIosRouteRepaint(): () => void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return () => undefined
+  }
+
+  let active: IosResumeRepaintHandle | null = null
+
+  const schedule = () => {
+    active?.cancel()
+    active = startIosRouteRepaint()
+  }
+
+  const onAnimationEnd = (event: AnimationEvent) => {
+    if (event.animationName === 'page-enter' || event.animationName === 'page-enter-fade') {
+      schedule()
+    }
+  }
+
+  const observer =
+    typeof MutationObserver === 'function'
+      ? new MutationObserver((records) => {
+          for (const record of records) {
+            if (record.type !== 'attributes' || record.attributeName !== 'class') continue
+            const target = record.target
+            if (!isRoutePendingHost(target)) continue
+            if (!target.matches(ROUTE_PENDING_SELECTOR)) continue
+            if (didClearRoutePending(record.oldValue, target.className)) schedule()
+          }
+        })
+      : null
+
+  observer?.observe(document.documentElement, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class'],
+    attributeOldValue: true,
+  })
+  document.addEventListener('animationend', onAnimationEnd)
+
+  return () => {
+    active?.cancel()
+    active = null
+    observer?.disconnect()
+    document.removeEventListener('animationend', onAnimationEnd)
   }
 }
