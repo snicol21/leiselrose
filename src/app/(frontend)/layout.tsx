@@ -3,12 +3,16 @@ import { Allura, Fraunces, Outfit } from 'next/font/google'
 import { Suspense } from 'react'
 import { BackBreadcrumbPathMemory } from '@/components/BackBreadcrumbPathMemory'
 import { BackToTop } from '@/components/BackToTop'
+import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
+import { OfflineBanner } from '@/components/OfflineBanner'
+import { RoutePaintRecovery } from '@/components/RoutePaintRecovery'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ScrollToTopOnRouteChange } from '@/components/ScrollToTopOnRouteChange'
+import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -105,6 +109,10 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
         </Suspense>
         <ScrollToTopOnRouteChange />
         <IosResumeRepaint />
+        <RoutePaintRecovery />
+        <ChunkLoadRecovery />
+        <ServiceWorkerRegister />
+        <OfflineBanner />
         <Suspense fallback={null}>
           <NavigationSkeleton />
         </Suspense>

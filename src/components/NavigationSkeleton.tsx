@@ -24,6 +24,8 @@ import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
 import {
   NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
+  isRouteDestinationReady,
+  shouldClearCommittedNavigationSkeleton,
   shouldRevealNavigationSkeleton,
 } from '@/lib/navigation-skeleton'
 import { isSameDocumentHashChange, resolveClickedUrl, routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
@@ -96,7 +98,9 @@ export function NavigationSkeleton() {
   const [seenKey, setSeenKey] = useState(committedKey)
   const showTimerRef = useRef(0)
   const recoverTimerRef = useRef(0)
+  const watchTimerRef = useRef(0)
   const lastHrefRef = useRef('')
+  const pendingPathRef = useRef<string | null>(null)
 
   if (committedKey !== seenKey) {
     setSeenKey(committedKey)
@@ -108,8 +112,35 @@ export function NavigationSkeleton() {
     function clearTimers() {
       window.clearTimeout(showTimerRef.current)
       window.clearTimeout(recoverTimerRef.current)
+      window.clearTimeout(watchTimerRef.current)
       showTimerRef.current = 0
       recoverTimerRef.current = 0
+      watchTimerRef.current = 0
+    }
+
+    function clearPending() {
+      clearPendingClass()
+      setPendingPath(null)
+      setHost(null)
+    }
+
+    function watchCommittedDestination() {
+      window.clearTimeout(watchTimerRef.current)
+      watchTimerRef.current = window.setTimeout(() => {
+        watchTimerRef.current = 0
+        if (
+          shouldClearCommittedNavigationSkeleton({
+            pendingPath: pendingPathRef.current,
+            currentPathname: window.location.pathname,
+            destinationReady: isRouteDestinationReady(document),
+          })
+        ) {
+          clearTimers()
+          clearPending()
+          return
+        }
+        if (pendingPathRef.current) watchCommittedDestination()
+      }, 120)
     }
 
     function revealPending(nextPath: string) {
@@ -120,10 +151,9 @@ export function NavigationSkeleton() {
       window.clearTimeout(recoverTimerRef.current)
       recoverTimerRef.current = window.setTimeout(() => {
         recoverTimerRef.current = 0
-        clearPendingClass()
-        setPendingPath(null)
-        setHost(null)
+        clearPending()
       }, NAVIGATION_SKELETON_RECOVER_MS)
+      watchCommittedDestination()
     }
 
     function schedulePending(nextPath: string) {
@@ -185,23 +215,43 @@ export function NavigationSkeleton() {
       lastHrefRef.current = currentHref()
     }
 
+    const onResume = () => {
+      if (document.visibilityState !== 'visible') return
+      clearTimers()
+      clearPending()
+    }
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) onResume()
+    }
+
     document.addEventListener('click', onClick, true)
     window.addEventListener('popstate', onPopState)
     window.addEventListener('hashchange', onHashChange)
+    document.addEventListener('visibilitychange', onResume)
+    window.addEventListener('pageshow', onPageShow as EventListener)
     return () => {
       document.removeEventListener('click', onClick, true)
       window.removeEventListener('popstate', onPopState)
       window.removeEventListener('hashchange', onHashChange)
+      document.removeEventListener('visibilitychange', onResume)
+      window.removeEventListener('pageshow', onPageShow as EventListener)
       clearTimers()
     }
   }, [])
 
   useEffect(() => {
+    pendingPathRef.current = pendingPath
+  }, [pendingPath])
+
+  useEffect(() => {
     lastHrefRef.current = currentHref()
     window.clearTimeout(showTimerRef.current)
     window.clearTimeout(recoverTimerRef.current)
+    window.clearTimeout(watchTimerRef.current)
     showTimerRef.current = 0
     recoverTimerRef.current = 0
+    watchTimerRef.current = 0
   }, [committedKey])
 
   useEffect(() => {

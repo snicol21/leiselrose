@@ -7,3 +7,19 @@ export function shouldRevealNavigationSkeleton(opts: {
 }): boolean {
   return Boolean(opts.startHref) && opts.startHref === opts.currentHref
 }
+
+export function shouldClearCommittedNavigationSkeleton(opts: {
+  pendingPath: string | null
+  currentPathname: string
+  destinationReady: boolean
+}): boolean {
+  if (!opts.pendingPath) return false
+  return opts.currentPathname === opts.pendingPath && opts.destinationReady
+}
+
+export function isRouteDestinationReady(scope: ParentNode | Document | null): boolean {
+  if (!scope || typeof scope.querySelector !== 'function') return false
+  const enter = scope.querySelector('.page-enter')
+  if (!enter) return false
+  return !enter.querySelector(':scope > .skeleton-screen')
+}
