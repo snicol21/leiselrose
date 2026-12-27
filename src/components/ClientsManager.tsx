@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ActionIcon } from './ActionIcon'
+import { PhoneInput } from './PhoneInput'
 import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
@@ -11,7 +12,7 @@ import { SetMedia } from './SetMedia'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { useToast } from './ToastProvider'
-import { formatPhoneDisplay, hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
+import { formatPhoneDisplay, formatPhoneInput, hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { clientInviteStatusLabel } from '@/lib/invite-status'
 import { referredCountLabel } from '@/lib/referral-share'
@@ -231,7 +232,7 @@ export function ClientsManager({
           </div>
           <div className="field">
             <label htmlFor="phone">Phone number</label>
-            <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="done" placeholder="(801) 555-1234" />
+            <PhoneInput id="phone" name="phone" autoComplete="tel" enterKeyHint="done" />
           </div>
           {emailOpen ? (
             <div className="field">
@@ -533,7 +534,7 @@ function clientEditDraftFromRow(client: ClientRow): StudioClientEditDraft {
   return {
     firstName: nameDefaults.firstName,
     lastName: nameDefaults.lastName || '',
-    phone: client.phone || '',
+    phone: formatPhoneInput(client.phone || ''),
     email: client.email || '',
     smsOptIn: Boolean(client.smsOptIn),
   }
@@ -588,14 +589,12 @@ function ClientEditForm({
       </div>
       <div className="field">
         <label htmlFor={`edit-phone-${client.id}`}>Phone number</label>
-        <input
+        <PhoneInput
           id={`edit-phone-${client.id}`}
           name="phone"
-          type="tel"
-          inputMode="tel"
           autoComplete="tel"
           value={draft.phone}
-          onChange={(event) => setDraft((current) => ({ ...current, phone: event.target.value }))}
+          onValueChange={(phone) => setDraft((current) => ({ ...current, phone }))}
         />
       </div>
       <div className="field">

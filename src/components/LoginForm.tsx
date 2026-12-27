@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { PhoneInput } from '@/components/PhoneInput'
 import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
 import { defaultPostLoginPath, safeInternalPath } from '@/lib/safe-path'
 import {
@@ -286,13 +287,10 @@ export function LoginForm() {
           {channel === 'phone' ? (
             <div className="field">
               <label htmlFor="phone">Phone number</label>
-              <input
+              <PhoneInput
                 id="phone"
                 name="phone"
-                type="tel"
-                inputMode="tel"
                 autoComplete="tel"
-                placeholder="(801) 555-1234"
                 enterKeyHint="send"
                 required
               />
