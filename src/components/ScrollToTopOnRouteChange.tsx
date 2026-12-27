@@ -13,6 +13,7 @@ import {
   routeScrollKey,
   shouldResetScrollOnRouteChange,
 } from '@/lib/route-scroll'
+import { scheduleScrollTileNudge } from '@/lib/scroll-tile-nudge'
 
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 
@@ -87,6 +88,7 @@ export function ScrollToTopOnRouteChange() {
       }
       restoreRouteScroll(readRouteScroll(destinationKey))
       restored = true
+      scheduleScrollTileNudge()
       applyingRef.current = false
       observer?.disconnect()
       observer = null

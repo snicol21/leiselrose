@@ -1,4 +1,5 @@
 import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
+import { scheduleScrollTileNudge } from '@/lib/scroll-tile-nudge'
 
 export type RouteScrollIntent = {
   previousPathname: string | null
@@ -134,6 +135,7 @@ export function resetScrollToTop(): void {
   }
 
   scrollNodeTo(document.querySelector(SCROLL_ROOT_SELECTOR), 0)
+  scheduleScrollTileNudge()
 }
 
 export function restoreRouteScroll(top: number): void {
@@ -143,6 +145,7 @@ export function restoreRouteScroll(top: number): void {
   if (root && rootIsActiveScroller(root)) {
     const next = clampScrollTop(top, root.scrollHeight ?? top, root.clientHeight ?? 0)
     scrollNodeTo(root, next)
+    scheduleScrollTileNudge()
     return
   }
 
@@ -150,4 +153,5 @@ export function restoreRouteScroll(top: number): void {
   const next = clampScrollTop(top, doc?.scrollHeight ?? top, window.innerHeight || 0)
   scrollWithInstantFallback(window.scrollTo.bind(window) as ScrollToFn, next)
   if (doc) doc.scrollTop = next
+  scheduleScrollTileNudge()
 }

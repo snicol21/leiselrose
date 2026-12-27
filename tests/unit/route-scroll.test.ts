@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   clampScrollTop,
@@ -11,6 +13,8 @@ import {
   routeScrollKey,
   shouldResetScrollOnRouteChange,
 } from '../../src/lib/route-scroll'
+
+const ROOT = path.resolve(__dirname, '../..')
 
 describe('route change scroll reset', () => {
   it('resets when the pathname changes to a different route', () => {
@@ -222,5 +226,16 @@ describe('route scroll restoration', () => {
     expect(root.scrollTop).toBe(860)
     expect(clampScrollTop(860, 640, 640)).toBe(0)
     expect(clampScrollTop(860, 2400, 640)).toBe(860)
+  })
+
+  it('schedules a scroll-tile nudge after restoring a saved offset', () => {
+    const source = readFileSync(path.join(ROOT, 'src/lib/route-scroll.ts'), 'utf8')
+    const routeChange = readFileSync(
+      path.join(ROOT, 'src/components/ScrollToTopOnRouteChange.tsx'),
+      'utf8',
+    )
+    expect(source).toContain('scheduleScrollTileNudge()')
+    expect(routeChange).toContain('scheduleScrollTileNudge()')
+    expect(source).not.toContain('translateZ(0)')
   })
 })

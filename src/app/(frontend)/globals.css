@@ -609,18 +609,16 @@ a.btn .btn-icon,
 }
 .site-main { flex: 1; padding: 22px 0 calc(88px + env(safe-area-inset-bottom, 0px)); }
 .page-enter {
-  animation: page-enter 320ms var(--ease);
-  animation-fill-mode: none;
+  animation: none;
   opacity: 1;
+  transform: none;
 }
 @keyframes page-enter {
   from {
     opacity: 0;
-    transform: translateY(10px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 @keyframes page-enter-fade {
@@ -2455,6 +2453,7 @@ body.has-studio-nav .toast-stack,
     min-height: 100lvh;
     max-height: none;
     overflow: hidden;
+    scroll-behavior: auto;
   }
   .site-shell {
     position: fixed;
@@ -2484,6 +2483,7 @@ body.has-studio-nav .toast-stack,
     overscroll-behavior-y: contain;
     position: relative;
     z-index: 1;
+    scroll-behavior: auto;
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
   .page-enter,

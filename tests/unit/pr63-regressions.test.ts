@@ -15,8 +15,10 @@ describe('PR 63 iOS regression fixes', () => {
     expect(css).toContain('top: calc(var(--safe-area-top) + 12px)')
   })
 
-  it('plays entrance animations by default and disables them for reduced motion', () => {
-    expect(css).toContain('.page-enter {\n  animation: page-enter 320ms var(--ease);')
+  it('paints the tall page wrapper immediately and keeps small-surface entrance motion', () => {
+    expect(css).toContain('.page-enter {\n  animation: none;\n  opacity: 1;\n  transform: none;')
+    expect(css).toContain('@keyframes page-enter {\n  from {\n    opacity: 0;\n  }\n  to {\n    opacity: 1;\n  }\n}')
+    expect(css).not.toContain('@keyframes page-enter {\n  from {\n    opacity: 0;\n    transform: translateY(10px);')
     expect(css).toContain('.lookbook-photos { animation: page-enter 280ms var(--ease); }')
     expect(css).toContain('animation: page-enter 220ms var(--ease);')
     expect(css).toContain('animation: studio-more-in 180ms var(--ease);')
