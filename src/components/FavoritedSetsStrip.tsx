@@ -26,6 +26,7 @@ export function FavoritedSetsStrip({ sets }: { sets: PublicLookbookSet[] }) {
                     className="favorited-set-photo"
                     alt={set.photos[0].alt}
                     display="thumb"
+                    playback="auto"
                     loading="lazy"
                   />
                 ) : (

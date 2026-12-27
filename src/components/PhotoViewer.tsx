@@ -22,9 +22,22 @@ import {
   VIEWER_GESTURE_LOCK_PX,
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
-import { isVideoMedia, shareImageUrl, videoPreviewSrc } from '@/lib/media'
+import { isVideoMedia, shareImageUrl, videoPosterUrl, videoPreviewSrc } from '@/lib/media'
 
-export type ViewerPhoto = { url: string; alt: string; mimeType?: string | null; filename?: string | null }
+export type ViewerPhoto = {
+  url: string
+  alt: string
+  mimeType?: string | null
+  filename?: string | null
+  cardUrl?: string | null
+  thumbUrl?: string | null
+}
+
+function muteInline(video: HTMLVideoElement) {
+  video.defaultMuted = true
+  video.muted = true
+  video.playsInline = true
+}
 
 export function PhotoViewer({
   photos,
@@ -64,6 +77,11 @@ export function PhotoViewer({
 
   const photo = photos[index]
   const viewingVideo = isVideoMedia(photo)
+  const activeVideoKey = viewingVideo && photo ? `${photo.url}-${index}` : ''
+
+  const muteVideoNode = useCallback((node: HTMLVideoElement | null) => {
+    if (node) muteInline(node)
+  }, [])
 
   useEffect(() => {
     scaleRef.current = scale
@@ -75,12 +93,13 @@ export function PhotoViewer({
     if (!stage) return
     for (const node of stage.querySelectorAll('video')) {
       if (node.classList.contains('is-active')) {
+        muteInline(node)
         void node.play().catch(() => undefined)
       } else {
         node.pause()
       }
     }
-  }, [index, photos])
+  }, [activeVideoKey, index])
 
   useEffect(() => {
     const urls = photos.filter((item) => !isVideoMedia(item)).map((item) => item.url)
@@ -442,8 +461,10 @@ export function PhotoViewer({
             return (
               <video
                 key={`${item.url}-${itemIndex}`}
+                ref={muteVideoNode}
                 className={active ? 'is-active' : 'is-inactive'}
                 src={videoPreviewSrc(item.url)}
+                poster={videoPosterUrl(item) || undefined}
                 controls={active}
                 autoPlay={active}
                 muted
