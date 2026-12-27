@@ -209,6 +209,7 @@ describe('PWA cold launch splash handoff', () => {
     expect(overlay).toContain('fetchPriority="high"')
     expect(overlay).toContain('loading="eager"')
     expect(script).toContain('useServerInsertedHTML')
+    expect(script).toContain('useRef')
     expect(script).toContain('PWA_SPLASH_CRITICAL_CSS')
     expect(script).toContain('lr-pwa-splash-css')
     expect(script).toContain('rel="preload"')
