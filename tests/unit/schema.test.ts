@@ -15,4 +15,11 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_y" numeric')
     expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_zoom" numeric')
   })
+
+  it('creates the homepage settings global table safely on first boot', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."homepage_settings"')
+    expect(joined).toContain('INSERT INTO "public"."homepage_settings"')
+    expect(joined).toContain('homepage_settings_id')
+  })
 })

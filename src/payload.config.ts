@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { NailSets } from './collections/NailSets'
 import { SmsMessages } from './collections/SmsMessages'
 import { Users } from './collections/Users'
+import { HomepageSettings } from './globals/HomepageSettings'
 import { STARTUP_SCHEMA_STATEMENTS } from './lib/schema'
 
 const filename = fileURLToPath(import.meta.url)
@@ -30,6 +31,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media, NailSets, Appointments, SmsMessages, LoginCodes],
+  globals: [HomepageSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

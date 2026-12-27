@@ -1,10 +1,14 @@
 import Link from 'next/link'
 import { EmptyState } from '@/components/EmptyState'
+import { HomepageSpotlightCard } from '@/components/HomepageSpotlightCard'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { StudioSetRow } from '@/components/StudioSetRow'
 import { computeStudioAnalytics, formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { getCurrentUser } from '@/lib/auth'
+import { collectCustomSpotlightTags, featuredLookbookTagSets } from '@/lib/homepage-spotlight'
+import { getHomepageSpotlightSettings } from '@/lib/queries'
 import { getPayloadClient } from '@/lib/payload'
+import { freeformTagsOf } from '@/lib/studio-sets'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
 import { getStudioActivityPage } from '@/lib/studio-activity-query'
 import { shareImageUrl } from '@/lib/media'
@@ -21,13 +25,34 @@ export default async function StudioHomePage() {
     page: 1,
     limit: STUDIO_ACTIVITY_DASHBOARD_LIMIT,
   })
-  const sets = await payload.find({
-    collection: 'nail-sets',
-    overrideAccess: true,
-    limit: 1000,
-    depth: 1,
-    sort: '-completedAt',
-  })
+  const [sets, spotlight] = await Promise.all([
+    payload.find({
+      collection: 'nail-sets',
+      overrideAccess: true,
+      limit: 1000,
+      depth: 1,
+      sort: '-completedAt',
+    }),
+    getHomepageSpotlightSettings(),
+  ])
+  const studioSets = sets.docs.map((doc) => doc as NailSet)
+  const customSpotlightTags = collectCustomSpotlightTags(
+    studioSets.map((set) => ({
+      colorTags: freeformTagsOf(set.colorTags),
+      vibeTags: freeformTagsOf(set.vibeTags),
+    })),
+  )
+  const featuredSpotlightSets = featuredLookbookTagSets(
+    studioSets
+      .filter((set) => set.featuredInLookbook)
+      .map((set) => ({
+        featuredInLookbook: set.featuredInLookbook,
+        photos: set.photos,
+        tags: set.tags,
+        colorTags: set.colorTags,
+        vibeTags: set.vibeTags,
+      })),
+  )
 
   const analytics = computeStudioAnalytics(
     sets.docs.map((doc) => {
@@ -91,6 +116,12 @@ export default async function StudioHomePage() {
           <h2>{analytics.setsPerMonth}</h2>
         </div>
       </div>
+
+      <HomepageSpotlightCard
+        initial={spotlight}
+        customTags={customSpotlightTags}
+        featuredSets={featuredSpotlightSets}
+      />
 
       <section className="section">
         <div className="section-head">

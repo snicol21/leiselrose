@@ -67,7 +67,7 @@ describe('section-head markup', () => {
     expect(STUDIO_PAGE).toContain('href="/studio/sets"')
     expect(STUDIO_PAGE).toContain('See all <span aria-hidden="true">›</span>')
 
-    expect(HOME_PAGE).toContain('href="/lookbook?tag=holiday"')
+    expect(HOME_PAGE).toContain('href={spotlight.seeAllHref}')
     expect(HOME_PAGE).toContain('href="/lookbook"')
     expect(HOME_PAGE.match(/className="section-head-link"/g)?.length).toBe(2)
     expect(HOME_PAGE.match(/See all <span aria-hidden="true">›<\/span>/g)?.length).toBe(2)
