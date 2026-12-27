@@ -141,4 +141,39 @@ describe('studio SMS activity log pagination', () => {
     )
     expect(empty).toBe('')
   })
+
+  it('hides pager markup unless more than one page is needed', () => {
+    const singlePage = studioSmsPageMeta({ total: 11, page: 1, limit: 20, itemCount: 11 })
+    expect(singlePage.totalPages).toBe(1)
+    expect(studioSmsShowingLabel(singlePage)).toBe('Showing 1-11 of 11')
+    expect(studioSmsPageLabel(singlePage)).toBe('Page 1 of 1')
+
+    const hidden = renderToStaticMarkup(
+      createElement(StudioSmsPager, {
+        meta: singlePage,
+      }),
+    )
+    expect(hidden).toBe('')
+
+    const fullPage = studioSmsPageMeta({ total: 20, page: 1, limit: 20, itemCount: 20 })
+    expect(fullPage.totalPages).toBe(1)
+    expect(
+      renderToStaticMarkup(
+        createElement(StudioSmsPager, {
+          meta: fullPage,
+        }),
+      ),
+    ).toBe('')
+
+    const multiPage = renderToStaticMarkup(
+      createElement(StudioSmsPager, {
+        meta: studioSmsPageMeta({ total: 21, page: 1, limit: 20, itemCount: 20 }),
+      }),
+    )
+    expect(multiPage).toContain('Showing 1-20 of 21')
+    expect(multiPage).toContain('Page 1 of 2')
+    expect(multiPage).toContain('Previous')
+    expect(multiPage).toContain('Next')
+    expect(multiPage).toContain('href="/studio/sms?page=2"')
+  })
 })

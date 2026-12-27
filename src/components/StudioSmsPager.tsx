@@ -13,7 +13,7 @@ export function StudioSmsPager({
   meta: StudioSmsLogPageMeta
   extras?: Record<string, string>
 }) {
-  if (!meta.total) return null
+  if (meta.totalPages <= 1) return null
 
   const prevHref = studioSmsLogHref(meta.page - 1, extras)
   const nextHref = studioSmsLogHref(meta.page + 1, extras)
