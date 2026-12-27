@@ -137,6 +137,7 @@
 
 .actions {
   display: grid;
+  align-content: start;
   gap: 6px;
   padding: 8px;
   background: #0b0a0c;
@@ -155,6 +156,7 @@
   justify-content: center;
   width: 100%;
   min-width: 44px;
+  height: 44px;
   min-height: 44px;
   padding: 0 8px;
   border: 1px solid rgb(255 255 255 / 0.18);
