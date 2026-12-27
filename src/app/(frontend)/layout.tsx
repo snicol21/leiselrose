@@ -96,6 +96,9 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
           <NavigationSkeleton />
         </Suspense>
         <ToastProvider>
+          <a className="skip-link" href="#main">
+            Skip to content
+          </a>
           <div className="site-shell">
             <SiteHeader />
             <div className="site-scroll" data-scroll-root="">
@@ -103,7 +106,9 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
                 <div data-scroll-marker="header" />
                 <div data-scroll-marker="top" />
               </div>
-              <main className="site-main wrap">{children}</main>
+              <main id="main" className="site-main wrap" tabIndex={-1}>
+                {children}
+              </main>
               <SiteFooter />
             </div>
             <StudioNav />
