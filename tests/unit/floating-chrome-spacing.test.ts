@@ -10,6 +10,12 @@ const VIEWPORTS = [
   { width: 390, height: 844 },
   { width: 320, height: 568 },
 ] as const
+const INSET_VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 320, height: 568 },
+  { width: 768, height: 1024 },
+  { width: 1280, height: 800 },
+] as const
 
 function cssWithoutComments(css: string) {
   return css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -117,8 +123,8 @@ describe('floating chrome spacing rules', () => {
     const trailLink = firstBlock(BREADCRUMB, '.back-breadcrumb-trail a')
 
     expect(bar).toContain('top: 4px;')
-    expect(bar).toContain('margin: 0 0 14px 4px;')
-    expect(bar).toContain('max-width: calc(100% - 8px);')
+    expect(bar).toContain('margin: 0 0 14px var(--floating-chrome-gap, 4px);')
+    expect(bar).toContain('max-width: calc(100% - (var(--floating-chrome-gap, 4px) * 2));')
     expect(bar).not.toContain('top: 0;')
     expect(bar).not.toContain('max-width: 100%;')
     expect(desktop).toContain('top: calc(68px + var(--safe-area-top) + 4px);')
@@ -142,6 +148,19 @@ describe('floating chrome spacing rules', () => {
       'body.has-studio-nav .toast-stack,\n  .site-shell:has(.studio-nav) .toast-stack {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
     )
     expect(mobile).not.toContain('bottom: calc(64px + max(10px, env(safe-area-inset-bottom, 0px)));')
+  })
+
+  it('uses the same horizontal edge inset for the breadcrumb pill and back-to-top button', () => {
+    expect(GLOBALS).toContain('--floating-chrome-gap: 4px;')
+    expect(GLOBALS).toContain('--floating-chrome-edge-inset:')
+    expect(GLOBALS).toContain(
+      '(100% - min(100% - (var(--gutter) * 2), var(--max))) / 2 + var(--floating-chrome-gap)',
+    )
+    expect(GLOBALS).toContain(
+      '.back-to-top { right: max(var(--floating-chrome-edge-inset), var(--safe-area-right)); }',
+    )
+    expect(GLOBALS).not.toContain('.back-to-top { right: max(16px, env(safe-area-inset-right, 0px)); }')
+    expect(BREADCRUMB).toContain('margin: 0 0 14px var(--floating-chrome-gap, 4px);')
   })
 })
 
@@ -246,6 +265,61 @@ describe('floating chrome spacing at phone widths', () => {
       if (report.drawerLeft < -1 || report.drawerRight > report.viewportWidth + 1) {
         failures.push(
           `${viewport.width}x${viewport.height}: drawer overflow left=${Math.round(report.drawerLeft)} right=${Math.round(report.drawerRight)}`,
+        )
+      }
+
+      await page.close()
+    }
+
+    expect(failures).toEqual([])
+  }, 60000)
+
+  it('matches breadcrumb left inset to back-to-top right inset without clipping the tab bar', async () => {
+    const failures: string[] = []
+
+    for (const viewport of INSET_VIEWPORTS) {
+      const page = await browser.newPage({ viewport })
+      await page.setContent(chromeFixtureHtml(), { waitUntil: 'load' })
+      const report = await page.evaluate(() => {
+        const viewportWidth = window.innerWidth
+        const bar = document.querySelector('.back-breadcrumb-bar') as HTMLElement
+        const button = document.querySelector('.back-to-top') as HTMLElement
+        const nav = document.querySelector('.studio-nav') as HTMLElement
+        const barBox = bar.getBoundingClientRect()
+        const buttonBox = button.getBoundingClientRect()
+        const navBox = nav.getBoundingClientRect()
+        const buttonStyle = getComputedStyle(button)
+        return {
+          viewportWidth,
+          barLeft: barBox.left,
+          buttonRightInset: viewportWidth - buttonBox.right,
+          buttonLeft: buttonBox.left,
+          buttonRight: buttonBox.right,
+          buttonBottom: buttonBox.bottom,
+          buttonTop: buttonBox.top,
+          navTop: navBox.top,
+          navVisible: navBox.height > 0 && getComputedStyle(nav).display !== 'none',
+          buttonRightCss: buttonStyle.right,
+        }
+      })
+
+      const label = `${viewport.width}x${viewport.height}`
+      if (Math.abs(report.barLeft - report.buttonRightInset) > 0.5) {
+        failures.push(
+          `${label}: breadcrumb left ${report.barLeft} != back-to-top right inset ${report.buttonRightInset} (css right=${report.buttonRightCss})`,
+        )
+      }
+      if (report.buttonLeft < -0.5 || report.buttonRight > report.viewportWidth + 0.5) {
+        failures.push(
+          `${label}: back-to-top clipped left=${report.buttonLeft} right=${report.buttonRight}`,
+        )
+      }
+      if (report.buttonTop < -0.5) {
+        failures.push(`${label}: back-to-top clipped top=${report.buttonTop}`)
+      }
+      if (viewport.width <= 768 && report.navVisible && report.buttonBottom > report.navTop + 0.5) {
+        failures.push(
+          `${label}: back-to-top overlaps tab bar buttonBottom=${report.buttonBottom} navTop=${report.navTop}`,
         )
       }
 

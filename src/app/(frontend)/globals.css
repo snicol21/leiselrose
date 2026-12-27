@@ -18,6 +18,10 @@
   --max: 1120px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: 16px;
+  --floating-chrome-gap: 4px;
+  --floating-chrome-edge-inset: calc(
+    (100% - min(100% - (var(--gutter) * 2), var(--max))) / 2 + var(--floating-chrome-gap)
+  );
   --studio-tabbar-height: calc(53px + max(10px, env(safe-area-inset-bottom, 0px)));
   --studio-savebar-height: 60px;
   --glass-blur: blur(16px) saturate(1.35);
@@ -2134,7 +2138,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   line-height: 1;
   transition: opacity 220ms var(--ease), transform 220ms var(--ease), border-color 160ms var(--ease);
 }
-.back-to-top { right: max(16px, env(safe-area-inset-right, 0px)); }
+.back-to-top { right: max(var(--floating-chrome-edge-inset), var(--safe-area-right)); }
 .back-to-top svg {
   display: block;
   flex: none;
