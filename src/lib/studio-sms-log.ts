@@ -5,8 +5,19 @@ const STUDIO_SMS_PATH = '/studio/sms'
 const STUDIO_SMS_KINDS = ['reminder', 'receipt', 'invite', 'login', 'referral'] as const
 const STUDIO_SMS_STATUSES = ['sent', 'dry_run', 'failed', 'skipped_opt_out'] as const
 
-type StudioSmsKind = (typeof STUDIO_SMS_KINDS)[number]
+export type StudioSmsKind = (typeof STUDIO_SMS_KINDS)[number]
 type StudioSmsStatus = (typeof STUDIO_SMS_STATUSES)[number]
+
+export const STUDIO_SMS_KIND_FILTERS = [
+  'all',
+  'invite',
+  'login',
+  'reminder',
+  'receipt',
+  'referral',
+] as const
+
+export type StudioSmsKindFilter = (typeof STUDIO_SMS_KIND_FILTERS)[number]
 
 export type StudioSmsLogQuery = {
   page: number
@@ -176,6 +187,44 @@ export function studioSmsFilterHref(
   next: Pick<StudioSmsLogQuery, 'kind' | 'status' | 'q'>,
 ): string {
   return studioSmsLogHref(1, studioSmsFilterParams(next))
+}
+
+export function studioSmsActiveKindFilter(kind: StudioSmsKind | null): StudioSmsKindFilter {
+  return kind ?? 'all'
+}
+
+export function studioSmsKindFilterLabel(filter: StudioSmsKindFilter): string {
+  switch (filter) {
+    case 'all':
+      return 'All'
+    case 'invite':
+      return 'Invites'
+    case 'login':
+      return 'Login codes'
+    case 'reminder':
+      return 'Reminders'
+    case 'receipt':
+      return 'Receipts'
+    case 'referral':
+      return 'Referrals'
+  }
+}
+
+export function studioSmsKindFilterHref(
+  filter: StudioSmsKindFilter,
+  query: Pick<StudioSmsLogQuery, 'status' | 'q'> = { status: null, q: '' },
+): string {
+  return studioSmsFilterHref({
+    kind: filter === 'all' ? null : filter,
+    status: query.status,
+    q: query.q,
+  })
+}
+
+export function studioSmsHasActiveFilters(
+  query: Pick<StudioSmsLogQuery, 'kind' | 'status' | 'q'>,
+): boolean {
+  return Boolean(query.kind || query.status || query.q)
 }
 
 export function needsCanonicalStudioSmsPage(rawPage: unknown, resolvedPage: number): boolean {
