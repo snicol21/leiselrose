@@ -13,8 +13,8 @@ export function nextStudioSetsVisibleCount(
 }
 
 export function studioSetsCountLabel(shown: number, matching: number, scoped: number): string {
-  if (shown < matching) return `Showing ${shown} of ${scoped} sets`
-  return `${matching} of ${scoped} sets`
+  const visible = shown < matching ? shown : matching
+  return `${visible} of ${scoped} sets`
 }
 
 export function studioSetsShowMoreLabel(remaining: number, pageSize = SETS_PAGE_SIZE): string {

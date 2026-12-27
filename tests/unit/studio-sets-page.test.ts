@@ -13,10 +13,9 @@ import {
   studioSetsVisibleSlice,
 } from '../../src/lib/studio-sets-page'
 
-const BROWSER = readFileSync(
-  path.join(path.resolve(__dirname, '../..'), 'src/components/StudioSetsBrowser.tsx'),
-  'utf8',
-)
+const ROOT = path.resolve(__dirname, '../..')
+const BROWSER = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.tsx'), 'utf8')
+const HEADER_CSS = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.module.css'), 'utf8')
 
 function makeSet(id: number, overrides: Partial<StudioSetRecord> = {}): StudioSetRecord {
   return {
@@ -63,7 +62,7 @@ describe('studio sets batching helpers', () => {
     const afterExpand = nextStudioSetsVisibleCount(40, 75)
     expect(afterExpand).toBe(60)
     expect(SETS_PAGE_SIZE).toBe(20)
-    expect(studioSetsCountLabel(20, 75, 75)).toBe('Showing 20 of 75 sets')
+    expect(studioSetsCountLabel(20, 75, 75)).toBe('20 of 75 sets')
     expect(studioSetsCountLabel(75, 75, 75)).toBe('75 of 75 sets')
     expect(studioSetsCountLabel(12, 12, 75)).toBe('12 of 75 sets')
     expect(studioSetsShowMoreLabel(55)).toBe('Show 20 more sets (55 left)')
@@ -72,7 +71,7 @@ describe('studio sets batching helpers', () => {
 
   it('keeps search, triage, and sort on the full scoped list and resets the batch window', () => {
     expect(BROWSER).toContain('SETS_PAGE_SIZE')
-    expect(BROWSER).toContain('filterStudioSets(scopedSets, filter)')
+    expect(BROWSER).toContain('filterStudioSets(scopedSets, activeFilter)')
     expect(BROWSER).toContain('studioSetsVisibleSlice(visible, visibleCount)')
     expect(BROWSER).toContain('const scopeKey = `${clientId ?? \'\'}|${filter}|${sort}|${query}`')
     expect(BROWSER).toContain('setVisibleCount(SETS_PAGE_SIZE)')
@@ -83,7 +82,8 @@ describe('StudioSetsBrowser batching', () => {
   it('renders the first 20 matching cards and a show-more control', () => {
     const html = renderBrowser(Array.from({ length: 75 }, (_, index) => makeSet(index + 1)))
     expect(html.match(/<article class="panel set-row/g)?.length).toBe(20)
-    expect(html).toContain('Showing 20 of 75 sets')
+    expect(html).toContain('20 of 75 sets')
+    expect(html).not.toContain('Showing 20 of 75 sets')
     expect(html).toContain('Show 20 more sets (55 left)')
     expect(html).toContain('Set 1')
     expect(html).toContain('Set 20')
@@ -96,5 +96,46 @@ describe('StudioSetsBrowser batching', () => {
     expect(html).toContain('12 of 12 sets')
     expect(html).not.toContain('Show remaining')
     expect(html).not.toContain('Show 20 more sets')
+  })
+})
+
+describe('StudioSetsBrowser header', () => {
+  it('uses a compact search field, count, and segmented sort without a visible label row', () => {
+    const html = renderBrowser(
+      Array.from({ length: 8 }, (_, index) =>
+        makeSet(index + 1, { clientId: 4, clientName: 'Ava', photos: [{ id: index + 1, url: `/media/set-${index + 1}.jpg`, alt: `Set ${index + 1}` }] }),
+      ),
+    )
+    expect(html).toContain('aria-label="Search sets"')
+    expect(html).toContain('placeholder="Search title, client, tag, shape..."')
+    expect(html).toContain('class="sr-only"')
+    expect(html).toContain('Search sets')
+    expect(html).not.toContain('Title, client, tag, shape...')
+    expect(html).toContain('8 of 8 sets')
+    expect(html).toContain('Newest')
+    expect(html).toContain('Most loved')
+    expect(html).toContain('aria-label="Sort sets"')
+    expect(html).not.toContain('All (8)')
+    expect(html).not.toContain('Unassigned (')
+    expect(html).not.toContain('Needs photos (')
+    expect(BROWSER).not.toContain('<label htmlFor="set-search">Search sets</label>')
+    expect(BROWSER).not.toContain('studio-set-sort')
+    expect(HEADER_CSS).toContain('background: #0b0a0c')
+    expect(HEADER_CSS).toContain('flex-wrap: nowrap')
+    expect(HEADER_CSS).not.toContain('0 0 16px rgba(244, 178, 161')
+    expect(HEADER_CSS).not.toContain('\u2014')
+    expect(BROWSER).not.toContain('\u2014')
+  })
+
+  it('shows compact cleanup chips only when unassigned or photo-less sets exist', () => {
+    const html = renderBrowser([
+      makeSet(1, { clientId: 4, clientName: 'Ava' }),
+      makeSet(2, { clientId: null, clientName: null }),
+      makeSet(3, { clientId: 4, clientName: 'Ava', photos: [] }),
+    ])
+    expect(html).toContain('All (3)')
+    expect(html).toContain('Unassigned (1)')
+    expect(html).toContain('Needs photos (1)')
+    expect(html).toContain('aria-label="Set filters"')
   })
 })

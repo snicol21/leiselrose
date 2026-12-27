@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, SkeletonScreen, StudioSetListSkeleton } from './Skeleton'
 import { StudioSetRow } from './StudioSetRow'
+import styles from './StudioSetsBrowser.module.css'
 import { formatDate } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
@@ -18,7 +19,10 @@ import {
 } from '@/lib/studio-sets-page'
 import {
   filterStudioSets,
+  resolveStudioSetTriageFilter,
+  studioSetCleanupChips,
   studioSetTriageCounts,
+  toggleStudioSetTriageFilter,
   type StudioSetTriageFilter,
 } from '@/lib/studio-set-triage'
 import type { StudioSetRecord } from '@/lib/studio-sets'
@@ -29,11 +33,14 @@ function studioSharePath(set: StudioSetRecord) {
   return `/sets/${set.id}`
 }
 
-const TRIAGE_FILTERS: Array<{ id: StudioSetTriageFilter; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'unassigned', label: 'Unassigned' },
-  { id: 'needs-photos', label: 'Needs photos' },
-]
+function SearchIcon() {
+  return (
+    <svg className={styles.searchIcon} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <circle cx="11" cy="11" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M16 16.2 20 20.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
 
 export function StudioSetsBrowser({
   sets,
@@ -63,8 +70,13 @@ export function StudioSetsBrowser({
     [clientId, sets],
   )
   const counts = useMemo(() => studioSetTriageCounts(scopedSets), [scopedSets])
+  const activeFilter = resolveStudioSetTriageFilter(filter, counts)
+  if (activeFilter !== filter) {
+    setFilter(activeFilter)
+  }
+  const cleanupChips = studioSetCleanupChips(activeFilter, counts)
   const visible = useMemo(() => {
-    const triaged = filterStudioSets(scopedSets, filter)
+    const triaged = filterStudioSets(scopedSets, activeFilter)
     const needle = query.trim().toLowerCase()
     const searched = !needle
       ? triaged
@@ -86,13 +98,7 @@ export function StudioSetsBrowser({
           return haystack.includes(needle)
         })
     return sort === 'loved' ? sortMostLoved(searched) : searched
-  }, [filter, query, scopedSets, sort])
-
-  function pillLabel(id: StudioSetTriageFilter, label: string) {
-    if (id === 'unassigned') return `${label} (${counts.unassigned})`
-    if (id === 'needs-photos') return `${label} (${counts.needsPhotos})`
-    return `${label} (${counts.all})`
-  }
+  }, [activeFilter, query, scopedSets, sort])
 
   function emptyCopy() {
     if (!sets.length) {
@@ -107,13 +113,13 @@ export function StudioSetsBrowser({
         body: 'Log a finished set for this client, or clear the client filter.',
       }
     }
-    if (filter === 'unassigned') {
+    if (activeFilter === 'unassigned') {
       return {
         title: 'No unassigned sets match',
         body: 'Try All, or search a title, client name, tag, or shape.',
       }
     }
-    if (filter === 'needs-photos') {
+    if (activeFilter === 'needs-photos') {
       return {
         title: 'No photo-less sets match',
         body: 'Try All, or search a title, client name, tag, or shape.',
@@ -160,57 +166,67 @@ export function StudioSetsBrowser({
           </Link>
         </p>
       ) : null}
-      <div className="field">
-        <label htmlFor="set-search">Search sets</label>
-        <input
-          id="set-search"
-          className="search"
-          type="search"
-          placeholder="Title, client, tag, shape..."
-          value={query}
-          enterKeyHint="search"
-          autoComplete="off"
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      <div className="chip-row studio-set-sort" role="group" aria-label="Sort sets">
-        <button
-          className={`chip${sort === 'newest' ? ' is-active' : ''}`}
-          type="button"
-          aria-pressed={sort === 'newest'}
-          onClick={() => setSort('newest')}
-        >
-          Newest
-        </button>
-        <button
-          className={`chip${sort === 'loved' ? ' is-active' : ''}`}
-          type="button"
-          aria-pressed={sort === 'loved'}
-          onClick={() => setSort('loved')}
-        >
-          Most loved
-        </button>
-      </div>
-      <div className="studio-set-filters" role="tablist" aria-label="Set filters">
-        {TRIAGE_FILTERS.map((item) => {
-          const selected = filter === item.id
-          return (
+      <div className={styles.header}>
+        <div className={styles.searchWrap}>
+          <label className="sr-only" htmlFor="set-search">
+            Search sets
+          </label>
+          <SearchIcon />
+          <input
+            id="set-search"
+            className={`search ${styles.searchInput}`}
+            type="search"
+            placeholder="Search title, client, tag, shape..."
+            aria-label="Search sets"
+            value={query}
+            enterKeyHint="search"
+            autoComplete="off"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+        <div className={styles.metaRow}>
+          <p className={styles.count}>
+            {studioSetsCountLabel(shownSets.length, visible.length, scopedSets.length)}
+          </p>
+          <div className={styles.sort} role="group" aria-label="Sort sets">
             <button
-              key={item.id}
-              className={`chip${selected ? ' is-active' : ''}`}
+              className={`${styles.sortBtn}${sort === 'newest' ? ` ${styles.sortBtnActive}` : ''}`}
               type="button"
-              role="tab"
-              aria-selected={selected}
-              onClick={() => setFilter(item.id)}
+              aria-pressed={sort === 'newest'}
+              onClick={() => setSort('newest')}
             >
-              {pillLabel(item.id, item.label)}
+              Newest
             </button>
-          )
-        })}
+            <button
+              className={`${styles.sortBtn}${sort === 'loved' ? ` ${styles.sortBtnActive}` : ''}`}
+              type="button"
+              aria-pressed={sort === 'loved'}
+              onClick={() => setSort('loved')}
+            >
+              Most loved
+            </button>
+          </div>
+        </div>
+        {cleanupChips.length ? (
+          <div className={styles.filters} role="tablist" aria-label="Set filters">
+            {cleanupChips.map((item) => {
+              const selected = activeFilter === item.id
+              return (
+                <button
+                  key={item.id}
+                  className={`${styles.filterChip}${selected ? ` ${styles.filterChipActive}` : ''}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setFilter(toggleStudioSetTriageFilter(activeFilter, item.id))}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
       </div>
-      <p className="meta">
-        {studioSetsCountLabel(shownSets.length, visible.length, scopedSets.length)}
-      </p>
       {visible.length ? (
         <div className="stack">
           {shownSets.map((set) => (
