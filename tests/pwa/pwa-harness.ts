@@ -1,0 +1,354 @@
+import { existsSync, mkdirSync } from 'node:fs'
+import path from 'node:path'
+import { expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test'
+import sharp from 'sharp'
+
+export const IPHONE_VIEWPORT = { width: 390, height: 844 } as const
+
+export const PUBLIC_ROUTES = ['/', '/lookbook', '/legal'] as const
+
+export const LEGAL_JUMPS = [
+  { label: 'Privacy', id: 'privacy' },
+  { label: 'SMS Policy', id: 'sms' },
+  { label: 'Terms', id: 'terms' },
+] as const
+
+const WORDMARK_PATH = '/brand/leisel-rose-wordmark.png'
+
+export function staffAuthConfigured() {
+  return Boolean(process.env.VERIFY_PWA_STORAGE_STATE || process.env.VERIFY_PWA_STAFF_COOKIE)
+}
+
+export function artifactDir() {
+  if (process.env.VERIFY_PWA_ARTIFACT_DIR) return process.env.VERIFY_PWA_ARTIFACT_DIR
+  if (existsSync('/opt/cursor/artifacts')) return '/opt/cursor/artifacts/verify-pwa'
+  return path.join('test-results', 'verify-pwa')
+}
+
+export function isStandaloneProject(testInfo: TestInfo) {
+  return testInfo.project.name === 'webkit-standalone'
+}
+
+export function routeSlug(route: string) {
+  if (route === '/') return 'home'
+  return route.replace(/^\//, '').replace(/\//g, '-')
+}
+
+export async function applyStaffAuth(context: BrowserContext, baseURL: string) {
+  const cookie = process.env.VERIFY_PWA_STAFF_COOKIE?.trim()
+  if (!cookie) return
+  const url = new URL(baseURL)
+  await context.addCookies([
+    {
+      name: 'payload-token',
+      value: cookie,
+      domain: url.hostname,
+      path: '/',
+      httpOnly: true,
+      secure: url.protocol === 'https:',
+      sameSite: 'Lax',
+    },
+  ])
+}
+
+export async function emulateStandalonePwa(page: Page) {
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window)
+    window.matchMedia = (query: string) => {
+      const result = original(query)
+      const media = String(query)
+      const wantsStandalone = /\(\s*display-mode\s*:\s*standalone\s*\)/.test(media)
+      const wantsBrowser = /\(\s*display-mode\s*:\s*browser\s*\)/.test(media)
+      if (!wantsStandalone && !wantsBrowser) return result
+      const matches = wantsStandalone ? true : wantsBrowser ? false : result.matches
+      return {
+        matches,
+        media: result.media,
+        onchange: result.onchange,
+        addListener: result.addListener.bind(result),
+        removeListener: result.removeListener.bind(result),
+        addEventListener: result.addEventListener.bind(result),
+        removeEventListener: result.removeEventListener.bind(result),
+        dispatchEvent: result.dispatchEvent.bind(result),
+      } as MediaQueryList
+    }
+
+    try {
+      Object.defineProperty(window.navigator, 'standalone', {
+        configurable: true,
+        get: () => true,
+      })
+    } catch {
+      // WebKit may already expose navigator.standalone as a readonly getter.
+    }
+
+    const applySafeAreaFloor = () => {
+      const root = document.documentElement
+      if (!root || document.getElementById('verify-pwa-standalone-safe-area')) return
+      const style = document.createElement('style')
+      style.id = 'verify-pwa-standalone-safe-area'
+      // Linux Playwright WebKit does not flip the CSS display-mode feature.
+      // Apply the same 390x844 standalone safe-area floor that globals.css uses.
+      style.textContent =
+        ':root { --safe-area-top: max(env(safe-area-inset-top, 0px), 47px); }'
+      root.appendChild(style)
+    }
+
+    applySafeAreaFloor()
+    document.addEventListener('DOMContentLoaded', applySafeAreaFloor)
+    const observer = new MutationObserver(applySafeAreaFloor)
+    observer.observe(document, { childList: true, subtree: true })
+  })
+}
+
+export function attachPageErrorCollector(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (error) => {
+    errors.push(error.message)
+  })
+  return errors
+}
+
+export async function waitForHydratedShell(page: Page) {
+  await expect(page.locator('.site-shell')).toBeVisible()
+  await expect(page.locator('.site-scroll[data-scroll-root]')).toBeVisible()
+  await expect(page.locator('.page-enter')).toBeVisible()
+  await page.waitForFunction(() => {
+    const enter = document.querySelector('.page-enter')
+    if (!(enter instanceof HTMLElement)) return false
+    return getComputedStyle(enter).opacity === '1'
+  })
+  await expect(page.locator('.route-pending-skeleton')).toHaveCount(0)
+  await expect(page.locator('.site-main.is-route-pending')).toHaveCount(0)
+}
+
+export async function captureRouteScreenshot(
+  page: Page,
+  testInfo: TestInfo,
+  route: string,
+  phase: 'before-scroll' | 'after-scroll' | string,
+) {
+  const dir = artifactDir()
+  mkdirSync(dir, { recursive: true })
+  const file = path.join(dir, `${testInfo.project.name}-${routeSlug(route)}-${phase}.png`)
+  await page.screenshot({ path: file, fullPage: false })
+  return file
+}
+
+export async function assertNoHorizontalOverflow(page: Page) {
+  const report = await page.evaluate((viewportWidth) => {
+    const doc = document.documentElement
+    return {
+      scrollWidth: doc.scrollWidth,
+      viewportWidth,
+      innerWidth: window.innerWidth,
+    }
+  }, IPHONE_VIEWPORT.width)
+  expect(report.scrollWidth, 'documentElement.scrollWidth overflow').toBeLessThanOrEqual(
+    report.viewportWidth,
+  )
+  expect(report.innerWidth).toBe(IPHONE_VIEWPORT.width)
+}
+
+export async function assertPhonePwaShell(page: Page, standalone: boolean) {
+  await expect(page.locator('.site-shell')).toHaveCount(1)
+  await expect(page.locator('.site-scroll[data-scroll-root]')).toHaveCount(1)
+
+  const shell = await page.evaluate(() => {
+    const root = document.querySelector('.site-scroll[data-scroll-root]')
+    const html = document.documentElement
+    const body = document.body
+    const rootStyle = root instanceof HTMLElement ? getComputedStyle(root) : null
+    return {
+      phoneOrPwa: window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,
+      standalone: window.matchMedia('(display-mode: standalone)').matches,
+      htmlOverflow: getComputedStyle(html).overflowY,
+      bodyOverflow: getComputedStyle(body).overflowY,
+      htmlOverflowLock: getComputedStyle(html).overflow,
+      bodyOverflowLock: getComputedStyle(body).overflow,
+      rootOverflowY: rootStyle?.overflowY || '',
+      rootScrollHeight: root instanceof HTMLElement ? root.scrollHeight : 0,
+      rootClientHeight: root instanceof HTMLElement ? root.clientHeight : 0,
+      windowScrollY: window.scrollY,
+      htmlScrollTop: html.scrollTop,
+      bodyScrollTop: body.scrollTop,
+      safeAreaTop: getComputedStyle(html).getPropertyValue('--safe-area-top').trim(),
+    }
+  })
+
+  expect(shell.phoneOrPwa).toBe(true)
+  expect(shell.htmlOverflow === 'hidden' || shell.htmlOverflowLock === 'hidden').toBe(true)
+  expect(shell.bodyOverflow === 'hidden' || shell.bodyOverflowLock === 'hidden').toBe(true)
+  expect(shell.rootOverflowY === 'auto' || shell.rootOverflowY === 'scroll').toBe(true)
+  expect(shell.windowScrollY).toBe(0)
+  expect(shell.htmlScrollTop).toBe(0)
+  expect(shell.bodyScrollTop).toBe(0)
+
+  if (standalone) {
+    expect(shell.standalone).toBe(true)
+    expect(shell.safeAreaTop.length).toBeGreaterThan(0)
+  }
+}
+
+export async function assertNoStuckRouteChrome(page: Page) {
+  await expect(page.locator('.route-pending-skeleton')).toHaveCount(0)
+  await expect(page.locator('.site-main.is-route-pending')).toHaveCount(0)
+  const progress = page.locator('.route-progress')
+  const count = await progress.count()
+  for (let index = 0; index < count; index += 1) {
+    const item = progress.nth(index)
+    const visible = await item.evaluate((node) => {
+      const style = getComputedStyle(node)
+      const rect = node.getBoundingClientRect()
+      if (style.display === 'none' || style.visibility === 'hidden') return false
+      if (Number(style.opacity) === 0) return false
+      return rect.width > 0 && rect.height > 0 && node.classList.contains('is-visible')
+    })
+    expect(visible, 'visible .route-progress stuck after load').toBe(false)
+  }
+}
+
+export async function assertWordmarkArtwork(page: Page) {
+  const response = await page.request.get(WORDMARK_PATH)
+  expect(response.ok(), `${WORDMARK_PATH} should return 200`).toBe(true)
+  const logo = page.locator(`img[src="${WORDMARK_PATH}"]`).first()
+  await expect(logo).toBeVisible()
+  const naturalWidth = await logo.evaluate((node) => (node as HTMLImageElement).naturalWidth)
+  expect(naturalWidth, 'wordmark decoded with a non-zero width').toBeGreaterThan(0)
+}
+
+export async function scrollInnerRoot(page: Page) {
+  const scrolled = await page.evaluate(() => {
+    const root = document.querySelector('.site-scroll[data-scroll-root]')
+    if (!(root instanceof HTMLElement)) return { before: 0, after: 0, locked: window.scrollY }
+    const before = root.scrollTop
+    const delta = Math.max(240, Math.floor(root.clientHeight * 0.65))
+    root.scrollTop = Math.min(root.scrollHeight - root.clientHeight, before + delta)
+    return { before, after: root.scrollTop, locked: window.scrollY }
+  })
+  expect(scrolled.locked).toBe(0)
+  if (scrolled.after === scrolled.before) {
+    // Short pages such as a sparse legal view may not overflow. Shell lock still holds.
+    return scrolled
+  }
+  expect(scrolled.after).toBeGreaterThan(scrolled.before)
+  return scrolled
+}
+
+async function visibleCards(page: Page, selector: string) {
+  const cards = page.locator(selector)
+  const count = await cards.count()
+  const visible: Locator[] = []
+  for (let index = 0; index < count; index += 1) {
+    const card = cards.nth(index)
+    const inView = await card.evaluate((node) => {
+      const rect = node.getBoundingClientRect()
+      const root = document.querySelector('.site-scroll[data-scroll-root]')
+      const bounds =
+        root instanceof HTMLElement
+          ? root.getBoundingClientRect()
+          : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth }
+      const overlapX = Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left)
+      const overlapY = Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top)
+      return overlapX > 8 && overlapY > 8
+    })
+    if (inView) visible.push(card)
+  }
+  return visible
+}
+
+async function assertCardPaint(card: Locator, label: string) {
+  const metrics = await card.evaluate((node) => {
+    const rect = node.getBoundingClientRect()
+    const style = getComputedStyle(node)
+    const media = node.querySelector('img, video')
+    const img = node.querySelector('img')
+    const video = node.querySelector('video')
+    return {
+      width: rect.width,
+      height: rect.height,
+      opacity: style.opacity,
+      visibility: style.visibility,
+      display: style.display,
+      hasVideo: Boolean(video),
+      imgComplete: img ? img.complete && img.naturalWidth > 0 : true,
+      mediaWidth: media instanceof HTMLElement ? media.getBoundingClientRect().width : rect.width,
+      mediaHeight: media instanceof HTMLElement ? media.getBoundingClientRect().height : rect.height,
+    }
+  })
+
+  expect(metrics.width, `${label} width`).toBeGreaterThan(0)
+  expect(metrics.height, `${label} height`).toBeGreaterThan(0)
+  expect(metrics.opacity, `${label} opacity`).toBe('1')
+  expect(metrics.visibility).toBe('visible')
+  expect(metrics.display).not.toBe('none')
+  expect(metrics.mediaWidth, `${label} media width`).toBeGreaterThan(0)
+  expect(metrics.mediaHeight, `${label} media height`).toBeGreaterThan(0)
+
+  if (!metrics.hasVideo) {
+    expect(metrics.imgComplete, `${label} image decoded`).toBe(true)
+    const buffer = await card.screenshot({ animations: 'disabled' })
+    const stats = await sharp(buffer).stats()
+    const maxStdev = Math.max(...stats.channels.slice(0, 3).map((channel) => channel.stdev))
+    expect(maxStdev, `${label} looks blank or clipped`).toBeGreaterThan(4)
+  }
+}
+
+export async function assertLookbookCardsPainted(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Finished sets' })).toBeVisible()
+  const cards = page.locator('.lookbook-grid .card')
+  await expect(cards.first()).toBeVisible()
+  const visible = await visibleCards(page, '.lookbook-grid .card')
+  expect(visible.length, 'lookbook cards visible before scroll').toBeGreaterThan(0)
+  for (const [index, card] of visible.slice(0, 4).entries()) {
+    await assertCardPaint(card, `lookbook card ${index + 1}`)
+  }
+}
+
+export async function assertStudioSetRowsPainted(page: Page) {
+  await expect(page.getByRole('heading', { name: 'All sets' })).toBeVisible()
+  const rows = page.locator('.panel.set-row')
+  const count = await rows.count()
+  if (count === 0) return
+  await expect(rows.first()).toBeVisible()
+  const visible = await visibleCards(page, '.panel.set-row')
+  expect(visible.length, 'studio set rows visible before scroll').toBeGreaterThan(0)
+  for (const [index, row] of visible.slice(0, 4).entries()) {
+    await assertCardPaint(row, `studio set row ${index + 1}`)
+  }
+}
+
+export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
+  for (const jump of LEGAL_JUMPS) {
+    await page.locator('.legal-jump').getByRole('link', { name: jump.label, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/legal#${jump.id}$`))
+    await assertNoStuckRouteChrome(page)
+    const heading = page.locator(`#${jump.id}`)
+    await expect(heading).toBeVisible()
+    await expect
+      .poll(async () => {
+        const box = await heading.boundingBox()
+        return box ? box.y : Number.POSITIVE_INFINITY
+      })
+      .toBeGreaterThanOrEqual(0)
+    await expect
+      .poll(async () => {
+        const box = await heading.boundingBox()
+        return box ? box.y : Number.POSITIVE_INFINITY
+      })
+      .toBeLessThan(IPHONE_VIEWPORT.height * 0.7)
+    const scrolled = await page.evaluate(() => {
+      const root = document.querySelector('.site-scroll[data-scroll-root]')
+      if (root instanceof HTMLElement && root.scrollTop > 0) return root.scrollTop
+      return window.scrollY
+    })
+    expect(scrolled, `${jump.label} scrolled the inner root`).toBeGreaterThan(40)
+    await page.waitForTimeout(250)
+    await assertNoStuckRouteChrome(page)
+    await captureRouteScreenshot(page, testInfo, '/legal', `jump-${jump.id}`)
+  }
+}
+
+export async function assertNoPageErrors(errors: string[]) {
+  expect(errors, 'uncaught pageerror events').toEqual([])
+}

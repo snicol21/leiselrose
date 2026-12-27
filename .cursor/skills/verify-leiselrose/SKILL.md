@@ -17,7 +17,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 
 ## Blast radius
 
-Any PR that touches a shared shell file must verify phone-width (390x844) plus standalone PWA shell integrity and `/legal` hash jump links before merge:
+Any PR that touches a shared shell file, UI layout, or PWA chrome must verify phone-width (390x844) plus standalone PWA shell integrity and `/legal` hash jump links before merge. Run `pnpm verify:pwa` for that pass:
 
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/template.tsx`
@@ -31,6 +31,8 @@ Pass means:
 1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Document scroll stays locked on the phone/PWA shell. The inner root scrolls.
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: header, inner scroll root, footer, and Studio tab bar when signed in as staff.
 3. On `/legal`, tapping Privacy, SMS Policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
+
+`pnpm verify:pwa` is the on-demand WebKit harness for that live pass. It is not part of default CI. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
 
 If a live browser pass is out of scope, run the automated invariants in `pnpm check:hygiene` and `pnpm test` and report the live shell/hash checks as inconclusive.
 
@@ -75,7 +77,20 @@ Prefer existing harnesses:
 
 - Fast CI: `pnpm check:hygiene` then `pnpm test`
 - Live UI, when in scope: Playwright config at `playwright.config.ts`, base URL `http://localhost:3000`, phone viewport 390x844
+- PWA visual harness, whenever a PR touches UI, shared shell, or PWA layout: `pnpm verify:pwa`
 - HTTP: `GET` the route, then follow redirects
+
+`pnpm verify:pwa` drives Playwright WebKit at iPhone 390x844 (`hasTouch`, `isMobile`, `deviceScaleFactor` 3) in a normal mobile viewport and in standalone PWA emulation. Default base URL is `http://localhost:3000`. Point it at a preview or production host with `PLAYWRIGHT_BASE_URL`:
+
+```bash
+pnpm verify:pwa
+PLAYWRIGHT_BASE_URL=https://your-preview.vercel.app pnpm verify:pwa
+PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
+```
+
+Public routes: `/`, `/lookbook`, `/legal`. Studio `/studio` and `/studio/sets` run only when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set. Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install WebKit once with `pnpm exec playwright install webkit` if the browser is missing.
+
+Phone width already triggers the shared shell through `@media (max-width: 768px), (display-mode: standalone)`. The standalone project also patches `matchMedia('(display-mode: standalone)')` and applies the 390x844 standalone safe-area floor, because Linux Playwright WebKit cannot flip the CSS `display-mode` feature by itself.
 
 Stable handles:
 
@@ -94,6 +109,7 @@ Capture the action and the resulting state.
 
 - Automated: command, exit code, and failing assertion text
 - Live UI: screenshot at 390x844 with the route visible, plus the URL after the action
+- PWA harness: before-scroll and after-scroll PNGs from `pnpm verify:pwa`, plus `/legal` jump shots
 - Hash jumps: URL hash, target heading in view, and absence of the loading skeleton
 - Auth gates: redirect Location or landed path
 - Privacy: public HTML/JSON with no client name, email, phone, or street address
@@ -111,6 +127,8 @@ Stop the Next.js process this run started, if any. Leave Postgres and seed data 
 ```bash
 pnpm check:hygiene
 pnpm test
+pnpm verify:pwa
+PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 node scripts/check-copy.mjs
 ```
 
@@ -136,4 +154,4 @@ These checks encode recurring regressions:
 | Pages do not add `100vh`, `content-visibility`, or page-level `-webkit-overflow-scrolling: touch` | `tests/unit/verify-invariants.test.ts` |
 | Same-page hash links skip route progress and navigation skeleton | `tests/unit/route-progress.test.ts`, `tests/unit/navigation-skeleton.test.ts`, `tests/unit/verify-invariants.test.ts` |
 | Wordmark and icon-512 stay present and referenced | `tests/unit/verify-invariants.test.ts` |
-| Shared shell PRs verify 390x844 PWA shell and `/legal` jumps | This skill, blast-radius section |
+| Shared shell PRs verify 390x844 PWA shell and `/legal` jumps | This skill, blast-radius section, `pnpm verify:pwa` |

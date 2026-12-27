@@ -11,6 +11,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 - Studio routes also use `src/app/(frontend)/studio/layout.tsx`
 - Never drive an instance this run did not start
 - Lean default proof is `pnpm check:hygiene` and `pnpm test`
+- UI, shared shell, or PWA layout PRs also run `pnpm verify:pwa` (localhost or `PLAYWRIGHT_BASE_URL`)
 
 ## Shared shell files
 
@@ -23,7 +24,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 | `src/components/IosResumeRepaint.tsx` | Repaints iOS PWA tiles on resume without resetting scroll |
 | `src/app/(frontend)/studio/layout.tsx` | Staff gate and `.studio-shell` |
 
-Blast radius: a PR that touches any of those files must verify 390x844 plus standalone PWA shell integrity and `/legal` hash jump links before merge.
+Blast radius: a PR that touches any of those files must verify 390x844 plus standalone PWA shell integrity and `/legal` hash jump links before merge. Use `pnpm verify:pwa` for that WebKit pass.
 
 ## Driving conventions
 
@@ -37,6 +38,7 @@ Blast radius: a PR that touches any of those files must verify 390x844 plus stan
 ## Proof and skip reporting
 
 - Automated proof: `pnpm check:hygiene` and `pnpm test`
+- PWA visual proof, when UI or shared shell is in scope: `pnpm verify:pwa`
 - Live proof, when in scope: screenshot at 390x844 and the URL after the action
 - Hash proof: URL hash, target heading, no stuck skeleton
 - Do not mark a skipped live check as passed

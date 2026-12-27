@@ -73,6 +73,7 @@ See `.env.example`.
 - `pnpm build`
 - `pnpm test`
 - `pnpm test:e2e`
+- `pnpm verify:pwa`
 
 ## Privacy & safety
 
