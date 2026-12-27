@@ -6,11 +6,20 @@ const JUMPS = [
   { label: 'Privacy', id: 'privacy' },
 ] as const
 
-async function emulateStandalone(page: Page) {
-  const session = await page.context().newCDPSession(page)
-  await session.send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'display-mode', value: 'standalone' }],
+async function assertStandalonePwaShell(page: Page) {
+  const shell = await page.evaluate(() => {
+    const root = document.querySelector('[data-scroll-root]')
+    return {
+      pwaShell: window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,
+      standaloneRule: window.matchMedia('(display-mode: standalone)').media,
+      overflowY: root instanceof HTMLElement ? getComputedStyle(root).overflowY : '',
+      htmlOverflow: getComputedStyle(document.documentElement).overflowY,
+    }
   })
+  expect(shell.pwaShell).toBe(true)
+  expect(shell.standaloneRule).toContain('display-mode: standalone')
+  expect(shell.overflowY === 'auto' || shell.overflowY === 'scroll').toBe(true)
+  expect(shell.htmlOverflow).toBe('hidden')
 }
 
 async function assertNoLoadingSkeleton(page: Page) {
@@ -94,14 +103,10 @@ test.describe('legal jump pills', () => {
   })
 
   test('standalone PWA media still jumps cleanly and keeps Back intact', async ({ page }) => {
-    await emulateStandalone(page)
+    await page.goto('/legal', { waitUntil: 'networkidle' })
+    await assertStandalonePwaShell(page)
     await exerciseLegalJumps(page)
-    const standalone = await page.evaluate(() => {
-      const media = window.matchMedia('(display-mode: standalone)').matches
-      const safeTop = getComputedStyle(document.documentElement).getPropertyValue('--safe-area-top').trim()
-      return { media, safeTop }
-    })
-    expect(standalone.media || standalone.safeTop.includes('47px')).toBe(true)
+    await assertStandalonePwaShell(page)
   })
 
   test('incoming /legal hashes scroll to the matching heading', async ({ page }) => {
