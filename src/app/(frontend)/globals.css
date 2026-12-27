@@ -621,6 +621,10 @@ a.btn .btn-icon,
     transform: none;
   }
 }
+@keyframes page-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .site-footer {
   margin-top: auto;
   padding: 36px 0 calc(80px + env(safe-area-inset-bottom));
@@ -2466,11 +2470,15 @@ body.has-studio-nav .toast-stack,
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    background-color: #0b0a0c;
     overscroll-behavior-y: contain;
     position: relative;
     z-index: 1;
     scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+  .page-enter,
+  .lookbook-photos {
+    animation-name: page-enter-fade;
   }
   .site-shell:has(.sticky-save) .site-scroll,
   .site-scroll:has(.sticky-save) {
