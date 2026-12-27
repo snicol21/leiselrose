@@ -36,6 +36,8 @@ type EditorPhoto = {
   alt: string
   mimeType?: string | null
   filename?: string | null
+  cardUrl?: string | null
+  thumbUrl?: string | null
   width?: number | null
   height?: number | null
   focalX?: number | null
@@ -70,6 +72,8 @@ function photosFromSet(photos: StudioPhoto[]): EditorPhoto[] {
     alt: photo.alt,
     mimeType: photo.mimeType,
     filename: photo.filename,
+    cardUrl: photo.cardUrl,
+    thumbUrl: photo.thumbUrl,
     width: photo.width,
     height: photo.height,
     focalX: photo.focalX,

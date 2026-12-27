@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CARD_IMAGE_SIZES,
   firstImageMedia,
   isAllowedStudioMedia,
   isVideoFile,
   isVideoMedia,
   MEDIA_FILE_ACCEPT,
+  mediaDisplayUrl,
+  mediaSrcSet,
   mimeTypeFromUpload,
   shareImageUrl,
   validateStudioMediaFile,
@@ -86,5 +89,22 @@ describe('studio media upload validation', () => {
     expect(firstImageMedia(mixed)?.url).toBe('/media/set.jpg')
     expect(shareImageUrl(mixed)).toBe('/media/set.jpg')
     expect(shareImageUrl([{ url: '/media/clip.mov', mimeType: 'video/quicktime' }])).toBeNull()
+  })
+
+  it('prefers Payload card and thumb sizes for list images and falls back to the original url', () => {
+    const photo = {
+      url: '/api/media/file/set.jpg',
+      cardUrl: '/api/media/file/set-900x1200.jpg',
+      thumbUrl: '/api/media/file/set-480x640.jpg',
+      mimeType: 'image/jpeg',
+    }
+    expect(mediaDisplayUrl(photo, 'card')).toBe('/api/media/file/set-900x1200.jpg')
+    expect(mediaDisplayUrl(photo, 'thumb')).toBe('/api/media/file/set-480x640.jpg')
+    expect(mediaDisplayUrl(photo, 'full')).toBe('/api/media/file/set.jpg')
+    expect(mediaDisplayUrl({ url: '/api/media/file/set.jpg' }, 'card')).toBe('/api/media/file/set.jpg')
+    expect(mediaSrcSet(photo, 'card')).toBe(
+      '/api/media/file/set-480x640.jpg 480w, /api/media/file/set-900x1200.jpg 900w',
+    )
+    expect(CARD_IMAGE_SIZES).toBe('(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw')
   })
 })

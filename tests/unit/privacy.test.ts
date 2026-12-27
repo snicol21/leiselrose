@@ -22,13 +22,24 @@ const sample = {
     email: 'avery@example.com',
     phone: '+15555550101',
   },
-  photos: [{ url: '/api/media/file/demo.png', alt: 'Peach set' }],
+  photos: [
+    {
+      url: '/api/media/file/demo.png',
+      alt: 'Peach set',
+      sizes: {
+        card: { url: '/api/media/file/demo-900x1200.png' },
+        thumb: { url: '/api/media/file/demo-480x640.png' },
+      },
+    },
+  ],
 }
 
 describe('public privacy sanitizers', () => {
   it('strips client PII from lookbook payloads', () => {
     const publicSet = toPublicLookbookSet(sample)
     expect(publicSet.title).toBe('Peach Glass Almonds')
+    expect(publicSet.photos[0]?.cardUrl).toBe('/api/media/file/demo-900x1200.png')
+    expect(publicSet.photos[0]?.thumbUrl).toBe('/api/media/file/demo-480x640.png')
     expect(findPiiLeaks(publicSet)).toEqual([])
     expect(JSON.stringify(publicSet)).not.toContain('avery@example.com')
     expect(JSON.stringify(publicSet)).not.toContain('+15555550101')

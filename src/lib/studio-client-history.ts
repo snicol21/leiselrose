@@ -11,7 +11,13 @@ export type ClientNailHistorySetInput = {
   tipCents?: number | null
   thumbnailUrl?: string | null
   thumbnailMimeType?: string | null
-  photos?: Array<{ url?: string | null; mimeType?: string | null; filename?: string | null } | null> | null
+  photos?: Array<{
+    url?: string | null
+    thumbUrl?: string | null
+    cardUrl?: string | null
+    mimeType?: string | null
+    filename?: string | null
+  } | null> | null
   clientId?: number | null
 }
 
@@ -43,9 +49,10 @@ function setTimestamp(set: ClientNailHistorySetInput): number {
 
 function thumbnailOf(set: ClientNailHistorySetInput): { url: string; mimeType?: string | null } | null {
   if (set.thumbnailUrl) return { url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }
-  const photo = (set.photos || []).find((item) => item?.url)
-  if (!photo?.url) return null
-  return { url: photo.url, mimeType: photo.mimeType }
+  const photo = (set.photos || []).find((item) => item?.thumbUrl || item?.cardUrl || item?.url)
+  const url = photo?.thumbUrl || photo?.cardUrl || photo?.url
+  if (!url) return null
+  return { url, mimeType: photo?.mimeType }
 }
 
 export function emptyClientNailHistory(): ClientNailHistory {

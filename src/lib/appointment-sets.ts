@@ -85,7 +85,7 @@ export function linkedSetSummary(set: NailSet | number | null | undefined): Link
     id: set.id,
     title: set.title,
     completedAt: set.completedAt,
-    photoUrl: photo?.url || null,
+    photoUrl: photo?.thumbUrl || photo?.cardUrl || photo?.url || null,
     photoAlt: photo?.alt || set.title,
   }
 }
@@ -115,6 +115,7 @@ export function toLinkableSetOption(
   appointmentLabels: Map<number, string> = new Map(),
 ): LinkableSetOption {
   const photo = studioPhotosOf(set)[0]
+  const fallback = mediaUrl(typeof set.photos?.[0] === 'object' ? (set.photos[0] as Media) : null)
   const appointmentId = relationId(set.appointment)
   return {
     id: set.id,
@@ -125,7 +126,7 @@ export function toLinkableSetOption(
     clientName: clientNameOf(set),
     appointmentId,
     linkedAppointmentLabel: appointmentId != null ? appointmentLabels.get(appointmentId) || 'Another appointment' : null,
-    photoUrl: photo?.url || mediaUrl(typeof set.photos?.[0] === 'object' ? (set.photos[0] as Media) : null)?.url || null,
+    photoUrl: photo?.thumbUrl || photo?.cardUrl || photo?.url || fallback?.thumbUrl || fallback?.cardUrl || fallback?.url || null,
     photoAlt: photo?.alt || set.title,
   }
 }

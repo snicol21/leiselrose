@@ -16,12 +16,14 @@ export function SetCard({
   editHref,
   sharePath,
   headingLevel = 3,
+  eager = false,
 }: {
   set: PublicLookbookSet
   href?: string
   editHref?: string
   sharePath?: string
   headingLevel?: 2 | 3
+  eager?: boolean
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const photo = set.photos[0]
@@ -46,7 +48,14 @@ export function SetCard({
             onClick={() => setActive(0)}
             aria-label={`View photos for ${set.title}`}
           >
-            <SetMedia media={photo} className="card-photo" alt={photo.alt} />
+            <SetMedia
+              media={photo}
+              className="card-photo"
+              alt={photo.alt}
+              display="card"
+              loading={eager ? 'eager' : 'lazy'}
+              fetchPriority={eager ? 'high' : 'low'}
+            />
           </button>
         ) : (
           <div className="card-photo" />

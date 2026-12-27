@@ -10,6 +10,8 @@ type Photo = {
   alt: string
   mimeType?: string | null
   filename?: string | null
+  cardUrl?: string | null
+  thumbUrl?: string | null
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
@@ -56,6 +58,9 @@ export function LookbookPhotos({
               }
               alt={photo.alt}
               compactBadge={layout === 'thumbs'}
+              display={layout === 'thumbs' ? 'thumb' : 'card'}
+              loading={index < 4 ? 'eager' : 'lazy'}
+              fetchPriority={index < 4 ? 'high' : 'low'}
             />
           </button>
         ))}

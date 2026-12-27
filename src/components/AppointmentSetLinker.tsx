@@ -139,6 +139,8 @@ export function AppointmentSetLinker({
                     className="set-picker-thumb"
                     alt={set.photoAlt || set.title}
                     compactBadge
+                    display="thumb"
+                    loading="lazy"
                   />
                 ) : (
                   <span className="set-picker-thumb" aria-hidden="true" />
@@ -175,6 +177,8 @@ export function AppointmentSetLinker({
               className="set-picker-thumb"
               alt={linkedSet.photoAlt || linkedSet.title}
               compactBadge
+              display="thumb"
+              loading="lazy"
             />
           ) : (
             <span className="set-picker-thumb" aria-hidden="true" />

@@ -27,7 +27,9 @@ export default async function ReceiptPage({
       <BackBreadcrumbBar currentLabel={receipt.title} fallbackHref="/" />
       <article className="receipt-card">
         <Logo />
-        {receipt.photo ? <SetMedia media={receipt.photo} className="receipt-photo" alt={receipt.photo.alt} /> : null}
+        {receipt.photo ? (
+          <SetMedia media={receipt.photo} className="receipt-photo" alt={receipt.photo.alt} display="card" loading="eager" />
+        ) : null}
         <p className="kicker" style={{ marginTop: 16 }}>
           Photo-card receipt
         </p>

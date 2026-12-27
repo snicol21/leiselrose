@@ -322,6 +322,8 @@ export function ClientsManager({
                       media={{ url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }}
                       alt=""
                       compactBadge
+                      display="thumb"
+                      loading="lazy"
                     />
                   </Link>
                 ))}

@@ -801,7 +801,6 @@ a.btn .btn-icon,
 .card .photo-open .set-media {
   overflow: hidden;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .card-photo-actions {
   position: absolute;
@@ -811,9 +810,6 @@ a.btn .btn-icon,
   display: flex;
   align-items: center;
   gap: 6px;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 .card-action,
 .card-edit {
@@ -826,17 +822,11 @@ a.btn .btn-icon,
   min-height: 44px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.15);
-  background: rgb(11 10 12 / 0.70);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(11, 10, 12, 0.84);
   color: #ffffff;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.32);
   cursor: pointer;
-  transform: translate3d(0, 0, 0);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  will-change: transform;
   transition:
     transform 160ms var(--ease),
     border-color 160ms var(--ease),
@@ -856,7 +846,7 @@ a.btn .btn-icon,
 }
 .card-action:active,
 .card-edit:active {
-  transform: translate3d(0, 0, 0) scale(0.96);
+  transform: scale(0.96);
 }
 .card-action:focus-visible,
 .card-edit:focus-visible {
@@ -880,7 +870,6 @@ a.btn .btn-icon,
   overflow: hidden;
   border-radius: 14px;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .set-row-media .set-media,
 .set-row-media .set-row-thumb,
@@ -943,7 +932,6 @@ a.btn .btn-icon,
   overflow: hidden;
   border-radius: 16px;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .history-thumbs {
   display: flex;
@@ -1002,7 +990,6 @@ a.btn .btn-icon,
   min-width: 0;
   overflow: hidden;
   isolation: isolate;
-  transform: translateZ(0);
   border-radius: inherit;
 }
 .set-media img,
@@ -1034,7 +1021,6 @@ a.btn .btn-icon,
   overflow: hidden;
   border-radius: 16px;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .history-thumb,
 .set-media video.history-thumb,
@@ -1088,7 +1074,6 @@ a.btn .btn-icon,
   overflow: hidden;
   border-radius: inherit;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .client-set-thumb video {
   object-fit: cover;
@@ -1537,7 +1522,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   overflow: hidden;
   border-radius: 12px;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .set-picker-copy {
   display: grid;
@@ -1821,7 +1805,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .lightbox {
   position: fixed;
@@ -2047,7 +2030,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .receipt-card .set-media {
   overflow: hidden;
   isolation: isolate;
-  transform: translateZ(0);
 }
 .history-thumbs .photo-open,
 .history-thumbs .history-thumb-open {
@@ -2574,7 +2556,9 @@ body.has-studio-nav .toast-stack,
   .card:hover,
   .card:active,
   .nav-link:active, .chip:active, .btn:active, .studio-nav-link:active, .studio-more-link:active,
-  .card-action:active, .card-edit:active,
+  .card-action:active, .card-edit:active {
+    transform: none;
+  }
   .back-to-top,
   .back-to-top.is-visible,
   .back-to-top:active,

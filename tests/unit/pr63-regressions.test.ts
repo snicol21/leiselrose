@@ -24,11 +24,11 @@ describe('PR 63 iOS regression fixes', () => {
     expect(css).toContain('@media (prefers-reduced-motion: reduce)')
   })
 
-  it('keeps card share and edit buttons on a stable compositing layer', () => {
-    expect(css).toContain('backdrop-filter: blur(12px)')
-    expect(css).toContain('will-change: transform')
-    expect(css).toContain('backface-visibility: hidden')
+  it('keeps the sticky header compositing independent of repeating card buttons', () => {
     expect(css).toContain('.site-header {\n  position: sticky;')
     expect(css).toMatch(/\.site-header \{[\s\S]*?background: transparent;/)
+    expect(css).toContain('.card-action,\n.card-edit {')
+    expect(css).toContain('background: rgba(11, 10, 12, 0.84);')
+    expect(css).toContain('border: 1px solid rgba(255, 255, 255, 0.16);')
   })
 })

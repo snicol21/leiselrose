@@ -59,13 +59,14 @@ export default async function HomePage() {
             </Link>
           </div>
           <div className="pick-strip">
-            {seasonal.map((set) => (
+            {seasonal.map((set, index) => (
               <SetCard
                 key={set.id}
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
                 sharePath={`/sets/${set.id}`}
+                eager={index < 2}
               />
             ))}
           </div>
@@ -81,13 +82,14 @@ export default async function HomePage() {
         </div>
         {picks.length ? (
           <div className="pick-strip">
-            {picks.map((set) => (
+            {picks.map((set, index) => (
               <SetCard
                 key={set.id}
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
                 sharePath={`/sets/${set.id}`}
+                eager={index < 2}
               />
             ))}
           </div>
@@ -105,13 +107,14 @@ export default async function HomePage() {
         </div>
         {lookbook.length ? (
           <div className="card-grid">
-            {lookbook.slice(0, 6).map((set) => (
+            {lookbook.slice(0, 6).map((set, index) => (
               <SetCard
                 key={set.id}
                 set={set}
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
                 sharePath={`/sets/${set.id}`}
+                eager={index < 4}
               />
             ))}
           </div>

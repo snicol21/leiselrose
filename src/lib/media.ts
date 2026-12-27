@@ -20,14 +20,73 @@ const VIDEO_EXTENSION_MIME: Record<string, string> = {
   webm: 'video/webm',
 }
 
+export type MediaSizeName = 'full' | 'card' | 'thumb'
+
+export type MediaSizeLike = {
+  url?: string | null
+  width?: number | null
+  height?: number | null
+  filename?: string | null
+  mimeType?: string | null
+}
+
 export type MediaLike = {
   mimeType?: string | null
   filename?: string | null
   url?: string | null
   name?: string | null
+  cardUrl?: string | null
+  thumbUrl?: string | null
+  sizes?: {
+    card?: MediaSizeLike | null
+    thumb?: MediaSizeLike | null
+  } | null
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
+}
+
+export const CARD_IMAGE_SIZES = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
+export const THUMB_IMAGE_SIZES = '96px'
+export const CARD_IMAGE_WIDTH = 900
+export const THUMB_IMAGE_WIDTH = 480
+
+function sizeUrl(size?: MediaSizeLike | null): string | null {
+  if (!size) return null
+  if (size.url) return size.url
+  if (size.filename) return `/api/media/file/${size.filename}`
+  return null
+}
+
+export function mediaCardUrl(media?: MediaLike | null): string | null {
+  if (!media) return null
+  return media.cardUrl || sizeUrl(media.sizes?.card) || null
+}
+
+export function mediaThumbUrl(media?: MediaLike | null): string | null {
+  if (!media) return null
+  return media.thumbUrl || sizeUrl(media.sizes?.thumb) || null
+}
+
+export function mediaDisplayUrl(media?: MediaLike | null, size: MediaSizeName = 'full'): string | null {
+  if (!media) return null
+  if (size === 'thumb') return mediaThumbUrl(media) || mediaCardUrl(media) || media.url || null
+  if (size === 'card') return mediaCardUrl(media) || mediaThumbUrl(media) || media.url || null
+  return media.url || null
+}
+
+export function mediaSrcSet(media?: MediaLike | null, size: MediaSizeName = 'full'): string | undefined {
+  if (!media || size === 'full' || isVideoMedia(media)) return undefined
+  const thumb = mediaThumbUrl(media)
+  const card = mediaCardUrl(media)
+  if (thumb && card && thumb !== card) return `${thumb} ${THUMB_IMAGE_WIDTH}w, ${card} ${CARD_IMAGE_WIDTH}w`
+  return undefined
+}
+
+export function mediaImageSizes(size: MediaSizeName = 'full'): string | undefined {
+  if (size === 'thumb') return THUMB_IMAGE_SIZES
+  if (size === 'card') return CARD_IMAGE_SIZES
+  return undefined
 }
 
 export type MediaFileLike = {
