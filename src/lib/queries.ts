@@ -1,5 +1,12 @@
 import type { NailSet } from '@/payload-types'
 import { DEFAULT_AFTERCARE } from './constants'
+import {
+  DEFAULT_HOMEPAGE_SPOTLIGHT,
+  homepageSpotlightSeeAllHref,
+  matchSpotlightSets,
+  type HomepageSpotlightSettings,
+} from './homepage-spotlight'
+import { readHomepageSpotlight } from './homepage-spotlight-store'
 import { filterLookbookSets, seasonalLookbookSets, type LookbookFilters } from './lookbook-filters'
 import { getPayloadClient } from './payload'
 import {
@@ -81,6 +88,32 @@ export async function getLeiselsPicks(): Promise<PublicLookbookSet[]> {
 export async function getSeasonalSpotlight(): Promise<PublicLookbookSet[]> {
   const sets = await getPublicLookbook()
   return seasonalLookbookSets(sets).slice(0, 8)
+}
+
+export async function getHomepageSpotlightSettings(): Promise<HomepageSpotlightSettings> {
+  try {
+    const payload = await getPayloadClient()
+    return await readHomepageSpotlight(payload)
+  } catch {
+    return { ...DEFAULT_HOMEPAGE_SPOTLIGHT }
+  }
+}
+
+export async function getHomepageSpotlight(): Promise<{
+  settings: HomepageSpotlightSettings
+  sets: PublicLookbookSet[]
+  seeAllHref: string
+}> {
+  const settings = await getHomepageSpotlightSettings()
+  if (!settings.spotlightEnabled) {
+    return { settings, sets: [], seeAllHref: homepageSpotlightSeeAllHref(settings.spotlightTag) }
+  }
+  const sets = matchSpotlightSets(await getPublicLookbook(), settings.spotlightTag).slice(0, 8)
+  return {
+    settings,
+    sets,
+    seeAllHref: homepageSpotlightSeeAllHref(settings.spotlightTag),
+  }
 }
 
 export async function getPublicReceipt(shareToken: string): Promise<PublicReceipt | null> {

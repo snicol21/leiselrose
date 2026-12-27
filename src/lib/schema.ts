@@ -2,6 +2,20 @@ import { NAIL_SET_TAGS } from './constants'
 
 const TAG_ENUM_VALUES = NAIL_SET_TAGS.map((tag) => `'${tag}'`).join(', ')
 
+export const HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS = [
+  `CREATE SEQUENCE IF NOT EXISTS "public"."homepage_settings_id_seq" AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1`,
+  `CREATE TABLE IF NOT EXISTS "public"."homepage_settings" ("id" integer PRIMARY KEY NOT NULL DEFAULT nextval('"public"."homepage_settings_id_seq"'::regclass), "spotlight_enabled" boolean DEFAULT true, "spotlight_title" varchar DEFAULT 'Seasonal & Holiday Spotlight', "spotlight_tag" varchar DEFAULT 'holiday', "updated_at" timestamp(3) with time zone, "created_at" timestamp(3) with time zone)`,
+  `ALTER SEQUENCE "public"."homepage_settings_id_seq" OWNED BY "public"."homepage_settings"."id"`,
+  `ALTER TABLE "public"."homepage_settings" ADD COLUMN IF NOT EXISTS "spotlight_enabled" boolean DEFAULT true`,
+  `ALTER TABLE "public"."homepage_settings" ADD COLUMN IF NOT EXISTS "spotlight_title" varchar DEFAULT 'Seasonal & Holiday Spotlight'`,
+  `ALTER TABLE "public"."homepage_settings" ADD COLUMN IF NOT EXISTS "spotlight_tag" varchar DEFAULT 'holiday'`,
+  `ALTER TABLE "public"."homepage_settings" ADD COLUMN IF NOT EXISTS "updated_at" timestamp(3) with time zone`,
+  `ALTER TABLE "public"."homepage_settings" ADD COLUMN IF NOT EXISTS "created_at" timestamp(3) with time zone`,
+  `INSERT INTO "public"."homepage_settings" ("spotlight_enabled", "spotlight_title", "spotlight_tag", "updated_at", "created_at") SELECT true, 'Seasonal & Holiday Spotlight', 'holiday', now(), now() WHERE NOT EXISTS (SELECT 1 FROM "public"."homepage_settings")`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN ALTER TABLE "public"."payload_locked_documents_rels" ADD COLUMN IF NOT EXISTS "homepage_settings_id" integer; END IF; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN CREATE INDEX IF NOT EXISTS "payload_locked_documents_rels_homepage_settings_id_idx" ON "public"."payload_locked_documents_rels" USING btree ("homepage_settings_id"); END IF; END $$;`,
+] as const
+
 export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "_objectkey" varchar`,
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_x" numeric`,
@@ -51,4 +65,5 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "nail_sets_tags_order_idx" ON "public"."nail_sets_tags" USING btree ("order")`,
   `CREATE INDEX IF NOT EXISTS "nail_sets_tags_parent_idx" ON "public"."nail_sets_tags" USING btree ("parent_id")`,
   `DO $$ BEGIN ALTER TABLE ONLY "public"."nail_sets_tags" ADD CONSTRAINT "nail_sets_tags_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."nail_sets"("id") ON DELETE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  ...HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS,
 ] as const

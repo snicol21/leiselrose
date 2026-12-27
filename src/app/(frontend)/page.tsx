@@ -4,16 +4,16 @@ import { EmptyState } from '@/components/EmptyState'
 import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
-import { getLeiselsPicks, getPublicLookbook, getSeasonalSpotlight } from '@/lib/queries'
+import { getHomepageSpotlight, getLeiselsPicks, getPublicLookbook } from '@/lib/queries'
 import '@/components/section-head.css'
 
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const [picks, lookbook, seasonal, user] = await Promise.all([
+  const [picks, lookbook, spotlight, user] = await Promise.all([
     getLeiselsPicks(),
     getPublicLookbook(),
-    getSeasonalSpotlight(),
+    getHomepageSpotlight(),
     getCurrentUser(),
   ])
   const canEdit = isStaff(user)
@@ -51,16 +51,16 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {seasonal.length ? (
+      {spotlight.settings.spotlightEnabled && spotlight.sets.length ? (
         <section className="section">
           <div className="section-head">
-            <h2>Seasonal & Holiday Spotlight</h2>
-            <Link className="section-head-link" href="/lookbook?tag=holiday">
+            <h2>{spotlight.settings.spotlightTitle}</h2>
+            <Link className="section-head-link" href={spotlight.seeAllHref}>
               See all <span aria-hidden="true">›</span>
             </Link>
           </div>
           <div className="pick-strip">
-            {seasonal.map((set, index) => (
+            {spotlight.sets.map((set, index) => (
               <SetCard
                 key={set.id}
                 set={set}
