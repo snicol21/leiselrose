@@ -938,7 +938,6 @@ a.btn .btn-icon,
   height: 90px;
   overflow: hidden;
   border-radius: 14px;
-  isolation: isolate;
 }
 .set-row-media .set-media,
 .set-row-media .set-row-thumb,
@@ -2485,7 +2484,14 @@ body.has-studio-nav .toast-stack,
   }
   .page-enter,
   .lookbook-photos {
-    animation-name: page-enter-fade;
+    animation: none;
+  }
+  .panel.set-row,
+  .timeline-card,
+  .panel.client-card,
+  .favorited-set-card {
+    transform: translate3d(0, 0, 0);
+    backface-visibility: hidden;
   }
   .site-shell:has(.sticky-save) .site-scroll,
   .site-scroll:has(.sticky-save) {

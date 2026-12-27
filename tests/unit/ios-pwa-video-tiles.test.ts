@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const ROOT = path.resolve(__dirname, '../..')
+const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+const setMedia = readFileSync(path.join(ROOT, 'src/components/SetMedia.tsx'), 'utf8')
+const studioSetRow = readFileSync(path.join(ROOT, 'src/components/StudioSetRow.tsx'), 'utf8')
+const shareSheet = readFileSync(path.join(ROOT, 'src/components/ShareNailsSheet.tsx'), 'utf8')
+const photoViewer = readFileSync(path.join(ROOT, 'src/components/PhotoViewer.tsx'), 'utf8')
+
+function phonePwaBlock(source: string) {
+  const start = source.indexOf('@media (max-width: 768px), (display-mode: standalone)')
+  expect(start).toBeGreaterThan(-1)
+  const next = source.indexOf('\n@media', start + 1)
+  return source.slice(start, next === -1 ? undefined : next)
+}
+
+describe('iOS PWA video tile paint', () => {
+  it('disables the inner-scroll route fade so WebKit does not evict card tiles', () => {
+    const block = phonePwaBlock(css)
+    expect(block).toContain('.page-enter,\n  .lookbook-photos {\n    animation: none;\n  }')
+    expect(block).not.toContain('animation-name: page-enter-fade')
+    expect(css).toContain('.page-enter {\n  animation: page-enter 320ms var(--ease);')
+  })
+
+  it('promotes list cards that can hold video thumbs onto their own tiles', () => {
+    const block = phonePwaBlock(css)
+    expect(block).toContain(
+      '.panel.set-row,\n  .timeline-card,\n  .panel.client-card,\n  .favorited-set-card {\n    transform: translate3d(0, 0, 0);\n    backface-visibility: hidden;\n  }',
+    )
+    expect(block).toContain('.studio-nav {\n    position: relative;')
+    expect(block).toContain('transform: none;')
+    expect(block).toContain('.site-header {\n    position: relative;\n    flex-shrink: 0;\n  }')
+    expect(block).toContain('.site-shell > .sticky-save {\n    position: absolute;')
+    expect(block).not.toContain('.studio-nav {\n    transform: translate3d')
+    expect(block).not.toContain('.site-header {\n    transform: translate3d')
+    expect(block).not.toContain('.sticky-save {\n    transform: translate3d')
+  })
+
+  it('keeps rounded clipping on studio set thumbs without nested isolation', () => {
+    expect(css).toContain('.set-row-media {\n  width: 72px;\n  height: 90px;\n  overflow: hidden;\n  border-radius: 14px;\n}')
+    expect(css).toContain('.set-media {\n  position: relative;\n  display: block;\n  width: 100%;\n  min-width: 0;\n  overflow: hidden;\n  isolation: isolate;')
+  })
+
+  it('keeps share sheets and photo viewers portaled out of transformed cards', () => {
+    expect(studioSetRow).toContain('ShareButton')
+    expect(shareSheet).toContain('createPortal')
+    expect(photoViewer).toContain('createPortal')
+    expect(studioSetRow).not.toContain('position: fixed')
+  })
+
+  it('uses a still poster for video thumbs when one exists', () => {
+    expect(setMedia).toContain('videoPosterUrl(media)')
+    expect(setMedia).toContain("display === 'thumb'")
+    expect(setMedia).not.toContain('\u2014')
+    expect(css.includes('\u2014')).toBe(false)
+  })
+})

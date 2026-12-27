@@ -4,6 +4,7 @@ import {
   mediaDisplayUrl,
   mediaImageSizes,
   mediaSrcSet,
+  videoPosterUrl,
   videoPreviewSrc,
   type MediaLike,
   type MediaSizeName,
@@ -32,15 +33,19 @@ export function SetMedia({
   fetchPriority?: 'high' | 'low' | 'auto'
 }) {
   const video = isVideoMedia(media)
+  const poster = video && display === 'thumb' ? videoPosterUrl(media) : null
+  const renderVideo = video && !poster
   const label = alt ?? media.alt ?? ''
   const framingStyle = photoFramingStyle(media)
-  const src = video ? videoPreviewSrc(media.url) : mediaDisplayUrl(media, display) || undefined
-  const srcSet = video ? undefined : mediaSrcSet(media, display)
-  const sizes = video ? undefined : mediaImageSizes(display)
+  const src = renderVideo
+    ? videoPreviewSrc(media.url)
+    : poster || mediaDisplayUrl(media, display) || undefined
+  const srcSet = renderVideo ? undefined : mediaSrcSet(media, display)
+  const sizes = renderVideo ? undefined : mediaImageSizes(display)
 
   return (
     <span className={`set-media${compactBadge ? ' is-compact' : ''}`}>
-      {video ? (
+      {renderVideo ? (
         <AutoPlayVideo
           className={className}
           src={src}

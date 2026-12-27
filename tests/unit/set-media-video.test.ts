@@ -73,6 +73,20 @@ describe('SetMedia video playback', () => {
     expect(tag).not.toContain('preload="none"')
   })
 
+  it('renders a still image for video thumbs when a poster URL exists', () => {
+    const html = renderToStaticMarkup(
+      createElement(SetMedia, {
+        media: { ...clip, thumbUrl: '/media/shine-thumb.jpg' },
+        className: 'set-row-thumb',
+        display: 'thumb',
+      }),
+    )
+    expect(html).toContain('<img')
+    expect(html).toContain('src="/media/shine-thumb.jpg"')
+    expect(html).not.toContain('<video')
+    expect(html).toContain('video-badge')
+  })
+
   it('uses AutoPlayVideo and never preload none for set clips', () => {
     expect(SET_MEDIA).toContain("from './AutoPlayVideo'")
     expect(SET_MEDIA).toContain('videoPreviewSrc(media.url)')

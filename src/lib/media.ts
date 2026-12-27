@@ -120,6 +120,24 @@ export function videoPreviewSrc(url?: string | null): string | undefined {
   return `${url}#t=0.001`
 }
 
+function stillImageUrl(url?: string | null, mimeType?: string | null): string | null {
+  if (!url) return null
+  if (mimeType?.startsWith('video/')) return null
+  if (mimeType?.startsWith('image/')) return url
+  if (isVideoMedia({ url, filename: url, mimeType })) return null
+  return url
+}
+
+export function videoPosterUrl(media?: MediaLike | null): string | null {
+  if (!media || !isVideoMedia(media)) return null
+  const thumb = media.thumbUrl || mediaSizeUrl(media.sizes?.thumb)
+  const card = media.cardUrl || mediaSizeUrl(media.sizes?.card)
+  return (
+    stillImageUrl(thumb, media.sizes?.thumb?.mimeType) ||
+    stillImageUrl(card, media.sizes?.card?.mimeType)
+  )
+}
+
 export function isVideoFile(file?: MediaFileLike | null): boolean {
   if (!file) return false
   return isVideoMedia({ mimeType: file.type, filename: file.name, name: file.name })

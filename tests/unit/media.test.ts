@@ -14,6 +14,7 @@ import {
   validateStudioMediaFiles,
   VIDEO_MAX_BYTES,
   VIDEO_SIZE_ERROR,
+  videoPosterUrl,
 } from '../../src/lib/media'
 
 describe('isVideoMedia', () => {
@@ -106,5 +107,31 @@ describe('studio media upload validation', () => {
       '/api/media/file/set-480x640.jpg 480w, /api/media/file/set-900x1200.jpg 900w',
     )
     expect(CARD_IMAGE_SIZES).toBe('(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw')
+  })
+
+  it('returns a still poster for video thumbs only when a separate image URL exists', () => {
+    expect(
+      videoPosterUrl({
+        url: '/api/media/file/clip.mp4',
+        mimeType: 'video/mp4',
+        filename: 'clip.mp4',
+      }),
+    ).toBeNull()
+    expect(
+      videoPosterUrl({
+        url: '/api/media/file/clip.mp4',
+        mimeType: 'video/mp4',
+        thumbUrl: '/api/media/file/clip.mp4',
+      }),
+    ).toBeNull()
+    expect(
+      videoPosterUrl({
+        url: '/api/media/file/clip.mp4',
+        mimeType: 'video/mp4',
+        thumbUrl: '/api/media/file/clip-480x640.jpg',
+        sizes: { thumb: { url: '/api/media/file/clip-480x640.jpg', mimeType: 'image/jpeg' } },
+      }),
+    ).toBe('/api/media/file/clip-480x640.jpg')
+    expect(videoPosterUrl({ url: '/api/media/file/set.jpg', mimeType: 'image/jpeg' })).toBeNull()
   })
 })

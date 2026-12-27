@@ -10,6 +10,7 @@ import {
   groupClientNailHistory,
 } from '@/lib/studio-client-history'
 import { studioClientsWhere } from '@/lib/studio-clients'
+import { videoPosterUrl } from '@/lib/media'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
@@ -37,6 +38,8 @@ export default async function StudioClientsPage() {
   const historyByClient = groupClientNailHistory(
     sets.docs.map((doc) => {
       const record = toStudioSetRecord(doc as NailSet)
+      const photo = record.photos[0]
+      const poster = videoPosterUrl(photo)
       return {
         id: record.id,
         title: record.title,
@@ -44,8 +47,8 @@ export default async function StudioClientsPage() {
         createdAt: doc.createdAt,
         priceCents: record.priceCents,
         tipCents: record.tipCents,
-        thumbnailUrl: record.photos[0]?.thumbUrl || record.photos[0]?.cardUrl || record.photos[0]?.url || null,
-        thumbnailMimeType: record.photos[0]?.mimeType || null,
+        thumbnailUrl: poster || photo?.thumbUrl || photo?.cardUrl || photo?.url || null,
+        thumbnailMimeType: poster ? null : photo?.mimeType || null,
         clientId: record.clientId,
       }
     }),
