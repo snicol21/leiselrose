@@ -23,6 +23,13 @@ const iphoneWebKit = {
   colorScheme: 'dark' as const,
 }
 
+const desktopChromium = {
+  ...devices['Desktop Chrome'],
+  browserName: 'chromium' as const,
+  viewport: { width: 1440, height: 900 },
+  colorScheme: 'dark' as const,
+}
+
 export default defineConfig({
   testDir: './tests/pwa',
   testMatch: '**/*.spec.ts',
@@ -43,11 +50,18 @@ export default defineConfig({
   projects: [
     {
       name: 'webkit-mobile',
+      testMatch: '**/pwa-visual-harness.spec.ts',
       use: iphoneWebKit,
     },
     {
       name: 'webkit-standalone',
+      testMatch: '**/pwa-visual-harness.spec.ts',
       use: iphoneWebKit,
+    },
+    {
+      name: 'chromium-desktop',
+      testMatch: '**/desktop-viewport.spec.ts',
+      use: desktopChromium,
     },
   ],
   webServer: isLocalBaseUrl(baseURL)

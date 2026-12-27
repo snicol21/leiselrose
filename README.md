@@ -73,7 +73,7 @@ See `.env.example`.
 - `pnpm build`
 - `pnpm test`
 - `pnpm test:e2e`
-- `pnpm verify:pwa`
+- `pnpm verify:pwa` (on-demand desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA; not part of CI)
 
 ## Privacy & safety
 
