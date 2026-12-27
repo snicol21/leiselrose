@@ -9,6 +9,7 @@ import {
 import { readHomepageSpotlight } from './homepage-spotlight-store'
 import { filterLookbookSets, type LookbookFilters } from './lookbook-filters'
 import { getPayloadClient } from './payload'
+import { attachLookbookReactions } from './set-reaction-store'
 import {
   toPublicLookbookSet,
   toPublicReceipt,
@@ -34,7 +35,7 @@ export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<
   const sets = result.docs
     .map((doc) => toPublicLookbookSet(doc as NailSet))
     .filter((set) => set.photos.length > 0)
-  return filterLookbookSets(sets, filters)
+  return attachLookbookReactions(filterLookbookSets(sets, filters))
 }
 
 export async function getPublicShareSet(
@@ -55,7 +56,8 @@ export async function getPublicShareSet(
     if (!doc.featuredInLookbook && !tokenMatches) return null
     const set = toPublicShareSet(doc as NailSet, tokenMatches ? `/sets/${doc.id}?share=${token}` : `/sets/${doc.id}`)
     if (!set.photos.length) return null
-    return set
+    const [withReactions] = await attachLookbookReactions([set])
+    return withReactions || set
   } catch {
     return null
   }
@@ -73,7 +75,8 @@ export async function getPublicLookbookSet(id: string): Promise<PublicLookbookSe
     if (!doc?.featuredInLookbook) return null
     const set = toPublicLookbookSet(doc as NailSet)
     if (!set.photos.length) return null
-    return set
+    const [withReactions] = await attachLookbookReactions([set])
+    return withReactions || set
   } catch {
     return null
   }

@@ -74,6 +74,7 @@ export interface Config {
     'sms-messages': SmsMessage;
     'login-codes': LoginCode;
     referrals: Referral;
+    'nail-set-reactions': NailSetReaction;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -88,6 +89,7 @@ export interface Config {
     'sms-messages': SmsMessagesSelect<false> | SmsMessagesSelect<true>;
     'login-codes': LoginCodesSelect<false> | LoginCodesSelect<true>;
     referrals: ReferralsSelect<false> | ReferralsSelect<true>;
+    'nail-set-reactions': NailSetReactionsSelect<false> | NailSetReactionsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -367,6 +369,18 @@ export interface Referral {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nail-set-reactions".
+ */
+export interface NailSetReaction {
+  id: number;
+  set: number | NailSet;
+  user?: (number | null) | User;
+  visitorId?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -416,6 +430,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'referrals';
         value: number | Referral;
+      } | null)
+    | ({
+        relationTo: 'nail-set-reactions';
+        value: number | NailSetReaction;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -639,6 +657,17 @@ export interface ReferralsSelect<T extends boolean = true> {
   createdClient?: T;
   reviewedBy?: T;
   reviewedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "nail-set-reactions_select".
+ */
+export interface NailSetReactionsSelect<T extends boolean = true> {
+  set?: T;
+  user?: T;
+  visitorId?: T;
   updatedAt?: T;
   createdAt?: T;
 }

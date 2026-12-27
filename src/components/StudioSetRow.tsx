@@ -20,6 +20,7 @@ export function StudioSetRow({
   colorTags = [],
   vibeTags = [],
   headingLevel = 2,
+  heartCount = 0,
   children,
 }: {
   id: number
@@ -43,6 +44,7 @@ export function StudioSetRow({
   colorTags?: string[]
   vibeTags?: string[]
   headingLevel?: 2 | 3
+  heartCount?: number
   children?: ReactNode
 }) {
   const money = formatStudioSetListMoney(priceCents, tipCents)
@@ -66,6 +68,11 @@ export function StudioSetRow({
           </Link>
         </Heading>
         {children}
+        {heartCount >= 1 ? (
+          <p className="studio-heart-pill">
+            {heartCount === 1 ? '1 heart' : `${heartCount} hearts`}
+          </p>
+        ) : null}
         {money ? <p className={`meta ${styles.money}`}>{money}</p> : null}
         {tagItems.length ? (
           <ul className={styles.tags} aria-label="Set tags">

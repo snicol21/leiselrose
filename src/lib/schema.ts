@@ -41,6 +41,29 @@ const REFERRAL_SCHEMA_STATEMENTS = [
   `DO $$ BEGIN ALTER TYPE "public"."enum_sms_messages_kind" ADD VALUE 'referral'; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
 ] as const
 
+const REACTION_SCHEMA_STATEMENTS = [
+  `CREATE SEQUENCE IF NOT EXISTS "public"."nail_set_reactions_id_seq" AS integer START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1`,
+  `CREATE TABLE IF NOT EXISTS "public"."nail_set_reactions" ("id" integer PRIMARY KEY NOT NULL DEFAULT nextval('"public"."nail_set_reactions_id_seq"'::regclass), "set_id" integer NOT NULL, "user_id" integer, "visitor_id" varchar, "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL, "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL)`,
+  `ALTER SEQUENCE "public"."nail_set_reactions_id_seq" OWNED BY "public"."nail_set_reactions"."id"`,
+  `ALTER TABLE "public"."nail_set_reactions" ADD COLUMN IF NOT EXISTS "set_id" integer`,
+  `ALTER TABLE "public"."nail_set_reactions" ADD COLUMN IF NOT EXISTS "user_id" integer`,
+  `ALTER TABLE "public"."nail_set_reactions" ADD COLUMN IF NOT EXISTS "visitor_id" varchar`,
+  `ALTER TABLE "public"."nail_set_reactions" ADD COLUMN IF NOT EXISTS "updated_at" timestamp(3) with time zone DEFAULT now()`,
+  `ALTER TABLE "public"."nail_set_reactions" ADD COLUMN IF NOT EXISTS "created_at" timestamp(3) with time zone DEFAULT now()`,
+  `CREATE INDEX IF NOT EXISTS "nail_set_reactions_set_idx" ON "public"."nail_set_reactions" USING btree ("set_id")`,
+  `CREATE INDEX IF NOT EXISTS "nail_set_reactions_user_idx" ON "public"."nail_set_reactions" USING btree ("user_id")`,
+  `CREATE INDEX IF NOT EXISTS "nail_set_reactions_visitor_idx" ON "public"."nail_set_reactions" USING btree ("visitor_id")`,
+  `CREATE INDEX IF NOT EXISTS "nail_set_reactions_updated_at_idx" ON "public"."nail_set_reactions" USING btree ("updated_at")`,
+  `CREATE INDEX IF NOT EXISTS "nail_set_reactions_created_at_idx" ON "public"."nail_set_reactions" USING btree ("created_at")`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "nail_set_reactions_set_user_uidx" ON "public"."nail_set_reactions" ("set_id", "user_id") WHERE "user_id" IS NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "nail_set_reactions_set_visitor_uidx" ON "public"."nail_set_reactions" ("set_id", "visitor_id") WHERE "visitor_id" IS NOT NULL`,
+  `DO $$ BEGIN ALTER TABLE ONLY "public"."nail_set_reactions" ADD CONSTRAINT "nail_set_reactions_set_id_nail_sets_id_fk" FOREIGN KEY ("set_id") REFERENCES "public"."nail_sets"("id") ON DELETE CASCADE ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN ALTER TABLE ONLY "public"."nail_set_reactions" ADD CONSTRAINT "nail_set_reactions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE CASCADE ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN ALTER TABLE "public"."payload_locked_documents_rels" ADD COLUMN IF NOT EXISTS "nail_set_reactions_id" integer; END IF; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN CREATE INDEX IF NOT EXISTS "payload_locked_documents_rels_nail_set_reactions_id_idx" ON "public"."payload_locked_documents_rels" USING btree ("nail_set_reactions_id"); END IF; END $$;`,
+  `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels') THEN ALTER TABLE ONLY "public"."payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_nail_set_reactions_fk" FOREIGN KEY ("nail_set_reactions_id") REFERENCES "public"."nail_set_reactions"("id") ON DELETE CASCADE ON UPDATE no action; END IF; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
+] as const
+
 export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "_objectkey" varchar`,
   `ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_x" numeric`,
@@ -94,4 +117,5 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `DO $$ BEGIN ALTER TABLE ONLY "public"."nail_sets_tags" ADD CONSTRAINT "nail_sets_tags_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."nail_sets"("id") ON DELETE CASCADE; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,
   ...HOMEPAGE_SETTINGS_SCHEMA_STATEMENTS,
   ...REFERRAL_SCHEMA_STATEMENTS,
+  ...REACTION_SCHEMA_STATEMENTS,
 ] as const

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
 import { CardTagRow } from './CardTagRow'
+import { HeartButton } from './HeartButton'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
@@ -29,13 +30,13 @@ export function SetCard({
   const photo = set.photos[0]
   const [active, setActive] = useState<number | null>(null)
   const details = (
-    <div className="card-body">
+    <>
       <Heading>{set.title}</Heading>
       <p className="meta">
         {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
       </p>
       <CardTagRow tags={lookbookSetTagLabels(set)} />
-    </div>
+    </>
   )
   const photoMedia = photo ? (
     <SetMedia
@@ -76,13 +77,21 @@ export function SetCard({
           editHref={editHref}
         />
       </div>
-      {href ? (
-        <Link className="card-link" href={href}>
-          {details}
-        </Link>
-      ) : (
-        details
-      )}
+      <div className="card-body">
+        {href ? (
+          <Link className="card-link" href={href}>
+            {details}
+          </Link>
+        ) : (
+          details
+        )}
+        <HeartButton
+          setId={set.id}
+          title={set.title}
+          hearted={Boolean(set.hearted)}
+          count={set.heartCount || 0}
+        />
+      </div>
       {!href && active != null ? (
         <PhotoViewer
           photos={set.photos}

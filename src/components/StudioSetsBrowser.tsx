@@ -8,6 +8,7 @@ import { StudioSetRow } from './StudioSetRow'
 import { formatDate } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
+import { sortMostLoved } from '@/lib/set-reactions'
 import {
   filterStudioSets,
   studioSetTriageCounts,
@@ -30,16 +31,19 @@ const TRIAGE_FILTERS: Array<{ id: StudioSetTriageFilter; label: string }> = [
 export function StudioSetsBrowser({
   sets,
   clientId = null,
+  initialSort = 'newest',
   loaded = true,
   error = null,
 }: {
   sets: StudioSetRecord[]
   clientId?: number | null
+  initialSort?: 'newest' | 'loved'
   loaded?: boolean
   error?: string | null
 }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StudioSetTriageFilter>('all')
+  const [sort, setSort] = useState<'newest' | 'loved'>(initialSort)
   const scopedSets = useMemo(
     () => (clientId == null ? sets : sets.filter((set) => set.clientId === clientId)),
     [clientId, sets],
@@ -48,25 +52,27 @@ export function StudioSetsBrowser({
   const visible = useMemo(() => {
     const triaged = filterStudioSets(scopedSets, filter)
     const needle = query.trim().toLowerCase()
-    if (!needle) return triaged
-    return triaged.filter((set) => {
-      const haystack = [
-        set.title,
-        set.clientName || 'unassigned',
-        set.shape,
-        set.length,
-        set.technique,
-        set.notes,
-        ...set.tags,
-        ...set.colorTags,
-        ...set.vibeTags,
-        set.featuredInLookbook ? 'lookbook' : '',
-      ]
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(needle)
-    })
-  }, [filter, query, scopedSets])
+    const searched = !needle
+      ? triaged
+      : triaged.filter((set) => {
+          const haystack = [
+            set.title,
+            set.clientName || 'unassigned',
+            set.shape,
+            set.length,
+            set.technique,
+            set.notes,
+            ...set.tags,
+            ...set.colorTags,
+            ...set.vibeTags,
+            set.featuredInLookbook ? 'lookbook' : '',
+          ]
+            .join(' ')
+            .toLowerCase()
+          return haystack.includes(needle)
+        })
+    return sort === 'loved' ? sortMostLoved(searched) : searched
+  }, [filter, query, scopedSets, sort])
 
   function pillLabel(id: StudioSetTriageFilter, label: string) {
     if (id === 'unassigned') return `${label} (${counts.unassigned})`
@@ -151,6 +157,24 @@ export function StudioSetsBrowser({
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
+      <div className="chip-row studio-set-sort" role="group" aria-label="Sort sets">
+        <button
+          className={`chip${sort === 'newest' ? ' is-active' : ''}`}
+          type="button"
+          aria-pressed={sort === 'newest'}
+          onClick={() => setSort('newest')}
+        >
+          Newest
+        </button>
+        <button
+          className={`chip${sort === 'loved' ? ' is-active' : ''}`}
+          type="button"
+          aria-pressed={sort === 'loved'}
+          onClick={() => setSort('loved')}
+        >
+          Most loved
+        </button>
+      </div>
       <div className="studio-set-filters" role="tablist" aria-label="Set filters">
         {TRIAGE_FILTERS.map((item) => {
           const selected = filter === item.id
@@ -186,6 +210,7 @@ export function StudioSetsBrowser({
               tags={set.tags}
               colorTags={set.colorTags}
               vibeTags={set.vibeTags}
+              heartCount={set.heartCount}
               headingLevel={2}
             >
               <>

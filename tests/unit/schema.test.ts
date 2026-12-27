@@ -23,6 +23,15 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('homepage_settings_id')
   })
 
+  it('creates nail set reactions with per-user and per-visitor uniqueness', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."nail_set_reactions"')
+    expect(joined).toContain('nail_set_reactions_set_user_uidx')
+    expect(joined).toContain('nail_set_reactions_set_visitor_uidx')
+    expect(joined).toContain('("set_id", "user_id") WHERE "user_id" IS NOT NULL')
+    expect(joined).toContain('("set_id", "visitor_id") WHERE "visitor_id" IS NOT NULL')
+  })
+
   it('adds referral columns, the referrals table, and the referral SMS kind safely', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referral_code" varchar')

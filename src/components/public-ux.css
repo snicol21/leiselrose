@@ -96,6 +96,17 @@
   font-size: 0.86rem;
 }
 
+.lookbook-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lookbook-sort {
+  flex: 0 0 auto;
+}
+
 .lookbook-active-filters {
   display: flex;
   flex-wrap: nowrap;

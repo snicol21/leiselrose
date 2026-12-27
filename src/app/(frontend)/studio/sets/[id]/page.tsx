@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { EditSetForm } from '@/components/EditSetForm'
+import { StudioHeartSummary } from '@/components/StudioHeartSummary'
 import { getPayloadClient } from '@/lib/payload'
+import { getSetHeartSummary } from '@/lib/set-reaction-store'
 import { listStudioClients } from '@/lib/studio-clients'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
@@ -24,7 +26,10 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
   }
 
   const record = toStudioSetRecord(set)
-  const clients = await listStudioClients({ includeIds: [record.clientId] })
+  const [clients, heartSummary] = await Promise.all([
+    listStudioClients({ includeIds: [record.clientId] }),
+    getSetHeartSummary(record.id),
+  ])
   const editorKey = [
     record.id,
     record.title,
@@ -41,6 +46,7 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
       <BackBreadcrumbBar currentLabel={record.title} fallbackHref="/studio/sets" />
       <h1 className="page-title">Edit {record.title}</h1>
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
+      <StudioHeartSummary summary={heartSummary} />
       {record.clientId ? (
         <div className="hero-actions">
           <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>

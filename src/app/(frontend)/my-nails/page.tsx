@@ -2,12 +2,14 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
+import { FavoritedSetsStrip } from '@/components/FavoritedSetsStrip'
 import { ReferralShareCard } from '@/components/ReferralShareCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
 import { greetingFirstName } from '@/lib/names'
 import { ensureUserReferralCode } from '@/lib/referral-code'
+import { getFavoritedSetsForUser } from '@/lib/set-reaction-store'
 import type { NailSet } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
@@ -35,6 +37,7 @@ export default async function MyNailsPage() {
 
   const greeting = greetingFirstName(user)
   const referralCode = await ensureUserReferralCode(payload, user)
+  const favoritedSets = await getFavoritedSetsForUser(user)
 
   return (
     <>
@@ -61,6 +64,7 @@ export default async function MyNailsPage() {
         }
         loaded
       />
+      <FavoritedSetsStrip sets={favoritedSets} />
     </>
   )
 }

@@ -1,15 +1,16 @@
 import Link from 'next/link'
 import { StudioSetsBrowser } from '@/components/StudioSetsBrowser'
 import { getPayloadClient } from '@/lib/payload'
+import { attachStudioHeartCounts } from '@/lib/set-reaction-store'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 
 export default async function StudioSetsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ clientId?: string }>
+  searchParams: Promise<{ clientId?: string; sort?: string }>
 }) {
-  const { clientId } = await searchParams
+  const { clientId, sort } = await searchParams
   const requestedId = clientId ? Number(clientId) : NaN
   const payload = await getPayloadClient()
   const sets = await payload.find({
@@ -30,8 +31,9 @@ export default async function StudioSetsPage({
         </Link>
       </div>
       <StudioSetsBrowser
-        sets={sets.docs.map((doc) => toStudioSetRecord(doc as NailSet))}
+        sets={await attachStudioHeartCounts(sets.docs.map((doc) => toStudioSetRecord(doc as NailSet)))}
         clientId={Number.isFinite(requestedId) && requestedId > 0 ? requestedId : null}
+        initialSort={sort === 'loved' ? 'loved' : 'newest'}
         loaded
       />
     </>

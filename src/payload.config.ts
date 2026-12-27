@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import { Appointments } from './collections/Appointments'
 import { LoginCodes } from './collections/LoginCodes'
 import { Media } from './collections/Media'
+import { NailSetReactions } from './collections/NailSetReactions'
 import { NailSets } from './collections/NailSets'
 import { Referrals } from './collections/Referrals'
 import { SmsMessages } from './collections/SmsMessages'
@@ -31,7 +32,7 @@ export default buildConfig({
       titleSuffix: ' · Leisel Rose Studio',
     },
   },
-  collections: [Users, Media, NailSets, Appointments, SmsMessages, LoginCodes, Referrals],
+  collections: [Users, Media, NailSets, Appointments, SmsMessages, LoginCodes, Referrals, NailSetReactions],
   globals: [HomepageSettings],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

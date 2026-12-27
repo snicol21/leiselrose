@@ -28,6 +28,8 @@ export type PublicLookbookSet = {
   completedAt: string
   leiselsPick: boolean
   photos: PublicPhoto[]
+  heartCount?: number
+  hearted?: boolean
 }
 
 export type PublicReceipt = {
@@ -117,6 +119,8 @@ export function toPublicLookbookSet(doc: SetLike): PublicLookbookSet {
     completedAt: doc.completedAt || '',
     leiselsPick: Boolean(doc.leiselsPick),
     photos,
+    heartCount: 0,
+    hearted: false,
   }
 }
 
