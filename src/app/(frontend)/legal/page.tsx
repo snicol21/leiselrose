@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { LegalHashScroll } from '@/components/LegalHashScroll'
+import { LegalJumpNav } from '@/components/LegalJumpNav'
 import { SITE_NAME } from '@/lib/site'
 import './legal.css'
 
@@ -29,11 +30,7 @@ export default function LegalPage() {
         A few simple notes about this invite-only nail studio site. Nothing here is meant to feel like a
         contract packet. It is just how Leisel Rose works.
       </p>
-      <nav className="legal-jump" aria-label="Legal sections">
-        <a href="#privacy">Privacy</a>
-        <a href="#sms">SMS Policy</a>
-        <a href="#terms">Terms</a>
-      </nav>
+      <LegalJumpNav />
 
       <section className="legal-section" aria-labelledby="privacy">
         <h2 id="privacy">Privacy Policy</h2>

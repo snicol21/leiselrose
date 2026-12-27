@@ -5,6 +5,8 @@ import {
   ROUTE_PROGRESS_SHOW_DELAY_MS,
   createRouteProgressShowDelay,
   routeKey,
+  isSameDocumentHashChange,
+  resolveClickedUrl,
   shouldFinishRouteProgress,
   shouldStartRouteProgress,
   type RouteClickIntent,
@@ -53,6 +55,18 @@ describe('route progress trigger', () => {
     expect(shouldStartRouteProgress(intent({ href: '/lookbook', download: true }))).toBe(false)
     expect(shouldStartRouteProgress(intent({ href: '#top' }))).toBe(false)
     expect(shouldStartRouteProgress(intent({ href: '/#lookbook' }))).toBe(false)
+    expect(
+      shouldStartRouteProgress(intent({ href: '#privacy', currentUrl: `${origin}/legal` })),
+    ).toBe(false)
+    expect(shouldStartRouteProgress(intent({ href: '#sms', currentUrl: `${origin}/legal` }))).toBe(false)
+    expect(shouldStartRouteProgress(intent({ href: '#terms', currentUrl: `${origin}/legal` }))).toBe(false)
+    expect(shouldStartRouteProgress(intent({ href: '#main', currentUrl: `${origin}/legal` }))).toBe(false)
+    expect(
+      shouldStartRouteProgress(intent({ href: '/legal#privacy', currentUrl: `${origin}/legal` })),
+    ).toBe(false)
+    expect(
+      shouldStartRouteProgress(intent({ href: '/legal#terms', currentUrl: `${origin}/legal#sms` })),
+    ).toBe(false)
     expect(shouldStartRouteProgress(intent({ metaKey: true }))).toBe(false)
     expect(shouldStartRouteProgress(intent({ ctrlKey: true }))).toBe(false)
     expect(shouldStartRouteProgress(intent({ shiftKey: true }))).toBe(false)
@@ -73,6 +87,15 @@ describe('route progress trigger', () => {
     ).toBe(false)
     expect(routeKey('/lookbook', 'tag=holiday')).toBe('/lookbook?tag=holiday')
     expect(routeKey('/lookbook', '?tag=holiday')).toBe('/lookbook?tag=holiday')
+  })
+
+  it('resolves hash-only hrefs against the current page, not the site origin', () => {
+    expect(resolveClickedUrl('#privacy', `${origin}/legal`)?.href).toBe(`${origin}/legal#privacy`)
+    expect(resolveClickedUrl('#terms', `${origin}/legal#sms`)?.pathname).toBe('/legal')
+    expect(isSameDocumentHashChange(`${origin}/legal`, `${origin}/legal#terms`)).toBe(true)
+    expect(isSameDocumentHashChange(`${origin}/legal#sms`, `${origin}/legal#privacy`)).toBe(true)
+    expect(isSameDocumentHashChange(`${origin}/legal`, `${origin}/login`)).toBe(false)
+    expect(isSameDocumentHashChange(`${origin}/lookbook`, `${origin}/lookbook?tag=holiday`)).toBe(false)
   })
 })
 

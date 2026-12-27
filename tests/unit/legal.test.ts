@@ -11,7 +11,9 @@ const REFER_FORM = readFileSync(path.join(ROOT, 'src/components/ReferralRequestF
 const CONSENT = readFileSync(path.join(ROOT, 'src/components/LegalConsentNote.tsx'), 'utf8')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
-const LEGAL_SOURCES = [LEGAL_PAGE, LEGAL_CSS, FOOTER, LOGIN, REFER_FORM, CONSENT] as const
+const JUMP_NAV = readFileSync(path.join(ROOT, 'src/components/LegalJumpNav.tsx'), 'utf8')
+const HASH_SCROLL = readFileSync(path.join(ROOT, 'src/components/LegalHashScroll.tsx'), 'utf8')
+const LEGAL_SOURCES = [LEGAL_PAGE, LEGAL_CSS, FOOTER, LOGIN, REFER_FORM, CONSENT, JUMP_NAV, HASH_SCROLL] as const
 const LEGAL_COPY = LEGAL_PAGE.replace(/\s+/g, ' ')
 
 describe('legal page and consent links', () => {
@@ -22,6 +24,10 @@ describe('legal page and consent links', () => {
     expect(LEGAL_PAGE).toContain('Privacy Policy')
     expect(LEGAL_PAGE).toContain('SMS Policy')
     expect(LEGAL_PAGE).toContain('Terms & Photo Permission')
+    expect(LEGAL_PAGE).toContain('<LegalJumpNav />')
+    expect(JUMP_NAV).toContain('Privacy')
+    expect(JUMP_NAV).toContain('SMS Policy')
+    expect(JUMP_NAV).toContain('Terms')
     expect(LEGAL_COPY).toContain('first and last name')
     expect(LEGAL_COPY).toContain('optional anonymous browser cookie')
     expect(LEGAL_COPY).toContain('never shown in the public Lookbook')

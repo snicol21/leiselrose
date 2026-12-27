@@ -82,12 +82,24 @@ function routeKeyFromUrl(url: URL): string {
   return routeKey(url.pathname, url.search)
 }
 
-function parseUrl(value: string, origin: string): URL | null {
+function parseUrl(value: string, base: string): URL | null {
   try {
-    return new URL(value, origin)
+    return new URL(value, base)
   } catch {
     return null
   }
+}
+
+export function resolveClickedUrl(href: string, currentUrl: string): URL | null {
+  return parseUrl(href, currentUrl)
+}
+
+export function isSameDocumentHashChange(currentUrl: string, nextUrl: string, base = currentUrl): boolean {
+  const current = parseUrl(currentUrl, base)
+  const next = parseUrl(nextUrl, current?.href || base)
+  if (!current || !next) return false
+  if (current.origin !== next.origin) return false
+  return routeKeyFromUrl(current) === routeKeyFromUrl(next)
 }
 
 export function shouldStartRouteProgress(intent: RouteClickIntent): boolean {
@@ -100,11 +112,12 @@ export function shouldStartRouteProgress(intent: RouteClickIntent): boolean {
   const target = (intent.target || '').trim().toLowerCase()
   if (target && target !== '_self') return false
 
-  const next = parseUrl(intent.href, intent.origin)
   const current = parseUrl(intent.currentUrl, intent.origin)
+  const next = parseUrl(intent.href, current?.href || intent.currentUrl)
   if (!next || !current) return false
   if (next.origin !== current.origin) return false
   if (next.protocol !== 'http:' && next.protocol !== 'https:') return false
+  if (isSameDocumentHashChange(current.href, next.href, current.href)) return false
 
   return routeKeyFromUrl(next) !== routeKeyFromUrl(current)
 }

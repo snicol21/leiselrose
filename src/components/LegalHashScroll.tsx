@@ -1,19 +1,12 @@
 'use client'
 
 import { useEffect } from 'react'
-
-const LEGAL_HASHES = new Set(['privacy', 'sms', 'terms'])
+import { legalSectionIdFromHash, scrollToLegalSection } from '@/lib/legal-hash'
 
 function scrollToLegalHash() {
-  const id = window.location.hash.replace(/^#/, '')
-  if (!LEGAL_HASHES.has(id)) return
-  const target = document.getElementById(id)
-  if (!target) return
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  target.scrollIntoView({
-    block: 'start',
-    behavior: reduceMotion ? 'auto' : 'smooth',
-  })
+  const id = legalSectionIdFromHash(window.location.hash)
+  if (!id) return
+  scrollToLegalSection(id)
 }
 
 export function LegalHashScroll() {
