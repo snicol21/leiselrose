@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PhotoFramingModal } from './PhotoFramingModal'
 import { SetMedia } from './SetMedia'
 import styles from './SetPhotoGrid.module.css'
 import { MEDIA_FILE_ACCEPT, validateStudioMediaFiles, type MediaLike } from '@/lib/media'
 import type { PhotoFraming, PhotoFramingLike } from '@/lib/photo-framing'
-import { moveItem } from '@/lib/reorder-list'
+import { moveItem, reorderVisualIndex, slotIndexAtPoint } from '@/lib/reorder-list'
 
 export type SetPhotoGridItem = {
   id: string
@@ -14,6 +14,35 @@ export type SetPhotoGridItem = {
     PhotoFramingLike & {
       alt?: string | null
     }
+}
+
+type SlotRect = { left: number; right: number; top: number; bottom: number }
+
+type DragSession = {
+  id: string
+  pointerId: number
+  startX: number
+  startY: number
+  fromIndex: number
+  hoverIndex: number
+}
+
+const DROP_MS = 180
+
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function readSlotRects(nodes: Array<HTMLElement | null>): SlotRect[] {
+  return nodes.map((node) => {
+    const rect = node?.getBoundingClientRect()
+    return {
+      left: rect?.left ?? 0,
+      right: rect?.right ?? 0,
+      top: rect?.top ?? 0,
+      bottom: rect?.bottom ?? 0,
+    }
+  })
 }
 
 export function SetPhotoGrid({
@@ -36,14 +65,29 @@ export function SetPhotoGrid({
   onAddError?: (message: string) => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
-  const orderRef = useRef(items)
-  const dragRef = useRef<{ id: string; pointerId: number } | null>(null)
-  const [dragOrder, setDragOrder] = useState<SetPhotoGridItem[] | null>(null)
+  const tileRefs = useRef(new Map<string, HTMLElement>())
+  const slotRects = useRef<SlotRect[]>([])
+  const dragRef = useRef<DragSession | null>(null)
+  const dropTimer = useRef<number | null>(null)
   const [draggingId, setDraggingId] = useState<string | null>(null)
-  const [overId, setOverId] = useState<string | null>(null)
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
   const [framingId, setFramingId] = useState<string | null>(null)
-  const order = dragOrder ?? items
+
+  useEffect(() => {
+    return () => {
+      if (dropTimer.current != null) window.clearTimeout(dropTimer.current)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (draggingId) return
+    for (const node of tileRefs.current.values()) {
+      node.style.transition = ''
+      node.style.transform = ''
+      node.style.zIndex = ''
+    }
+  }, [draggingId, items])
 
   useEffect(() => {
     if (!draggingId) return
@@ -51,53 +95,109 @@ export function SetPhotoGrid({
       event.preventDefault()
     }
     document.addEventListener('touchmove', preventScroll, { passive: false })
-    return () => document.removeEventListener('touchmove', preventScroll)
+    document.documentElement.classList.add('is-photo-reordering')
+    return () => {
+      document.removeEventListener('touchmove', preventScroll)
+      document.documentElement.classList.remove('is-photo-reordering')
+    }
   }, [draggingId])
 
+  function tileNode(id: string) {
+    return tileRefs.current.get(id) ?? null
+  }
+
+  function applyDragTransforms(session: DragSession, clientX: number, clientY: number) {
+    const dx = clientX - session.startX
+    const dy = clientY - session.startY
+    items.forEach((item, index) => {
+      const node = tileNode(item.id)
+      if (!node) return
+      if (item.id === session.id) {
+        node.style.transition = 'none'
+        node.style.zIndex = '6'
+        node.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.04)`
+        return
+      }
+      const from = slotRects.current[index]
+      const to = slotRects.current[reorderVisualIndex(index, session.fromIndex, session.hoverIndex)]
+      if (!from || !to) return
+      const tx = to.left - from.left
+      const ty = to.top - from.top
+      node.style.transform = `translate3d(${tx}px, ${ty}px, 0)`
+    })
+  }
+
   function commitOrder(next: SetPhotoGridItem[]) {
-    setDragOrder(null)
     const nextIds = next.map((item) => item.id)
     const currentIds = items.map((item) => item.id)
     if (nextIds.join('|') !== currentIds.join('|')) onReorder(nextIds)
   }
 
+  function endDrag(commit: boolean) {
+    const session = dragRef.current
+    dragRef.current = null
+    if (!session) return
+
+    const finish = () => {
+      dropTimer.current = null
+      if (commit) commitOrder(moveItem(items, session.fromIndex, session.hoverIndex))
+      setDraggingId(null)
+      setHoverIndex(null)
+    }
+
+    const dragged = tileNode(session.id)
+    const from = slotRects.current[session.fromIndex]
+    const to = slotRects.current[session.hoverIndex]
+    if (!commit || !dragged || !from || !to || prefersReducedMotion()) {
+      finish()
+      return
+    }
+
+    dragged.style.transition = `transform ${DROP_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`
+    dragged.style.transform = `translate3d(${to.left - from.left}px, ${to.top - from.top}px, 0) scale(1)`
+    dropTimer.current = window.setTimeout(finish, DROP_MS)
+  }
+
   function onHandlePointerDown(event: React.PointerEvent<HTMLButtonElement>, id: string) {
-    if (disabled) return
+    if (disabled || dragRef.current) return
     event.preventDefault()
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
-    dragRef.current = { id, pointerId: event.pointerId }
-    orderRef.current = items
-    setDragOrder(items)
+    const fromIndex = items.findIndex((item) => item.id === id)
+    if (fromIndex < 0) return
+    slotRects.current = readSlotRects(items.map((item) => tileNode(item.id)))
+    dragRef.current = {
+      id,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      fromIndex,
+      hoverIndex: fromIndex,
+    }
     setDraggingId(id)
-    setOverId(id)
+    setHoverIndex(fromIndex)
+    applyDragTransforms(dragRef.current, event.clientX, event.clientY)
   }
 
   function onHandlePointerMove(event: React.PointerEvent<HTMLButtonElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const tile = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-photo-id]') as HTMLElement | null
-    const targetId = tile?.dataset.photoId
-    if (!targetId) return
-    setOverId(targetId)
-    if (targetId === drag.id) return
-    setDragOrder((current) => {
-      const source = current ?? items
-      const fromIndex = source.findIndex((item) => item.id === drag.id)
-      const toIndex = source.findIndex((item) => item.id === targetId)
-      const next = moveItem(source, fromIndex, toIndex)
-      orderRef.current = next
-      return next
-    })
+    const session = dragRef.current
+    if (!session || session.pointerId !== event.pointerId) return
+    event.preventDefault()
+    const nextHover = slotIndexAtPoint(slotRects.current, event.clientX, event.clientY)
+    if (nextHover >= 0 && nextHover !== session.hoverIndex) {
+      session.hoverIndex = nextHover
+      setHoverIndex(nextHover)
+    }
+    applyDragTransforms(session, event.clientX, event.clientY)
   }
 
   function finishDrag(event: React.PointerEvent<HTMLButtonElement>) {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
-    setDraggingId(null)
-    setOverId(null)
-    commitOrder(orderRef.current)
+    const session = dragRef.current
+    if (!session || session.pointerId !== event.pointerId) return
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    endDrag(event.type !== 'pointercancel')
   }
 
   function onHandleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -106,27 +206,44 @@ export function SetPhotoGrid({
     if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') nextIndex = index - 1
     else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') nextIndex = index + 1
     else if (event.key === 'Home') nextIndex = 0
-    else if (event.key === 'End') nextIndex = order.length - 1
+    else if (event.key === 'End') nextIndex = items.length - 1
     else return
     event.preventDefault()
-    if (nextIndex < 0 || nextIndex >= order.length || nextIndex === index) return
-    commitOrder(moveItem(order, index, nextIndex))
+    if (nextIndex < 0 || nextIndex >= items.length || nextIndex === index) return
+    commitOrder(moveItem(items, index, nextIndex))
   }
 
-  const framingItem = framingId ? order.find((item) => item.id === framingId) : null
+  const framingItem = framingId ? items.find((item) => item.id === framingId) : null
+  const fromIndex = draggingId ? items.findIndex((item) => item.id === draggingId) : -1
+  const coverIndex =
+    draggingId && hoverIndex != null && fromIndex >= 0
+      ? items.findIndex((_, index) => reorderVisualIndex(index, fromIndex, hoverIndex) === 0)
+      : 0
 
   return (
     <div className={styles.wrap}>
-      <div className={styles.grid} role="list" aria-label="Set photos">
-        {order.map((item, index) => {
+      <div
+        className={`${styles.grid}${draggingId ? ` ${styles.gridDragging}` : ''}`}
+        role="list"
+        aria-label="Set photos"
+      >
+        {items.map((item, index) => {
           const confirming = confirmRemoveId === item.id
+          const visualIndex =
+            draggingId && hoverIndex != null && fromIndex >= 0
+              ? reorderVisualIndex(index, fromIndex, hoverIndex)
+              : index
           return (
             <article
               key={item.id}
+              ref={(node) => {
+                if (node) tileRefs.current.set(item.id, node)
+                else tileRefs.current.delete(item.id)
+              }}
               className={[
                 styles.tile,
                 draggingId === item.id ? styles.dragging : '',
-                overId === item.id && draggingId && draggingId !== item.id ? styles.dropTarget : '',
+                draggingId && draggingId !== item.id && hoverIndex === index ? styles.dropTarget : '',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -136,13 +253,13 @@ export function SetPhotoGrid({
               <button
                 className={styles.photoButton}
                 type="button"
-                disabled={disabled}
-                aria-label={index === 0 ? 'Reposition cover photo' : `Reposition photo ${index + 1}`}
+                disabled={disabled || Boolean(draggingId)}
+                aria-label={visualIndex === 0 ? 'Reposition cover photo' : `Reposition photo ${visualIndex + 1}`}
                 onClick={() => setFramingId(item.id)}
               >
                 <SetMedia media={item.media} className={styles.thumb} alt={item.media.alt || `Photo ${index + 1}`} />
               </button>
-              {index === 0 ? <span className={styles.coverBadge}>Cover</span> : null}
+              {index === coverIndex ? <span className={styles.coverBadge}>Cover</span> : null}
               <button
                 className={styles.handle}
                 type="button"
@@ -152,6 +269,7 @@ export function SetPhotoGrid({
                 onPointerMove={onHandlePointerMove}
                 onPointerUp={finishDrag}
                 onPointerCancel={finishDrag}
+                onLostPointerCapture={finishDrag}
                 onKeyDown={(event) => onHandleKeyDown(event, index)}
               >
                 <span className={styles.grip} aria-hidden="true">
@@ -185,7 +303,7 @@ export function SetPhotoGrid({
                 <button
                   className={styles.remove}
                   type="button"
-                  disabled={disabled}
+                  disabled={disabled || Boolean(draggingId)}
                   aria-label={`Remove photo ${index + 1}`}
                   onClick={() => setConfirmRemoveId(item.id)}
                 >
@@ -198,7 +316,7 @@ export function SetPhotoGrid({
         <button
           className={styles.addTile}
           type="button"
-          disabled={disabled}
+          disabled={disabled || Boolean(draggingId)}
           onClick={() => fileRef.current?.click()}
         >
           + Add
@@ -217,7 +335,8 @@ export function SetPhotoGrid({
         onChange={(event) => {
           const files = [...(event.target.files || [])]
           const mediaError = validateStudioMediaFiles(files)
-          event.currentTarget.value = ''
+          const input = event.currentTarget
+          input.value = ''
           if (mediaError) {
             onAddError?.(mediaError)
             return
