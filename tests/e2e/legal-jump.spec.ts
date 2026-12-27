@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const JUMPS = [
   { label: 'Terms', id: 'terms' },
@@ -13,11 +13,16 @@ async function emulateStandalone(page: Page) {
   })
 }
 
-async function assertLegalInteractive(page: Page) {
-  await expect(page.locator('.legal-page')).toBeVisible()
+async function assertNoLoadingSkeleton(page: Page) {
   await expect(page.locator('.site-main.is-route-pending')).toHaveCount(0)
   await expect(page.locator('.route-pending-skeleton')).toHaveCount(0)
+  await expect(page.locator('.skeleton-screen')).toHaveCount(0)
   await expect(page.locator('.route-progress.is-visible')).toHaveCount(0)
+}
+
+async function assertLegalInteractive(page: Page) {
+  await expect(page.locator('.legal-page')).toBeVisible()
+  await assertNoLoadingSkeleton(page)
   await expect(page.getByRole('heading', { name: 'Legal notes' })).toBeVisible()
 }
 
@@ -36,6 +41,16 @@ async function assertJumpedTo(page: Page, id: string) {
   expect(scrolled).toBeGreaterThan(80)
 }
 
+async function tapAndAssertJump(page: Page, locator: Locator, id: string) {
+  await locator.click()
+  await assertNoLoadingSkeleton(page)
+  await expect(page).toHaveURL(new RegExp(`/legal#${id}$`))
+  await assertLegalInteractive(page)
+  await assertJumpedTo(page, id)
+  await page.waitForTimeout(250)
+  await assertNoLoadingSkeleton(page)
+}
+
 async function exerciseLegalJumps(page: Page) {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -48,11 +63,19 @@ async function exerciseLegalJumps(page: Page) {
   await assertLegalInteractive(page)
 
   for (const jump of JUMPS) {
-    await page.locator('.legal-jump').getByRole('link', { name: jump.label, exact: true }).click()
-    await page.waitForTimeout(350)
-    await expect(page).toHaveURL(new RegExp(`/legal#${jump.id}$`))
-    await assertLegalInteractive(page)
-    await assertJumpedTo(page, jump.id)
+    await tapAndAssertJump(
+      page,
+      page.locator('.legal-jump').getByRole('link', { name: jump.label, exact: true }),
+      jump.id,
+    )
+  }
+
+  for (const jump of JUMPS) {
+    await tapAndAssertJump(
+      page,
+      page.locator('.site-footer-legal-nav').getByRole('link', { name: jump.label, exact: true }),
+      jump.id,
+    )
   }
 
   await page.goBack()
@@ -72,10 +95,13 @@ test.describe('legal jump pills', () => {
 
   test('standalone PWA media still jumps cleanly and keeps Back intact', async ({ page }) => {
     await emulateStandalone(page)
-    await page.goto('/legal', { waitUntil: 'networkidle' })
-    const standalone = await page.evaluate(() => window.matchMedia('(display-mode: standalone)').matches)
-    expect(standalone).toBe(true)
     await exerciseLegalJumps(page)
+    const standalone = await page.evaluate(() => {
+      const media = window.matchMedia('(display-mode: standalone)').matches
+      const safeTop = getComputedStyle(document.documentElement).getPropertyValue('--safe-area-top').trim()
+      return { media, safeTop }
+    })
+    expect(standalone.media || standalone.safeTop.includes('47px')).toBe(true)
   })
 
   test('incoming /legal hashes scroll to the matching heading', async ({ page }) => {

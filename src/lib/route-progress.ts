@@ -102,6 +102,21 @@ export function isSameDocumentHashChange(currentUrl: string, nextUrl: string, ba
   return routeKeyFromUrl(current) === routeKeyFromUrl(next)
 }
 
+export function isSamePageHashLink(href: string | null | undefined, currentUrl: string): boolean {
+  const value = (href || '').trim()
+  if (!value) return false
+  if (value.startsWith('#')) return value.length > 1
+  const current = parseUrl(currentUrl, currentUrl)
+  const next = parseUrl(value, current?.href || currentUrl)
+  if (!current || !next) return false
+  if (next.origin !== current.origin) return false
+  return (
+    next.pathname === current.pathname &&
+    next.search === current.search &&
+    Boolean(next.hash)
+  )
+}
+
 export function shouldStartRouteProgress(intent: RouteClickIntent): boolean {
   if (intent.defaultPrevented) return false
   if (intent.button !== 0) return false
@@ -111,6 +126,7 @@ export function shouldStartRouteProgress(intent: RouteClickIntent): boolean {
 
   const target = (intent.target || '').trim().toLowerCase()
   if (target && target !== '_self') return false
+  if (isSamePageHashLink(intent.href, intent.currentUrl)) return false
 
   const current = parseUrl(intent.currentUrl, intent.origin)
   const next = parseUrl(intent.href, current?.href || intent.currentUrl)

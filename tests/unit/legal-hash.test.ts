@@ -5,6 +5,7 @@ import {
   isLegalSectionId,
   LEGAL_SECTION_IDS,
   legalSectionIdFromHash,
+  legalSectionIdFromHref,
 } from '../../src/lib/legal-hash'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -25,6 +26,10 @@ describe('legal hash jumps', () => {
     expect(legalSectionIdFromHash('#terms')).toBe('terms')
     expect(legalSectionIdFromHash('#main')).toBe(null)
     expect(legalSectionIdFromHash('')).toBe(null)
+    expect(legalSectionIdFromHref('#privacy', 'https://leiselrose.com/legal')).toBe('privacy')
+    expect(legalSectionIdFromHref('/legal#sms', 'https://leiselrose.com/legal')).toBe('sms')
+    expect(legalSectionIdFromHref('/legal#terms', 'https://leiselrose.com/legal#privacy')).toBe('terms')
+    expect(legalSectionIdFromHref('/legal#privacy', 'https://leiselrose.com/login')).toBe(null)
   })
 
   it('jumps in place with replaceState and keeps incoming hash scrolling', () => {
@@ -36,7 +41,10 @@ describe('legal hash jumps', () => {
     expect(LEGAL_HASH).toContain('target.scrollIntoView')
     expect(LEGAL_HASH).toContain("window.history.replaceState(null, '', `#${id}`)")
     expect(HASH_SCROLL).toContain('scrollToLegalSection')
-    expect(HASH_SCROLL).toContain("window.addEventListener('hashchange', scrollToLegalHash)")
+    expect(HASH_SCROLL).toContain('legalSectionIdFromHref')
+    expect(HASH_SCROLL).toContain('jumpToLegalSection')
+    expect(HASH_SCROLL).toContain("document.addEventListener('click', onClick, true)")
+    expect(HASH_SCROLL).toContain("window.addEventListener('hashchange', retryLegalHashScroll)")
   })
 
   it('keeps legal jump sources free of em dashes', () => {

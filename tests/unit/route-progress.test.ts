@@ -6,6 +6,7 @@ import {
   createRouteProgressShowDelay,
   routeKey,
   isSameDocumentHashChange,
+  isSamePageHashLink,
   resolveClickedUrl,
   shouldFinishRouteProgress,
   shouldStartRouteProgress,
@@ -96,6 +97,16 @@ describe('route progress trigger', () => {
     expect(isSameDocumentHashChange(`${origin}/legal#sms`, `${origin}/legal#privacy`)).toBe(true)
     expect(isSameDocumentHashChange(`${origin}/legal`, `${origin}/login`)).toBe(false)
     expect(isSameDocumentHashChange(`${origin}/lookbook`, `${origin}/lookbook?tag=holiday`)).toBe(false)
+    expect(isSamePageHashLink('#privacy', `${origin}/legal`)).toBe(true)
+    expect(isSamePageHashLink('#sms', `${origin}/legal`)).toBe(true)
+    expect(isSamePageHashLink('#terms', `${origin}/legal`)).toBe(true)
+    expect(isSamePageHashLink('/legal#privacy', `${origin}/legal`)).toBe(true)
+    expect(isSamePageHashLink('/legal#sms', `${origin}/legal#terms`)).toBe(true)
+    expect(isSamePageHashLink('/legal#terms', `${origin}/login`)).toBe(false)
+    expect(isSamePageHashLink('/legal', `${origin}/legal`)).toBe(false)
+    expect(shouldStartRouteProgress(intent({ href: '/legal#privacy', currentUrl: `${origin}/legal` }))).toBe(
+      false,
+    )
   })
 })
 

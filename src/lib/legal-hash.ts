@@ -11,6 +11,20 @@ export function legalSectionIdFromHash(hash: string | null | undefined): LegalSe
   return isLegalSectionId(id) ? id : null
 }
 
+export function legalSectionIdFromHref(href: string | null | undefined, currentUrl: string): LegalSectionId | null {
+  const value = (href || '').trim()
+  if (!value) return null
+  try {
+    const next = new URL(value, currentUrl)
+    const current = new URL(currentUrl)
+    if (next.origin !== current.origin) return null
+    if (next.pathname !== current.pathname || next.search !== current.search) return null
+    return legalSectionIdFromHash(next.hash)
+  } catch {
+    return null
+  }
+}
+
 export function scrollToLegalSection(id: string): boolean {
   if (typeof document === 'undefined' || typeof window === 'undefined') return false
   if (!isLegalSectionId(id)) return false
