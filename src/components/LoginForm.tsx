@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
 import {
@@ -52,7 +52,6 @@ export function LoginForm() {
   const otpFlight = useRef<OtpFlight | null>(null)
   const otpAbort = useRef<AbortController | null>(null)
   const otpSeq = useRef(0)
-  const recoverOtpFlightRef = useRef<(flight: OtpFlight) => void>(() => undefined)
 
   useEffect(() => {
     if (!codeSent || pending) return
@@ -85,7 +84,7 @@ export function LoginForm() {
     clearOtpFlight()
   }
 
-  function recoverOtpFlight(flight: OtpFlight) {
+  const recoverOtpFlight = useCallback((flight: OtpFlight) => {
     if (otpFlight.current?.id !== flight.id) return
     otpAbort.current?.abort()
     otpFlight.current = null
@@ -98,8 +97,7 @@ export function LoginForm() {
     if (flight.mode === 'request') setCodeSent(true)
     setResendIn(RESEND_SECONDS)
     setNotice(otpSentNotice(flight.channel, flight.mode === 'resend'))
-  }
-  recoverOtpFlightRef.current = recoverOtpFlight
+  }, [])
 
   useEffect(() => {
     function onResume() {
@@ -114,7 +112,7 @@ export function LoginForm() {
       ) {
         return
       }
-      recoverOtpFlightRef.current(flight)
+      recoverOtpFlight(flight)
     }
 
     document.addEventListener('visibilitychange', onResume)
@@ -125,7 +123,7 @@ export function LoginForm() {
       window.removeEventListener('pageshow', onResume)
       window.removeEventListener('focus', onResume)
     }
-  }, [])
+  }, [recoverOtpFlight])
 
   async function sendCode(
     nextPhone: string,
