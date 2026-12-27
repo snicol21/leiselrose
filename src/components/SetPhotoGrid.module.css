@@ -11,7 +11,6 @@
 }
 
 .gridDragging {
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -20,12 +19,29 @@
 .addTile {
   position: relative;
   min-width: 0;
-  aspect-ratio: 3 / 4;
   overflow: hidden;
   border-radius: 16px;
   isolation: isolate;
   background: #0b0a0c;
   color: #ffffff;
+}
+
+.tile {
+  display: grid;
+  grid-template-rows: auto auto;
+  border: 1px solid rgb(244 178 161 / 0.18);
+}
+
+.addTile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  align-self: start;
+  border: 1px dashed rgb(244 178 161 / 0.55);
+  color: #f4b2a1;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
 }
 
 .gridDragging .tile {
@@ -37,8 +53,12 @@
   transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.tile {
-  border: 1px solid rgb(244 178 161 / 0.18);
+.media {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #0b0a0c;
 }
 
 .photoButton {
@@ -51,7 +71,7 @@
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: inherit;
+  border-radius: 0;
   background: transparent;
   cursor: pointer;
 }
@@ -69,7 +89,6 @@
 
 .photoButton :global(.set-media) {
   overflow: hidden;
-  border-radius: inherit;
   isolation: isolate;
 }
 
@@ -88,9 +107,10 @@
   text-transform: uppercase;
 }
 
-.handle,
-.remove {
+.handle {
   position: absolute;
+  left: 8px;
+  bottom: 8px;
   z-index: 3;
   display: inline-flex;
   align-items: center;
@@ -105,11 +125,6 @@
   background: rgb(11 10 12 / 0.78);
   color: #ffffff;
   box-shadow: none;
-}
-
-.handle {
-  left: 8px;
-  bottom: 8px;
   touch-action: none;
   cursor: grab;
   -webkit-user-select: none;
@@ -120,13 +135,46 @@
   cursor: grabbing;
 }
 
-.remove {
-  top: 8px;
-  right: 8px;
-  border-radius: 999px;
-  font-size: 22px;
+.actions {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: #0b0a0c;
+}
+
+.actionRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.action,
+.coverAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 650;
   line-height: 1;
-  color: rgb(255 255 255 / 0.88);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.coverAction {
+  border-color: rgb(244 178 161 / 0.45);
+  color: #f4b2a1;
+}
+
+.deleteAction {
+  color: #ff8a8a;
 }
 
 .grip {
@@ -153,13 +201,11 @@
 }
 
 .confirm {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
   display: grid;
   align-content: center;
   justify-items: center;
   gap: 8px;
+  min-height: 104px;
   padding: 12px;
   background: rgb(11 10 12 / 0.88);
   text-align: center;
@@ -176,16 +222,6 @@
   border: 1px solid #ff8a8a;
   color: #ffffff;
   font-weight: 650;
-}
-
-.addTile {
-  display: grid;
-  place-items: center;
-  border: 1px dashed rgb(244 178 161 / 0.55);
-  color: #f4b2a1;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
 }
 
 .modalBackdrop {
