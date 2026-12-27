@@ -12,6 +12,7 @@ import {
   lookbookQueryCookieHeader,
   readLookbookQueryCookie,
   lookbookSearchParams,
+  isLookbookMostLoved,
   lookbookSetCountLabel,
   readLookbookQuery,
   rememberLookbookQuery,
@@ -56,6 +57,13 @@ describe('lookbook filters', () => {
     expect(filterLookbookSets(sets, { q: 'square' }).map((set) => set.id)).toEqual(['2'])
     expect(hasActiveLookbookFilters({ tag: 'christmas' })).toBe(true)
     expect(hasActiveLookbookFilters({})).toBe(false)
+  })
+
+  it('keeps Most loved as a lookbook sort query without treating it as a filter', () => {
+    expect(lookbookSearchParams({ sort: 'loved' })).toBe('?sort=loved')
+    expect(lookbookFiltersFromSearchParams(new URLSearchParams('sort=loved')).sort).toBe('loved')
+    expect(isLookbookMostLoved({ sort: 'loved' })).toBe(true)
+    expect(hasActiveLookbookFilters({ sort: 'loved' })).toBe(false)
   })
 
   it('surfaces seasonal sets and hides the shelf when none are tagged', () => {

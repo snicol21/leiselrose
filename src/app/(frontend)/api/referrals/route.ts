@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { jsonError } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
-import { clientIpFromHeaders, submitReferral } from '@/lib/referrals'
+import { clientIpFromHeaders } from '@/lib/client-ip'
+import { submitReferral } from '@/lib/referrals'
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))

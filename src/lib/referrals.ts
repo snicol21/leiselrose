@@ -111,12 +111,6 @@ export function resetReferralIpLimits() {
   ipHits.clear()
 }
 
-export function clientIpFromHeaders(headers: Headers): string {
-  const forwarded = headers.get('x-forwarded-for')
-  if (forwarded) return forwarded.split(',')[0]?.trim() || 'unknown'
-  return headers.get('x-real-ip')?.trim() || 'unknown'
-}
-
 function relationshipId(value: unknown): number | null {
   if (typeof value === 'number' && Number.isFinite(value)) return value
   if (value && typeof value === 'object' && 'id' in value) {

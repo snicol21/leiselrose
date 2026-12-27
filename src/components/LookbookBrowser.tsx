@@ -14,6 +14,7 @@ import {
   availableLookbookFilterOptions,
   filterLookbookSets,
   hasActiveLookbookFilters,
+  isLookbookMostLoved,
   isLookbookPickActive,
   lookbookFilterPills,
   lookbookFiltersFromSearchParams,
@@ -24,6 +25,7 @@ import {
   withoutLookbookFilter,
   type LookbookFilters,
 } from '@/lib/lookbook-filters'
+import { sortMostLoved } from '@/lib/set-reactions'
 import { lookbookFilterPanelState } from '@/lib/surface-transition'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
@@ -46,7 +48,11 @@ export function LookbookBrowser({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const filters = lookbookFiltersFromSearchParams(searchParams)
-  const visible = useMemo(() => filterLookbookSets(sets, filters), [sets, filters])
+  const visible = useMemo(() => {
+    const filtered = filterLookbookSets(sets, filters)
+    return isLookbookMostLoved(filters) ? sortMostLoved(filtered) : filtered
+  }, [sets, filters])
+  const mostLoved = isLookbookMostLoved(filters)
   const options = useMemo(
     () => availableLookbookFilterOptions(sets, filters, colorTags),
     [sets, filters, colorTags],
@@ -142,7 +148,29 @@ export function LookbookBrowser({
         </button>
       </div>
 
-      {sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
+      {sets.length ? (
+        <div className="lookbook-sort-row">
+          <p className="lookbook-count">{setCountLabel}</p>
+          <div className="chip-row lookbook-sort" role="group" aria-label="Sort sets">
+            <button
+              className={`chip${!mostLoved ? ' is-active' : ''}`}
+              type="button"
+              aria-pressed={!mostLoved}
+              onClick={() => update({ ...filters, sort: undefined })}
+            >
+              Newest
+            </button>
+            <button
+              className={`chip${mostLoved ? ' is-active' : ''}`}
+              type="button"
+              aria-pressed={mostLoved}
+              onClick={() => update({ ...filters, sort: 'loved' })}
+            >
+              Most loved
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {pills.length ? (
         <div className="lookbook-active-filters" role="list" aria-label="Active filters">

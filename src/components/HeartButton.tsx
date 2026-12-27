@@ -1,0 +1,103 @@
+'use client'
+
+import { useState, type MouseEvent, type PointerEvent } from 'react'
+import { publicHeartCountLabel } from '@/lib/set-reactions'
+
+type HeartButtonProps = {
+  setId: string | number
+  title: string
+  hearted?: boolean
+  count?: number
+  showZeroCount?: boolean
+  className?: string
+  onChange?: (next: { hearted: boolean; count: number }) => void
+}
+
+function HeartIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg className="heart-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+      <path
+        d="M12 20.4 10.6 19C6.4 15.2 3.6 12.7 3.6 9.5 3.6 7 5.5 5.1 8 5.1c1.4 0 2.8.7 3.6 1.7C12.4 5.8 13.8 5.1 15.2 5.1c2.5 0 4.4 1.9 4.4 4.4 0 3.2-2.8 5.7-7 9.5L12 20.4Z"
+        fill={filled ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function HeartButton({
+  setId,
+  title,
+  hearted = false,
+  count = 0,
+  showZeroCount = false,
+  className = '',
+  onChange,
+}: HeartButtonProps) {
+  const [liked, setLiked] = useState(hearted)
+  const [heartCount, setHeartCount] = useState(count)
+  const [busy, setBusy] = useState(false)
+  const [pop, setPop] = useState(false)
+  const countLabel = showZeroCount ? String(heartCount) : publicHeartCountLabel(heartCount)
+
+  function stopCardNavigation(event: MouseEvent<HTMLButtonElement> | PointerEvent<HTMLButtonElement>) {
+    event.preventDefault()
+    event.stopPropagation()
+  }
+
+  async function toggle(event: MouseEvent<HTMLButtonElement>) {
+    stopCardNavigation(event)
+    if (busy) return
+
+    const previous = { hearted: liked, count: heartCount }
+    const nextLiked = !liked
+    const nextCount = Math.max(0, heartCount + (nextLiked ? 1 : -1))
+    setLiked(nextLiked)
+    setHeartCount(nextCount)
+    setPop(true)
+    setBusy(true)
+    onChange?.({ hearted: nextLiked, count: nextCount })
+
+    try {
+      const response = await fetch(`/api/sets/${setId}/reaction`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+      const body = (await response.json().catch(() => ({}))) as {
+        hearted?: boolean
+        count?: number
+        error?: string
+      }
+      if (!response.ok || typeof body.hearted !== 'boolean' || typeof body.count !== 'number') {
+        throw new Error(body.error || 'Could not save this heart.')
+      }
+      setLiked(body.hearted)
+      setHeartCount(body.count)
+      onChange?.({ hearted: body.hearted, count: body.count })
+    } catch {
+      setLiked(previous.hearted)
+      setHeartCount(previous.count)
+      onChange?.(previous)
+    } finally {
+      setBusy(false)
+      window.setTimeout(() => setPop(false), 280)
+    }
+  }
+
+  return (
+    <button
+      className={`heart-toggle${liked ? ' is-hearted' : ''}${pop ? ' is-pop' : ''}${className ? ` ${className}` : ''}`}
+      type="button"
+      aria-pressed={liked}
+      aria-label={liked ? `Remove heart from ${title}` : `Heart ${title}`}
+      disabled={busy}
+      onClick={(event) => void toggle(event)}
+      onPointerDown={stopCardNavigation}
+    >
+      <HeartIcon filled={liked} />
+      {countLabel ? <span className="heart-count">{countLabel}</span> : null}
+    </button>
+  )
+}

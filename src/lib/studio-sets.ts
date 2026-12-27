@@ -37,6 +37,7 @@ export type StudioSetRecord = {
   photos: StudioPhoto[]
   updatedAt: string
   receiptShareToken: string | null
+  heartCount: number
 }
 
 export type ClientHistoryMetrics = {
@@ -171,6 +172,7 @@ export function toStudioSetRecord(set: NailSet): StudioSetRecord {
     photos: studioPhotosOf(set),
     updatedAt: set.updatedAt,
     receiptShareToken: set.receiptShareToken || null,
+    heartCount: 0,
   }
 }
 

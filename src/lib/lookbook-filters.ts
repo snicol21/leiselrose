@@ -1,6 +1,8 @@
 import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES, nailSetTagLabel } from './constants'
 import type { PublicLookbookSet } from './privacy'
 
+type LookbookSort = 'newest' | 'loved'
+
 export type LookbookFilters = {
   q?: string
   shape?: string
@@ -8,6 +10,7 @@ export type LookbookFilters = {
   technique?: string
   tag?: string
   pick?: string
+  sort?: LookbookSort
 }
 
 export type LookbookFilterKey = keyof LookbookFilters
@@ -21,7 +24,7 @@ const LOOKBOOK_QUERY_STORAGE_KEY = 'lr-lookbook-query'
 export const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
 export const LOOKBOOK_QUERY_EVENT = 'lr-lookbook-query'
 
-const LOOKBOOK_QUERY_KEYS: LookbookFilterKey[] = ['q', 'shape', 'length', 'technique', 'tag', 'pick']
+const LOOKBOOK_QUERY_KEYS: LookbookFilterKey[] = ['q', 'shape', 'length', 'technique', 'tag', 'pick', 'sort']
 
 function matchesKeyword(set: PublicLookbookSet, q: string): boolean {
   const haystack = [
@@ -84,6 +87,7 @@ export function lookbookFiltersFromSearchParams(
     technique: params.get('technique') || undefined,
     tag: params.get('tag') || undefined,
     pick: params.get('pick') || undefined,
+    sort: params.get('sort') === 'loved' ? 'loved' : undefined,
   }
 }
 
@@ -135,6 +139,10 @@ function normalizeLookbookQuery(raw?: string | null): string {
     if (!value) continue
     if (key === 'pick') {
       if (value === '1' || value === 'true') next.set('pick', '1')
+      continue
+    }
+    if (key === 'sort') {
+      if (value === 'loved') next.set('sort', 'loved')
       continue
     }
     next.set(key, value)
@@ -317,6 +325,11 @@ export function lookbookSearchParams(filters: LookbookFilters): string {
   if (filters.technique) params.set('technique', filters.technique)
   if (filters.tag) params.set('tag', filters.tag)
   if (filters.pick === '1' || filters.pick === 'true') params.set('pick', '1')
+  if (filters.sort === 'loved') params.set('sort', 'loved')
   const query = params.toString()
   return query ? `?${query}` : ''
+}
+
+export function isLookbookMostLoved(filters: LookbookFilters): boolean {
+  return filters.sort === 'loved'
 }

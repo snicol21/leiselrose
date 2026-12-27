@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
+import { HeartButton } from '@/components/HeartButton'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate } from '@/lib/analytics'
@@ -75,6 +76,14 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
         {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished set'}
       </p>
       <p className="meta">{formatDate(set.completedAt)}</p>
+      <div className="set-heart-row">
+        <HeartButton
+          setId={set.id}
+          title={set.title}
+          hearted={Boolean(set.hearted)}
+          count={set.heartCount || 0}
+        />
+      </div>
       <LookbookPhotos
         photos={set.photos}
         share={{

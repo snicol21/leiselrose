@@ -12,6 +12,8 @@ import { freeformTagsOf } from '@/lib/studio-sets'
 import { STUDIO_ACTIVITY_DASHBOARD_LIMIT } from '@/lib/studio-activity-feed'
 import { getStudioActivityPage } from '@/lib/studio-activity-query'
 import { shareImageUrl } from '@/lib/media'
+import { attachStudioHeartCounts } from '@/lib/set-reaction-store'
+import { sortMostLoved } from '@/lib/set-reactions'
 import { toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
 import '@/components/section-head.css'
@@ -36,6 +38,8 @@ export default async function StudioHomePage() {
     getHomepageSpotlightSettings(),
   ])
   const studioSets = sets.docs.map((doc) => doc as NailSet)
+  const studioSetRecords = await attachStudioHeartCounts(studioSets.map((set) => toStudioSetRecord(set)))
+  const mostLovedSets = sortMostLoved(studioSetRecords.filter((set) => set.heartCount >= 1)).slice(0, 5)
   const customSpotlightTags = collectCustomSpotlightTags(
     studioSets.map((set) => ({
       colorTags: freeformTagsOf(set.colorTags),
@@ -123,6 +127,46 @@ export default async function StudioHomePage() {
         featuredSets={featuredSpotlightSets}
       />
 
+      {mostLovedSets.length ? (
+        <section className="section">
+          <div className="section-head">
+            <h2>Most loved sets</h2>
+            <Link className="section-head-link" href="/studio/sets?sort=loved">
+              See all <span aria-hidden="true">›</span>
+            </Link>
+          </div>
+          <div className="stack">
+            {mostLovedSets.map((set) => (
+              <StudioSetRow
+                key={set.id}
+                id={set.id}
+                title={set.title}
+                photo={set.photos[0]}
+                sharePhotoUrl={shareImageUrl(set.photos)}
+                sharePath={
+                  set.featuredInLookbook
+                    ? `/sets/${set.id}`
+                    : set.receiptShareToken
+                      ? `/sets/${set.id}?share=${set.receiptShareToken}`
+                      : `/sets/${set.id}`
+                }
+                priceCents={set.priceCents}
+                tipCents={set.tipCents}
+                tags={set.tags}
+                colorTags={set.colorTags}
+                vibeTags={set.vibeTags}
+                heartCount={set.heartCount}
+                headingLevel={3}
+              >
+                <p className="meta">
+                  {set.clientName || 'Unassigned'} · {formatDate(set.completedAt)}
+                </p>
+              </StudioSetRow>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
       <section className="section">
         <div className="section-head">
           <h2>Recent sets</h2>
@@ -131,8 +175,7 @@ export default async function StudioHomePage() {
           </Link>
         </div>
         <div className="stack">
-          {sets.docs.slice(0, 12).map((doc) => {
-            const set = toStudioSetRecord(doc as NailSet)
+          {studioSetRecords.slice(0, 12).map((set) => {
             return (
               <StudioSetRow
                 key={set.id}
@@ -152,6 +195,7 @@ export default async function StudioHomePage() {
                 tags={set.tags}
                 colorTags={set.colorTags}
                 vibeTags={set.vibeTags}
+                heartCount={set.heartCount}
                 headingLevel={3}
               >
                 <p className="meta">
