@@ -7,6 +7,8 @@ import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { SetMedia } from './SetMedia'
+import { StudioDisclosure } from './StudioDisclosure'
+import { usePresence } from './usePresence'
 import { useToast } from './ToastProvider'
 import { formatPhoneDisplay, hasWelcomeInviteContact, WELCOME_INVITE_CONTACT_HINT } from '@/lib/phone'
 import { resolveListViewState } from '@/lib/list-view-state'
@@ -60,6 +62,7 @@ export function ClientsManager({
   const [editingId, setEditingId] = useState<number | null>(null)
   const [emailOpen, setEmailOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(!clients.length)
+  const { mounted: addMounted } = usePresence(addOpen)
   const [query, setQuery] = useState('')
   const [saving, setSaving] = useState(false)
   const [savingEditId, setSavingEditId] = useState<number | null>(null)
@@ -198,14 +201,16 @@ export function ClientsManager({
           className="btn btn-ghost"
           type="button"
           aria-expanded={addOpen}
+          aria-controls="studio-add-client"
           onClick={() => setAddOpen((open) => !open)}
         >
           {addOpen ? 'Hide add client' : '+ Add client'}
         </button>
       </div>
 
-      {addOpen ? (
-        <form className="panel stack" onSubmit={onCreate}>
+      {addMounted ? (
+      <StudioDisclosure open={addOpen}>
+        <form id="studio-add-client" className="panel stack" onSubmit={onCreate}>
           <h2>Add client</h2>
           <div className="name-fields">
             <div className="field">
@@ -241,6 +246,7 @@ export function ClientsManager({
             {saving ? 'Saving...' : 'Save client'}
           </button>
         </form>
+      </StudioDisclosure>
       ) : null}
 
       {error ? (

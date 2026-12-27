@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { EmptyState } from './EmptyState'
@@ -23,6 +23,7 @@ import {
   withoutLookbookFilter,
   type LookbookFilters,
 } from '@/lib/lookbook-filters'
+import { lookbookFilterPanelState } from '@/lib/surface-transition'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
 const FILTER_PANEL_ID = 'lookbook-filter-panel'
@@ -55,14 +56,25 @@ export function LookbookBrowser({
   const setCountLabel = lookbookSetCountLabel(visible.length, sets.length, active)
   const view = resolveListViewState({ loaded, error, count: visible.length })
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const filterToggleRef = useRef<HTMLButtonElement>(null)
+  const filterPanelRef = useRef<HTMLDivElement>(null)
   const pickActive = isLookbookPickActive(filters)
   const searchValue = filters.q || ''
+  const panelState = lookbookFilterPanelState(filtersOpen)
 
   const lookbookQuery = lookbookSearchParams(filters)
 
   useEffect(() => {
     rememberLookbookQuery(window.sessionStorage, lookbookQuery)
   }, [lookbookQuery])
+
+  useEffect(() => {
+    if (filtersOpen) return
+    const active = document.activeElement
+    if (active instanceof HTMLElement && filterPanelRef.current?.contains(active)) {
+      filterToggleRef.current?.focus()
+    }
+  }, [filtersOpen])
 
   function update(next: LookbookFilters) {
     const query = lookbookSearchParams(next)
@@ -117,13 +129,31 @@ export function LookbookBrowser({
           ) : null}
         </div>
         <button
+          ref={filterToggleRef}
           className={`lookbook-filters-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
           type="button"
-          aria-expanded={filtersOpen}
+          aria-expanded={panelState.expanded}
           aria-controls={FILTER_PANEL_ID}
           onClick={() => setFiltersOpen((open) => !open)}
         >
           {panelCount ? `Filters · ${panelCount}` : 'Filters'}
+          <svg
+            className="lookbook-filters-chevron"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M3.2 5.8 8 10.6l4.8-4.8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </button>
       </div>
 
@@ -151,11 +181,14 @@ export function LookbookBrowser({
       ) : null}
 
       <div
+        ref={filterPanelRef}
         id={FILTER_PANEL_ID}
         className={`lookbook-filter-panel${filtersOpen ? ' is-open' : ''}`}
-        aria-hidden={!filtersOpen}
-        inert={!filtersOpen}
+        aria-hidden={panelState.hidden}
+        inert={panelState.inert}
       >
+        <div className="lookbook-filter-panel-inner">
+        <div className="lookbook-filter-panel-body">
         {options.tags.length ? (
           <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">
             {options.tags.map((tag) => {
@@ -265,6 +298,8 @@ export function LookbookBrowser({
           <button className="lookbook-filters-done" type="button" onClick={() => setFiltersOpen(false)}>
             Done
           </button>
+        </div>
+        </div>
         </div>
       </div>
 

@@ -1,0 +1,215 @@
+.studio-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.studio-disclosure.is-open {
+  grid-template-rows: 1fr;
+}
+
+.studio-disclosure-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.studio-disclosure-body {
+  min-height: 0;
+}
+
+.studio-disclosure.is-open .studio-disclosure-inner {
+  opacity: 1;
+  transform: none;
+}
+
+.role-settings-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 1;
+  transform: none;
+  transition: grid-template-rows 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.role-settings.is-open .role-settings-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: none;
+}
+
+.role-settings-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.role-settings-panel-body {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.role-settings.is-open .role-settings-panel-inner {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 759px) {
+  .nav-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: hidden;
+    padding: 0;
+    margin-bottom: 0;
+    border-width: 0;
+    border-color: transparent;
+    opacity: 0;
+    transform: translateY(-6px);
+    pointer-events: none;
+    transition:
+      grid-template-rows 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      opacity 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      transform 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      padding 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      margin-bottom 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)),
+      border-color 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+
+  .nav-drawer.is-open {
+    display: grid;
+    grid-template-rows: 1fr;
+    padding: 12px;
+    margin-bottom: 12px;
+    border-width: 1px;
+    border-color: var(--line);
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    animation: none;
+  }
+
+  .nav-drawer-inner {
+    min-height: 0;
+  }
+}
+
+.share-sheet-backdrop {
+  animation: surface-fade-in 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.share-sheet-panel {
+  animation: surface-sheet-in 220ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.share-sheet.is-leaving {
+  pointer-events: none;
+}
+
+.share-sheet.is-leaving .share-sheet-backdrop {
+  animation: surface-fade-out 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.share-sheet.is-leaving .share-sheet-panel {
+  animation: surface-sheet-out 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.studio-more-backdrop {
+  animation: surface-fade-in 200ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.studio-more.is-leaving {
+  pointer-events: none;
+}
+
+.studio-more.is-leaving .studio-more-backdrop {
+  animation: surface-fade-out 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.studio-more.is-leaving .studio-more-sheet {
+  animation: surface-sheet-out 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.notice,
+.error,
+.inline-confirm {
+  animation: surface-rise-in 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes surface-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes surface-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes surface-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes surface-sheet-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@keyframes surface-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-disclosure,
+  .studio-disclosure-inner,
+  .role-settings-panel,
+  .role-settings-panel-inner,
+  .nav-drawer,
+  .nav-drawer.is-open {
+    transition: none;
+  }
+
+  .share-sheet-backdrop,
+  .share-sheet-panel,
+  .share-sheet.is-leaving .share-sheet-backdrop,
+  .share-sheet.is-leaving .share-sheet-panel,
+  .studio-more-backdrop,
+  .studio-more.is-leaving .studio-more-backdrop,
+  .studio-more.is-leaving .studio-more-sheet,
+  .studio-more-sheet,
+  .notice,
+  .error,
+  .inline-confirm {
+    animation: none;
+  }
+}

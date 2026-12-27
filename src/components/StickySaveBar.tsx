@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { saveChangesDisabled } from '@/lib/studio-edit-dirty'
+import { usePresence } from './usePresence'
 import styles from './StudioSetUx.module.css'
 
 const PIN_QUERY = '(max-width: 768px), (display-mode: standalone)'
@@ -35,6 +36,7 @@ export function StickySaveBar({
   saveLabel?: string
 }) {
   const pinToShell = useSyncExternalStore(subscribePin, getPinSnapshot, getServerPinSnapshot)
+  const { mounted, exiting } = usePresence(dirty)
 
   useEffect(() => {
     if (!dirty) return
@@ -55,10 +57,16 @@ export function StickySaveBar({
     }
   }, [dirty, pinToShell])
 
-  if (!dirty) return null
+  if (!mounted) return null
 
   const bar = (
-    <div className={`${styles.stickySave} sticky-save`} role="region" aria-label="Unsaved changes">
+    <div
+      className={`${styles.stickySave} sticky-save${exiting ? ` ${styles.stickySaveLeaving}` : ''}`}
+      role="region"
+      aria-label="Unsaved changes"
+      aria-hidden={exiting || undefined}
+      inert={exiting || undefined}
+    >
       <p className={styles.stickySaveStatus}>
         <span className={styles.stickySaveDot} aria-hidden="true" />
         Unsaved changes

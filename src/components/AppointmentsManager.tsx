@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
+import { StudioDisclosure } from './StudioDisclosure'
+import { usePresence } from './usePresence'
 import { EmptyState } from './EmptyState'
 import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { useToast } from './ToastProvider'
@@ -45,6 +47,7 @@ export function AppointmentsManager({
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(!appointments.length)
+  const { mounted: scheduleMounted } = usePresence(scheduleOpen)
   const grouped = useMemo(() => groupAppointmentsByTime(appointments), [appointments])
   const view = resolveListViewState({ loaded, error: loadError, count: appointments.length })
 
@@ -145,12 +148,14 @@ export function AppointmentsManager({
         className="btn btn-ghost"
         type="button"
         aria-expanded={scheduleOpen}
+        aria-controls="studio-schedule-appointment"
         onClick={() => setScheduleOpen((open) => !open)}
       >
         {scheduleOpen ? 'Hide schedule appointment' : '+ Schedule appointment'}
       </button>
-      {scheduleOpen ? (
-        <form className="panel stack" onSubmit={onCreate}>
+      {scheduleMounted ? (
+      <StudioDisclosure open={scheduleOpen}>
+        <form id="studio-schedule-appointment" className="panel stack" onSubmit={onCreate}>
           <h2>Schedule appointment</h2>
           <div className="field">
             <label htmlFor="clientId">Client</label>
@@ -189,6 +194,7 @@ export function AppointmentsManager({
             {saving ? 'Saving...' : 'Save appointment'}
           </button>
         </form>
+      </StudioDisclosure>
       ) : null}
     </div>
   )
@@ -211,6 +217,7 @@ function AppointmentCard({
   const canceled = appointment.status === 'canceled'
   const canRemind = !canceled && !historical
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
+  const { mounted: rescheduleMounted } = usePresence(rescheduleOpen && !canceled)
   const [cancelConfirm, setCancelConfirm] = useState(false)
   const [remindConfirm, setRemindConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -334,7 +341,8 @@ function AppointmentCard({
           </button>
         </div>
       )}
-      {rescheduleOpen && !canceled ? (
+      {rescheduleMounted ? (
+      <StudioDisclosure open={rescheduleOpen && !canceled}>
         <form
           className="stack"
           onSubmit={async (event) => {
@@ -388,6 +396,7 @@ function AppointmentCard({
             {saving ? 'Saving...' : 'Save changes'}
           </button>
         </form>
+      </StudioDisclosure>
       ) : null}
       {cancelConfirm && !canceled ? (
         <div className="inline-confirm">

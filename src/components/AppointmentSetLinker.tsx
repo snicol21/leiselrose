@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
 import { useDialogFocus } from './useDialogFocus'
+import { usePresence } from './usePresence'
+import { presenceClassName } from '@/lib/surface-transition'
 import { formatDate } from '@/lib/analytics'
 import { groupLinkableSets, type LinkableSetOption, type LinkedSetSummary } from '@/lib/appointment-sets'
 import '@/app/(frontend)/studio-track-c.css'
@@ -51,6 +53,7 @@ export function AppointmentSetLinker({
   const [error, setError] = useState('')
   const [pendingSet, setPendingSet] = useState<LinkableSetOption | null>(null)
   const [unlinkConfirm, setUnlinkConfirm] = useState(false)
+  const { mounted: pickerMounted, exiting: pickerExiting } = usePresence(open)
   const grouped = useMemo(() => groupLinkableSets(sets, clientId, query), [sets, clientId, query])
   const visibleCount = grouped.unassigned.length + grouped.thisClient.length + grouped.otherClients.length
 
@@ -245,9 +248,13 @@ export function AppointmentSetLinker({
           {error}
         </p>
       ) : null}
-      {open && typeof document !== 'undefined'
+      {pickerMounted && typeof document !== 'undefined'
         ? createPortal(
-            <div className="share-sheet" role="presentation">
+            <div
+              className={presenceClassName('share-sheet', open, pickerExiting)}
+              role="presentation"
+              inert={pickerExiting || undefined}
+            >
               <button
                 className="share-sheet-backdrop"
                 type="button"

@@ -3,6 +3,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useDialogFocus } from './useDialogFocus'
+import { usePresence } from './usePresence'
+import { presenceClassName } from '@/lib/surface-transition'
 import { nailSetTagLabel, type NailSetTag } from '@/lib/constants'
 import {
   COLOR_TAG_OPTIONS,
@@ -67,6 +69,7 @@ export function TagPickerSheet({
   const panelRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
   const count = selectedTagCount(value)
+  const { mounted, exiting } = usePresence(open)
 
   const colorOptions = useMemo(
     () => catalogWithSelected(COLOR_TAG_OPTIONS, value.colorTags),
@@ -101,7 +104,7 @@ export function TagPickerSheet({
     }
   }, [open, onClose])
 
-  if (!open || typeof document === 'undefined') return null
+  if (!mounted || typeof document === 'undefined') return null
 
   function toggleColor(tag: string) {
     onChange({ ...value, colorTags: toggleFreeformTag(value.colorTags, tag) })
@@ -116,7 +119,7 @@ export function TagPickerSheet({
   }
 
   return createPortal(
-    <div className="share-sheet tag-picker-sheet" role="presentation">
+    <div className={`${presenceClassName('share-sheet', open, exiting)} tag-picker-sheet`} role="presentation" inert={exiting || undefined}>
       <button className="share-sheet-backdrop" type="button" aria-label="Close tag picker" onClick={onClose} />
       <div
         ref={panelRef}
