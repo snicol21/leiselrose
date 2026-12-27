@@ -68,6 +68,7 @@ See `.env.example`.
 - `pnpm typecheck`
 - `pnpm check:deadcode`
 - `pnpm check:dupes`
+- `pnpm check:copy`
 - `pnpm check:hygiene`
 - `pnpm build`
 - `pnpm test`

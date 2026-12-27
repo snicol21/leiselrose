@@ -45,12 +45,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm generate:types
-      - run: pnpm check:hygiene
+      - name: Hygiene (knip, jscpd, copy)
+        run: pnpm check:hygiene
       - run: pnpm typecheck
       - run: pnpm seed:admins
       - run: pnpm seed:demo
       - run: pnpm build
-      - run: pnpm test
+      - name: Unit and integration tests
+        run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm start &
       - run: |
