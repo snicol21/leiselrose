@@ -1,7 +1,8 @@
 import { STUDIO_NAME } from './constants'
 import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
-import { welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
+import { clientGreeting, welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
+import type { NamedPerson } from './names'
 
 export function inviteSmsBody(inviteUrl: string, opts: WelcomeInviteCopyOpts = {}): string {
   return welcomeInviteSmsBody({ ...opts, loginUrl: inviteUrl })
@@ -15,14 +16,18 @@ export function loginCodeSmsBody(code: string): string {
   return `Your ${STUDIO_NAME} sign-in code is ${code}. It expires in 10 minutes.\n\n@${'leiselrose.com'} #${code}`
 }
 
-export function reminderSmsBody(when: string | Date, plannedStyle?: string | null): string {
-  const style = plannedStyle?.trim() ? ` for ${plannedStyle.trim()}` : ''
-  return `${STUDIO_NAME} reminder: see you ${formatDateTime(when)}${style}. Reply STOP to opt out.`
+export function reminderSmsBody(when: string | Date, person: NamedPerson = {}): string {
+  return `${clientGreeting(person)} Just a reminder from ${STUDIO_NAME}: see you ${formatDateTime(when)} for your nail appointment. Reply STOP to opt out.`
 }
 
-export function receiptSmsBody(shareToken: string, title?: string | null): string {
-  const setName = title?.trim() ? ` "${title.trim()}"` : ''
-  return `${STUDIO_NAME}: your set${setName} is finished. Open your photo-card receipt: ${appUrl(`/receipt/${shareToken}`)} Reply STOP to opt out.`
+export function receiptSmsBody(
+  shareToken: string,
+  title?: string | null,
+  person: NamedPerson = {},
+): string {
+  const trimmedTitle = title?.trim()
+  const setLabel = trimmedTitle ? `Your "${trimmedTitle}" set` : 'Your new set'
+  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} Reply STOP to opt out.`
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const

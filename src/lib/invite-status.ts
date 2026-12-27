@@ -39,14 +39,18 @@ export type WelcomeInviteCopyOpts = NamedPerson & {
   loginUrl?: string | null
 }
 
+export function clientGreeting(person: NamedPerson | null | undefined = {}): string {
+  const firstName = getFirstName(person)
+  return firstName ? `Hi ${firstName}!` : 'Hi!'
+}
+
 function welcomeInviteLoginUrl(loginUrl?: string | null): string {
   const trimmed = String(loginUrl || '').trim()
   return trimmed || appUrl('/login')
 }
 
 export function welcomeInviteMessage(opts: WelcomeInviteCopyOpts = {}): string {
-  const firstName = getFirstName(opts)
-  const greeting = firstName ? `Hi ${firstName}!` : 'Hi!'
+  const greeting = clientGreeting(opts)
   const loginUrl = welcomeInviteLoginUrl(opts.loginUrl)
   return `${greeting} Leisel invited you to her website Leisel Rose. See your nail sets and receipts anytime at ${loginUrl} using this phone number. Tip: in Safari, tap Share > Add to Home Screen.`
 }

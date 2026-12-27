@@ -36,7 +36,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     payload,
     client,
     kind: 'reminder',
-    body: reminderSmsBody(appointment.scheduledFor, appointment.plannedStyle),
+    body: reminderSmsBody(appointment.scheduledFor, {
+      firstName: client.firstName,
+      lastName: client.lastName,
+      displayName: client.displayName,
+    }),
   })
 
   if (sms.status === 'sent' || sms.status === 'dry_run') {

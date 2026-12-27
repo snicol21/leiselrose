@@ -1,9 +1,28 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { formatDateTime } from '../../src/lib/analytics'
 import { isSmsConfigured } from '../../src/lib/sms'
 import { inviteSmsBody, isStopMessage, receiptSmsBody, reminderSmsBody } from '../../src/lib/sms-templates'
 import { hashInviteToken, inviteTokensMatch, createInviteToken } from '../../src/lib/invites'
 
+const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL
+const REMINDER_WHEN = '2026-12-26T18:00:00.000Z'
+
+function withProductionAppUrl<T>(fn: () => T): T {
+  process.env.NEXT_PUBLIC_APP_URL = 'https://leiselrose.com'
+  try {
+    return fn()
+  } finally {
+    if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+    else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL
+  }
+}
+
 describe('sms templates and invite-only helpers', () => {
+  afterEach(() => {
+    if (ORIGINAL_APP_URL === undefined) delete process.env.NEXT_PUBLIC_APP_URL
+    else process.env.NEXT_PUBLIC_APP_URL = ORIGINAL_APP_URL
+  })
+
   it('treats missing Twilio env as dry-run capable', () => {
     const original = {
       sid: process.env.TWILIO_ACCOUNT_SID,
@@ -24,8 +43,59 @@ describe('sms templates and invite-only helpers', () => {
     expect(isStopMessage('stopall')).toBe(true)
     expect(isStopMessage('hello')).toBe(false)
     expect(inviteSmsBody('https://leiselrose.com/login')).toContain('/login')
-    expect(reminderSmsBody('2026-12-26T18:00:00.000Z', 'Gel-X')).toContain('reminder')
+    expect(reminderSmsBody(REMINDER_WHEN)).toContain('reminder')
     expect(receiptSmsBody('tok_123', 'Peach set')).toContain('/receipt/tok_123')
+  })
+
+  it('personalizes appointment reminders with a first name and omits planned style', () => {
+    const when = formatDateTime(REMINDER_WHEN)
+    const named = reminderSmsBody(REMINDER_WHEN, { firstName: 'Sarah', lastName: 'Lane' })
+    expect(named).toBe(
+      `Hi Sarah! Just a reminder from Leisel Rose: see you ${when} for your nail appointment. Reply STOP to opt out.`,
+    )
+    expect(named).not.toContain('Gel Polish')
+    expect(named).not.toContain('Gel-X')
+    expect(named).not.toContain('planned')
+  })
+
+  it('falls back to a blank greeting on reminders when first name is missing', () => {
+    const when = formatDateTime(REMINDER_WHEN)
+    expect(reminderSmsBody(REMINDER_WHEN, { firstName: '   ', displayName: '' })).toBe(
+      `Hi! Just a reminder from Leisel Rose: see you ${when} for your nail appointment. Reply STOP to opt out.`,
+    )
+    expect(reminderSmsBody(REMINDER_WHEN, { displayName: 'Sarah Lane' })).toBe(
+      `Hi Sarah! Just a reminder from Leisel Rose: see you ${when} for your nail appointment. Reply STOP to opt out.`,
+    )
+  })
+
+  it('personalizes finished set receipts with a first name and set title', () => {
+    withProductionAppUrl(() => {
+      expect(receiptSmsBody('tok_123', 'Peach set', { firstName: 'Sarah' })).toBe(
+        'Hi Sarah! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Reply STOP to opt out.',
+      )
+    })
+  })
+
+  it('uses new set copy on receipts when the title is missing', () => {
+    withProductionAppUrl(() => {
+      expect(receiptSmsBody('tok_123', '  ', { firstName: 'Sarah' })).toBe(
+        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Reply STOP to opt out.',
+      )
+      expect(receiptSmsBody('tok_123', null, { firstName: 'Sarah' })).toBe(
+        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Reply STOP to opt out.',
+      )
+    })
+  })
+
+  it('falls back to a blank greeting on receipts when first name is missing', () => {
+    withProductionAppUrl(() => {
+      expect(receiptSmsBody('tok_123', 'Peach set')).toBe(
+        'Hi! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Reply STOP to opt out.',
+      )
+      expect(receiptSmsBody('tok_123', null, { firstName: '   ', displayName: '' })).toBe(
+        'Hi! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Reply STOP to opt out.',
+      )
+    })
   })
 
   it('hashes invite tokens and rejects mismatches', () => {
