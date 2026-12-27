@@ -93,7 +93,15 @@ PLAYWRIGHT_BASE_URL=https://your-preview.vercel.app pnpm verify:pwa
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 ```
 
-Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. Studio `/studio` and `/studio/sets` run only when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set. Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install browsers once with `pnpm exec playwright install chromium webkit` if they are missing. Do not add those browser binaries to GitHub Actions CI.
+Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. Studio `/studio` and `/studio/sets` run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`. That authenticated pass is 14 checks with 0 skipped Studio tests. Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install browsers once with `pnpm exec playwright install chromium webkit` if they are missing. Do not add those browser binaries to GitHub Actions CI.
+
+Full write-path proof uses `pnpm verify:integration` against local Postgres or the Neon `integration-test` branch. Never point that command at production. The suite covers OTP login, `/my-nails`, logout, Studio mutations, media Range serving, SVG rejection, disabled login, IDOR, and receipt PII stripping. Dry-run flags `SMS_DRY_RUN`, `EMAIL_DRY_RUN`, and `INTEGRATION_TEST_MODE` capture outbound messages and hard-refuse when `VERCEL_ENV=production`.
+
+```bash
+ALLOW_TEST_SEED=true INTEGRATION_TEST_MODE=true SMS_DRY_RUN=true EMAIL_DRY_RUN=true pnpm verify:integration
+# Neon integration-test branch:
+TEST_DATABASE=true ALLOW_TEST_SEED=true INTEGRATION_TEST_MODE=true SMS_DRY_RUN=true EMAIL_DRY_RUN=true pnpm verify:integration
+```
 
 Phone width already triggers the shared shell through `@media (max-width: 768px), (display-mode: standalone)`. The standalone project also patches `matchMedia('(display-mode: standalone)')` and applies the 390x844 standalone safe-area floor, because Linux Playwright WebKit cannot flip the CSS `display-mode` feature by itself.
 
@@ -121,7 +129,7 @@ Capture the action and the resulting state.
 
 Store live artifacts under `/tmp/verify-leiselrose-$RUN_ID/` or `/opt/cursor/artifacts/`. Cleanup never deletes that directory.
 
-Mocks are allowed only at existing production boundaries: Twilio dry-run when Twilio env is unset, local `/media` when Blob is unset.
+Mocks are allowed only at existing production boundaries: Twilio or Resend dry-run when those providers are unset or when `SMS_DRY_RUN` / `EMAIL_DRY_RUN` / `INTEGRATION_TEST_MODE` is set outside production, local `/media` when Blob is unset.
 
 ## Cleanup
 
@@ -133,6 +141,7 @@ Stop the Next.js process this run started, if any. Leave Postgres and seed data 
 pnpm check:hygiene
 pnpm test
 pnpm verify:pwa
+pnpm verify:integration
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 node scripts/check-copy.mjs
 ```

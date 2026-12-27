@@ -7,8 +7,8 @@ Invite-only nail art studio site for [leiselrose.com](https://leiselrose.com). P
 - Next.js App Router + TypeScript
 - Payload CMS 3 with `@payloadcms/db-postgres` (Neon Postgres via `DATABASE_URL`)
 - `@payloadcms/storage-vercel-blob` when `BLOB_READ_WRITE_TOKEN` is set; local `/media` fallback otherwise
-- Twilio SMS with dry-run logging when Twilio env vars are unset
-- Resend email for 6-digit sign-in codes when `RESEND_API_KEY` is set
+- Twilio SMS with dry-run logging when Twilio env vars are unset, or when `SMS_DRY_RUN=true` / `INTEGRATION_TEST_MODE=true` outside production
+- Resend email for 6-digit sign-in codes when `RESEND_API_KEY` is set, with `EMAIL_DRY_RUN=true` capture outside production
 
 ## Local setup
 
@@ -60,6 +60,8 @@ See `.env.example`.
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob; omit for local filesystem media |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | Live SMS; omit for dry-run |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Email 6-digit codes; SMS login still works if unset |
+| `SMS_DRY_RUN` / `EMAIL_DRY_RUN` / `INTEGRATION_TEST_MODE` | Capture outbound SMS and email without calling Twilio or Resend. Hard-refused when `VERCEL_ENV=production`. |
+| `ALLOW_TEST_SEED` / `TEST_DATABASE` | Required by `pnpm seed:integration`. Production database URLs are refused. |
 | `SEED_*` | CLI bootstrap only |
 
 ## Scripts
@@ -74,6 +76,29 @@ See `.env.example`.
 - `pnpm test`
 - `pnpm test:e2e`
 - `pnpm verify:pwa` (on-demand desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA; not part of CI)
+- `pnpm seed:integration`
+- `pnpm verify:integration` (on-demand end-to-end suite against a test database; not part of CI)
+
+## Integration tests
+
+`pnpm verify:integration` seeds deterministic staff and client accounts, starts or reuses the local app, and runs authenticated Studio, OTP, mutation, upload, receipt, and permission checks. It never sends real SMS or email.
+
+Use a fresh local Postgres database or the Neon `integration-test` branch. Do not point this at production.
+
+Local Postgres:
+
+```bash
+ALLOW_TEST_SEED=true INTEGRATION_TEST_MODE=true SMS_DRY_RUN=true EMAIL_DRY_RUN=true pnpm verify:integration
+```
+
+Neon `integration-test` branch:
+
+```bash
+# DATABASE_URL must be the Neon integration-test branch, never the production main branch.
+TEST_DATABASE=true ALLOW_TEST_SEED=true INTEGRATION_TEST_MODE=true SMS_DRY_RUN=true EMAIL_DRY_RUN=true pnpm verify:integration
+```
+
+After `pnpm seed:integration`, `pnpm verify:pwa` picks up `.integration-test/staff-storage.json` on localhost and runs all 14 checks, including the 4 Studio tests.
 
 ## Privacy & safety
 

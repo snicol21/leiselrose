@@ -1,10 +1,13 @@
+import { captureOutbound } from './outbound-capture'
+import { assertNoProductionTestMode, isEmailDryRun } from './test-mode'
+
 const RESEND_ENDPOINT = 'https://api.resend.com/emails'
 
 export const EMAIL_UNAVAILABLE_ERROR =
   'Email sign-in is not available right now. Use your phone number, or ask the studio for help.'
 
 export function isEmailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY?.trim())
+  return isEmailDryRun() || Boolean(process.env.RESEND_API_KEY?.trim())
 }
 
 export function emailFromAddress(): string {
@@ -61,6 +64,20 @@ async function sendResendEmail(opts: {
   failLog: string
   failError: string
 }): Promise<{ ok: true } | { ok: false; error: string }> {
+  assertNoProductionTestMode('email send')
+
+  if (isEmailDryRun()) {
+    captureOutbound({
+      channel: 'email',
+      to: opts.to,
+      kind: opts.subject.toLowerCase().includes('sign-in') ? 'login' : 'welcome',
+      body: opts.text,
+      subject: opts.subject,
+    })
+    console.info('[email:dry-run]', { to: opts.to, subject: opts.subject })
+    return { ok: true }
+  }
+
   const apiKey = process.env.RESEND_API_KEY?.trim()
   if (!apiKey) {
     if (opts.missingKeyLog) console.warn(opts.missingKeyLog)

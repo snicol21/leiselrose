@@ -15,6 +15,7 @@
     "!src/app/(payload)/admin/importMap.js"
   ],
   "ignoreDependencies": ["@payloadcms/ui"],
+  "ignoreBinaries": ["ffmpeg"],
   "next": {
     "entry": [
       "next.config.{js,ts,mjs}",
@@ -35,7 +36,7 @@
     "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts", "tests/setup.ts"]
   },
   "playwright": {
-    "config": ["playwright.config.ts", "playwright.pwa.config.ts"],
-    "entry": ["tests/e2e/**/*.spec.ts", "tests/pwa/**/*.spec.ts"]
+    "config": ["playwright.config.ts", "playwright.pwa.config.ts", "playwright.integration.config.ts"],
+    "entry": ["tests/e2e/**/*.spec.ts", "tests/pwa/**/*.spec.ts", "tests/integration/**/*.spec.ts"]
   }
 }

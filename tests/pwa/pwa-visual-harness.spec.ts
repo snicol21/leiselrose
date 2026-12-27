@@ -1,4 +1,4 @@
-import { test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import {
   PUBLIC_ROUTES,
   applyStaffAuth,
@@ -20,12 +20,9 @@ import {
 } from './pwa-harness'
 
 test.describe('PWA visual harness', () => {
-  test.beforeEach(async ({ page, context, baseURL }, testInfo) => {
+  test.beforeEach(async ({ page }, testInfo) => {
     if (isStandaloneProject(testInfo)) {
       await emulateStandalonePwa(page)
-    }
-    if (staffAuthConfigured() && baseURL) {
-      await applyStaffAuth(context, baseURL)
     }
   })
 
@@ -63,8 +60,9 @@ test.describe('PWA visual harness', () => {
     })
   }
 
-  test('studio /studio shell when staff auth is provided', async ({ page }, testInfo) => {
+  test('studio /studio shell when staff auth is provided', async ({ page, context, baseURL }, testInfo) => {
     test.skip(!staffAuthConfigured(), 'Set VERIFY_PWA_STORAGE_STATE or VERIFY_PWA_STAFF_COOKIE')
+    if (baseURL) await applyStaffAuth(context, baseURL)
     const errors = attachPageErrorCollector(page)
     const standalone = isStandaloneProject(testInfo)
 
@@ -74,14 +72,18 @@ test.describe('PWA visual harness', () => {
     await assertNoStuckRouteChrome(page)
     await assertWordmarkArtwork(page)
     await assertNoHorizontalOverflow(page)
+    await expect(page.locator('.studio-shell')).toBeVisible()
+    await expect(page.locator('.studio-nav')).toBeVisible()
+    await expect(page.locator('.studio-nav-links-mobile')).toBeVisible()
     await captureRouteScreenshot(page, testInfo, '/studio', 'before-scroll')
     await scrollInnerRoot(page)
     await captureRouteScreenshot(page, testInfo, '/studio', 'after-scroll')
     await assertNoPageErrors(errors)
   })
 
-  test('studio /studio/sets rows when staff auth is provided', async ({ page }, testInfo) => {
+  test('studio /studio/sets rows when staff auth is provided', async ({ page, context, baseURL }, testInfo) => {
     test.skip(!staffAuthConfigured(), 'Set VERIFY_PWA_STORAGE_STATE or VERIFY_PWA_STAFF_COOKIE')
+    if (baseURL) await applyStaffAuth(context, baseURL)
     const errors = attachPageErrorCollector(page)
     const standalone = isStandaloneProject(testInfo)
 
@@ -92,6 +94,12 @@ test.describe('PWA visual harness', () => {
     await assertWordmarkArtwork(page)
     await assertNoHorizontalOverflow(page)
     await assertStudioSetRowsPainted(page)
+    await expect(page.locator('#set-search')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Sort sets' })).toBeVisible()
+    const searchBox = await page.locator('#set-search').boundingBox()
+    const sortBox = await page.getByRole('group', { name: 'Sort sets' }).boundingBox()
+    expect(searchBox && sortBox).toBeTruthy()
+    expect(sortBox!.y).toBeGreaterThan(searchBox!.y)
     await captureRouteScreenshot(page, testInfo, '/studio/sets', 'before-scroll')
     await scrollInnerRoot(page)
     await captureRouteScreenshot(page, testInfo, '/studio/sets', 'after-scroll')

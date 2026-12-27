@@ -11,6 +11,8 @@ const hasDb = Boolean(process.env.DATABASE_URL && process.env.PAYLOAD_SECRET)
 describe.skipIf(!hasDb)('passwordless email auth', () => {
   let payload: Payload
   const originalKey = process.env.RESEND_API_KEY
+  const originalEmailDryRun = process.env.EMAIL_DRY_RUN
+  const originalIntegrationMode = process.env.INTEGRATION_TEST_MODE
 
   beforeAll(async () => {
     payload = await getPayload({ config })
@@ -18,11 +20,19 @@ describe.skipIf(!hasDb)('passwordless email auth', () => {
 
   afterEach(() => {
     process.env.RESEND_API_KEY = originalKey
+    if (originalEmailDryRun === undefined) delete process.env.EMAIL_DRY_RUN
+    else process.env.EMAIL_DRY_RUN = originalEmailDryRun
+    if (originalIntegrationMode === undefined) delete process.env.INTEGRATION_TEST_MODE
+    else process.env.INTEGRATION_TEST_MODE = originalIntegrationMode
     vi.unstubAllGlobals()
   })
 
   afterAll(async () => {
     process.env.RESEND_API_KEY = originalKey
+    if (originalEmailDryRun === undefined) delete process.env.EMAIL_DRY_RUN
+    else process.env.EMAIL_DRY_RUN = originalEmailDryRun
+    if (originalIntegrationMode === undefined) delete process.env.INTEGRATION_TEST_MODE
+    else process.env.INTEGRATION_TEST_MODE = originalIntegrationMode
     await payload.db.destroy?.()
   })
 
@@ -46,6 +56,8 @@ describe.skipIf(!hasDb)('passwordless email auth', () => {
     expect(client.phone).toBeFalsy()
 
     delete process.env.RESEND_API_KEY
+    delete process.env.EMAIL_DRY_RUN
+    delete process.env.INTEGRATION_TEST_MODE
     const missing = await requestEmailLoginCode(payload, email)
     expect(missing.sent).toBe(false)
     expect(missing.ok).toBe(false)
@@ -70,6 +82,8 @@ describe.skipIf(!hasDb)('passwordless email auth', () => {
     })
 
     process.env.RESEND_API_KEY = 're_test_key'
+    delete process.env.EMAIL_DRY_RUN
+    delete process.env.INTEGRATION_TEST_MODE
     let sentCode = ''
     vi.stubGlobal(
       'fetch',

@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test'
 import sharp from 'sharp'
+import { INTEGRATION_STAFF_STORAGE_FILE } from '../../src/lib/integration-fixtures'
 
 export const IPHONE_VIEWPORT = { width: 390, height: 844 } as const
 
@@ -15,8 +16,26 @@ export const LEGAL_JUMPS = [
 
 const WORDMARK_PATH = '/brand/leisel-rose-wordmark.png'
 
+export function integrationStaffStoragePath() {
+  return path.resolve(process.cwd(), INTEGRATION_STAFF_STORAGE_FILE)
+}
+
+function isLocalPlaywrightTarget() {
+  const url = process.env.PLAYWRIGHT_BASE_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
+  try {
+    const parsed = new URL(url)
+    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1'
+  } catch {
+    return false
+  }
+}
+
 export function staffAuthConfigured() {
-  return Boolean(process.env.VERIFY_PWA_STORAGE_STATE || process.env.VERIFY_PWA_STAFF_COOKIE)
+  return Boolean(
+    process.env.VERIFY_PWA_STORAGE_STATE ||
+      process.env.VERIFY_PWA_STAFF_COOKIE ||
+      (isLocalPlaywrightTarget() && existsSync(integrationStaffStoragePath())),
+  )
 }
 
 export function artifactDir() {
@@ -34,8 +53,21 @@ export function routeSlug(route: string) {
   return route.replace(/^\//, '').replace(/\//g, '-')
 }
 
+function staffCookieFromStorageFile() {
+  const file = process.env.VERIFY_PWA_STORAGE_STATE || integrationStaffStoragePath()
+  if (!existsSync(file)) return ''
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
+      cookies?: Array<{ name?: string; value?: string }>
+    }
+    return parsed.cookies?.find((cookie) => cookie.name === 'payload-token')?.value || ''
+  } catch {
+    return ''
+  }
+}
+
 export async function applyStaffAuth(context: BrowserContext, baseURL: string) {
-  const cookie = process.env.VERIFY_PWA_STAFF_COOKIE?.trim()
+  const cookie = process.env.VERIFY_PWA_STAFF_COOKIE?.trim() || staffCookieFromStorageFile()
   if (!cookie) return
   const url = new URL(baseURL)
   await context.addCookies([
