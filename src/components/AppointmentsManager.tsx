@@ -16,6 +16,12 @@ import {
   reminderButtonLabel,
   toDatetimeLocalValue,
 } from '@/lib/studio-appointments-ui'
+import {
+  saveChangesDisabled,
+  studioAppointmentEditSnapshot,
+  studioSnapshotsAreDirty,
+  type StudioAppointmentEditDraft,
+} from '@/lib/studio-edit-dirty'
 import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientOption = { id: number; displayName: string; isAdmin?: boolean | null }
@@ -211,6 +217,12 @@ function AppointmentCard({
   const [canceling, setCanceling] = useState(false)
   const [sending, setSending] = useState(false)
   const [cardMessage, setCardMessage] = useState('')
+  const appointmentBaseline = appointmentEditDraftFromRecord(appointment)
+  const [draft, setDraft] = useState(appointmentBaseline)
+  const dirty = studioSnapshotsAreDirty(
+    studioAppointmentEditSnapshot(appointmentBaseline),
+    studioAppointmentEditSnapshot(draft),
+  )
 
   async function patchAppointment(body: Record<string, unknown>, success: string) {
     const response = await fetch(`/api/studio/appointments/${appointment.id}`, {
@@ -299,7 +311,11 @@ function AppointmentCard({
             onClick={() => {
               setCancelConfirm(false)
               setRemindConfirm(false)
-              setRescheduleOpen((open) => !open)
+              setRescheduleOpen((open) => {
+                const next = !open
+                if (next) setDraft(appointmentEditDraftFromRecord(appointment))
+                return next
+              })
             }}
           >
             {rescheduleOpen ? 'Hide reschedule' : 'Reschedule'}
@@ -323,14 +339,13 @@ function AppointmentCard({
           className="stack"
           onSubmit={async (event) => {
             event.preventDefault()
-            if (saving) return
-            const form = new FormData(event.currentTarget)
+            if (saveChangesDisabled(dirty, saving)) return
             setSaving(true)
             const ok = await patchAppointment(
               {
-                scheduledFor: String(form.get('scheduledFor') || ''),
-                plannedStyle: String(form.get('plannedStyle') || ''),
-                notes: String(form.get('notes') || ''),
+                scheduledFor: draft.scheduledFor,
+                plannedStyle: draft.plannedStyle,
+                notes: draft.notes,
               },
               'Appointment updated.',
             )
@@ -346,7 +361,8 @@ function AppointmentCard({
               name="scheduledFor"
               type="datetime-local"
               required
-              defaultValue={toDatetimeLocalValue(appointment.scheduledFor)}
+              value={draft.scheduledFor}
+              onChange={(event) => setDraft((current) => ({ ...current, scheduledFor: event.target.value }))}
             />
           </div>
           <div className="field">
@@ -354,14 +370,21 @@ function AppointmentCard({
             <input
               id={`style-${appointment.id}`}
               name="plannedStyle"
-              defaultValue={appointment.plannedStyle || ''}
+              value={draft.plannedStyle}
+              onChange={(event) => setDraft((current) => ({ ...current, plannedStyle: event.target.value }))}
             />
           </div>
           <div className="field">
             <label htmlFor={`notes-${appointment.id}`}>Notes</label>
-            <textarea id={`notes-${appointment.id}`} name="notes" rows={3} defaultValue={appointment.notes || ''} />
+            <textarea
+              id={`notes-${appointment.id}`}
+              name="notes"
+              rows={3}
+              value={draft.notes}
+              onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))}
+            />
           </div>
-          <button className="btn btn-primary" type="submit" disabled={saving}>
+          <button className="btn btn-primary" type="submit" disabled={saveChangesDisabled(dirty, saving)}>
             {saving ? 'Saving...' : 'Save changes'}
           </button>
         </form>
@@ -426,4 +449,12 @@ function AppointmentCard({
       )}
     </article>
   )
+}
+
+function appointmentEditDraftFromRecord(appointment: StudioAppointmentRecord): StudioAppointmentEditDraft {
+  return {
+    scheduledFor: toDatetimeLocalValue(appointment.scheduledFor),
+    plannedStyle: appointment.plannedStyle || '',
+    notes: appointment.notes || '',
+  }
 }

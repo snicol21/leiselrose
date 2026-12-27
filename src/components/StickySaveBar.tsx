@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { saveChangesDisabled } from '@/lib/studio-edit-dirty'
 import styles from './StudioSetUx.module.css'
 
 const PIN_QUERY = '(max-width: 768px), (display-mode: standalone)'
@@ -66,7 +67,7 @@ export function StickySaveBar({
         <button className="btn btn-ghost" type="button" disabled={pending} onClick={onDiscard}>
           Discard
         </button>
-        <button className="btn btn-primary" type="submit" form={formId} disabled={pending}>
+        <button className="btn btn-primary" type="submit" form={formId} disabled={saveChangesDisabled(dirty, pending)}>
           {pending ? 'Saving...' : saveLabel}
         </button>
       </div>
