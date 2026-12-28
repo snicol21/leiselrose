@@ -91,7 +91,7 @@ function fixtureHtml() {
       </div>
       <div class="nav-drawer" id="site-menu" aria-hidden="true" inert>
         <div class="nav-drawer-inner">
-          <a class="nav-link" href="/my-nails">My Nails</a>
+          <a class="nav-link" href="/my-nails">My nails</a>
         </div>
       </div>
     </div>

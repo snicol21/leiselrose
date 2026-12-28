@@ -5,7 +5,7 @@ import { jumpToLegalSection, type LegalSectionId } from '@/lib/legal-hash'
 
 const JUMPS: Array<{ id: LegalSectionId; label: string }> = [
   { id: 'privacy', label: 'Privacy' },
-  { id: 'sms', label: 'SMS Policy' },
+  { id: 'sms', label: 'SMS policy' },
   { id: 'terms', label: 'Terms' },
 ]
 

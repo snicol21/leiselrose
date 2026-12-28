@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
 import { DisclosureChevron } from './DisclosureChevron'
+import { SearchField } from './SearchField'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { EmptyState } from './EmptyState'
@@ -15,6 +16,7 @@ import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointment
 import { reminderResultMessage } from '@/lib/sms-labels'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
+  appointmentMatchesQuery,
   groupAppointmentsByTime,
   reminderButtonLabel,
   toDatetimeLocalValue,
@@ -47,10 +49,16 @@ export function AppointmentsManager({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [query, setQuery] = useState('')
   const [scheduleOpen, setScheduleOpen] = useState(!appointments.length)
   const { mounted: scheduleMounted } = usePresence(scheduleOpen)
-  const grouped = useMemo(() => groupAppointmentsByTime(appointments), [appointments])
+  const visibleAppointments = useMemo(
+    () => appointments.filter((appointment) => appointmentMatchesQuery(appointment, query)),
+    [appointments, query],
+  )
+  const grouped = useMemo(() => groupAppointmentsByTime(visibleAppointments), [visibleAppointments])
   const view = resolveListViewState({ loaded, error: loadError, count: appointments.length })
+  const searchEmpty = Boolean(appointments.length && query.trim() && !visibleAppointments.length)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -90,75 +98,29 @@ export function AppointmentsManager({
 
   return (
     <div className="stack">
-      {error ? (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {message ? (
-        <p className="notice" role="status" aria-live="polite">
-          {message}
-        </p>
-      ) : null}
-      {view === 'loading' ? (
-        <SkeletonScreen label="Loading appointments">
-          <AppointmentCardSkeleton />
-          <AppointmentCardSkeleton />
-        </SkeletonScreen>
-      ) : null}
-      {view === 'error' ? (
-        <FetchErrorState
-          title="Could not load appointments"
-          body={loadError || 'Give it another try in a moment.'}
+      <div className="studio-list-toolbar">
+        <SearchField
+          id="appointment-search"
+          label="Search appointments"
+          placeholder="Search client, style, or notes..."
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
         />
-      ) : null}
-      {view === 'empty' ? (
-        <EmptyState title="No appointments yet" body="Schedule a set to start sending reminder texts." />
-      ) : null}
-      {grouped.upcoming.length ? (
-        <section className="appointment-group">
-          <h2>Upcoming</h2>
-          {grouped.upcoming.map((appointment) => (
-            <AppointmentCard
-              key={appointment.id}
-              appointment={appointment}
-              sets={sets}
-              onMessage={setMessage}
-              onError={setError}
-            />
-          ))}
-        </section>
-      ) : appointments.length ? (
-        <p className="meta">No upcoming appointments.</p>
-      ) : null}
-      {grouped.past.length ? (
-        <section className="appointment-group">
-          <h2>Past</h2>
-          {grouped.past.map((appointment) => (
-            <AppointmentCard
-              key={appointment.id}
-              appointment={appointment}
-              sets={sets}
-              onMessage={setMessage}
-              onError={setError}
-            />
-          ))}
-        </section>
-      ) : null}
-      <button
-        className={`btn btn-ghost disclosure-toggle${scheduleOpen ? ' is-open' : ''}`}
-        type="button"
-        aria-expanded={scheduleOpen}
-        aria-controls="studio-schedule-appointment"
-        onClick={() => setScheduleOpen((open) => !open)}
-      >
-        {scheduleOpen ? 'Hide schedule appointment' : '+ Schedule appointment'}
-        <DisclosureChevron />
-      </button>
+        <button
+          className={`btn studio-create-cta disclosure-toggle${scheduleOpen ? ' btn-ghost is-open' : ' btn-primary'}`}
+          type="button"
+          aria-expanded={scheduleOpen}
+          aria-controls="studio-schedule-appointment"
+          onClick={() => setScheduleOpen((open) => !open)}
+        >
+          {scheduleOpen ? 'Hide add appointment' : '+ Add appointment'}
+          <DisclosureChevron />
+        </button>
+      </div>
       {scheduleMounted ? (
       <StudioDisclosure open={scheduleOpen}>
         <form id="studio-schedule-appointment" className="panel stack" onSubmit={onCreate}>
-          <h2>Schedule appointment</h2>
+          <h2>Add appointment</h2>
           <div className="field">
             <label htmlFor="clientId">Client</label>
             <select id="clientId" name="clientId" required>
@@ -197,6 +159,64 @@ export function AppointmentsManager({
           </button>
         </form>
       </StudioDisclosure>
+      ) : null}
+      {error ? (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {message ? (
+        <p className="notice" role="status" aria-live="polite">
+          {message}
+        </p>
+      ) : null}
+      {view === 'loading' ? (
+        <SkeletonScreen label="Loading appointments">
+          <AppointmentCardSkeleton />
+          <AppointmentCardSkeleton />
+        </SkeletonScreen>
+      ) : null}
+      {view === 'error' ? (
+        <FetchErrorState
+          title="Could not load appointments"
+          body={loadError || 'Give it another try in a moment.'}
+        />
+      ) : null}
+      {view === 'empty' ? (
+        <EmptyState title="No appointments yet" body="Add an appointment to start sending reminder texts." />
+      ) : null}
+      {searchEmpty ? (
+        <EmptyState title="No appointments match that search" body="Try a client name, planned style, or note." />
+      ) : null}
+      {grouped.upcoming.length ? (
+        <section className="appointment-group">
+          <h2>Upcoming</h2>
+          {grouped.upcoming.map((appointment) => (
+            <AppointmentCard
+              key={appointment.id}
+              appointment={appointment}
+              sets={sets}
+              onMessage={setMessage}
+              onError={setError}
+            />
+          ))}
+        </section>
+      ) : appointments.length && !searchEmpty ? (
+        <p className="meta">No upcoming appointments.</p>
+      ) : null}
+      {grouped.past.length ? (
+        <section className="appointment-group">
+          <h2>Past</h2>
+          {grouped.past.map((appointment) => (
+            <AppointmentCard
+              key={appointment.id}
+              appointment={appointment}
+              sets={sets}
+              onMessage={setMessage}
+              onError={setError}
+            />
+          ))}
+        </section>
       ) : null}
     </div>
   )
@@ -409,7 +429,7 @@ function AppointmentCard({
           </p>
           <div className="chip-row">
             <button
-              className="btn btn-primary"
+              className="btn btn-danger"
               type="button"
               disabled={canceling}
               onClick={async () => {
@@ -448,7 +468,7 @@ function AppointmentCard({
         </div>
       ) : (
         <button
-          className="btn btn-primary"
+          className="btn btn-ghost"
           type="button"
           disabled={sending}
           onClick={() => {

@@ -14,7 +14,7 @@ export function LegalConsentNote({
       {', '}
       <Link href="/legal#privacy">Privacy</Link>
       {', and '}
-      <Link href="/legal#sms">SMS Policy</Link>
+      <Link href="/legal#sms">SMS policy</Link>
       {extra ? `. ${extra}` : '.'}
     </p>
   )

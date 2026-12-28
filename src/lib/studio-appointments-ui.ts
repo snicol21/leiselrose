@@ -31,3 +31,16 @@ export function groupAppointmentsByTime<T extends GroupableAppointment>(
 export function reminderButtonLabel(reminderSentAt?: string | null): string {
   return reminderSentAt ? 'Resend reminder' : 'Send reminder'
 }
+
+export function appointmentMatchesQuery(
+  appointment: { clientName: string; plannedStyle?: string | null; notes?: string | null },
+  query: string,
+): boolean {
+  const needle = query.trim().toLowerCase()
+  if (!needle) return true
+  return [appointment.clientName, appointment.plannedStyle, appointment.notes]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+    .includes(needle)
+}

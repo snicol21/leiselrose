@@ -217,19 +217,6 @@
   outline-offset: 2px;
 }
 
-.danger {
-  background: #7a1f24;
-  border: 1px solid #ff8a8a;
-  color: #ffffff;
-  font-weight: 650;
-  box-shadow: none;
-}
-
-.danger:hover {
-  background: #92262c;
-  border-color: #ffb0b0;
-}
-
 .previewGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));

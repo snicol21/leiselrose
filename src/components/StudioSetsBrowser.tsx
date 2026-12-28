@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, SkeletonScreen, StudioSetListSkeleton } from './Skeleton'
+import { SearchField } from './SearchField'
 import { StudioLookbookToggle } from './StudioLookbookToggle'
 import { StudioSetRow } from './StudioSetRow'
 import styles from './StudioSetsBrowser.module.css'
@@ -34,15 +35,6 @@ function studioSharePath(set: StudioSetRecord) {
   if (set.featuredInLookbook) return `/sets/${set.id}`
   if (set.receiptShareToken) return `/sets/${set.id}?share=${set.receiptShareToken}`
   return `/sets/${set.id}`
-}
-
-function SearchIcon() {
-  return (
-    <svg className={styles.searchIcon} viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <circle cx="11" cy="11" r="6.25" fill="none" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M16 16.2 20 20.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
 }
 
 export function StudioSetsBrowser({
@@ -178,26 +170,16 @@ export function StudioSetsBrowser({
           </Link>
         </p>
       ) : null}
-      <div className={styles.toolbar}>
-        <div className={styles.searchWrap}>
-          <label className="sr-only" htmlFor="set-search">
-            Search sets
-          </label>
-          <SearchIcon />
-          <input
-            id="set-search"
-            className={`search ${styles.searchInput}`}
-            type="search"
-            placeholder="Search title, client, tag, shape..."
-            aria-label="Search sets"
-            value={query}
-            enterKeyHint="search"
-            autoComplete="off"
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
-        <Link className={`btn btn-primary ${styles.logSet}`} href={logSetHref}>
-          Add set
+      <div className="studio-list-toolbar">
+        <SearchField
+          id="set-search"
+          label="Search sets"
+          placeholder="Search title, client, tag, shape..."
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <Link className="btn btn-primary studio-create-cta" href={logSetHref}>
+          + Add set
         </Link>
       </div>
       <div className={styles.header}>

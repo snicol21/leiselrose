@@ -2,7 +2,7 @@ import { NAIL_SET_TAGS, SEASONAL_TAGS, isNailSetTag } from './constants'
 import { freeformTagsOf } from './freeform-tags'
 import type { PublicLookbookSet } from './privacy'
 
-export const DEFAULT_SPOTLIGHT_TITLE = 'Seasonal & Holiday Spotlight'
+export const DEFAULT_SPOTLIGHT_TITLE = 'Seasonal and holiday spotlight'
 export const DEFAULT_SPOTLIGHT_TAG = 'holiday'
 const SPOTLIGHT_TITLE_MAX = 80
 const SPOTLIGHT_TAG_MAX = 40

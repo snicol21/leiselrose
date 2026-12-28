@@ -80,7 +80,12 @@ export function RoleSettings({
               {confirmCopy}
             </p>
             <div className="chip-row">
-              <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void applyRole()}>
+              <button
+                className={`btn ${action === 'demote' ? 'btn-danger' : 'btn-primary'}`}
+                type="button"
+                disabled={pending}
+                onClick={() => void applyRole()}
+              >
                 {pending ? 'Updating…' : 'Confirm'}
               </button>
               <button

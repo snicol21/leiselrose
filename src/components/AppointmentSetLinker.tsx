@@ -230,7 +230,7 @@ export function AppointmentSetLinker({
             Unlink {linkedSet.title} from {clientName}?
           </p>
           <div className="chip-row">
-            <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void save(null)}>
+            <button className="btn btn-danger" type="button" disabled={pending} onClick={() => void save(null)}>
               {pending ? 'Saving...' : 'Unlink set'}
             </button>
             <button

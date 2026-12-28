@@ -173,6 +173,7 @@ export function StudioClientsPageSkeleton() {
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
       <Skeleton className="skeleton-input" />
+      <Skeleton className="skeleton-btn skeleton-btn-block" />
       <ClientListSkeleton />
     </SkeletonScreen>
   )
@@ -223,6 +224,8 @@ export function StudioAppointmentsPageSkeleton() {
     <SkeletonScreen label="Loading appointments" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
+      <Skeleton className="skeleton-input" />
+      <Skeleton className="skeleton-btn skeleton-btn-block" />
       <AppointmentCardSkeleton />
       <AppointmentCardSkeleton />
       <AppointmentCardSkeleton />
@@ -235,7 +238,7 @@ export function StudioAdminsPageSkeleton() {
     <SkeletonScreen label="Loading admins" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
-      <FormSkeleton fields={3} />
+      <Skeleton className="skeleton-btn skeleton-btn-block" />
       <ClientListSkeleton count={2} />
     </SkeletonScreen>
   )
@@ -246,6 +249,7 @@ export function StudioSmsPageSkeleton() {
     <SkeletonScreen label="Loading SMS log" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
+      <Skeleton className="skeleton-input" />
       <div className="stack">
         <AppointmentCardSkeleton />
         <AppointmentCardSkeleton />

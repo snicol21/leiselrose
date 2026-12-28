@@ -104,8 +104,7 @@ export default async function StudioClientHistoryPage({
       {studioAdminClient ? <p className="status-badge admin-client-badge">Admin</p> : null}
       <div className="hero-actions">
         <Link className="btn btn-primary" href={`/studio/sets/new?clientId=${client.id}`}>
-          <ActionIcon name="log" />
-          Add set
+          + Add set
         </Link>
         <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
           <ActionIcon name="preview" />
@@ -161,7 +160,7 @@ export default async function StudioClientHistoryPage({
       </section>
 
       <section className="section">
-        <h2>Visit & Nail History</h2>
+        <h2>Visit and nail history</h2>
         <div className="timeline">
           {records.map((set) => {
             const money = formatStudioSetMoney(set.priceCents, set.tipCents)

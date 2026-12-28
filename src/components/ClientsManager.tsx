@@ -7,6 +7,7 @@ import { ActionIcon } from './ActionIcon'
 import { PhoneInput } from './PhoneInput'
 import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
+import { SearchField } from './SearchField'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { SetMedia } from './SetMedia'
 import { StudioDisclosure } from './StudioDisclosure'
@@ -192,20 +193,17 @@ export function ClientsManager({
 
   return (
     <div className="stack">
-      <div className="client-toolbar">
-        <div className="field">
-          <label htmlFor="client-search">Search clients</label>
-          <input
-            id="client-search"
-            className="search client-search"
-            type="search"
-            placeholder="Name, phone, or email..."
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
+      <div className="studio-list-toolbar">
+        <SearchField
+          id="client-search"
+          label="Search clients"
+          placeholder="Search name, phone, or email..."
+          value={query}
+          inputClassName="client-search"
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <button
-          className={`btn btn-ghost disclosure-toggle${addOpen ? ' is-open' : ''}`}
+          className={`btn studio-create-cta disclosure-toggle${addOpen ? ' btn-ghost is-open' : ' btn-primary'}`}
           type="button"
           aria-expanded={addOpen}
           aria-controls="studio-add-client"

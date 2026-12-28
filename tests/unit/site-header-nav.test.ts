@@ -17,22 +17,22 @@ describe('site header Option 2 navigation', () => {
     expect(CSS).not.toContain('.nav-home')
   })
 
-  it('keeps Lookbook and My Nails top-level for every signed-in role', () => {
+  it('keeps Lookbook and My nails top-level for every signed-in role', () => {
     expect(HEADER).toContain('nav-my-nails')
-    expect(HEADER).toContain('My Nails')
+    expect(HEADER).toContain('My nails')
     expect(HEADER).not.toContain("user.role === 'client' ? '' : ' nav-secondary'")
     expect(HEADER).toContain('className={`nav-link nav-secondary${studioActive ? \' is-active\' : \'\'}`}')
     expect(HEADER).toContain('href="/studio"')
   })
 
-  it('puts Studio and Sign out in the mobile drawer without a duplicate My Nails link', () => {
+  it('puts Studio and Sign out in the mobile drawer without a duplicate My nails link', () => {
     const drawerStart = HEADER.indexOf('id="site-menu"')
     expect(drawerStart).toBeGreaterThan(-1)
     const drawer = HEADER.slice(drawerStart)
     expect(drawer).toContain('Studio')
     expect(drawer).toContain('nav-studio-dot')
     expect(drawer).toContain('Sign out')
-    expect(drawer).not.toContain('My Nails')
+    expect(drawer).not.toContain('My nails')
     expect(CSS).toContain('.nav-studio-dot')
   })
 
@@ -46,7 +46,7 @@ describe('site header Option 2 navigation', () => {
     expect(CSS).toContain('min-width: var(--tap)')
   })
 
-  it('keeps Lookbook and My Nails visible on studio phone routes', () => {
+  it('keeps Lookbook and My nails visible on studio phone routes', () => {
     expect(HEADER).toContain('const showMenu = Boolean(user) && !studioActive')
     expect(CSS).toContain('.site-header.is-studio .nav-my-nails')
     expect(CSS).not.toContain('.site-header.is-studio .nav-home')

@@ -291,7 +291,7 @@ export function SetPhotoGrid({
                 <div className={styles.confirm}>
                   <p>Remove this photo?</p>
                   <button
-                    className={`btn ${styles.danger}`}
+                    className="btn btn-danger"
                     type="button"
                     disabled={disabled}
                     onClick={() => {

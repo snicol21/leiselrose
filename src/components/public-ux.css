@@ -65,13 +65,9 @@
   margin-left: -4px;
 }
 
-.lookbook-search-wrap {
-  position: relative;
-  min-width: 0;
-}
-
-.lookbook-search {
-  padding-right: 42px;
+.search-field .lookbook-search {
+  padding-left: 38px;
+  padding-right: 50px;
 }
 
 .lookbook-search::-webkit-search-cancel-button {

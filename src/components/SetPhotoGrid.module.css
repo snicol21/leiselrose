@@ -183,13 +183,6 @@
   font-size: 0.9rem;
 }
 
-.danger {
-  background: #7a1f24;
-  border: 1px solid #ff8a8a;
-  color: #ffffff;
-  font-weight: 650;
-}
-
 .modalBackdrop {
   position: fixed;
   inset: 0;

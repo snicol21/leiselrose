@@ -79,7 +79,7 @@ export default async function HomePage() {
 
       <section className="section">
         <div className="section-head">
-          <h2>Leisel&apos;s Picks</h2>
+          <h2>Leisel&apos;s picks</h2>
           <Link className="section-head-link" href={leiselsPicksSeeAllHref(picks)}>
             See all <span aria-hidden="true">›</span>
           </Link>
@@ -100,7 +100,7 @@ export default async function HomePage() {
         ) : (
           <EmptyState
             title="Picks coming soon"
-            body="Featured sets will appear here once they are marked as Leisel's Picks."
+            body="Featured sets will appear here once they are marked as Leisel's picks."
           />
         )}
       </section>

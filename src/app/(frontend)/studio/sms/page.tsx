@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { EmptyState } from '@/components/EmptyState'
 import { StudioSmsFilters } from '@/components/StudioSmsFilters'
 import { StudioSmsPager } from '@/components/StudioSmsPager'
+import { StudioSmsSearch } from '@/components/StudioSmsSearch'
 import { formatStudioDateTime } from '@/lib/analytics'
 import { getFullName } from '@/lib/names'
 import { smsKindLabel, smsStatusLabel } from '@/lib/sms-labels'
@@ -50,6 +51,9 @@ export default async function StudioSmsPage({
     <>
       <h1 className="page-title">SMS activity log</h1>
       <p className="lede">Every outbound text is logged here for studio admins.</p>
+      <div className="studio-list-toolbar">
+        <StudioSmsSearch query={feed.query} />
+      </div>
       <StudioSmsFilters query={feed.query} />
       {messages.length ? (
         <>

@@ -107,7 +107,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               aria-current={nailsActive ? 'page' : undefined}
               onClick={(event) => onPrimaryNavClick(event, '/my-nails')}
             >
-              My Nails
+              My nails
             </Link>
           ) : null}
           {staff ? (

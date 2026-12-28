@@ -27,7 +27,7 @@ describe('studio nav links', () => {
       'Appts',
     ])
     expect(STUDIO_MOBILE_MORE_LINKS.map((link) => link.label)).toEqual(['Activity', 'Admins', 'SMS'])
-    expect(STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => link.label)).toEqual(['My Nails'])
+    expect(STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => link.label)).toEqual(['My nails'])
   })
 
   it('treats studio index and nested studio pages as studio routes', () => {
