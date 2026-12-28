@@ -65,7 +65,7 @@ async function openStudioMore(page: Page) {
   await expect(page.locator('.studio-nav')).toBeVisible()
   await expect(page.locator('.studio-nav-links-mobile')).toBeVisible()
   await page.waitForFunction(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--safe-area-bottom').trim().endsWith('px'),
+    (document.documentElement.getAttribute('style') || '').includes('--safe-area-bottom:'),
   )
 }
 
