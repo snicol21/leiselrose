@@ -1,3 +1,11 @@
+export function parseTags(value: FormDataEntryValue | string | null): { tag: string }[] {
+  return String(value || '')
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => ({ tag }))
+}
+
 export function freeformTagsOf(
   value: string[] | { tag?: string | null }[] | null | undefined,
 ): string[] {

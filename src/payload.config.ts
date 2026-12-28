@@ -6,6 +6,7 @@ import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
+import { isStaff } from './lib/access'
 import { Appointments } from './collections/Appointments'
 import { LoginCodes } from './collections/LoginCodes'
 import { Media } from './collections/Media'
@@ -67,7 +68,9 @@ export default buildConfig({
         media: true,
       },
       token: blobToken,
-      clientUploads: true,
+      clientUploads: {
+        access: ({ req }) => isStaff(req.user),
+      },
     }),
   ],
   sharp,

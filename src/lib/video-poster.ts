@@ -12,7 +12,7 @@ function posterFilename(name: string | null | undefined): string {
   return `${base || 'clip'}-poster.jpg`
 }
 
-async function captureVideoPosterFile(file: File): Promise<File | null> {
+export async function captureVideoPosterFile(file: File): Promise<File | null> {
   if (typeof document === 'undefined' || !isVideoFile(file)) return null
 
   const objectUrl = URL.createObjectURL(file)

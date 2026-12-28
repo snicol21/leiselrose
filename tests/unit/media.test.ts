@@ -87,7 +87,9 @@ describe('studio media upload validation', () => {
   it('infers iPhone clip mime types when the browser leaves type empty', () => {
     expect(mimeTypeFromUpload({ name: 'IMG_1234.MOV', type: '' })).toBe('video/quicktime')
     expect(mimeTypeFromUpload({ name: 'clip.mp4', type: '' })).toBe('video/mp4')
+    expect(mimeTypeFromUpload({ name: 'IMG_1234.HEIC', type: 'application/octet-stream' })).toBe('image/heic')
     expect(isVideoFile({ name: 'clip.mov', type: '' })).toBe(true)
+    expect(isAllowedStudioMedia({ name: 'notes.pdf', type: '', size: 1200 })).toBe(false)
   })
 
   it('picks the first still image for share cards and skips video-only sets', () => {
