@@ -1,0 +1,31 @@
+.stack {
+  display: grid;
+  gap: 14px;
+}
+
+.priceRow,
+.totalRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.priceRow p,
+.totalRow p {
+  margin: 0;
+}
+
+.totalValue {
+  font-size: 1.45rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips .chip {
+  flex: 1 1 auto;
+}

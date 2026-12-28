@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { StudioLookbookToggle } from '@/components/StudioLookbookToggle'
+import { VenmoQrButton } from '@/components/VenmoQrButton'
 import { isStaff } from '@/lib/access'
 import { formatDate, formatDateTime, formatDisplayMoney, formatStudioSetMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
@@ -214,6 +215,7 @@ export default async function StudioClientHistoryPage({
                 {[formatDate(set.completedAt), set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ')}
               </p>
               {money ? <p className="meta">{money}</p> : null}
+              <VenmoQrButton title={set.title} amountCents={set.priceCents} />
               {set.notes ? <p>{set.notes}</p> : null}
               <StudioLookbookToggle
                 setId={set.id}

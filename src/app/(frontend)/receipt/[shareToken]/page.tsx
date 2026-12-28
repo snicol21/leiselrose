@@ -1,10 +1,12 @@
 import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
+import { ReceiptVenmoPay } from '@/components/ReceiptVenmoPay'
 import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { formatTagDisplayLabel, nailTechniqueLabel } from '@/lib/constants'
 import { getPublicReceipt } from '@/lib/queries'
+import { VENMO_HANDLE } from '@/lib/venmo'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,7 +52,11 @@ export default async function ReceiptPage({
             </span>
           ))}
         </div>
-        <ReceiptActions title={receipt.title} />
+        <div className="receipt-actions">
+          <ReceiptVenmoPay title={receipt.title} amountCents={receipt.priceCents} />
+          <ReceiptActions title={receipt.title} />
+        </div>
+        <p className="meta">@{VENMO_HANDLE}</p>
       </article>
     </div>
   )
