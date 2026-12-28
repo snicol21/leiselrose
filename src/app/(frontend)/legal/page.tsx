@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { LegalHashScroll } from '@/components/LegalHashScroll'
 import { LegalJumpNav } from '@/components/LegalJumpNav'
 import { SITE_NAME } from '@/lib/site'
@@ -23,7 +22,6 @@ export default function LegalPage() {
   return (
     <article className="legal-page">
       <LegalHashScroll />
-      <BackBreadcrumbBar currentLabel="Legal" fallbackHref="/" />
       <p className="kicker">Leisel Rose</p>
       <h1 className="page-title">Legal notes</h1>
       <p className="lede">

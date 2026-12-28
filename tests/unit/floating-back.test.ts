@@ -131,6 +131,8 @@ describe('floating back overlay and chrome wiring', () => {
   it('mounts an accessible mirrored control beside BackToTop', () => {
     expect(LAYOUT).toContain('<FloatingBack />')
     expect(LAYOUT).toContain('<BackToTop />')
+    expect(LAYOUT).toContain('<BackBreadcrumbPathMemory />')
+    expect(LAYOUT).not.toContain('BackBreadcrumbBar')
     expect(FLOATING_BACK).toContain('type="button"')
     expect(FLOATING_BACK).toContain('aria-label="Go back"')
     expect(FLOATING_BACK).toContain('router.back()')

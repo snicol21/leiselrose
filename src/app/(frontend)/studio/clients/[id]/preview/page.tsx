@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation'
-import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { getPayloadClient } from '@/lib/payload'
 import { getFullName, greetingFirstName } from '@/lib/names'
@@ -39,7 +38,6 @@ export default async function PreviewClientPage({
 
   return (
     <>
-      <BackBreadcrumbBar currentLabel={getFullName(client)} fallbackHref={`/studio/clients/${client.id}`} />
       <div className="preview-banner" role="status">
         <p>Previewing client view for {getFullName(client)}</p>
       </div>

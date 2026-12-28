@@ -390,30 +390,31 @@ export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
     })
     expect(scrolled, `${jump.label} scrolled the inner root`).toBeGreaterThan(40)
     const headingTop = await heading.evaluate((node) => node.getBoundingClientRect().top)
-    const barBottom = await page.locator('.back-breadcrumb-bar').evaluate((node) => node.getBoundingClientRect().bottom)
-    expect(headingTop, `${jump.label} heading clears the breadcrumb`).toBeGreaterThanOrEqual(barBottom)
+    const headerBottom = await page.locator('.site-header').evaluate((node) => node.getBoundingClientRect().bottom)
+    expect(headingTop, `${jump.label} heading clears the header`).toBeGreaterThanOrEqual(headerBottom)
+    await expect(page.locator('.back-breadcrumb-bar')).toHaveCount(0)
     await expect
       .poll(async () => {
         return page.evaluate((sectionId) => {
           const heading = document.getElementById(sectionId)
-          const bar = document.querySelector('.back-breadcrumb-bar')
+          const header = document.querySelector('.site-header')
           const section = heading?.closest('.legal-section')
           const previous = section?.previousElementSibling
           const last = previous?.lastElementChild ?? previous
-          const barBox = bar?.getBoundingClientRect()
-          if (!barBox || !last) return false
+          const headerBox = header?.getBoundingClientRect()
+          if (!headerBox || !last) return false
           const range = document.createRange()
           range.selectNodeContents(last)
           const rects = [...range.getClientRects()]
           const lastBox = rects[rects.length - 1] ?? last.getBoundingClientRect()
           const overlaps =
-            lastBox.bottom > barBox.top &&
-            lastBox.top < barBox.bottom &&
-            lastBox.right > barBox.left &&
-            lastBox.left < barBox.right
-          return !overlaps && lastBox.top >= barBox.bottom
+            lastBox.bottom > headerBox.top &&
+            lastBox.top < headerBox.bottom &&
+            lastBox.right > headerBox.left &&
+            lastBox.left < headerBox.right
+          return !overlaps && lastBox.top >= headerBox.bottom
         }, jump.id)
-      }, `${jump.label} previous line clears the breadcrumb`)
+      }, `${jump.label} previous line clears the header`)
       .toBe(true)
     await page.waitForTimeout(250)
     await assertNoStuckRouteChrome(page)
