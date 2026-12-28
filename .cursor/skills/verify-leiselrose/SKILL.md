@@ -28,6 +28,10 @@ Any PR that touches a shared shell file, UI layout, or PWA chrome must verify ph
 - `src/components/ChunkLoadRecovery.tsx`
 - `src/components/ServiceWorkerRegister.tsx`
 - `src/components/OfflineBanner.tsx`
+- `src/components/SiteHeaderClient.tsx`
+- `src/components/FloatingBack.tsx`
+- `src/components/BackToTop.tsx`
+- `src/components/BackBreadcrumbPathMemory.tsx`
 - `src/app/(frontend)/studio/layout.tsx`
 - `public/sw.js`
 - `public/offline.html`
@@ -38,6 +42,8 @@ Pass means:
 1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Phone and standalone PWA scroll the document (`window` / `document.scrollingElement`). `.site-scroll` is a layout column, not an `overflow-y: auto` scroller. `html`/`body` keep `overflow-x: clip` and do not use `overflow: hidden` except during an overlay lock.
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: sticky header, document scroll, footer, and a fixed Studio tab bar when signed in as staff.
 3. On `/legal`, tapping Privacy, SMS Policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
+4. Home (`/`) hides `.floating-back`. Every other frontend route shows the bottom-left `Go back` button. Public pages sit the button about 16px above the viewport bottom. Studio routes sit it above `.studio-nav`. There is no visible `.back-breadcrumb-bar`.
+5. Lookbook to Home to Lookbook restores `window.scrollY`. Console, page, and unhandled errors stay empty, including `Illegal invocation`.
 
 `pnpm verify:pwa` is the on-demand harness for that live pass. It is not part of default CI. One command runs desktop Chromium at 1440x900, mobile WebKit at 390x844, and standalone PWA emulation together. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
 
@@ -73,7 +79,7 @@ Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-s
 Read-only checks, in order:
 
 1. `pnpm check:hygiene` exits 0 (knip, jscpd, zero U+2014).
-2. `pnpm test` exits 0.
+2. `pnpm test` exits 0. Live Studio card checks in that suite need a warm `http://localhost:3000`. If they fail on a cold start, launch the app, wait until `/studio/sets` compiles, and re-run.
 3. If a live instance is in scope: `curl -sf http://localhost:3000` returns HTML that includes `site-shell` and `data-scroll-root`.
 4. `public/brand/leisel-rose-wordmark.png` and `public/icons/icon-512.png` exist and are non-empty.
 5. If Studio is in scope, a staff session can open `/studio`. Logged-out `/studio` redirects to `/login?next=/studio`.
@@ -102,9 +108,19 @@ PLAYWRIGHT_BASE_URL=https://your-preview.vercel.app pnpm verify:pwa
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 ```
 
-Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. `tests/pwa/pwa-navigation.spec.ts` also toggles `/login` and checks `/sw.js`, API `Cache-Control`, and media Range. Studio `/studio` and `/studio/sets` run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`.
+Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. `tests/pwa/pwa-navigation.spec.ts` also toggles `/login` and checks `/sw.js`, API `Cache-Control`, media Range, and Lookbook to Home scroll restoration. Studio `/studio`, `/studio/sets`, and Studio floating-back checks run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`.
 
-Without staff auth, `pnpm verify:pwa` runs 14 passing checks and skips 4 Studio visual tests. With staff auth it should run 18 checks. Current `main` applies staff cookies to every `pwa-navigation.spec.ts` test when staff storage exists, so the public rapid-toggle check looks for `Sign in` and fails. Until that product test is fixed, run public navigation without staff storage, then run Studio visual checks with staff storage.
+`pnpm verify:pwa` currently lists 26 checks. Without staff auth it should pass 18 and skip 8 Studio checks. With staff auth it should run all 26. Public rapid-toggle tests clear storage state, so staff cookies no longer hide `Sign in`.
+
+Desktop lookbook media health requires at least one featured video. `SEED_DEMO=true pnpm seed:demo` seeds still photos only. `ALLOW_TEST_SEED=true pnpm seed:integration` adds `ITEST Lookbook Clip`.
+
+Current product harness gaps, confirmed on local `main` after native document scroll:
+
+- Public floating-back checks still measure `shellBottom - backBottom` against `.site-shell`. After document scroll, `.site-shell` grows with the page, so a correctly placed button can fail that assertion. Live proof is the viewport gap: `window.innerHeight - backButton.bottom` near 16px on public pages.
+- Studio `/studio` shell checks compare floating-back and back-to-top bottoms immediately after scroll. Back-to-top can still be mid-fade (`opacity` near 0, 10px lower) for about two seconds. Wait until `.back-to-top.is-visible` has opacity 1 before judging alignment.
+- Followed `/login?_rsc=` flights currently land on `Cache-Control: no-store`. The first `/login` document response still sends `private, no-store`.
+
+If those harness assertions fail, re-check the live viewport, fade, and header behavior before calling the UI broken. Do not edit product tests in a verification-skill-only change.
 
 Screenshots land in `VERIFY_PWA_ARTIFACT_DIR`, else `/opt/cursor/artifacts/verify-pwa` when that artifacts root exists, else `test-results/verify-pwa`. Install browsers once with `pnpm exec playwright install chromium webkit` if they are missing. Do not add those browser binaries to GitHub Actions CI.
 
@@ -121,9 +137,12 @@ Phone width already triggers the shared shell through `@media (max-width: 768px)
 Stable handles:
 
 - Home CTA: role link `Explore the lookbook`
-- Lookbook search: `#lookbook-search`
+- Header: logo `Leisel Rose home`, `Lookbook`, signed-in `My Nails`, logged-out `Sign in`, phone `Menu`
+- Lookbook search: `#lookbook-search`. After typing, wait for `?q=` because the field is URL-controlled.
+- Lookbook and Studio colors: button `Colors` or `+ Colors`, sheet title `Colors`
 - Legal jumps: `.legal-jump` links named `Privacy`, `SMS Policy`, `Terms`
-- Scroll root: document scrolling (`window.scrollY`). `[data-scroll-root]` remains the shared page column.
+- Floating back: button `Go back` (`.floating-back`)
+- Scroll root: document scrolling (`window.scrollY`). `[data-scroll-root]` remains the shared page column. `.site-scroll` `scrollTop` stays 0.
 - Studio gate: `.studio-shell` and kicker `Studio admin`
 - Sign in heading: `Sign in`
 
@@ -143,6 +162,8 @@ Capture the action and the resulting state.
 Store live artifacts under `/tmp/verify-leiselrose-$RUN_ID/` or `/opt/cursor/artifacts/`. Cleanup never deletes that directory.
 
 Mocks are allowed only at existing production boundaries: Twilio or Resend dry-run when those providers are unset or when `SMS_DRY_RUN` / `EMAIL_DRY_RUN` / `INTEGRATION_TEST_MODE` is set outside production, local `/media` when Blob is unset.
+
+Direct Vercel Blob uploads need `BLOB_READ_WRITE_TOKEN`. Local proof without that token: staff `GET /api/studio/media/blob` returns `{ enabled: false }`, anonymous GET returns 401, and set forms fall back to multipart `/media` uploads. Live Blob PUT proof is `verified-unreachable` until that token is set.
 
 ## Cleanup
 
@@ -172,7 +193,7 @@ These checks encode recurring regressions:
 5. Manifest `id` and `scope` stay `/` (`src/app/manifest.ts`).
 6. API JSON and auth redirects send `Cache-Control: private, no-store` (`src/lib/pwa-cache-headers.ts`, `src/proxy.ts`). Auth redirects also send `Vary: Cookie`.
 
-Phone and standalone PWA use native document scrolling. The unit test fails if a page or page stylesheet adds `-webkit-overflow-scrolling: touch`.
+Phone and standalone PWA use native document scrolling. The unit test fails if a page or page stylesheet adds `-webkit-overflow-scrolling: touch`. Lookbook to Home scroll restoration reads and writes `window.scrollY`. `src/lib/route-scroll.ts` binds `scrollTo` on the node or window so restoration cannot throw `Illegal invocation`.
 
 ## Rule table
 
