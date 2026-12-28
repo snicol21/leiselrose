@@ -6,6 +6,7 @@ import { DisclosureChevron } from './DisclosureChevron'
 import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
+import { StudioSetVisibilityFields } from './StudioSetVisibilityFields'
 import { persistToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
@@ -253,6 +254,7 @@ export function LogSetForm({
         />
         <p className="meta">Tap a photo to adjust crop and zoom. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
       </div>
+      <StudioSetVisibilityFields disabled={pending} />
       <div className="field">
         <label htmlFor="clientId">Client</label>
         <select
@@ -301,9 +303,6 @@ export function LogSetForm({
           <input id="tip" name="tip" type="number" inputMode="decimal" min={0} step="0.01" placeholder="Amount" enterKeyHint="next" />
         </div>
       </div>
-      <label>
-        <input type="checkbox" name="featuredInLookbook" /> Feature in Lookbook
-      </label>
       {clientId ? (
         <>
           <label>
@@ -370,9 +369,6 @@ export function LogSetForm({
             vibeTagsName="vibeTags"
             studioTagsName="tags"
           />
-          <label>
-            <input type="checkbox" name="leiselsPick" /> Leisel&apos;s Pick
-          </label>
           <div className="field">
             <label htmlFor="notes">Leisel&apos;s notes</label>
             <textarea id="notes" name="notes" rows={3} />

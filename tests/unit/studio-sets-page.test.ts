@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
+
 import { StudioSetsBrowser } from '../../src/components/StudioSetsBrowser'
 import type { StudioSetRecord } from '../../src/lib/studio-sets'
 import {
@@ -137,5 +142,23 @@ describe('StudioSetsBrowser header', () => {
     expect(html).toContain('Unassigned (1)')
     expect(html).toContain('Needs photos (1)')
     expect(html).toContain('aria-label="Set filters"')
+  })
+
+  it('puts a quick Lookbook toggle on each set card and keeps local list state in sync', () => {
+    const html = renderBrowser([
+      makeSet(1, { featuredInLookbook: true }),
+      makeSet(2, { featuredInLookbook: false }),
+      makeSet(3, { featuredInLookbook: false, photos: [] }),
+    ])
+    expect(html).toContain('In Lookbook')
+    expect(html).toContain('Add to Lookbook')
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).toContain('aria-pressed="false"')
+    expect(html).toContain('Add a photo first')
+    expect(html).not.toContain('tag is-highlight')
+    expect(BROWSER).toContain('StudioLookbookToggle')
+    expect(BROWSER).toContain('setLocalSets')
+    expect(BROWSER).toContain('featuredInLookbook')
+    expect(BROWSER).not.toContain('\u2014')
   })
 })

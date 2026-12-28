@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, SkeletonScreen, StudioSetListSkeleton } from './Skeleton'
+import { StudioLookbookToggle } from './StudioLookbookToggle'
 import { StudioSetRow } from './StudioSetRow'
 import styles from './StudioSetsBrowser.module.css'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
@@ -60,9 +61,15 @@ export function StudioSetsBrowser({
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StudioSetTriageFilter>('all')
   const [sort, setSort] = useState<'newest' | 'loved'>(initialSort)
+  const [localSets, setLocalSets] = useState(sets)
+  const [sourceSets, setSourceSets] = useState(sets)
+  if (sets !== sourceSets) {
+    setSourceSets(sets)
+    setLocalSets(sets)
+  }
   const scopedSets = useMemo(
-    () => (clientId == null ? sets : sets.filter((set) => set.clientId === clientId)),
-    [clientId, sets],
+    () => (clientId == null ? localSets : localSets.filter((set) => set.clientId === clientId)),
+    [clientId, localSets],
   )
   const counts = useMemo(() => studioSetTriageCounts(scopedSets), [scopedSets])
   const activeFilter = resolveStudioSetTriageFilter(filter, counts)
@@ -105,7 +112,7 @@ export function StudioSetsBrowser({
   )
 
   function emptyCopy() {
-    if (!sets.length) {
+    if (!localSets.length) {
       return {
         title: 'No sets yet',
         body: 'Log a finished set to start the studio history.',
@@ -248,6 +255,18 @@ export function StudioSetsBrowser({
               vibeTags={set.vibeTags}
               heartCount={set.heartCount}
               headingLevel={2}
+              lookbookControl={
+                <StudioLookbookToggle
+                  setId={set.id}
+                  featuredInLookbook={set.featuredInLookbook}
+                  photoCount={set.photos.length}
+                  onChanged={(featuredInLookbook) => {
+                    setLocalSets((current) =>
+                      current.map((item) => (item.id === set.id ? { ...item, featuredInLookbook } : item)),
+                    )
+                  }}
+                />
+              }
             >
               <>
                 <p className="meta">
@@ -258,11 +277,6 @@ export function StudioSetsBrowser({
                 <p className="meta">
                   {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
                 </p>
-                {set.featuredInLookbook ? (
-                  <div className="tag-row">
-                    <span className="tag is-highlight">Lookbook</span>
-                  </div>
-                ) : null}
               </>
             </StudioSetRow>
           ))}

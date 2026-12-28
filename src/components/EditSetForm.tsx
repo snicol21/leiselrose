@@ -6,6 +6,7 @@ import { DisclosureChevron } from './DisclosureChevron'
 import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
+import { StudioSetVisibilityFields } from './StudioSetVisibilityFields'
 import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
@@ -510,6 +511,16 @@ export function EditSetForm({
         <p className="meta">Tap a photo to adjust crop and zoom. Drag the grip to reorder. Slot 1 is the cover. Short MP4, MOV, or WebM clips from Camera Roll, up to 25 MB each.</p>
       </section>
 
+      <section className="panel stack">
+        <StudioSetVisibilityFields
+          featuredInLookbook={featuredInLookbook}
+          leiselsPick={leiselsPick}
+          onFeaturedInLookbookChange={setFeaturedInLookbook}
+          onLeiselsPickChange={setLeiselsPick}
+          disabled={pending}
+        />
+      </section>
+
       <form id="edit-set-form" className="panel stack" onSubmit={saveFields}>
         <h2>Set details</h2>
         <div className="field">
@@ -566,14 +577,6 @@ export function EditSetForm({
             />
           </div>
         </div>
-        <label>
-          <input
-            type="checkbox"
-            checked={featuredInLookbook}
-            onChange={(event) => setFeaturedInLookbook(event.target.checked)}
-          />
-          Feature in Lookbook
-        </label>
         <details className="set-more">
           <summary className="disclosure-toggle">
             More details
@@ -622,14 +625,6 @@ export function EditSetForm({
               }}
               disabled={pending}
             />
-            <label>
-              <input
-                type="checkbox"
-                checked={leiselsPick}
-                onChange={(event) => setLeiselsPick(event.target.checked)}
-              />
-              Leisel&apos;s Pick
-            </label>
             <div className="field">
               <label htmlFor="notes">Leisel&apos;s notes</label>
               <textarea id="notes" rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />

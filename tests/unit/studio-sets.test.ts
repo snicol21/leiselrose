@@ -5,9 +5,11 @@ import {
   dollarsToCents,
   freeformTagsOf,
   fromDateInputValue,
+  isLookbookOnlyPatch,
   isTagsOnlyPatch,
   joinFreeformTags,
   parseFreeformTags,
+  parseLookbookOnlyPatch,
   parseSetUpdate,
   parseTagsOnlyPatch,
   reorderPhotoIds,
@@ -75,6 +77,17 @@ describe('studio set editing helpers', () => {
       vibeTags: [{ tag: 'glossy' }],
     })
     expect(parseTagsOnlyPatch({ tags: 'chrome' }).error).toMatch(/studio tags/)
+  })
+
+  it('accepts a lookbook-only patch and rejects mixed or non-boolean payloads', () => {
+    expect(isLookbookOnlyPatch({ featuredInLookbook: true })).toBe(true)
+    expect(isLookbookOnlyPatch({ featuredInLookbook: false })).toBe(true)
+    expect(isLookbookOnlyPatch({ featuredInLookbook: true, title: 'Set' })).toBe(false)
+    expect(isLookbookOnlyPatch({ tags: ['chrome'] })).toBe(false)
+    expect(isLookbookOnlyPatch({})).toBe(false)
+    expect(parseLookbookOnlyPatch({ featuredInLookbook: true }).data).toEqual({ featuredInLookbook: true })
+    expect(parseLookbookOnlyPatch({ featuredInLookbook: false }).data).toEqual({ featuredInLookbook: false })
+    expect(parseLookbookOnlyPatch({ featuredInLookbook: 'on' }).error).toMatch(/Lookbook/)
   })
 
   it('reorders photos and can promote a cover image', () => {

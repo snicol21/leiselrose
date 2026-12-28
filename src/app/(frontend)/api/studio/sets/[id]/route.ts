@@ -3,10 +3,14 @@ import { clearAppointmentLinksForSet, unlinkSetAppointmentIfClientChanged } from
 import { withLockedRows } from '@/lib/db-lock'
 import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
+import { lookbookPhotoRequiredError } from '@/lib/studio-lookbook'
 import {
+  isLookbookOnlyPatch,
   isTagsOnlyPatch,
+  parseLookbookOnlyPatch,
   parseSetUpdate,
   parseTagsOnlyPatch,
+  photoIdsOf,
   relationId,
   toStudioSetRecord,
 } from '@/lib/studio-sets'
@@ -33,8 +37,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const previousClientId = relationId(set.client)
 
-  if (!isTagsOnlyPatch(body) && !updatedAtMatches(set.updatedAt, body.updatedAt)) {
+  const lookbookOnly = isLookbookOnlyPatch(body)
+
+  if (!isTagsOnlyPatch(body) && !lookbookOnly && !updatedAtMatches(set.updatedAt, body.updatedAt)) {
     return jsonError(STALE_SET_UPDATE_ERROR, 409)
+  }
+
+  if (lookbookOnly) {
+    const parsed = parseLookbookOnlyPatch(body)
+    if (!parsed.data) return jsonError(parsed.error || 'Could not update Lookbook.')
+    const photoError = lookbookPhotoRequiredError(parsed.data.featuredInLookbook, photoIdsOf(set).length)
+    if (photoError) return jsonError(photoError)
+    const updated = await payload.update({
+      collection: 'nail-sets',
+      id,
+      overrideAccess: true,
+      depth: 1,
+      data: { featuredInLookbook: parsed.data.featuredInLookbook },
+    })
+    revalidateStudioPaths({ setId: id, clientId: previousClientId })
+    return NextResponse.json({ set: toStudioSetRecord(updated as NailSet) })
   }
 
   if (isTagsOnlyPatch(body)) {

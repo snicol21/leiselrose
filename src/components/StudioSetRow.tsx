@@ -21,6 +21,7 @@ export function StudioSetRow({
   vibeTags = [],
   headingLevel = 2,
   heartCount = 0,
+  lookbookControl,
   children,
 }: {
   id: number
@@ -45,6 +46,7 @@ export function StudioSetRow({
   vibeTags?: string[]
   headingLevel?: 2 | 3
   heartCount?: number
+  lookbookControl?: ReactNode
   children?: ReactNode
 }) {
   const money = formatStudioSetListMoney(priceCents, tipCents)
@@ -76,6 +78,7 @@ export function StudioSetRow({
           </Link>
         </Heading>
         {children}
+        {lookbookControl ? <div className={styles.lookbookControl}>{lookbookControl}</div> : null}
         {heartCount >= 1 ? (
           <p className="studio-heart-pill">
             {heartCount === 1 ? '1 heart' : `${heartCount} hearts`}
