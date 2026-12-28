@@ -10,7 +10,7 @@ function canMeasureSafeArea(): boolean {
   )
 }
 
-export function measureSafeAreaInsetBottom(): number {
+function measureSafeAreaInsetBottom(): number {
   if (!canMeasureSafeArea()) return 0
   const probe = document.createElement('div')
   probe.setAttribute('aria-hidden', 'true')
@@ -29,7 +29,7 @@ function canWriteSafeAreaVar(): boolean {
   )
 }
 
-export function readPublishedSafeAreaInsetBottom(): number {
+function readPublishedSafeAreaInsetBottom(): number {
   if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return 0
   try {
     const raw = getComputedStyle(document.documentElement).getPropertyValue(SAFE_AREA_BOTTOM_VAR).trim()
