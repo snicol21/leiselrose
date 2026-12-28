@@ -13,6 +13,7 @@ import { OfflineBanner } from '@/components/OfflineBanner'
 import { PwaStandaloneScript } from '@/components/PwaStandaloneScript'
 import { RoutePaintRecovery } from '@/components/RoutePaintRecovery'
 import { RouteProgress } from '@/components/RouteProgress'
+import { SafeAreaInsets } from '@/components/SafeAreaInsets'
 import { ScrollToTopOnRouteChange } from '@/components/ScrollToTopOnRouteChange'
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
 import { ToastProvider } from '@/components/ToastProvider'
@@ -141,6 +142,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             <BackBreadcrumbPathMemory />
           </div>
         </ToastProvider>
+        <SafeAreaInsets />
         <FixedChromeSync />
       </body>
     </html>

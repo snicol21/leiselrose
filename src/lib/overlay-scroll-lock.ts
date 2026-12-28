@@ -1,3 +1,5 @@
+import { freezeSafeAreaInsetBottom, publishSafeAreaInsetBottom } from '@/lib/safe-area-insets'
+
 const LOCK_CLASS = 'is-overlay-open'
 
 type SavedLock = {
@@ -32,6 +34,9 @@ export function lockOverlayScroll(): () => void {
       bodyWidth: body.style.width,
       scrollY,
     }
+    // iOS Safari and standalone PWAs can collapse env(safe-area-inset-bottom)
+    // when the overlay lock sets a fixed body. Freeze the live inset first.
+    freezeSafeAreaInsetBottom()
     html.classList.add(LOCK_CLASS)
     html.style.overflow = 'hidden'
     body.style.overflow = 'hidden'
@@ -57,5 +62,14 @@ export function lockOverlayScroll(): () => void {
     const restoreY = saved.scrollY
     saved = null
     window.scrollTo(0, restoreY)
+    // iOS can restore env(safe-area-inset-bottom) a beat after the lock lifts.
+    publishSafeAreaInsetBottom()
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(() => publishSafeAreaInsetBottom())
+    }
+    if (typeof window.setTimeout === 'function') {
+      window.setTimeout(() => publishSafeAreaInsetBottom(), 50)
+      window.setTimeout(() => publishSafeAreaInsetBottom(), 300)
+    }
   }
 }

@@ -138,12 +138,12 @@ describe('floating chrome spacing rules', () => {
   it('lifts studio back-to-top and toasts above the mobile tab bar', () => {
     const mobile = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
     expect(mobile).toContain(
-      'body.has-studio-nav .back-to-top,\n  .site-shell:has(.studio-nav) .back-to-top,\n  body.has-studio-nav .floating-back,\n  .site-shell:has(.studio-nav) .floating-back {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
+      'body.has-studio-nav .back-to-top,\n  .site-shell:has(.studio-nav) .back-to-top,\n  body.has-studio-nav .floating-back,\n  .site-shell:has(.studio-nav) .floating-back {\n    bottom: calc(74px + max(10px, var(--safe-area-bottom)));\n  }',
     )
     expect(mobile).toContain(
-      'body.has-studio-nav .toast-stack,\n  .site-shell:has(.studio-nav) .toast-stack {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
+      'body.has-studio-nav .toast-stack,\n  .site-shell:has(.studio-nav) .toast-stack {\n    bottom: calc(74px + max(10px, var(--safe-area-bottom)));\n  }',
     )
-    expect(mobile).not.toContain('bottom: calc(64px + max(10px, env(safe-area-inset-bottom, 0px)));')
+    expect(mobile).not.toContain('bottom: calc(64px + max(10px, var(--safe-area-bottom)));')
   })
 
   it('uses the same horizontal edge inset for floating back and back-to-top', () => {
@@ -158,7 +158,7 @@ describe('floating chrome spacing rules', () => {
     expect(GLOBALS).toContain(
       '.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }',
     )
-    expect(GLOBALS).toContain('bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);')
+    expect(GLOBALS).toContain('bottom: calc(var(--safe-area-bottom) + 0.75rem);')
     expect(GLOBALS).toContain('.floating-back { display: none; }')
     expect(GLOBALS).toContain('html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }')
     expect(GLOBALS).not.toContain('.back-to-top { right: max(16px, env(safe-area-inset-right, 0px)); }')

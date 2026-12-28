@@ -140,7 +140,7 @@ describe('floating back overlay and chrome wiring', () => {
     expect(FLOATING_BACK).toContain('router.push(action.href)')
     expect(FLOATING_BACK).not.toContain('\u2014')
     expect(GLOBALS).toContain('.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }')
-    expect(GLOBALS).toContain('bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);')
+    expect(GLOBALS).toContain('bottom: calc(var(--safe-area-bottom) + 0.75rem);')
     expect(GLOBALS).toContain('html.is-overlay-open .floating-back')
     expect(GLOBALS).toContain('.site-shell:has(.sticky-save) .floating-back')
   })
