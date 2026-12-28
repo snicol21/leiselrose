@@ -13,6 +13,13 @@ import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
 import { appendStudioMediaUploads } from '@/lib/video-poster'
 import { framingIsDefault, type PhotoFraming } from '@/lib/photo-framing'
+import {
+  studioDirectUploadAvailable,
+  studioDirectUploadError,
+  uploadStudioMediaDirect,
+} from '@/lib/studio-blob-client'
+import { readStudioResponse, studioNetworkErrorMessage } from '@/lib/studio-http'
+import { studioSetCreateJsonFromForm } from '@/lib/studio-set-request'
 import { receiptSmsBlockReason, type StudioClientOption } from '@/lib/receipt-sms'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import { todayLocalDateInputValue } from '@/lib/studio-sets'
@@ -49,6 +56,7 @@ export function LogSetForm({
   const formRef = useRef<HTMLFormElement>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [progress, setProgress] = useState('')
   const [dirty, setDirty] = useState(false)
   const [tags, setTags] = useState<NailSetTag[]>([])
   const [colorTags, setColorTags] = useState<string[]>([])
@@ -87,6 +95,7 @@ export function LogSetForm({
     setCompletedAtOverride(null)
     setSendReceiptSms(false)
     setError('')
+    setProgress('')
     setDirty(false)
   }
 
@@ -94,56 +103,84 @@ export function LogSetForm({
     event.preventDefault()
     setPending(true)
     setError('')
+    setProgress(photos.length ? 'Preparing photos...' : 'Saving set...')
     const form = event.currentTarget
     const data = new FormData(form)
     data.delete('photos')
     data.delete('posters')
-    await appendStudioMediaUploads(
-      data,
-      photos.map((photo) => photo.file),
-    )
     if (!receiptSmsChecked) data.delete('sendReceiptSms')
     const title = String(data.get('title') || 'set')
-    const mediaError = validateStudioMediaFiles(photos.map((photo) => photo.file))
+    const files = photos.map((photo) => photo.file)
+    const mediaError = validateStudioMediaFiles(files)
     if (mediaError) {
       setPending(false)
+      setProgress('')
       setError(mediaError)
       return
     }
-    const response = await fetch('/api/studio/sets', {
-      method: 'POST',
-      credentials: 'include',
-      body: data,
-    })
-    const payload = await response.json().catch(() => ({}))
-    setPending(false)
-    if (!response.ok) {
-      setError(payload.error || 'Could not save this set.')
-      return
-    }
-    const createdId = payload.id
-    if (createdId && photos.some((photo) => !framingIsDefault(photo))) {
-      const detail = await fetch(`/api/studio/sets/${createdId}`, { credentials: 'include' })
-      const detailPayload = await detail.json().catch(() => ({}))
-      const savedPhotos = Array.isArray(detailPayload.set?.photos) ? detailPayload.set.photos : []
-      for (const [index, photo] of photos.entries()) {
-        if (framingIsDefault(photo) || !savedPhotos[index]?.id) continue
-        await fetch(`/api/studio/sets/${createdId}/photos/${savedPhotos[index].id}`, {
-          method: 'PATCH',
+    try {
+      let response: Response
+      if (files.length && (await studioDirectUploadAvailable())) {
+        const media = await uploadStudioMediaDirect(files, setProgress)
+        setProgress('Saving set...')
+        response = await fetch('/api/studio/sets', {
+          method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            focalX: photo.focalX,
-            focalY: photo.focalY,
-            focalZoom: photo.focalZoom,
-          }),
+          body: JSON.stringify(studioSetCreateJsonFromForm(data, media)),
+        })
+      } else {
+        if (files.length) {
+          setProgress(files.length === 1 ? 'Uploading photo 1 of 1...' : `Uploading ${files.length} photos...`)
+          await appendStudioMediaUploads(data, files)
+        }
+        setProgress('Saving set...')
+        response = await fetch('/api/studio/sets', {
+          method: 'POST',
+          credentials: 'include',
+          body: data,
         })
       }
+      const result = await readStudioResponse(response, 'Could not save this set.')
+      if (!result.ok) {
+        setPending(false)
+        setProgress('')
+        setError(result.error)
+        return
+      }
+      const createdId = result.payload.id
+      if (createdId && photos.some((photo) => !framingIsDefault(photo))) {
+        setProgress('Saving photo framing...')
+        const detail = await fetch(`/api/studio/sets/${createdId}`, { credentials: 'include' })
+        const detailResult = await readStudioResponse(detail, 'Could not save this set.')
+        const savedPhotos = Array.isArray((detailResult.payload.set as { photos?: Array<{ id?: number }> } | undefined)?.photos)
+          ? ((detailResult.payload.set as { photos: Array<{ id?: number }> }).photos)
+          : []
+        for (const [index, photo] of photos.entries()) {
+          if (framingIsDefault(photo) || !savedPhotos[index]?.id) continue
+          await fetch(`/api/studio/sets/${createdId}/photos/${savedPhotos[index].id}`, {
+            method: 'PATCH',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              focalX: photo.focalX,
+              focalY: photo.focalY,
+              focalZoom: photo.focalZoom,
+            }),
+          })
+        }
+      }
+      setDirty(false)
+      setPending(false)
+      setProgress('')
+      persistToast(`Set saved · ${title}`)
+      router.push(`/studio/sets/${createdId}`)
+      router.refresh()
+    } catch (error) {
+      setPending(false)
+      setProgress('')
+      setError(studioDirectUploadError(error, studioNetworkErrorMessage('Could not save this set.')))
     }
-    setDirty(false)
-    persistToast(`Set saved · ${title}`)
-    router.push(`/studio/sets/${createdId}`)
-    router.refresh()
   }
 
   return (
@@ -343,13 +380,18 @@ export function LogSetForm({
           </div>
         </div>
       </details>
+      {progress ? (
+        <p className="meta" role="status" aria-live="polite">
+          {progress}
+        </p>
+      ) : null}
       {error ? (
         <p className="error" role="alert">
           {error}
         </p>
       ) : null}
       <button className="btn btn-primary" type="submit" disabled={pending}>
-        {pending ? 'Saving...' : 'Save finished set'}
+        {pending ? progress || 'Saving...' : 'Save finished set'}
       </button>
       <StickySaveBar dirty={dirty} pending={pending} formId="log-set-form" onDiscard={discardChanges} />
     </form>
