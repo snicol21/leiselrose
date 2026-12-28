@@ -1720,6 +1720,8 @@ button.studio-nav-link {
   border: 0;
   background: rgb(11 10 12 / 0.72);
   cursor: pointer;
+  touch-action: none;
+  overscroll-behavior: contain;
 }
 .studio-more-sheet {
   position: relative;
@@ -1727,8 +1729,11 @@ button.studio-nav-link {
   display: grid;
   gap: 10px;
   width: min(100%, 440px);
+  max-height: 100%;
   margin: 0 auto;
   padding: 14px 12px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   background:

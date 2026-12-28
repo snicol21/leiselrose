@@ -6,6 +6,7 @@ import { overlayPathAfterNavigation } from '../../src/lib/menu'
 const ROOT = path.resolve(__dirname, '../..')
 const STUDIO_NAV = readFileSync(path.join(ROOT, 'src/components/StudioNav.tsx'), 'utf8')
 const HEADER = readFileSync(path.join(ROOT, 'src/components/SiteHeaderClient.tsx'), 'utf8')
+const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
 function openThenNavigate(startPath: string, nextPath: string, returnPath = startPath) {
   let openForPath: string | null = startPath
@@ -52,6 +53,19 @@ describe('Studio More menu route reset', () => {
     expect(STUDIO_NAV).toContain('usePresence(')
     expect(STUDIO_NAV).toContain('onStudio ? SURFACE_TRANSITION_MS : 0')
     expect(STUDIO_NAV).not.toContain('\u2014')
+  })
+
+  it('opens More without locking document scroll or mutating root styles', () => {
+    expect(STUDIO_NAV).not.toContain('useOverlayScrollLock')
+    expect(STUDIO_NAV).not.toContain('lockOverlayScroll')
+    expect(GLOBALS).toContain(
+      '.studio-more-backdrop {\n  position: absolute;\n  inset: 0;\n  min-width: 0;\n  min-height: 0;\n  border: 0;\n  background: rgb(11 10 12 / 0.72);\n  cursor: pointer;\n  touch-action: none;\n  overscroll-behavior: contain;\n}',
+    )
+    expect(GLOBALS).toContain('max-height: 100%;')
+    expect(GLOBALS).toContain(
+      '.studio-more-sheet {\n  position: relative;\n  z-index: 1;\n  display: grid;\n  gap: 10px;\n  width: min(100%, 440px);\n  max-height: 100%;\n  margin: 0 auto;\n  padding: 14px 12px 12px;\n  overflow: auto;\n  overscroll-behavior: contain;',
+    )
+    expect(GLOBALS).not.toContain('\u2014')
   })
 })
 
