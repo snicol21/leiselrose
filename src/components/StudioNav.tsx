@@ -7,6 +7,7 @@ import { useDialogFocus } from '@/components/useDialogFocus'
 import { useOverlayScrollLock } from '@/components/useOverlayScrollLock'
 import { usePresence } from '@/components/usePresence'
 import { overlayPathAfterNavigation } from '@/lib/menu'
+import { handlePrimaryNavClick } from '@/lib/route-scroll'
 import { presenceClassName, SURFACE_TRANSITION_MS } from '@/lib/surface-transition'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
 import {
@@ -40,7 +41,10 @@ function StudioNavItem({
       href={link.href}
       className={`studio-nav-link${active ? ' is-active' : ''}`}
       aria-current={active ? 'page' : undefined}
-      onClick={onNavigate}
+      onClick={(event) => {
+        handlePrimaryNavClick(event, link.href)
+        onNavigate?.()
+      }}
     >
       <span className="studio-nav-label">
         {link.label}
@@ -170,7 +174,10 @@ export function StudioNav() {
                     href={link.href}
                     className={`studio-more-link${active ? ' is-active' : ''}`}
                     aria-current={active ? 'page' : undefined}
-                    onClick={closeMore}
+                    onClick={(event) => {
+                      handlePrimaryNavClick(event, link.href)
+                      closeMore()
+                    }}
                   >
                     <span>{link.label}</span>
                     {showBadge ? (
@@ -180,7 +187,15 @@ export function StudioNav() {
                 )
               })}
               {STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => (
-                <Link key={link.href} href={link.href} className="studio-more-link" onClick={closeMore}>
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className="studio-more-link"
+                  onClick={(event) => {
+                    handlePrimaryNavClick(event, link.href)
+                    closeMore()
+                  }}
+                >
                   <span>{link.label}</span>
                 </Link>
               ))}

@@ -3,6 +3,8 @@
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import {
+  clearNavScrollToTop,
+  consumeNavScrollToTop,
   getActiveScrollTop,
   isRouteScrollPending,
   readRouteScroll,
@@ -66,12 +68,18 @@ export function ScrollToTopOnRouteChange() {
       navigatingRef.current = true
     }
 
+    const onHistoryNav = () => {
+      clearNavScrollToTop()
+    }
+
     window.addEventListener('scroll', saveIfIdle, { passive: true })
+    window.addEventListener('popstate', onHistoryNav)
     document.addEventListener('pointerdown', saveBeforeNavigate, true)
     document.addEventListener('touchstart', saveBeforeNavigate, true)
     document.addEventListener('click', saveBeforeNavigate, true)
     return () => {
       window.removeEventListener('scroll', saveIfIdle)
+      window.removeEventListener('popstate', onHistoryNav)
       document.removeEventListener('pointerdown', saveBeforeNavigate, true)
       document.removeEventListener('touchstart', saveBeforeNavigate, true)
       document.removeEventListener('click', saveBeforeNavigate, true)
@@ -83,6 +91,8 @@ export function ScrollToTopOnRouteChange() {
     previousPathname.current = pathname
     const destinationKey = currentRouteKey()
     committedKey.current = destinationKey
+    const forceNavTop = consumeNavScrollToTop(destinationKey)
+    if (forceNavTop) rememberRouteScroll(destinationKey, 0)
     if (
       !shouldResetScrollOnRouteChange({
         previousPathname: previous,
@@ -125,7 +135,7 @@ export function ScrollToTopOnRouteChange() {
     const holdRestore = () => {
       holdTimer = 0
       if (cancelled) return
-      const target = readRouteScroll(destinationKey)
+      const target = forceNavTop ? 0 : readRouteScroll(destinationKey)
       const reachable = reachableScrollTop(target)
       if (reachable > 0 && getActiveScrollTop() + 2 < reachable) {
         applyingRef.current = true
@@ -150,8 +160,12 @@ export function ScrollToTopOnRouteChange() {
         applyingRef.current = false
         return
       }
-      const target = readRouteScroll(destinationKey)
-      restoreRouteScroll(target, { nudge })
+      const target = forceNavTop ? 0 : readRouteScroll(destinationKey)
+      if (forceNavTop || target <= 0) {
+        resetScrollToTop({ nudge })
+      } else {
+        restoreRouteScroll(target, { nudge })
+      }
       const reachable = reachableScrollTop(target)
       if (reachable > 0 && getActiveScrollTop() + 2 < reachable) {
         applyingRef.current = false

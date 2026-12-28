@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { overlayPathAfterNavigation, shouldCloseMenuOnScroll } from '@/lib/menu'
+import { handlePrimaryNavClick } from '@/lib/route-scroll'
 import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
 import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { isStudioPath } from '@/lib/studio-nav'
@@ -71,13 +72,23 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
     setOpenForPath(null)
   }
 
+  function onPrimaryNavClick(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    closeMenu()
+    handlePrimaryNavClick(event, href)
+  }
+
   return (
     <header
       ref={headerRef}
       className={`site-header${scrolled ? ' is-scrolled' : ''}${studioActive ? ' is-studio' : ''}`}
     >
       <div className="site-header-inner">
-        <Link className="site-header-logo" href="/" aria-label="Leisel Rose home" onClick={closeMenu}>
+        <Link
+          className="site-header-logo"
+          href="/"
+          aria-label="Leisel Rose home"
+          onClick={(event) => onPrimaryNavClick(event, '/')}
+        >
           <LeiselRoseLogo size="nav" />
         </Link>
         <nav className="nav" aria-label="Primary">
@@ -85,7 +96,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
             className={`nav-link nav-lookbook${lookbookActive ? ' is-active' : ''}`}
             href="/lookbook"
             aria-current={lookbookActive ? 'page' : undefined}
-            onClick={closeMenu}
+            onClick={(event) => onPrimaryNavClick(event, '/lookbook')}
           >
             Lookbook
           </Link>
@@ -94,7 +105,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               className={`nav-link nav-my-nails${nailsActive ? ' is-active' : ''}`}
               href="/my-nails"
               aria-current={nailsActive ? 'page' : undefined}
-              onClick={closeMenu}
+              onClick={(event) => onPrimaryNavClick(event, '/my-nails')}
             >
               My Nails
             </Link>
@@ -104,7 +115,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               className={`nav-link nav-secondary${studioActive ? ' is-active' : ''}`}
               href="/studio"
               aria-current={studioActive ? 'page' : undefined}
-              onClick={closeMenu}
+              onClick={(event) => onPrimaryNavClick(event, '/studio')}
             >
               Studio
             </Link>
@@ -134,7 +145,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               className={`nav-link${pathname === '/login' ? ' is-active' : ''}`}
               href="/login"
               aria-current={pathname === '/login' ? 'page' : undefined}
-              onClick={closeMenu}
+              onClick={(event) => onPrimaryNavClick(event, '/login')}
             >
               Sign in
             </Link>
@@ -154,7 +165,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
                 className={`nav-link nav-studio${studioActive ? ' is-active' : ''}`}
                 href="/studio"
                 aria-current={studioActive ? 'page' : undefined}
-                onClick={closeMenu}
+                onClick={(event) => onPrimaryNavClick(event, '/studio')}
               >
                 <span className="nav-studio-dot" aria-hidden="true" />
                 Studio
