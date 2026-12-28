@@ -124,4 +124,20 @@ describe('LookbookBrowser batching', () => {
     expect(html).not.toContain('Show remaining')
     expect(html).not.toContain('Show 24 more sets')
   })
+
+  it('activates the Leisel\'s Pick filter pill when landing on pick=1', () => {
+    const html = renderBrowser(
+      [
+        makeSet(1, { title: 'Picked Almond', leiselsPick: true }),
+        makeSet(2, { title: 'Everyday Square', leiselsPick: false }),
+      ],
+      'pick=1',
+    )
+    expect(html).toContain('aria-label="Remove Leisel&#x27;s Pick filter"')
+    expect(html).toContain('class="chip is-active" type="button" aria-pressed="true">Leisel&#x27;s Pick')
+    expect(html).toContain('Picked Almond')
+    expect(html).not.toContain('Everyday Square')
+    expect(html).toContain('1 of 2 sets')
+    expect(html).toContain('Filters · 1')
+  })
 })

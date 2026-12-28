@@ -261,6 +261,12 @@ export function lookbookListHref(query?: string | null): string {
   return normalized ? `/lookbook${normalized}` : '/lookbook'
 }
 
+export function leiselsPicksSeeAllHref(
+  sets: ReadonlyArray<{ leiselsPick?: boolean | null }>,
+): string {
+  return sets.some((set) => set.leiselsPick) ? lookbookListHref('pick=1') : '/lookbook'
+}
+
 function notifyLookbookQueryChange() {
   if (typeof window === 'undefined') return
   window.dispatchEvent(new Event(LOOKBOOK_QUERY_EVENT))
