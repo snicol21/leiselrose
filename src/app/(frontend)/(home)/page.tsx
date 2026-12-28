@@ -5,6 +5,7 @@ import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getHomepageSpotlight, getLeiselsPicks, getPublicLookbook } from '@/lib/queries'
+import { getMostLovedSets } from '@/lib/set-reactions'
 import '@/components/section-head.css'
 
 export const dynamic = 'force-dynamic'
@@ -17,6 +18,7 @@ export default async function HomePage() {
     getCurrentUser(),
   ])
   const canEdit = isStaff(user)
+  const mostLoved = getMostLovedSets(lookbook)
   const secondaryCta = !user
     ? { href: '/login', label: 'Client sign in' }
     : canEdit
@@ -101,6 +103,29 @@ export default async function HomePage() {
           />
         )}
       </section>
+
+      {mostLoved.length > 0 ? (
+        <section className="section">
+          <div className="section-head">
+            <h2>Most loved</h2>
+            <Link className="section-head-link" href="/lookbook?sort=loved">
+              See all <span aria-hidden="true">›</span>
+            </Link>
+          </div>
+          <div className="pick-strip">
+            {mostLoved.map((set, index) => (
+              <SetCard
+                key={set.id}
+                set={set}
+                href={`/lookbook/${set.id}`}
+                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+                sharePath={`/sets/${set.id}`}
+                eager={index < 2}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="section">
         <div className="section-head">
