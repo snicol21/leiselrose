@@ -5,7 +5,32 @@ import {
   type NailSetTag,
 } from './constants'
 
-export const COLOR_TAG_OPTIONS = [
+export const COLOR_TAG_GROUPS = [
+  {
+    label: 'Pinks & Reds',
+    options: ['pink', 'blush', 'rose', 'peachy', 'coral', 'red', 'cherry', 'burgundy'],
+  },
+  {
+    label: 'Neutrals & Whites',
+    options: ['white', 'milky', 'sheer', 'cream', 'nude', 'taupe', 'cocoa', 'brown', 'black'],
+  },
+  {
+    label: 'Greens & Blues',
+    options: ['mint', 'sage', 'olive', 'green', 'emerald', 'teal', 'baby blue', 'blue', 'navy'],
+  },
+  {
+    label: 'Purples & Warm',
+    options: ['lilac', 'lavender', 'purple', 'plum', 'butter yellow', 'yellow', 'orange'],
+  },
+  {
+    label: 'Metallics & Finishes',
+    options: ['gold', 'champagne', 'silver', 'chrome', 'pearl', 'glitter'],
+  },
+] as const
+
+export const COLOR_TAG_OPTIONS = COLOR_TAG_GROUPS.flatMap((group) => [...group.options])
+
+export const LEGACY_COLOR_TAG_OPTIONS = [
   'peachy',
   'sheer',
   'cherry',
@@ -38,26 +63,71 @@ export const VIBE_TAG_OPTIONS = [
   'classic',
 ] as const
 
-const COLOR_TAG_SWATCHES: Record<string, string> = {
-  peachy: '#f4b2a1',
-  sheer: '#f7e7e1',
-  cherry: '#9b1b30',
-  black: '#1a1a1a',
-  milky: '#f4ede4',
-  white: '#f7f3ee',
-  rose: '#c97b84',
-  gold: '#d4af77',
-  blush: '#e8b4b8',
-  cream: '#f3e6d0',
-  cocoa: '#6b3f2a',
-  nude: '#d4b5a0',
-  chrome: '#c5cdd6',
-  red: '#c4333a',
+export const COLOR_TAG_SWATCHES: Record<string, string> = {
   pink: '#e38aa0',
+  blush: '#e8b4b8',
+  rose: '#c97b84',
+  peachy: '#f4b2a1',
+  coral: '#ff7f6a',
+  red: '#c4333a',
+  cherry: '#9b1b30',
+  burgundy: '#6b1d2a',
+  white: '#f7f3ee',
+  milky: '#f4ede4',
+  sheer: '#f7e7e1',
+  cream: '#f3e6d0',
+  nude: '#d4b5a0',
+  taupe: '#8d7b6a',
+  cocoa: '#6b3f2a',
+  brown: '#4a2c1a',
+  black: '#1a1a1a',
+  mint: '#b7e0c8',
+  sage: '#9caf88',
+  olive: '#6b7c3a',
+  green: '#3d8b5a',
+  emerald: '#0f7a4a',
+  teal: '#2a8f8a',
+  'baby blue': '#a9d4ea',
+  blue: '#3d6ea8',
+  navy: '#1b2a4a',
+  lilac: '#d4c2ea',
+  lavender: '#b39ddb',
+  purple: '#7b4ea3',
+  plum: '#6b2d5b',
+  'butter yellow': '#f3e3a1',
+  yellow: '#e6c84a',
+  orange: '#e07a2f',
+  gold: '#d4af77',
+  champagne: '#e6d3a3',
   silver: '#c0c6ce',
+  chrome: '#c5cdd6',
+  pearl: '#efe6dc',
+  glitter: '#d7c4ea',
 }
 
+const LIGHT_COLOR_TAGS = new Set([
+  'white',
+  'milky',
+  'sheer',
+  'cream',
+  'pearl',
+  'champagne',
+  'butter yellow',
+  'baby blue',
+  'mint',
+])
+const DARK_COLOR_TAGS = new Set(['black', 'navy', 'burgundy', 'cocoa', 'brown', 'plum', 'cherry'])
+const METAL_COLOR_TAGS = new Set(['gold', 'silver', 'chrome', 'champagne'])
+const IRIDESCENT_COLOR_TAGS = new Set(['pearl', 'glitter'])
+
 type SetTagKind = 'color' | 'vibe' | 'studio'
+
+export type ColorTagGroup = {
+  label: string
+  options: string[]
+}
+
+export type ColorTagFinish = 'light' | 'dark' | 'metal' | 'iridescent'
 
 export type SetTagSelection = {
   tags: NailSetTag[]
@@ -140,6 +210,64 @@ export function selectedTagCount(selection: SetTagSelection): number {
 
 export function colorTagSwatch(tag: string): string | undefined {
   return COLOR_TAG_SWATCHES[tagKey(tag)]
+}
+
+export function isCatalogColorTag(tag: string): boolean {
+  return Boolean(COLOR_TAG_SWATCHES[tagKey(tag)])
+}
+
+export function colorTagFinish(tag: string): ColorTagFinish | undefined {
+  const key = tagKey(tag)
+  if (IRIDESCENT_COLOR_TAGS.has(key)) return 'iridescent'
+  if (METAL_COLOR_TAGS.has(key)) return 'metal'
+  if (LIGHT_COLOR_TAGS.has(key)) return 'light'
+  if (DARK_COLOR_TAGS.has(key)) return 'dark'
+  return undefined
+}
+
+export function colorTagSwatchClass(tag: string): string {
+  const finish = colorTagFinish(tag)
+  return finish ? `tag-swatch is-${finish}` : 'tag-swatch'
+}
+
+export function colorTagSwatchStyle(tag: string): { backgroundColor?: string; backgroundImage?: string } {
+  const swatch = colorTagSwatch(tag)
+  if (!swatch) return {}
+  const finish = colorTagFinish(tag)
+  if (finish === 'metal') {
+    return {
+      backgroundColor: swatch,
+      backgroundImage:
+        'linear-gradient(135deg, rgb(255 255 255 / 0.55), transparent 42%, rgb(255 255 255 / 0.22) 68%, transparent)',
+    }
+  }
+  if (finish === 'iridescent') {
+    return {
+      backgroundColor: swatch,
+      backgroundImage:
+        'linear-gradient(135deg, rgb(255 255 255 / 0.62), rgb(186 220 255 / 0.28) 38%, rgb(255 186 220 / 0.28) 68%, rgb(255 255 255 / 0.2))',
+    }
+  }
+  return { backgroundColor: swatch }
+}
+
+export function groupColorTags(tags: string[], options?: { includeEmpty?: boolean }): ColorTagGroup[] {
+  const remaining = uniqueFreeformTags(tags)
+  const groups: ColorTagGroup[] = []
+  for (const group of COLOR_TAG_GROUPS) {
+    const matched: string[] = []
+    for (const option of group.options) {
+      const index = remaining.findIndex((tag) => tagKey(tag) === option)
+      if (index === -1) continue
+      matched.push(remaining[index]!)
+      remaining.splice(index, 1)
+    }
+    if (matched.length || options?.includeEmpty) {
+      groups.push({ label: group.label, options: matched })
+    }
+  }
+  if (remaining.length) groups.push({ label: 'Other', options: remaining })
+  return groups
 }
 
 export function catalogWithSelected(catalog: readonly string[], selected: string[]): string[] {

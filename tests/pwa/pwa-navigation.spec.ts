@@ -67,7 +67,7 @@ test.describe('PWA public route toggling', () => {
     for (let round = 0; round < 3; round += 1) {
       for (const route of TOGGLE_ROUTES) {
         if (route.path === '/') {
-          await page.getByRole('link', { name: 'Home', exact: true }).first().click()
+          await page.locator('.site-header').getByRole('link', { name: 'Leisel Rose home' }).click()
         } else if (route.path === '/lookbook') {
           await page.getByRole('link', { name: 'Lookbook', exact: true }).first().click()
         } else if (route.path === '/legal') {

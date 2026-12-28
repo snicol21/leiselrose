@@ -25,7 +25,6 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
     setOpenForPath(syncedOpenForPath)
   }
   const staff = user?.role === 'admin' || user?.role === 'co_admin'
-  const homeActive = pathname === '/'
   const lookbookActive = pathname === '/lookbook' || pathname.startsWith('/lookbook/')
   const nailsActive = pathname === '/my-nails' || pathname.startsWith('/my-nails/')
   const studioActive = isStudioPath(pathname)
@@ -83,15 +82,6 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
         </Link>
         <nav className="nav" aria-label="Primary">
           <Link
-            className={`nav-link nav-home${homeActive ? ' is-active' : ''}`}
-            href="/"
-            aria-label="Home"
-            aria-current={homeActive ? 'page' : undefined}
-            onClick={closeMenu}
-          >
-            <ActionIcon name="home" />
-          </Link>
-          <Link
             className={`nav-link nav-lookbook${lookbookActive ? ' is-active' : ''}`}
             href="/lookbook"
             aria-current={lookbookActive ? 'page' : undefined}
@@ -101,7 +91,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           </Link>
           {user ? (
             <Link
-              className={`nav-link${user.role === 'client' ? '' : ' nav-secondary'}${nailsActive ? ' is-active' : ''}`}
+              className={`nav-link nav-my-nails${nailsActive ? ' is-active' : ''}`}
               href="/my-nails"
               aria-current={nailsActive ? 'page' : undefined}
               onClick={closeMenu}
@@ -128,13 +118,14 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               </form>
               {showMenu ? (
                 <button
-                  className="nav-link nav-menu-btn"
+                  className={`nav-link nav-menu-btn${menuOpen ? ' is-open' : ''}`}
                   type="button"
+                  aria-label="Menu"
                   aria-expanded={menuOpen}
                   aria-controls="site-menu"
                   onClick={() => setOpenForPath((current) => (current === pathname ? null : pathname))}
                 >
-                  Menu
+                  <ActionIcon name={menuOpen ? 'close' : 'menu'} />
                 </button>
               ) : null}
             </>
@@ -158,23 +149,14 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
           inert={!menuOpen ? true : undefined}
         >
           <div className="nav-drawer-inner">
-            {user && user.role !== 'client' ? (
-              <Link
-                className={`nav-link${nailsActive ? ' is-active' : ''}`}
-                href="/my-nails"
-                aria-current={nailsActive ? 'page' : undefined}
-                onClick={closeMenu}
-              >
-                My Nails
-              </Link>
-            ) : null}
             {staff ? (
               <Link
-                className={`nav-link${studioActive ? ' is-active' : ''}`}
+                className={`nav-link nav-studio${studioActive ? ' is-active' : ''}`}
                 href="/studio"
                 aria-current={studioActive ? 'page' : undefined}
                 onClick={closeMenu}
               >
+                <span className="nav-studio-dot" aria-hidden="true" />
                 Studio
               </Link>
             ) : null}

@@ -6,7 +6,9 @@ import { EmptyState } from './EmptyState'
 import { FetchErrorState, SkeletonScreen, StudioSetListSkeleton } from './Skeleton'
 import { StudioSetRow } from './StudioSetRow'
 import styles from './StudioSetsBrowser.module.css'
+import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import { formatDate } from '@/lib/analytics'
+import { listVisibleCountStorageKey, studioSetsListScope } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
 import { sortMostLoved } from '@/lib/set-reactions'
@@ -58,13 +60,6 @@ export function StudioSetsBrowser({
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<StudioSetTriageFilter>('all')
   const [sort, setSort] = useState<'newest' | 'loved'>(initialSort)
-  const [visibleCount, setVisibleCount] = useState(SETS_PAGE_SIZE)
-  const scopeKey = `${clientId ?? ''}|${filter}|${sort}|${query}`
-  const [seenScope, setSeenScope] = useState(scopeKey)
-  if (scopeKey !== seenScope) {
-    setSeenScope(scopeKey)
-    setVisibleCount(SETS_PAGE_SIZE)
-  }
   const scopedSets = useMemo(
     () => (clientId == null ? sets : sets.filter((set) => set.clientId === clientId)),
     [clientId, sets],
@@ -99,6 +94,15 @@ export function StudioSetsBrowser({
         })
     return sort === 'loved' ? sortMostLoved(searched) : searched
   }, [activeFilter, query, scopedSets, sort])
+  const storageKey = listVisibleCountStorageKey(
+    '/studio/sets',
+    studioSetsListScope({ clientId, filter: activeFilter, sort, query }),
+  )
+  const { visibleCount, expandVisibleCount } = usePersistedListVisibleCount(
+    storageKey,
+    SETS_PAGE_SIZE,
+    visible.length,
+  )
 
   function emptyCopy() {
     if (!sets.length) {
@@ -266,7 +270,7 @@ export function StudioSetsBrowser({
             <button
               className="btn btn-ghost"
               type="button"
-              onClick={() => setVisibleCount((count) => nextStudioSetsVisibleCount(count, visible.length))}
+              onClick={() => expandVisibleCount(nextStudioSetsVisibleCount(visibleCount, visible.length))}
             >
               {studioSetsShowMoreLabel(remaining)}
             </button>

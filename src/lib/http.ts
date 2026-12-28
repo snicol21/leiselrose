@@ -38,10 +38,3 @@ export function parsePositiveId(id: string): number | null {
   return Number.isFinite(value) ? value : null
 }
 
-export function parseTags(value: FormDataEntryValue | null): { tag: string }[] {
-  return String(value || '')
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter(Boolean)
-    .map((tag) => ({ tag }))
-}

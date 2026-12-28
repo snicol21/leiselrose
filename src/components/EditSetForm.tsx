@@ -12,6 +12,12 @@ import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
 import { appendStudioMediaUploads } from '@/lib/video-poster'
+import {
+  studioDirectUploadAvailable,
+  studioDirectUploadError,
+  uploadStudioMediaDirect,
+} from '@/lib/studio-blob-client'
+import { readStudioResponse, studioNetworkErrorMessage } from '@/lib/studio-http'
 import { normalizePhotoFraming, type PhotoFraming } from '@/lib/photo-framing'
 import {
   saveChangesDisabled,
@@ -138,6 +144,7 @@ export function EditSetForm({
   const [savedPhotos, setSavedPhotos] = useState<StudioPhoto[]>(set.photos)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [progress, setProgress] = useState('')
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [savedDetails, setSavedDetails] = useState(initialDetails)
@@ -202,6 +209,7 @@ export function EditSetForm({
     setPhotos(photosFromSet(savedPhotos))
     setError('')
     setNotice('')
+    setProgress('')
   }
 
   async function persistPhotos(): Promise<StudioPhoto[] | null> {
@@ -218,10 +226,11 @@ export function EditSetForm({
         method: 'DELETE',
         credentials: 'include',
       })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) {
+      const result = await readStudioResponse(response, 'Could not remove that photo.')
+      const data = result.payload as { error?: string; set?: { photos?: StudioPhoto[]; updatedAt?: string | null } }
+      if (!result.ok) {
         setSavedPhotos(latestPhotos)
-        setError(data.error || 'Could not remove that photo.')
+        setError(result.error)
         return null
       }
       latestPhotos = data.set?.photos || latestPhotos.filter((photo) => photo.id !== photoId)
@@ -232,19 +241,37 @@ export function EditSetForm({
 
     const added = workingPhotos.filter((photo) => photo.file)
     if (added.length) {
-      const form = new FormData()
-      await appendStudioMediaUploads(
-        form,
-        added.map((photo) => photo.file as File),
-      )
-      const response = await fetch(`/api/studio/sets/${set.id}/photos`, {
-        method: 'POST',
-        credentials: 'include',
-        body: form,
-      })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setError(data.error || 'Could not upload photos.')
+      const files = added.map((photo) => photo.file as File)
+      const mediaError = validateStudioMediaFiles(files)
+      if (mediaError) {
+        setError(mediaError)
+        return null
+      }
+      let response: Response
+      if (await studioDirectUploadAvailable()) {
+        const media = await uploadStudioMediaDirect(files, setProgress)
+        setProgress('Saving set...')
+        response = await fetch(`/api/studio/sets/${set.id}/photos`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ media }),
+        })
+      } else {
+        setProgress(files.length === 1 ? 'Uploading photo 1 of 1...' : `Uploading ${files.length} photos...`)
+        const form = new FormData()
+        await appendStudioMediaUploads(form, files)
+        setProgress('Saving set...')
+        response = await fetch(`/api/studio/sets/${set.id}/photos`, {
+          method: 'POST',
+          credentials: 'include',
+          body: form,
+        })
+      }
+      const result = await readStudioResponse(response, 'Could not upload photos.')
+      const data = result.payload as { error?: string; set?: { photos?: StudioPhoto[]; updatedAt?: string | null } }
+      if (!result.ok) {
+        setError(result.error)
         return null
       }
       latestPhotos = data.set?.photos || latestPhotos
@@ -298,9 +325,10 @@ export function EditSetForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ photoIds: orderedIds }),
       })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setError(data.error || 'Could not reorder photos.')
+      const result = await readStudioResponse(response, 'Could not reorder photos.')
+      const data = result.payload as { error?: string; set?: { photos?: StudioPhoto[]; updatedAt?: string | null } }
+      if (!result.ok) {
+        setError(result.error)
         return null
       }
       latestPhotos = data.set?.photos || latestPhotos
@@ -320,9 +348,10 @@ export function EditSetForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(framing),
       })
-      const data = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        setError(data.error || 'Could not save photo framing.')
+      const result = await readStudioResponse(response, 'Could not save photo framing.')
+      const data = result.payload as { error?: string; set?: { photos?: StudioPhoto[]; updatedAt?: string | null } }
+      if (!result.ok) {
+        setError(result.error)
         return null
       }
       latestPhotos = data.set?.photos || latestPhotos
@@ -340,51 +369,61 @@ export function EditSetForm({
     setPending(true)
     setError('')
     setNotice('')
-    const response = await fetch(`/api/studio/sets/${set.id}`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        title,
-        notes,
-        completedAt,
-        shape,
-        length,
-        technique,
-        tags,
-        colorTags,
-        vibeTags,
-        featuredInLookbook,
-        leiselsPick,
-        clientId: clientId || null,
-        price,
-        tip,
-        updatedAt,
-      }),
-    })
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) {
+    setProgress('Saving set...')
+    try {
+      const response = await fetch(`/api/studio/sets/${set.id}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          notes,
+          completedAt,
+          shape,
+          length,
+          technique,
+          tags,
+          colorTags,
+          vibeTags,
+          featuredInLookbook,
+          leiselsPick,
+          clientId: clientId || null,
+          price,
+          tip,
+          updatedAt,
+        }),
+      })
+      const result = await readStudioResponse(response, 'Could not save this set.')
+      const data = result.payload as { error?: string; set?: { photos?: StudioPhoto[]; updatedAt?: string | null } }
+      if (!result.ok) {
+        setPending(false)
+        setProgress('')
+        setError(result.error)
+        if (response.status === 409) router.refresh()
+        return
+      }
+      rememberSetVersion(data.set)
+      setSavedDetails(currentDetails)
+
+      const photosDirty = studioSetPhotosSnapshot(savedPhotoDrafts(savedPhotos)) !== studioSetPhotosSnapshot(photos)
+      const nextPhotos = photosDirty ? await persistPhotos() : savedPhotos
       setPending(false)
-      setError(data.error || 'Could not save this set.')
-      if (response.status === 409) router.refresh()
-      return
+      setProgress('')
+      if (!nextPhotos) return
+
+      for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
+      objectUrlsRef.current = []
+      setSavedDetails(currentDetails)
+      setSavedPhotos(nextPhotos)
+      setPhotos(photosFromSet(nextPhotos))
+      setNotice('Set saved.')
+      showToast(`Set saved · ${title}`)
+      router.refresh()
+    } catch (error) {
+      setPending(false)
+      setProgress('')
+      setError(studioDirectUploadError(error, studioNetworkErrorMessage('Could not save this set.')))
     }
-    rememberSetVersion(data.set)
-    setSavedDetails(currentDetails)
-
-    const photosDirty = studioSetPhotosSnapshot(savedPhotoDrafts(savedPhotos)) !== studioSetPhotosSnapshot(photos)
-    const nextPhotos = photosDirty ? await persistPhotos() : savedPhotos
-    setPending(false)
-    if (!nextPhotos) return
-
-    for (const url of objectUrlsRef.current) URL.revokeObjectURL(url)
-    objectUrlsRef.current = []
-    setSavedDetails(currentDetails)
-    setSavedPhotos(nextPhotos)
-    setPhotos(photosFromSet(nextPhotos))
-    setNotice('Set saved.')
-    showToast(`Set saved · ${title}`)
-    router.refresh()
   }
 
   async function deleteSet() {
@@ -394,10 +433,10 @@ export function EditSetForm({
       method: 'DELETE',
       credentials: 'include',
     })
-    const data = await response.json().catch(() => ({}))
+    const result = await readStudioResponse(response, 'Could not delete this set.')
     setPending(false)
-    if (!response.ok) {
-      setError(data.error || 'Could not delete this set.')
+    if (!result.ok) {
+      setError(result.error)
       return
     }
     router.push('/studio/sets')
@@ -598,6 +637,11 @@ export function EditSetForm({
             </div>
           </div>
         </details>
+        {progress ? (
+          <p className="meta" role="status" aria-live="polite">
+            {progress}
+          </p>
+        ) : null}
         {error ? (
           <p className="error" role="alert">
             {error}

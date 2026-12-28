@@ -72,12 +72,3 @@
 .legal-phone {
   white-space: nowrap;
 }
-
-@media (max-width: 768px), (display-mode: standalone) {
-  .legal-section h2 {
-    /* Sticky header plus the breadcrumb stack. The previous section keeps a 32px
-       bottom margin and a last line of about 26px, so the heading needs that
-       full stack plus a clean gap. */
-    scroll-margin-top: calc(var(--header-row-height) + var(--safe-area-top) + 128px);
-  }
-}

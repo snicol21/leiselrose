@@ -2,7 +2,12 @@ import { NextResponse } from 'next/server'
 import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
 import { validateStudioMediaFiles } from '@/lib/media'
-import { createStudioMediaFromUpload, posterFilesFromForm } from '@/lib/studio-media-upload'
+import {
+  createStudioMediaFromDirectUpload,
+  createStudioMediaFromUpload,
+  posterFilesFromForm,
+} from '@/lib/studio-media-upload'
+import { mediaFromStudioJson, requestWantsJson } from '@/lib/studio-set-request'
 import { requireStaffNailSet } from '@/lib/studio-route'
 import { photoIdsOf, relationId, reorderPhotoIds, toStudioSetRecord } from '@/lib/studio-sets'
 import type { NailSet } from '@/payload-types'
@@ -15,22 +20,34 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (loaded.error) return loaded.error
   const { payload, set } = loaded
 
-  const form = await request.formData()
-  const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
-  if (!files.length) return jsonError('Choose at least one photo or short video to upload.')
-  const mediaError = validateStudioMediaFiles(files)
-  if (mediaError) return jsonError(mediaError)
-
   const photoIds = photoIdsOf(set)
-  const posters = posterFilesFromForm(form, files.length)
-  for (const [index, file] of files.entries()) {
-    const media = await createStudioMediaFromUpload(
-      payload,
-      file,
-      posters[index] || null,
-      `${set.title} nail set by Leisel Rose`,
-    )
-    photoIds.push(media.id)
+  const alt = `${set.title} nail set by Leisel Rose`
+
+  try {
+    if (requestWantsJson(request)) {
+      const body = await request.json().catch(() => ({}))
+      const mediaRefs = mediaFromStudioJson(body)
+      if (!mediaRefs) return jsonError('Could not read the uploaded photos.')
+      if (!mediaRefs.length) return jsonError('Choose at least one photo or short video to upload.')
+      for (const media of mediaRefs) {
+        const created = await createStudioMediaFromDirectUpload(payload, media, alt)
+        photoIds.push(created.id)
+      }
+    } else {
+      const form = await request.formData()
+      const files = form.getAll('photos').filter((item): item is File => item instanceof File && item.size > 0)
+      if (!files.length) return jsonError('Choose at least one photo or short video to upload.')
+      const mediaError = validateStudioMediaFiles(files)
+      if (mediaError) return jsonError(mediaError)
+      const posters = posterFilesFromForm(form, files.length)
+      for (const [index, file] of files.entries()) {
+        const media = await createStudioMediaFromUpload(payload, file, posters[index] || null, alt)
+        photoIds.push(media.id)
+      }
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not upload photos.'
+    return jsonError(message)
   }
 
   const updated = await payload.update({

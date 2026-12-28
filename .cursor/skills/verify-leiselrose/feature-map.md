@@ -75,7 +75,7 @@ Home hero, optional spotlight, Leisel's Picks, and a short lookbook grid.
 ## How to get to it (user POV)
 
 - Open `/`
-- Header logo or Home
+- Header logo
 
 ## Driving it with verify-leiselrose
 
@@ -130,12 +130,12 @@ Preconditions: none for the empty catalog. Filters need at least one featured se
 
 # `/lookbook/[id]`
 
-In-app lookbook detail with photos, heart, share, and breadcrumb back to the remembered list query.
+In-app lookbook detail with photos, heart, share, and floating back to the remembered list query.
 
 ## Sub-features
 
 - `lookbook-detail`: title, photos, tags
-- `lookbook-back`: breadcrumb returns to `/lookbook` with the saved query
+- `lookbook-back`: floating back returns to `/lookbook` with the saved query
 - `lookbook-viewer`: photo opens the viewer
 - `lookbook-heart`: anonymous heart can toggle
 - `lookbook-video`: detail tiles use muted inline autoplay and posters
@@ -349,12 +349,12 @@ Preconditions: none.
 - Tap `SMS Policy`. Pass: URL `/legal#sms`, SMS heading in view, no `.route-pending-skeleton` or `.site-main.is-route-pending`. Fail: stuck skeleton or no jump.
 - Repeat for Privacy and Terms. Pass: same hash and no skeleton. Fail: any pill starts route progress.
 - Cold-load `/legal#privacy`. Pass: privacy heading scrolled into view. Fail: page stays at the top.
-- Phone 390x844 or standalone. Pass: document `overflow-y` is auto, scroll, or visible, hash jumps move `window.scrollY`, and the heading clears the sticky header and breadcrumb. Fail: `html`/`body` stay `overflow: hidden` or the jump misses.
+- Phone 390x844 or standalone. Pass: document `overflow-y` is auto, scroll, or visible, hash jumps move `window.scrollY`, and the heading clears the sticky header. Fail: `html`/`body` stay `overflow: hidden` or the jump misses.
 
 ## Gotchas
 
 - Jump links are same-page hashes. `NavigationSkeleton` and route progress must ignore them.
-- Phone and standalone CSS set `.legal-section h2` scroll-margin to the sticky header plus the breadcrumb stack so headings clear both.
+- Legal headings use `scroll-margin-top` so hash jumps clear the sticky header.
 - Shared shell PRs must re-check these jumps before merge.
 
 ---

@@ -387,30 +387,31 @@ export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
     const scrolled = await page.evaluate(() => window.scrollY)
     expect(scrolled, `${jump.label} scrolled the document`).toBeGreaterThan(40)
     const headingTop = await heading.evaluate((node) => node.getBoundingClientRect().top)
-    const barBottom = await page.locator('.back-breadcrumb-bar').evaluate((node) => node.getBoundingClientRect().bottom)
-    expect(headingTop, `${jump.label} heading clears the breadcrumb`).toBeGreaterThanOrEqual(barBottom)
+    const headerBottom = await page.locator('.site-header').evaluate((node) => node.getBoundingClientRect().bottom)
+    expect(headingTop, `${jump.label} heading clears the header`).toBeGreaterThanOrEqual(headerBottom)
+    await expect(page.locator('.back-breadcrumb-bar')).toHaveCount(0)
     await expect
       .poll(async () => {
         return page.evaluate((sectionId) => {
           const heading = document.getElementById(sectionId)
-          const bar = document.querySelector('.back-breadcrumb-bar')
+          const header = document.querySelector('.site-header')
           const section = heading?.closest('.legal-section')
           const previous = section?.previousElementSibling
           const last = previous?.lastElementChild ?? previous
-          const barBox = bar?.getBoundingClientRect()
-          if (!barBox || !last) return false
+          const headerBox = header?.getBoundingClientRect()
+          if (!headerBox || !last) return false
           const range = document.createRange()
           range.selectNodeContents(last)
           const rects = [...range.getClientRects()]
           const lastBox = rects[rects.length - 1] ?? last.getBoundingClientRect()
           const overlaps =
-            lastBox.bottom > barBox.top &&
-            lastBox.top < barBox.bottom &&
-            lastBox.right > barBox.left &&
-            lastBox.left < barBox.right
-          return !overlaps && lastBox.top >= barBox.bottom
+            lastBox.bottom > headerBox.top &&
+            lastBox.top < headerBox.bottom &&
+            lastBox.right > headerBox.left &&
+            lastBox.left < headerBox.right
+          return !overlaps && lastBox.top >= headerBox.bottom
         }, jump.id)
-      }, `${jump.label} previous line clears the breadcrumb`)
+      }, `${jump.label} previous line clears the header`)
       .toBe(true)
     await page.waitForTimeout(250)
     await assertNoStuckRouteChrome(page)
@@ -420,4 +421,142 @@ export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
 
 export async function assertNoPageErrors(errors: string[]) {
   expect(errors, 'uncaught pageerror events').toEqual([])
+}
+
+export async function assertPublicFloatingChrome(page: Page, route: string) {
+  if (route === '/') {
+    await expect(page.locator('.floating-back')).toHaveCount(0)
+  } else {
+    await expect(page.locator('.floating-back')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+  }
+  const report = await page.evaluate(() => {
+    const shell = document.querySelector('.site-shell')
+    const back = document.querySelector('.floating-back')
+    const top = document.querySelector('.back-to-top')
+    const nav = document.querySelector('.studio-nav')
+    const shellBox = shell instanceof HTMLElement ? shell.getBoundingClientRect() : null
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
+    const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
+    const navBox = nav instanceof HTMLElement ? nav.getBoundingClientRect() : null
+    const insetBottom = (() => {
+      const probe = document.createElement('div')
+      probe.style.cssText =
+        'position:absolute;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom, 0px)'
+      document.body.appendChild(probe)
+      const px = Number.parseFloat(getComputedStyle(probe).paddingBottom) || 0
+      probe.remove()
+      return px
+    })()
+    return {
+      path: window.location.pathname,
+      hasBack: Boolean(back),
+      backVisible: back instanceof HTMLElement && back.classList.contains('is-visible'),
+      backLabel: back instanceof HTMLElement ? back.getAttribute('aria-label') : null,
+      backWidth: backBox?.width ?? 0,
+      backHeight: backBox?.height ?? 0,
+      backLeft: backBox?.left ?? 0,
+      backBottom: backBox?.bottom ?? 0,
+      topRight: topBox?.right ?? 0,
+      topBottom: topBox?.bottom ?? 0,
+      topBottomCss: top instanceof HTMLElement ? getComputedStyle(top).bottom : '',
+      backBottomCss: back instanceof HTMLElement ? getComputedStyle(back).bottom : '',
+      topVisible: top instanceof HTMLElement && top.classList.contains('is-visible'),
+      shellBottom: shellBox?.bottom ?? window.innerHeight,
+      shellRight: shellBox?.right ?? window.innerWidth,
+      insetBottom,
+      navTop: navBox?.top ?? null,
+    }
+  })
+
+  if (route === '/') {
+    expect(report.hasBack, 'home hides the floating back button').toBe(false)
+  } else {
+    expect(report.hasBack, `${route} shows the floating back button`).toBe(true)
+    expect(report.backVisible, `${route} floating back is visible immediately`).toBe(true)
+    expect(report.backLabel).toBe('Go back')
+    expect(report.backWidth).toBeGreaterThanOrEqual(44)
+    expect(report.backHeight).toBeGreaterThanOrEqual(44)
+    const expectedGap = 16 + report.insetBottom
+    const backGap = report.shellBottom - report.backBottom
+    expect(backGap, `${route} floating back sits near the safe area`).toBeGreaterThanOrEqual(expectedGap - 2)
+    expect(backGap, `${route} floating back is not lifted like Studio chrome`).toBeLessThanOrEqual(expectedGap + 8)
+  }
+
+  if (report.topVisible && report.hasBack) {
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          const back = document.querySelector('.floating-back')
+          const top = document.querySelector('.back-to-top')
+          if (!(back instanceof HTMLElement) || !(top instanceof HTMLElement)) return 99
+          return Math.abs(back.getBoundingClientRect().bottom - top.getBoundingClientRect().bottom)
+        })
+      })
+      .toBeLessThanOrEqual(1)
+    const aligned = await page.evaluate(() => {
+      const shell = document.querySelector('.site-shell')
+      const back = document.querySelector('.floating-back')
+      const top = document.querySelector('.back-to-top')
+      const shellBox = shell instanceof HTMLElement ? shell.getBoundingClientRect() : null
+      const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
+      const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
+      return {
+        backBottomCss: back instanceof HTMLElement ? getComputedStyle(back).bottom : '',
+        topBottomCss: top instanceof HTMLElement ? getComputedStyle(top).bottom : '',
+        backLeft: backBox?.left ?? 0,
+        topRightInset: (shellBox?.right ?? window.innerWidth) - (topBox?.right ?? 0),
+      }
+    })
+    expect(aligned.backBottomCss).toBe(aligned.topBottomCss)
+    expect(Math.abs(aligned.backLeft - aligned.topRightInset)).toBeLessThanOrEqual(1)
+  }
+}
+
+export async function assertStudioFloatingChromeClearOfNav(page: Page) {
+  await expect(page.locator('.floating-back')).toHaveCount(1)
+  await expect(page.locator('.floating-back')).toHaveClass(/is-visible/)
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+  const report = await page.evaluate(() => {
+    const shell = document.querySelector('.site-shell')
+    const back = document.querySelector('.floating-back')
+    const top = document.querySelector('.back-to-top')
+    const nav = document.querySelector('.studio-nav')
+    const shellBox = shell instanceof HTMLElement ? shell.getBoundingClientRect() : null
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
+    const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
+    const navBox = nav instanceof HTMLElement ? nav.getBoundingClientRect() : null
+    return {
+      backVisible: back instanceof HTMLElement && back.classList.contains('is-visible'),
+      backLabel: back instanceof HTMLElement ? back.getAttribute('aria-label') : null,
+      backWidth: backBox?.width ?? 0,
+      backHeight: backBox?.height ?? 0,
+      backLeft: backBox?.left ?? 0,
+      backBottom: backBox?.bottom ?? 0,
+      backBottomCss: back instanceof HTMLElement ? getComputedStyle(back).bottom : '',
+      topVisible: top instanceof HTMLElement && top.classList.contains('is-visible'),
+      topBottom: topBox?.bottom ?? 0,
+      topBottomCss: top instanceof HTMLElement ? getComputedStyle(top).bottom : '',
+      topRightInset: (shellBox?.right ?? window.innerWidth) - (topBox?.right ?? 0),
+      navTop: navBox?.top ?? 0,
+      navVisible: Boolean(navBox && navBox.height > 0),
+    }
+  })
+  expect(report.backVisible, 'studio floating back is visible immediately').toBe(true)
+  expect(report.backLabel).toBe('Go back')
+  expect(report.backWidth).toBeGreaterThanOrEqual(44)
+  expect(report.backHeight).toBeGreaterThanOrEqual(44)
+  if (report.navVisible) {
+    expect(report.backBottom, 'studio floating back stays above StudioNav').toBeLessThanOrEqual(
+      report.navTop + 0.5,
+    )
+  }
+  if (report.topVisible && report.navVisible) {
+    expect(report.topBottom, 'studio back-to-top stays above StudioNav').toBeLessThanOrEqual(report.navTop + 0.5)
+  }
+  if (report.topVisible) {
+    expect(report.backBottomCss).toBe(report.topBottomCss)
+    expect(Math.abs(report.backBottom - report.topBottom)).toBeLessThanOrEqual(1)
+    expect(Math.abs(report.backLeft - report.topRightInset)).toBeLessThanOrEqual(1)
+  }
 }

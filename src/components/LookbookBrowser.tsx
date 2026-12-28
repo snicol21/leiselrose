@@ -3,13 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { ColorPickerSheet } from './ColorPickerSheet'
+import { ColorSwatch } from './ColorSwatch'
 import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, SkeletonScreen } from './Skeleton'
 import { SetCard } from './SetCard'
+import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import './public-ux.css'
+import { listVisibleCountStorageKey } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
-import { isNailSetTag, nailSetTagLabel } from '@/lib/constants'
+import { nailSetTagLabel } from '@/lib/constants'
 import {
   availableLookbookFilterOptions,
   filterLookbookSets,
@@ -20,7 +24,9 @@ import {
   lookbookFiltersFromSearchParams,
   lookbookPanelFilterCount,
   lookbookSearchParams,
+  lookbookSelectedColors,
   rememberLookbookQuery,
+  withLookbookColors,
   withoutLookbookFilter,
   type LookbookFilters,
 } from '@/lib/lookbook-filters'
@@ -54,33 +60,42 @@ export function LookbookBrowser({
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const filters = lookbookFiltersFromSearchParams(searchParams)
+  const urlColors = lookbookSelectedColors(filters, sets)
+  const [pendingColors, setPendingColors] = useState<string[] | null>(null)
+  if (pendingColors && pendingColors.join('\0') === urlColors.join('\0')) {
+    setPendingColors(null)
+  }
+  const selectedColors = pendingColors ?? urlColors
+  const viewFilters = pendingColors ? withLookbookColors(filters, pendingColors, sets) : filters
   const visible = useMemo(() => {
-    const filtered = filterLookbookSets(sets, filters)
-    return isLookbookMostLoved(filters) ? sortMostLoved(filtered) : filtered
-  }, [sets, filters])
-  const mostLoved = isLookbookMostLoved(filters)
+    const filtered = filterLookbookSets(sets, viewFilters)
+    return isLookbookMostLoved(viewFilters) ? sortMostLoved(filtered) : filtered
+  }, [sets, viewFilters])
+  const mostLoved = isLookbookMostLoved(viewFilters)
   const options = useMemo(
-    () => availableLookbookFilterOptions(sets, filters, colorTags),
-    [sets, filters, colorTags],
+    () => availableLookbookFilterOptions(sets, viewFilters, colorTags),
+    [sets, viewFilters, colorTags],
   )
-  const active = hasActiveLookbookFilters(filters)
-  const panelCount = lookbookPanelFilterCount(filters)
-  const pills = lookbookFilterPills(filters)
+  const active = hasActiveLookbookFilters(viewFilters)
+  const panelCount = lookbookPanelFilterCount(viewFilters)
+  const pills = lookbookFilterPills(viewFilters)
   const view = resolveListViewState({ loaded, error, count: visible.length })
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [visibleCount, setVisibleCount] = useState(LOOKBOOK_PAGE_SIZE)
+  const [colorsOpen, setColorsOpen] = useState(false)
   const filterToggleRef = useRef<HTMLButtonElement>(null)
+  const colorToggleRef = useRef<HTMLButtonElement>(null)
   const filterPanelRef = useRef<HTMLDivElement>(null)
-  const pickActive = isLookbookPickActive(filters)
-  const searchValue = filters.q || ''
+  const pickActive = isLookbookPickActive(viewFilters)
+  const searchValue = viewFilters.q || ''
   const panelState = lookbookFilterPanelState(filtersOpen)
 
-  const lookbookQuery = lookbookSearchParams(filters)
-  const [seenScope, setSeenScope] = useState(lookbookQuery)
-  if (lookbookQuery !== seenScope) {
-    setSeenScope(lookbookQuery)
-    setVisibleCount(LOOKBOOK_PAGE_SIZE)
-  }
+  const lookbookQuery = lookbookSearchParams(viewFilters)
+  const storageKey = listVisibleCountStorageKey(pathname, lookbookQuery)
+  const { visibleCount, expandVisibleCount } = usePersistedListVisibleCount(
+    storageKey,
+    LOOKBOOK_PAGE_SIZE,
+    visible.length,
+  )
   const shownSets = lookbookVisibleSlice(visible, visibleCount)
   const remaining = Math.max(0, visible.length - shownSets.length)
   const setCountLabel = lookbookPagedCountLabel(shownSets.length, visible.length, sets.length, active)
@@ -97,10 +112,16 @@ export function LookbookBrowser({
     }
   }, [filtersOpen])
 
-  function update(next: LookbookFilters) {
-    const query = lookbookSearchParams(next)
+  function update(next: LookbookFilters, colors = pendingColors) {
+    const merged = colors ? withLookbookColors(next, colors, sets) : next
+    const query = lookbookSearchParams(merged)
     rememberLookbookQuery(window.sessionStorage, query)
     router.replace(`${pathname}${query}`, { scroll: false })
+  }
+
+  function updateColors(nextColors: string[]) {
+    setPendingColors(nextColors)
+    update(viewFilters, nextColors)
   }
 
   if (view === 'loading') {
@@ -136,30 +157,51 @@ export function LookbookBrowser({
             value={searchValue}
             enterKeyHint="search"
             autoComplete="off"
-            onChange={(event) => update({ ...filters, q: event.target.value })}
+            onChange={(event) => update({ ...viewFilters, q: event.target.value })}
           />
           {searchValue ? (
             <button
               className="lookbook-search-clear"
               type="button"
               aria-label="Clear search"
-              onClick={() => update({ ...filters, q: undefined })}
+              onClick={() => update({ ...viewFilters, q: undefined })}
             >
               ×
             </button>
           ) : null}
         </div>
-        <button
-          ref={filterToggleRef}
-          className={`lookbook-filters-toggle disclosure-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
-          type="button"
-          aria-expanded={panelState.expanded}
-          aria-controls={FILTER_PANEL_ID}
-          onClick={() => setFiltersOpen((open) => !open)}
-        >
-          {panelCount ? `Filters · ${panelCount}` : 'Filters'}
-          <DisclosureChevron className="lookbook-filters-chevron" />
-        </button>
+        <div className="lookbook-toolbar-actions">
+          {options.colorTags.length || selectedColors.length ? (
+            <button
+              ref={colorToggleRef}
+              className={`lookbook-colors-toggle${selectedColors.length ? ' is-active' : ''}`}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={colorsOpen}
+              onClick={() => setColorsOpen(true)}
+            >
+              {selectedColors.length ? (
+                <span className="lookbook-colors-dots" aria-hidden="true">
+                  {selectedColors.slice(0, 3).map((tag) => (
+                    <ColorSwatch key={tag} tag={tag} />
+                  ))}
+                </span>
+              ) : null}
+              {selectedColors.length ? `Colors (${selectedColors.length})` : 'Colors'}
+            </button>
+          ) : null}
+          <button
+            ref={filterToggleRef}
+            className={`lookbook-filters-toggle disclosure-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
+            type="button"
+            aria-expanded={panelState.expanded}
+            aria-controls={FILTER_PANEL_ID}
+            onClick={() => setFiltersOpen((open) => !open)}
+          >
+            {panelCount ? `Filters · ${panelCount}` : 'Filters'}
+            <DisclosureChevron className="lookbook-filters-chevron" />
+          </button>
+        </div>
       </div>
 
       {sets.length ? (
@@ -170,7 +212,7 @@ export function LookbookBrowser({
               className={`chip${!mostLoved ? ' is-active' : ''}`}
               type="button"
               aria-pressed={!mostLoved}
-              onClick={() => update({ ...filters, sort: undefined })}
+              onClick={() => update({ ...viewFilters, sort: undefined })}
             >
               Newest
             </button>
@@ -178,7 +220,7 @@ export function LookbookBrowser({
               className={`chip${mostLoved ? ' is-active' : ''}`}
               type="button"
               aria-pressed={mostLoved}
-              onClick={() => update({ ...filters, sort: 'loved' })}
+              onClick={() => update({ ...viewFilters, sort: 'loved' })}
             >
               Most loved
             </button>
@@ -186,8 +228,24 @@ export function LookbookBrowser({
         </div>
       ) : null}
 
-      {pills.length ? (
+      {pills.length || selectedColors.length ? (
         <div className="lookbook-active-filters" role="list" aria-label="Active filters">
+          {selectedColors.map((color) => (
+            <button
+              key={`color-${color}`}
+              className="lookbook-filter-pill"
+              type="button"
+              role="listitem"
+              aria-label={`Remove ${color} color filter`}
+              onClick={() =>
+                updateColors(selectedColors.filter((item) => item.toLowerCase() !== color.toLowerCase()))
+              }
+            >
+              <ColorSwatch tag={color} />
+              <span>{color}</span>
+              <span aria-hidden="true">×</span>
+            </button>
+          ))}
           {pills.map((pill) => (
             <button
               key={pill.key}
@@ -195,13 +253,20 @@ export function LookbookBrowser({
               type="button"
               role="listitem"
               aria-label={`Remove ${pill.label} filter`}
-              onClick={() => update(withoutLookbookFilter(filters, pill.key))}
+              onClick={() => update(withoutLookbookFilter(viewFilters, pill.key))}
             >
               <span>{pill.label}</span>
               <span aria-hidden="true">×</span>
             </button>
           ))}
-          <button className="lookbook-clear-all" type="button" onClick={() => update({})}>
+          <button
+            className="lookbook-clear-all"
+            type="button"
+            onClick={() => {
+              setPendingColors(null)
+              update({}, null)
+            }}
+          >
             Clear all
           </button>
         </div>
@@ -219,14 +284,14 @@ export function LookbookBrowser({
         {options.tags.length ? (
           <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">
             {options.tags.map((tag) => {
-              const selected = filters.tag === tag
+              const selected = viewFilters.tag === tag
               return (
                 <button
                   key={tag}
                   className={`chip${selected ? ' is-active' : ''}`}
                   type="button"
                   aria-pressed={selected}
-                  onClick={() => update({ ...filters, tag: selected ? undefined : tag })}
+                  onClick={() => update({ ...viewFilters, tag: selected ? undefined : tag })}
                 >
                   {nailSetTagLabel(tag)}
                 </button>
@@ -239,19 +304,19 @@ export function LookbookBrowser({
             className={`chip${pickActive ? ' is-active' : ''}`}
             type="button"
             aria-pressed={pickActive}
-            onClick={() => update({ ...filters, pick: pickActive ? undefined : '1' })}
+            onClick={() => update({ ...viewFilters, pick: pickActive ? undefined : '1' })}
           >
             Leisel&apos;s Pick
           </button>
         </div>
         <div className="filter-row lookbook-filter-selects">
-          {options.shapes.length || filters.shape ? (
+          {options.shapes.length || viewFilters.shape ? (
             <div className="field">
               <label htmlFor="lookbook-shape">Shape</label>
               <select
                 id="lookbook-shape"
-                value={filters.shape || ''}
-                onChange={(event) => update({ ...filters, shape: event.target.value || undefined })}
+                value={viewFilters.shape || ''}
+                onChange={(event) => update({ ...viewFilters, shape: event.target.value || undefined })}
               >
                 <option value="">All shapes</option>
                 {options.shapes.map((shape) => (
@@ -262,13 +327,13 @@ export function LookbookBrowser({
               </select>
             </div>
           ) : null}
-          {options.lengths.length || filters.length ? (
+          {options.lengths.length || viewFilters.length ? (
             <div className="field">
               <label htmlFor="lookbook-length">Length</label>
               <select
                 id="lookbook-length"
-                value={filters.length || ''}
-                onChange={(event) => update({ ...filters, length: event.target.value || undefined })}
+                value={viewFilters.length || ''}
+                onChange={(event) => update({ ...viewFilters, length: event.target.value || undefined })}
               >
                 <option value="">All lengths</option>
                 {options.lengths.map((length) => (
@@ -279,13 +344,13 @@ export function LookbookBrowser({
               </select>
             </div>
           ) : null}
-          {options.techniques.length || filters.technique ? (
+          {options.techniques.length || viewFilters.technique ? (
             <div className="field">
               <label htmlFor="lookbook-technique">Technique</label>
               <select
                 id="lookbook-technique"
-                value={filters.technique || ''}
-                onChange={(event) => update({ ...filters, technique: event.target.value || undefined })}
+                value={viewFilters.technique || ''}
+                onChange={(event) => update({ ...viewFilters, technique: event.target.value || undefined })}
               >
                 <option value="">All techniques</option>
                 {options.techniques.map((technique) => (
@@ -296,16 +361,16 @@ export function LookbookBrowser({
               </select>
             </div>
           ) : null}
-          {options.colorTags.length || (filters.tag && !isNailSetTag(filters.tag)) ? (
+          {options.vibeTags.length || (viewFilters.tag && options.vibeTags.includes(viewFilters.tag)) ? (
             <div className="field">
-              <label htmlFor="lookbook-color">Color or vibe</label>
+              <label htmlFor="lookbook-vibe">Vibe</label>
               <select
-                id="lookbook-color"
-                value={filters.tag && !isNailSetTag(filters.tag) ? filters.tag : ''}
-                onChange={(event) => update({ ...filters, tag: event.target.value || undefined })}
+                id="lookbook-vibe"
+                value={viewFilters.tag && options.vibeTags.includes(viewFilters.tag) ? viewFilters.tag : ''}
+                onChange={(event) => update({ ...viewFilters, tag: event.target.value || undefined })}
               >
-                <option value="">All colors</option>
-                {options.colorTags.map((tag) => (
+                <option value="">All vibes</option>
+                {options.vibeTags.map((tag) => (
                   <option key={tag} value={tag}>
                     {tag}
                   </option>
@@ -316,7 +381,14 @@ export function LookbookBrowser({
         </div>
         <div className="lookbook-filter-actions">
           {active ? (
-            <button className="lookbook-clear-all" type="button" onClick={() => update({})}>
+            <button
+              className="lookbook-clear-all"
+              type="button"
+              onClick={() => {
+                setPendingColors(null)
+                update({}, null)
+              }}
+            >
               Clear all
             </button>
           ) : (
@@ -349,7 +421,7 @@ export function LookbookBrowser({
             <button
               className="btn btn-ghost"
               type="button"
-              onClick={() => setVisibleCount((count) => nextLookbookVisibleCount(count, visible.length))}
+              onClick={() => expandVisibleCount(nextLookbookVisibleCount(visibleCount, visible.length))}
             >
               {lookbookShowMoreLabel(remaining)}
             </button>
@@ -366,7 +438,14 @@ export function LookbookBrowser({
           }
           action={
             sets.length ? (
-              <button className="btn btn-primary" type="button" onClick={() => update({})}>
+              <button
+                className="btn btn-primary"
+                type="button"
+                onClick={() => {
+                  setPendingColors(null)
+                  update({}, null)
+                }}
+              >
                 Clear filters
               </button>
             ) : (
@@ -377,6 +456,18 @@ export function LookbookBrowser({
           }
         />
       ) : null}
+      <ColorPickerSheet
+        open={colorsOpen}
+        selected={selectedColors}
+        available={options.colorTags}
+        kicker="Lookbook"
+        title="Colors"
+        onChange={updateColors}
+        onClose={() => {
+          setColorsOpen(false)
+          colorToggleRef.current?.focus()
+        }}
+      />
     </div>
   )
 }

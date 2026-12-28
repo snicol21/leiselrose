@@ -1,7 +1,9 @@
 export const MEDIA_FILE_ACCEPT =
   'image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,video/mp4,video/quicktime,video/webm'
 export const VIDEO_MAX_BYTES = 25 * 1024 * 1024
+export const IMAGE_MAX_BYTES = 40 * 1024 * 1024
 export const VIDEO_SIZE_ERROR = 'Short videos must be 25 MB or smaller.'
+export const IMAGE_SIZE_ERROR = 'Photos must be 40 MB or smaller.'
 const MEDIA_TYPE_ERROR = 'Choose a photo or a short MP4, MOV, or WebM clip.'
 
 const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/quicktime', 'video/webm'])
@@ -16,6 +18,14 @@ const SAFE_IMAGE_MIME_TYPES = new Set([
 ])
 const BLOCKED_UPLOAD_EXTENSIONS = new Set(['svg', 'html', 'htm', 'js', 'mjs', 'xml', 'xhtml'])
 const VIDEO_EXTENSIONS = new Set(['mp4', 'mov', 'webm'])
+const GENERIC_UPLOAD_MIME_TYPES = new Set(['', 'application/octet-stream', 'binary/octet-stream'])
+const MIME_ALIASES: Record<string, string> = {
+  'image/jpg': 'image/jpeg',
+  'image/pjpeg': 'image/jpeg',
+  'image/heic-sequence': 'image/heic',
+  'image/heif-sequence': 'image/heif',
+  'video/mov': 'video/quicktime',
+}
 const IMAGE_EXTENSION_MIME: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -194,24 +204,52 @@ function isAllowedVideoMime(mimeType: string | null | undefined): boolean {
   return Boolean(mimeType && VIDEO_MIME_TYPES.has(mimeType))
 }
 
+function canonicalMimeType(value: string | null | undefined): string {
+  const declared = String(value || '')
+    .split(';')[0]
+    ?.trim()
+    .toLowerCase() || ''
+  return MIME_ALIASES[declared] || declared
+}
+
+function mimeTypeFromExtension(name: string | null | undefined): string {
+  const extension = extensionOf(name)
+  return VIDEO_EXTENSION_MIME[extension] || IMAGE_EXTENSION_MIME[extension] || ''
+}
+
 export function mimeTypeFromUpload(file: MediaFileLike): string {
-  const declared = String(file.type || '').trim().toLowerCase()
-  if (declared) return declared
-  const extension = extensionOf(file.name)
-  return VIDEO_EXTENSION_MIME[extension] || IMAGE_EXTENSION_MIME[extension] || 'image/jpeg'
+  const declared = canonicalMimeType(file.type)
+  if (
+    declared &&
+    !GENERIC_UPLOAD_MIME_TYPES.has(declared) &&
+    (SAFE_IMAGE_MIME_TYPES.has(declared) || isAllowedVideoMime(declared))
+  ) {
+    return declared
+  }
+  const fromName = mimeTypeFromExtension(file.name)
+  if (fromName) return fromName
+  if (declared && !GENERIC_UPLOAD_MIME_TYPES.has(declared)) return declared
+  return ''
 }
 
 export function isAllowedStudioMedia(file: MediaFileLike): boolean {
   const extension = extensionOf(file.name)
   if (BLOCKED_UPLOAD_EXTENSIONS.has(extension)) return false
+  const declared = canonicalMimeType(file.type)
+  if (declared.includes('svg') || declared === 'text/html' || declared === 'application/xhtml+xml') return false
   const mimeType = mimeTypeFromUpload(file)
   if (SAFE_IMAGE_MIME_TYPES.has(mimeType)) return true
   return isAllowedVideoMime(mimeType)
 }
 
+export function studioMediaMaxBytes(file: MediaFileLike): number {
+  return isVideoFile(file) ? VIDEO_MAX_BYTES : IMAGE_MAX_BYTES
+}
+
 export function validateStudioMediaFile(file: MediaFileLike): string | null {
   if (!isAllowedStudioMedia(file)) return MEDIA_TYPE_ERROR
   if (isVideoFile(file) && (file.size || 0) > VIDEO_MAX_BYTES) return VIDEO_SIZE_ERROR
+  if (!isVideoFile(file) && (file.size || 0) > IMAGE_MAX_BYTES) return IMAGE_SIZE_ERROR
   return null
 }
 

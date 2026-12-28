@@ -1,5 +1,11 @@
+import { del } from '@vercel/blob'
 import type { Payload } from 'payload'
-import { isVideoMedia, mimeTypeFromUpload, videoPosterUrl, type MediaLike } from './media'
+import { isVideoMedia, mimeTypeFromUpload, validateStudioMediaFile, videoPosterUrl, type MediaLike } from './media'
+import {
+  isTrustedStudioBlobUrl,
+  studioBlobReadWriteToken,
+  type StudioDirectMediaRef,
+} from './studio-blob'
 import type { Media } from '@/payload-types'
 
 function asUploadFile(file: File) {
@@ -51,6 +57,50 @@ export async function attachPosterToVideoMedia(payload: Payload, video: Media, p
     overrideAccess: true,
     data: { sizes },
   })) as Media
+}
+
+async function fileFromStudioBlob(ref: StudioDirectMediaRef): Promise<File> {
+  if (!isTrustedStudioBlobUrl(ref.url)) {
+    throw new Error('That upload could not be verified.')
+  }
+  const response = await fetch(ref.url)
+  if (!response.ok) {
+    throw new Error('Could not read the uploaded photo or clip.')
+  }
+  const buffer = Buffer.from(await response.arrayBuffer())
+  if (buffer.byteLength <= 0) {
+    throw new Error('The uploaded photo or clip was empty.')
+  }
+  const mimeType = mimeTypeFromUpload({ name: ref.filename, type: ref.mimeType, size: buffer.byteLength })
+  const file = new File([buffer], ref.filename || 'set.jpg', { type: mimeType || ref.mimeType })
+  const mediaError = validateStudioMediaFile(file)
+  if (mediaError) throw new Error(mediaError)
+  return file
+}
+
+async function deleteStudioBlob(url: string) {
+  const token = studioBlobReadWriteToken()
+  if (!token || !isTrustedStudioBlobUrl(url, token)) return
+  try {
+    await del(url, { token })
+  } catch {
+    // Temporary client uploads are cleaned up on a best-effort basis.
+  }
+}
+
+export async function createStudioMediaFromDirectUpload(
+  payload: Payload,
+  media: StudioDirectMediaRef,
+  alt: string,
+): Promise<Media> {
+  const file = await fileFromStudioBlob(media)
+  const poster = media.poster ? await fileFromStudioBlob(media.poster) : null
+  try {
+    return await createStudioMediaFromUpload(payload, file, poster, alt)
+  } finally {
+    await deleteStudioBlob(media.url)
+    if (media.poster?.url) await deleteStudioBlob(media.poster.url)
+  }
 }
 
 export async function createStudioMediaFromUpload(

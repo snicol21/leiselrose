@@ -1,5 +1,7 @@
-import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES, nailSetTagLabel } from './constants'
+import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES, isNailSetTag, nailSetTagLabel } from './constants'
 import type { PublicLookbookSet } from './privacy'
+import { catalogWithSelected, hasFreeformTag, isCatalogColorTag, tagKey } from './set-tags'
+
 
 type LookbookSort = 'newest' | 'loved'
 
@@ -9,6 +11,7 @@ export type LookbookFilters = {
   length?: string
   technique?: string
   tag?: string
+  color?: string
   pick?: string
   sort?: LookbookSort
 }
@@ -21,10 +24,90 @@ export type LookbookFilterPill = {
 }
 
 const LOOKBOOK_QUERY_STORAGE_KEY = 'lr-lookbook-query'
-export const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
+const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
 export const LOOKBOOK_QUERY_EVENT = 'lr-lookbook-query'
 
-const LOOKBOOK_QUERY_KEYS: LookbookFilterKey[] = ['q', 'shape', 'length', 'technique', 'tag', 'pick', 'sort']
+const LOOKBOOK_QUERY_KEYS: LookbookFilterKey[] = ['q', 'shape', 'length', 'technique', 'tag', 'color', 'pick', 'sort']
+
+export function parseLookbookColors(raw?: string | null): string[] {
+  if (!raw) return []
+  const seen = new Set<string>()
+  const next: string[] = []
+  for (const part of raw.split(',')) {
+    const tag = part.replace(/\s+/g, ' ').trim()
+    if (!tag) continue
+    const key = tag.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    next.push(tag)
+  }
+  return next
+}
+
+function serializeLookbookColors(colors: string[]): string | undefined {
+  const next = parseLookbookColors(colors.join(','))
+  return next.length ? next.join(',') : undefined
+}
+
+function setHasColorTag(set: PublicLookbookSet, color: string): boolean {
+  const needle = tagKey(color)
+  return Boolean(needle) && set.colorTags.some((item) => tagKey(item) === needle)
+}
+
+function publishedColorTags(sets: PublicLookbookSet[]): string[] {
+  const tags: string[] = []
+  for (const set of sets) {
+    for (const tag of set.colorTags) {
+      if (!hasFreeformTag(tags, tag)) tags.push(tag)
+    }
+  }
+  return tags
+}
+
+function isLookbookColorFilterTag(
+  tag: string | undefined,
+  sets: PublicLookbookSet[] = [],
+): boolean {
+  if (!tag || isNailSetTag(tag)) return false
+  if (isCatalogColorTag(tag)) return true
+  return sets.some((set) => setHasColorTag(set, tag))
+}
+
+export function lookbookSelectedColors(
+  filters: LookbookFilters,
+  sets: PublicLookbookSet[] = [],
+): string[] {
+  const selected = parseLookbookColors(filters.color)
+  if (isLookbookColorFilterTag(filters.tag, sets) && filters.tag && !hasFreeformTag(selected, filters.tag)) {
+    selected.push(filters.tag)
+  }
+  return selected
+}
+
+export function withLookbookColors(
+  filters: LookbookFilters,
+  colors: string[],
+  sets: PublicLookbookSet[] = [],
+): LookbookFilters {
+  const nextTag = isLookbookColorFilterTag(filters.tag, sets) ? undefined : filters.tag
+  return {
+    ...filters,
+    tag: nextTag,
+    color: serializeLookbookColors(colors),
+  }
+}
+
+export function withoutLookbookColor(
+  filters: LookbookFilters,
+  color: string,
+  sets: PublicLookbookSet[] = [],
+): LookbookFilters {
+  return withLookbookColors(
+    filters,
+    lookbookSelectedColors(filters, sets).filter((item) => tagKey(item) !== tagKey(color)),
+    sets,
+  )
+}
 
 function matchesKeyword(set: PublicLookbookSet, q: string): boolean {
   const haystack = [
@@ -52,7 +135,11 @@ export function filterLookbookSets(
   if (filters.pick === '1' || filters.pick === 'true') {
     next = next.filter((set) => set.leiselsPick)
   }
-  if (filters.tag) {
+  const selectedColors = lookbookSelectedColors(filters, sets)
+  if (selectedColors.length) {
+    next = next.filter((set) => selectedColors.some((color) => setHasColorTag(set, color)))
+  }
+  if (filters.tag && !isLookbookColorFilterTag(filters.tag, sets)) {
     const tag = filters.tag.toLowerCase()
     next = next.filter(
       (set) =>
@@ -72,6 +159,7 @@ export function hasActiveLookbookFilters(filters: LookbookFilters): boolean {
       filters.length ||
       filters.technique ||
       filters.tag ||
+      parseLookbookColors(filters.color).length ||
       filters.pick === '1' ||
       filters.pick === 'true',
   )
@@ -86,6 +174,7 @@ export function lookbookFiltersFromSearchParams(
     length: params.get('length') || undefined,
     technique: params.get('technique') || undefined,
     tag: params.get('tag') || undefined,
+    color: serializeLookbookColors(parseLookbookColors(params.get('color'))),
     pick: params.get('pick') || undefined,
     sort: params.get('sort') === 'loved' ? 'loved' : undefined,
   }
@@ -100,7 +189,7 @@ export function lookbookPanelFilterCount(filters: LookbookFilters): number {
   if (filters.shape) count += 1
   if (filters.length) count += 1
   if (filters.technique) count += 1
-  if (filters.tag) count += 1
+  if (filters.tag && (isNailSetTag(filters.tag) || !isCatalogColorTag(filters.tag))) count += 1
   if (isLookbookPickActive(filters)) count += 1
   return count
 }
@@ -112,7 +201,9 @@ export function lookbookFilterPills(filters: LookbookFilters): LookbookFilterPil
   if (filters.shape) pills.push({ key: 'shape', label: filters.shape })
   if (filters.length) pills.push({ key: 'length', label: filters.length })
   if (filters.technique) pills.push({ key: 'technique', label: filters.technique })
-  if (filters.tag) pills.push({ key: 'tag', label: nailSetTagLabel(filters.tag) })
+  if (filters.tag && !isLookbookColorFilterTag(filters.tag)) {
+    pills.push({ key: 'tag', label: nailSetTagLabel(filters.tag) })
+  }
   if (isLookbookPickActive(filters)) pills.push({ key: 'pick', label: "Leisel's Pick" })
   return pills
 }
@@ -145,6 +236,11 @@ function normalizeLookbookQuery(raw?: string | null): string {
       if (value === 'loved') next.set('sort', 'loved')
       continue
     }
+    if (key === 'color') {
+      const colors = serializeLookbookColors(parseLookbookColors(value))
+      if (colors) next.set('color', colors)
+      continue
+    }
     next.set(key, value)
   }
   const query = next.toString()
@@ -163,21 +259,6 @@ export function decodeLookbookQueryCookieValue(raw?: string | null): string {
 export function lookbookListHref(query?: string | null): string {
   const normalized = normalizeLookbookQuery(query)
   return normalized ? `/lookbook${normalized}` : '/lookbook'
-}
-
-export function lookbookBreadcrumbOverrideHref(opts: {
-  pathname: string
-  linkHref: string
-  inBreadcrumbBar: boolean
-  savedQuery?: string | null
-}): string | null {
-  if (!opts.inBreadcrumbBar) return null
-  const path = (opts.pathname.split('?')[0] || '/').replace(/\/$/, '') || '/'
-  if (!path.startsWith('/lookbook/')) return null
-  const href = opts.linkHref.trim()
-  if (href !== '/lookbook' && !href.startsWith('/lookbook?')) return null
-  const next = lookbookListHref(opts.savedQuery)
-  return next === href ? null : next
 }
 
 function notifyLookbookQueryChange() {
@@ -281,7 +362,13 @@ export function availableLookbookFilterOptions(
   const shapePool = filterLookbookSets(source, withoutFilter(optionFilters, 'shape'))
   const lengthPool = filterLookbookSets(source, withoutFilter(optionFilters, 'length'))
   const techniquePool = filterLookbookSets(source, withoutFilter(optionFilters, 'technique'))
-  const tagPool = filterLookbookSets(source, withoutFilter(optionFilters, 'tag'))
+  const tagPool = filterLookbookSets(source, {
+    ...withoutFilter(optionFilters, 'tag'),
+    color: undefined,
+  })
+  const publishedColors = publishedColorTags(sets)
+  const selectedColors = lookbookSelectedColors(filters, sets)
+  const catalogColors = catalogWithSelected(colorTags.length ? colorTags : publishedColors, selectedColors)
 
   return {
     shapes: keepSelected(
@@ -304,12 +391,37 @@ export function availableLookbookFilterOptions(
       filters.tag && (NAIL_SET_TAGS as readonly string[]).includes(filters.tag) ? filters.tag : undefined,
       new Set(NAIL_SET_TAGS.filter((tag) => tagPool.some((set) => setHasTag(set, tag)))),
     ),
-    colorTags: keepSelected(
-      colorTags,
-      filters.tag && !(NAIL_SET_TAGS as readonly string[]).includes(filters.tag) ? filters.tag : undefined,
-      new Set(colorTags.filter((tag) => tagPool.some((set) => setHasTag(set, tag)))),
+    colorTags: keepSelectedColors(
+      catalogColors,
+      selectedColors,
+      new Set(catalogColors.filter((tag) => tagPool.some((set) => setHasColorTag(set, tag)))),
+    ),
+    vibeTags: keepSelected(
+      uniqueLookbookVibeTags(sets),
+      filters.tag &&
+        !isNailSetTag(filters.tag) &&
+        !isLookbookColorFilterTag(filters.tag, sets)
+        ? filters.tag
+        : undefined,
+      new Set(uniqueLookbookVibeTags(sets).filter((tag) => tagPool.some((set) => setHasTag(set, tag)))),
     ),
   }
+}
+
+function uniqueLookbookVibeTags(sets: PublicLookbookSet[]): string[] {
+  const tags: string[] = []
+  for (const set of sets) {
+    for (const tag of set.vibeTags) {
+      if (!hasFreeformTag(tags, tag)) tags.push(tag)
+    }
+  }
+  return tags
+}
+
+function keepSelectedColors(options: string[], selected: string[], available: Set<string>) {
+  return options.filter(
+    (option) => available.has(option) || selected.some((color) => tagKey(color) === tagKey(option)),
+  )
 }
 
 export function seasonalLookbookSets(sets: PublicLookbookSet[]): PublicLookbookSet[] {
@@ -324,6 +436,8 @@ export function lookbookSearchParams(filters: LookbookFilters): string {
   if (filters.length) params.set('length', filters.length)
   if (filters.technique) params.set('technique', filters.technique)
   if (filters.tag) params.set('tag', filters.tag)
+  const colors = serializeLookbookColors(parseLookbookColors(filters.color))
+  if (colors) params.set('color', colors)
   if (filters.pick === '1' || filters.pick === 'true') params.set('pick', '1')
   if (filters.sort === 'loved') params.set('sort', 'loved')
   const query = params.toString()

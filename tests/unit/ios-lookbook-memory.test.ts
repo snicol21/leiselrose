@@ -11,7 +11,6 @@ const CSS_FILES = [
   'src/components/public-ux.css',
   'src/components/SetPhotoGrid.module.css',
   'src/components/StudioSetUx.module.css',
-  'src/components/back-breadcrumb.css',
 ]
 
 const REPEATING_SELECTORS = [
