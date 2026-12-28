@@ -419,7 +419,7 @@ export function LookbookBrowser({
           </div>
           {remaining ? (
             <button
-              className="btn btn-ghost"
+              className="btn btn-ghost lookbook-more"
               type="button"
               onClick={() => expandVisibleCount(nextLookbookVisibleCount(visibleCount, visible.length))}
             >

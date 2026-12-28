@@ -97,6 +97,7 @@ describe('LookbookBrowser batching', () => {
     expect(html.match(/<article class="card/g)?.length).toBe(24)
     expect(html).toContain('Showing 24 of 75 sets')
     expect(html).toContain('Show 24 more sets (51 left)')
+    expect(html).toContain('class="btn btn-ghost lookbook-more"')
     expect(html).toContain('Set 1')
     expect(html).toContain('Set 24')
     expect(html).not.toContain('Set 25')
