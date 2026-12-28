@@ -16,9 +16,9 @@ export default async function NewSetPage({
 
   return (
     <>
-      <h1 className="page-title">{selected ? `Log a visit for ${getFullName(selected)}` : 'Log a finished set'}</h1>
+      <h1 className="page-title">{selected ? `Add a set for ${getFullName(selected)}` : 'Add set'}</h1>
       <p className="lede">
-        Log a paid visit even without a photo or client yet. Lookbook only shows featured sets that have at least one photo.
+        Add a paid visit even without a photo or client yet. Lookbook only shows featured sets that have at least one photo.
       </p>
       <div className="panel">
         <LogSetForm clients={clients} defaultClientId={selected ? String(selected.id) : undefined} />

@@ -78,7 +78,7 @@ export default async function StudioHomePage() {
       <StudioActivityFeed initial={activity} />
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/studio/sets/new">
-          Log set
+          Add set
         </Link>
         <Link className="btn btn-ghost" href="/studio/sets">
           Browse all sets
@@ -207,10 +207,10 @@ export default async function StudioHomePage() {
           {!sets.docs.length ? (
             <EmptyState
               title="No sets yet"
-              body="Log a finished set to start the studio history."
+              body="Add a finished set to start the studio history."
               action={
                 <Link className="btn btn-primary" href="/studio/sets/new">
-                  Log set
+                  Add set
                 </Link>
               }
             />

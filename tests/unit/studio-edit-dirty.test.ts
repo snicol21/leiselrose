@@ -226,7 +226,7 @@ describe('studio edit dirty tracking', () => {
     expect(appointments).toContain("disabled={saveChangesDisabled(dirty, saving)}")
     expect(appointments).toContain("{saving ? 'Saving...' : 'Save changes'}")
     expect(appointments).toContain("{saving ? 'Saving...' : 'Save appointment'}")
-    expect(logSet).toContain("{pending ? progress || 'Saving...' : 'Save finished set'}")
+    expect(logSet).toContain("{pending ? progress || 'Saving...' : 'Save set'}")
     expect(logSet).toContain('disabled={pending}')
     expect(admins).toContain("{saving ? 'Saving...' : 'Save admin'}")
     expect(css).toContain('.btn-primary:disabled')

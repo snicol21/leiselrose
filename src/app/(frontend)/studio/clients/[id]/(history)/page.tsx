@@ -105,7 +105,7 @@ export default async function StudioClientHistoryPage({
       <div className="hero-actions">
         <Link className="btn btn-primary" href={`/studio/sets/new?clientId=${client.id}`}>
           <ActionIcon name="log" />
-          Log a set
+          Add set
         </Link>
         <Link className="btn btn-ghost" href={`/studio/clients/${client.id}/preview`}>
           <ActionIcon name="preview" />
@@ -236,7 +236,7 @@ export default async function StudioClientHistoryPage({
         {!records.length ? (
           <EmptyState
             title="No visits yet"
-            body={`Log the first finished set for ${clientName} to start this history.`}
+            body={`Add the first finished set for ${clientName} to start this history.`}
           />
         ) : null}
       </section>

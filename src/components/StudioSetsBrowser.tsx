@@ -115,13 +115,13 @@ export function StudioSetsBrowser({
     if (!localSets.length) {
       return {
         title: 'No sets yet',
-        body: 'Log a finished set to start the studio history.',
+        body: 'Add a finished set to start the studio history.',
       }
     }
     if (clientId != null && !scopedSets.length) {
       return {
         title: 'No sets for this client',
-        body: 'Log a finished set for this client, or clear the client filter.',
+        body: 'Add a finished set for this client, or clear the client filter.',
       }
     }
     if (activeFilter === 'unassigned') {
@@ -197,7 +197,7 @@ export function StudioSetsBrowser({
           />
         </div>
         <Link className={`btn btn-primary ${styles.logSet}`} href={logSetHref}>
-          Log set
+          Add set
         </Link>
       </div>
       <div className={styles.header}>

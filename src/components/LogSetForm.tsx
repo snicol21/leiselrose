@@ -387,7 +387,7 @@ export function LogSetForm({
         </p>
       ) : null}
       <button className="btn btn-primary" type="submit" disabled={pending}>
-        {pending ? progress || 'Saving...' : 'Save finished set'}
+        {pending ? progress || 'Saving...' : 'Save set'}
       </button>
       <StickySaveBar dirty={dirty} pending={pending} formId="log-set-form" onDiscard={discardChanges} />
     </form>
