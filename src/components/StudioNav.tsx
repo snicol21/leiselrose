@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useDialogFocus } from '@/components/useDialogFocus'
-import { useOverlayScrollLock } from '@/components/useOverlayScrollLock'
 import { usePresence } from '@/components/usePresence'
 import { overlayPathAfterNavigation } from '@/lib/menu'
 import { handlePrimaryNavClick } from '@/lib/route-scroll'
@@ -77,7 +76,6 @@ export function StudioNav() {
   const moreSheetRef = useRef<HTMLDivElement>(null)
 
   useDialogFocus(moreOpen, firstMoreLinkRef, moreSheetRef)
-  useOverlayScrollLock(moreOpen)
 
   useEffect(() => {
     if (!onStudio) return
