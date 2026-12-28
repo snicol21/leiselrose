@@ -4,7 +4,7 @@ import { LookbookBrowser } from '@/components/LookbookBrowser'
 import { LookbookBrowserSkeleton } from '@/components/RouteSkeletons'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
-import { getPublicLookbook, lookbookTags } from '@/lib/queries'
+import { getPublicLookbook, lookbookColorTags } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
 import '@/components/public-ux.css'
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
 
 export default async function LookbookPage() {
   const [sets, user] = await Promise.all([getPublicLookbook(), getCurrentUser()])
-  const tags = lookbookTags(sets)
+  const tags = lookbookColorTags(sets)
 
   return (
     <div className="lookbook-page">

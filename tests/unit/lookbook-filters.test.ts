@@ -8,6 +8,10 @@ import {
   lookbookFiltersFromSearchParams,
   lookbookListHref,
   lookbookPanelFilterCount,
+  lookbookSelectedColors,
+  parseLookbookColors,
+  withLookbookColors,
+  withoutLookbookColor,
   decodeLookbookQueryCookieValue,
   lookbookQueryCookieHeader,
   readLookbookQueryCookie,
@@ -78,6 +82,7 @@ describe('lookbook filters', () => {
     expect(open.techniques).toEqual(['Gel-X', 'Gel Polish'])
     expect(open.tags).toEqual(['christmas', 'chrome', 'minimal'])
     expect(open.colorTags).toEqual(['milky', 'peachy'])
+    expect(open.vibeTags).toEqual(['glossy', 'clean'])
 
     const almond = availableLookbookFilterOptions(sets, { shape: 'Almond' }, ['milky', 'peachy'])
     expect(almond.shapes).toEqual(['Almond', 'Square'])
@@ -150,6 +155,7 @@ describe('lookbook filters', () => {
       length: undefined,
       technique: undefined,
       tag: undefined,
+      color: undefined,
       pick: undefined,
     })
     expect(
@@ -160,8 +166,38 @@ describe('lookbook filters', () => {
       length: undefined,
       technique: undefined,
       tag: undefined,
+      color: undefined,
       pick: '1',
     })
+  })
+
+  it('filters by one or more published colors and keeps legacy color tag URLs working', () => {
+    expect(parseLookbookColors('peachy, milky, peachy')).toEqual(['peachy', 'milky'])
+    expect(filterLookbookSets(sets, { color: 'peachy,milky' }).map((set) => set.id)).toEqual(['1', '2'])
+    expect(filterLookbookSets(sets, { color: 'peachy' }).map((set) => set.id)).toEqual(['1'])
+    expect(filterLookbookSets(sets, { tag: 'peachy' }).map((set) => set.id)).toEqual(['1'])
+    expect(lookbookSelectedColors({ tag: 'peachy' }, sets)).toEqual(['peachy'])
+    expect(lookbookSearchParams({ color: 'peachy,milky' })).toBe('?color=peachy%2Cmilky')
+    expect(withLookbookColors({ tag: 'peachy', shape: 'Almond' }, ['milky'], sets)).toEqual({
+      tag: undefined,
+      shape: 'Almond',
+      color: 'milky',
+    })
+    expect(withoutLookbookColor({ color: 'peachy,milky' }, 'peachy', sets)).toEqual({
+      color: 'milky',
+    })
+  })
+
+  it('only offers lookbook colors that exist on published sets', () => {
+    const open = availableLookbookFilterOptions(sets, {}, ['milky', 'peachy', 'ghost', 'navy'])
+    expect(open.colorTags).toEqual(['milky', 'peachy'])
+    const almond = availableLookbookFilterOptions(sets, { shape: 'Almond' }, ['milky', 'peachy', 'navy'])
+    expect(almond.colorTags).toEqual(['peachy'])
+    const selectedHidden = availableLookbookFilterOptions(sets, { shape: 'Almond', color: 'milky' }, [
+      'milky',
+      'peachy',
+    ])
+    expect(selectedHidden.colorTags).toContain('milky')
   })
 
   it('stores and clears the lookbook query for set-detail return trips', () => {

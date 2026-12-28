@@ -130,10 +130,10 @@ export const getPublicReceipt = cache(async (shareToken: string): Promise<Public
   return toPublicReceipt(doc as NailSet, DEFAULT_AFTERCARE)
 })
 
-export function lookbookTags(sets: PublicLookbookSet[]): string[] {
+export function lookbookColorTags(sets: PublicLookbookSet[]): string[] {
   const tags = new Set<string>()
   for (const set of sets) {
-    for (const tag of [...set.colorTags, ...set.vibeTags]) tags.add(tag)
+    for (const tag of set.colorTags) tags.add(tag)
   }
   return [...tags].sort((a, b) => a.localeCompare(b))
 }

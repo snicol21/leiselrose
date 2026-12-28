@@ -34,7 +34,7 @@ function makeSet(id: number, overrides: Partial<PublicLookbookSet> = {}): Public
     shape: 'Almond',
     length: 'Medium',
     technique: 'Gel-X',
-    colorTags: [],
+    colorTags: ['peachy'],
     vibeTags: [],
     tags: ['pastel'],
     completedAt: `2026-12-${String((id % 28) + 1).padStart(2, '0')}T12:00:00.000Z`,
@@ -99,6 +99,8 @@ describe('LookbookBrowser batching', () => {
     expect(html).toContain('Set 1')
     expect(html).toContain('Set 24')
     expect(html).not.toContain('Set 25')
+    expect(html).toContain('Colors')
+    expect(html).not.toContain('Color or vibe')
   })
 
   it('filters and sorts across the full list, then shows the first 24 matches', () => {

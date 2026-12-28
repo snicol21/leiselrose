@@ -8,16 +8,12 @@ import { usePresence } from './usePresence'
 import { presenceClassName } from '@/lib/surface-transition'
 import { nailSetTagLabel, type NailSetTag } from '@/lib/constants'
 import {
-  COLOR_TAG_OPTIONS,
   VIBE_TAG_OPTIONS,
   addCustomFreeformTag,
   canAddCustomTag,
   catalogWithSelected,
-  colorTagSwatch,
-  emptyTagSelection,
   filterTagOptions,
   hasFreeformTag,
-  selectedTagCount,
   studioTagOptions,
   toggleFreeformTag,
   toggleStudioTag,
@@ -27,12 +23,10 @@ import {
 function TagChoice({
   label,
   active,
-  swatch,
   onToggle,
 }: {
   label: string
   active: boolean
-  swatch?: string
   onToggle: () => void
 }) {
   return (
@@ -42,7 +36,6 @@ function TagChoice({
       aria-pressed={active}
       onClick={onToggle}
     >
-      {swatch ? <span className="tag-swatch" style={{ background: swatch }} aria-hidden="true" /> : null}
       {active ? (
         <span className="tag-choice-check" aria-hidden="true">
           ✓
@@ -69,25 +62,19 @@ export function TagPickerSheet({
   const closeRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
-  const count = selectedTagCount(value)
+  const count = value.vibeTags.length + value.tags.length
   const { mounted, exiting } = usePresence(open)
 
-  const colorOptions = useMemo(
-    () => catalogWithSelected(COLOR_TAG_OPTIONS, value.colorTags),
-    [value.colorTags],
-  )
   const vibeOptions = useMemo(
     () => catalogWithSelected(VIBE_TAG_OPTIONS, value.vibeTags),
     [value.vibeTags],
   )
   const studioOptions = useMemo(() => studioTagOptions(), [])
 
-  const visibleColors = filterTagOptions(colorOptions, query)
   const visibleVibes = filterTagOptions(vibeOptions, query)
   const visibleStudio = filterTagOptions(studioOptions, query, nailSetTagLabel)
-  const canAddColor = canAddCustomTag(query, colorOptions)
   const canAddVibe = canAddCustomTag(query, vibeOptions)
-  const hasVisible = visibleColors.length + visibleVibes.length + visibleStudio.length > 0
+  const hasVisible = visibleVibes.length + visibleStudio.length > 0
 
   useDialogFocus(open, closeRef, panelRef)
 
@@ -105,10 +92,6 @@ export function TagPickerSheet({
   }, [open, onClose])
 
   if (!mounted || typeof document === 'undefined') return null
-
-  function toggleColor(tag: string) {
-    onChange({ ...value, colorTags: toggleFreeformTag(value.colorTags, tag) })
-  }
 
   function toggleVibe(tag: string) {
     onChange({ ...value, vibeTags: toggleFreeformTag(value.vibeTags, tag) })
@@ -153,32 +136,6 @@ export function TagPickerSheet({
             />
           </div>
 
-          {visibleColors.length || canAddColor ? (
-            <section className="tag-picker-group" aria-labelledby={`${titleId}-colors`}>
-              <h3 id={`${titleId}-colors`}>Colors</h3>
-              <div className="tag-picker" role="group" aria-label="Color tags">
-                {visibleColors.map((tag) => (
-                  <TagChoice
-                    key={`color-${tag}`}
-                    label={tag}
-                    active={hasFreeformTag(value.colorTags, tag)}
-                    swatch={colorTagSwatch(tag)}
-                    onToggle={() => toggleColor(tag)}
-                  />
-                ))}
-              </div>
-              {canAddColor ? (
-                <button
-                  className="btn btn-ghost tag-picker-add"
-                  type="button"
-                  onClick={() => onChange({ ...value, colorTags: addCustomFreeformTag(value.colorTags, query) })}
-                >
-                  Add {query.trim()} as a color
-                </button>
-              ) : null}
-            </section>
-          ) : null}
-
           {visibleVibes.length || canAddVibe ? (
             <section className="tag-picker-group" aria-labelledby={`${titleId}-vibes`}>
               <h3 id={`${titleId}-vibes`}>Vibes</h3>
@@ -220,7 +177,7 @@ export function TagPickerSheet({
             </section>
           ) : null}
 
-          {!hasVisible && !canAddColor && !canAddVibe ? (
+          {!hasVisible && !canAddVibe ? (
             <p className="meta">No tags match that filter.</p>
           ) : null}
         </div>
@@ -229,10 +186,10 @@ export function TagPickerSheet({
           <button
             className="btn btn-ghost"
             type="button"
-            disabled={count === 0}
-            onClick={() => onChange(emptyTagSelection())}
+            disabled={value.vibeTags.length + value.tags.length === 0}
+            onClick={() => onChange({ ...value, vibeTags: [], tags: [] })}
           >
-            Clear all
+            Clear tags
           </button>
           <button className="btn btn-primary" type="button" onClick={onClose}>
             Done

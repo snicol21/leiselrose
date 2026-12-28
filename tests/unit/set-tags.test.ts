@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
+  COLOR_TAG_GROUPS,
   COLOR_TAG_OPTIONS,
+  COLOR_TAG_SWATCHES,
+  LEGACY_COLOR_TAG_OPTIONS,
   activeTagItems,
   addCustomFreeformTag,
   canAddCustomTag,
   catalogWithSelected,
+  colorTagFinish,
+  colorTagSwatch,
   emptyTagSelection,
   filterTagOptions,
+  groupColorTags,
   matchesTagQuery,
   removeActiveTag,
   removeFreeformTag,
@@ -42,7 +48,7 @@ describe('set tag selection helpers', () => {
   })
 
   it('filters tags by value or label across groups', () => {
-    expect(filterTagOptions([...COLOR_TAG_OPTIONS], 'pea')).toEqual(['peachy'])
+    expect(filterTagOptions([...COLOR_TAG_OPTIONS], 'pea')).toEqual(['peachy', 'pearl'])
     expect(filterTagOptions(['3d-art', 'bridal'], '3d', (tag) => (tag === '3d-art' ? '3D Art' : tag))).toEqual([
       '3d-art',
     ])
@@ -89,5 +95,62 @@ describe('set tag selection helpers', () => {
         { tags: ['bridal'], colorTags: [], vibeTags: ['glossy'] },
       ),
     ).toBe(false)
+  })
+})
+
+describe('color tag catalog', () => {
+  it('keeps the original 16 color tags and swatches', () => {
+    expect(LEGACY_COLOR_TAG_OPTIONS).toHaveLength(16)
+    for (const tag of LEGACY_COLOR_TAG_OPTIONS) {
+      expect(COLOR_TAG_OPTIONS).toContain(tag)
+      expect(colorTagSwatch(tag)).toBe(COLOR_TAG_SWATCHES[tag])
+    }
+    expect(colorTagSwatch('peachy')).toBe('#f4b2a1')
+    expect(colorTagSwatch('white')).toBe('#f7f3ee')
+    expect(colorTagSwatch('black')).toBe('#1a1a1a')
+  })
+
+  it('groups the expanded catalog into five shade families', () => {
+    expect(COLOR_TAG_GROUPS.map((group) => group.label)).toEqual([
+      'Pinks & Reds',
+      'Neutrals & Whites',
+      'Greens & Blues',
+      'Purples & Warm',
+      'Metallics & Finishes',
+    ])
+    expect(COLOR_TAG_GROUPS[0]?.options).toEqual([
+      'pink',
+      'blush',
+      'rose',
+      'peachy',
+      'coral',
+      'red',
+      'cherry',
+      'burgundy',
+    ])
+    expect(COLOR_TAG_OPTIONS).toHaveLength(39)
+    expect(new Set(COLOR_TAG_OPTIONS).size).toBe(COLOR_TAG_OPTIONS.length)
+    for (const tag of COLOR_TAG_OPTIONS) {
+      expect(COLOR_TAG_SWATCHES[tag]).toMatch(/^#[0-9a-f]{6}$/)
+    }
+  })
+
+  it('puts custom published colors in Other and marks light, dark, and metallic finishes', () => {
+    expect(groupColorTags(['peachy', 'glass', 'navy'])).toEqual([
+      { label: 'Pinks & Reds', options: ['peachy'] },
+      { label: 'Greens & Blues', options: ['navy'] },
+      { label: 'Other', options: ['glass'] },
+    ])
+    expect(colorTagFinish('white')).toBe('light')
+    expect(colorTagFinish('black')).toBe('dark')
+    expect(colorTagFinish('gold')).toBe('metal')
+    expect(colorTagFinish('pearl')).toBe('iridescent')
+  })
+
+  it('toggles catalog and custom color tags on a set selection', () => {
+    const selected = toggleFreeformTag(['peachy'], 'baby blue')
+    expect(selected).toEqual(['peachy', 'baby blue'])
+    expect(toggleFreeformTag(selected, 'Peachy')).toEqual(['baby blue'])
+    expect(addCustomFreeformTag(selected, 'glass slipper')).toEqual(['peachy', 'baby blue', 'glass slipper'])
   })
 })
