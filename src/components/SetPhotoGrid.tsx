@@ -92,6 +92,7 @@ export function SetPhotoGrid({
   useEffect(() => {
     if (!draggingId) return
     const preventScroll = (event: TouchEvent) => {
+      if (event.touches.length > 1) return
       event.preventDefault()
     }
     document.addEventListener('touchmove', preventScroll, { passive: false })

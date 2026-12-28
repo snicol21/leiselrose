@@ -253,6 +253,15 @@ html.is-photo-reordering body {
   overscroll-behavior: none;
   touch-action: none;
 }
+html.is-overlay-open,
+html.is-overlay-open body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.is-overlay-open .site-scroll {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .liquid-glass {
   background:
     linear-gradient(180deg, rgb(244 178 161 / 0.10), rgb(11 10 12 / 0.58) 46%),
@@ -277,7 +286,7 @@ html.is-photo-reordering body {
   z-index: 40;
   isolation: isolate;
   padding-top: var(--safe-area-top);
-  background: transparent;
+  background: #0b0a0c;
   border-bottom: 1px solid transparent;
   transition: border-color 220ms var(--ease);
 }
@@ -1486,6 +1495,8 @@ input[type='time']::-webkit-calendar-picker-indicator {
   align-items: end;
   justify-items: center;
   padding: max(12px, var(--safe-area-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  background: rgb(11 10 12 / 0.78);
+  overscroll-behavior: none;
 }
 .share-sheet-backdrop {
   position: absolute;
@@ -1502,6 +1513,7 @@ input[type='time']::-webkit-calendar-picker-indicator {
   width: min(100%, 440px);
   max-height: calc(100dvh - 24px - var(--safe-area-top) - env(safe-area-inset-bottom, 0px));
   overflow: auto;
+  overscroll-behavior: contain;
   display: grid;
   gap: 16px;
   padding: 20px 18px 18px;
@@ -1931,10 +1943,11 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
-  background: rgb(11 10 12 / var(--viewer-backdrop, 1));
+  background: rgb(11 10 12 / var(--viewer-backdrop, 0.99));
   color: var(--ivory);
   touch-action: none;
   overflow: hidden;
+  overscroll-behavior: none;
   animation: fade-in 220ms var(--ease) both;
 }
 .photo-viewer.is-dismissing {
@@ -2352,6 +2365,7 @@ body.has-studio-nav .toast-stack,
     flex-direction: column;
     justify-content: flex-end;
     padding: 12px 12px 10px;
+    overscroll-behavior: none;
   }
   .site-header.is-studio .nav-home,
   .site-header.is-studio .nav-menu-btn,
@@ -2468,6 +2482,7 @@ body.has-studio-nav .toast-stack,
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    background-color: #0b0a0c;
   }
   .site-header {
     position: relative;

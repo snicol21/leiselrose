@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
 import { useDialogFocus } from './useDialogFocus'
+import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
 import { presenceClassName } from '@/lib/surface-transition'
 import { formatDate } from '@/lib/analytics'
@@ -59,10 +60,10 @@ export function AppointmentSetLinker({
 
   useDialogFocus(open, closeRef, panelRef)
 
+  useOverlayScrollLock(open)
+
   useEffect(() => {
     if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false)
@@ -71,7 +72,6 @@ export function AppointmentSetLinker({
     }
     window.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
     }
   }, [open])

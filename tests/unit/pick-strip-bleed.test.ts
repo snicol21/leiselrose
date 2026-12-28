@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(__dirname, '../..')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
-const HOME_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/page.tsx'), 'utf8')
+const HOME_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/(home)/page.tsx'), 'utf8')
 const VIEWPORT = { width: 390, height: 844 } as const
 
 async function launchBrowser(): Promise<Browser> {

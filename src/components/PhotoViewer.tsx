@@ -22,6 +22,7 @@ import {
   VIEWER_GESTURE_LOCK_PX,
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
+import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { isVideoMedia, shareImageUrl, videoPosterUrl, videoPreviewSrc } from '@/lib/media'
 
 export type ViewerPhoto = {
@@ -126,13 +127,7 @@ export function PhotoViewer({
     onIndexChange(nextIndex)
   }, [onIndexChange])
 
-  useEffect(() => {
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previous
-    }
-  }, [])
+  useOverlayScrollLock(true)
 
   const applyTransform = useCallback((nextScale: number, nextPan: { x: number; y: number }, animate: boolean) => {
     const img = imgRef.current

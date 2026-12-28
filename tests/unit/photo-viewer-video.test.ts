@@ -7,7 +7,7 @@ const PHOTO_VIEWER = readFileSync(path.join(ROOT, 'src/components/PhotoViewer.ts
 const MEDIA_ROUTE = readFileSync(path.join(ROOT, 'src/app/(frontend)/api/media/file/[filename]/route.ts'), 'utf8')
 const SET_CARD = readFileSync(path.join(ROOT, 'src/components/SetCard.tsx'), 'utf8')
 const LOOKBOOK_PHOTOS = readFileSync(path.join(ROOT, 'src/components/LookbookPhotos.tsx'), 'utf8')
-const CLIENTS_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/clients/page.tsx'), 'utf8')
+const CLIENTS_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/clients/(index)/page.tsx'), 'utf8')
 
 describe('PhotoViewer clip playback', () => {
   it('paints and plays clips immediately with muted inline preview sources', () => {

@@ -150,7 +150,7 @@ In-app lookbook detail with photos, heart, share, and breadcrumb back to the rem
 Preconditions: a featured set id from seed or `/api/public/lookbook`.
 
 - Open a valid id. Pass: `h1` is the set title and kicker `Lookbook set`. Fail: 404 for a featured set.
-- Open an invalid id. Pass: not-found UI with `This page is not here`. Fail: a blank or crashing page. Live `notFound()` pages currently respond HTTP 200 with that UI.
+- Open an invalid id. Pass: HTTP 404 and not-found UI with `This page is not here`. Fail: a blank or crashing page, or HTTP 200 with the not-found UI.
 - Use Back. Pass: returns to `/lookbook`. Fail: loses the list.
 - Tap a photo. Pass: viewer opens and can dismiss. Fail: photo is inert.
 

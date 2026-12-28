@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT = path.resolve(__dirname, '../..')
 const CSS = readFileSync(path.join(ROOT, 'src/components/section-head.css'), 'utf8')
-const STUDIO_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/page.tsx'), 'utf8')
-const HOME_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/page.tsx'), 'utf8')
+const STUDIO_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/(index)/page.tsx'), 'utf8')
+const HOME_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/(home)/page.tsx'), 'utf8')
 const SKELETONS = readFileSync(path.join(ROOT, 'src/components/RouteSkeletons.tsx'), 'utf8')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
