@@ -1,5 +1,5 @@
 import { isNailSetTag } from './constants'
-import { parseTags } from './http'
+import { parseTags } from './freeform-tags'
 import { dollarsToCents } from './studio-sets'
 import { parseStudioDirectMediaList, type StudioDirectMediaRef } from './studio-blob'
 
