@@ -536,7 +536,13 @@ export function EditSetForm({
         </div>
         <div className="field">
           <label htmlFor="title">Set title</label>
-          <input id="title" value={title} onChange={(event) => setTitle(event.target.value)} required />
+          <input
+            id="title"
+            value={title}
+            autoCapitalize="sentences"
+            onChange={(event) => setTitle(event.target.value)}
+            required
+          />
         </div>
         <div className="field date-field">
           <label htmlFor="completedAt">Date</label>
