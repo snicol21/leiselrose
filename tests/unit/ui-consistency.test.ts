@@ -119,7 +119,18 @@ describe('UI consistency rules', () => {
 
     expect(SEARCH_FIELD).toContain('search-field-icon')
     expect(LOOKBOOK).toContain('SearchField')
+    expect(LOOKBOOK).toContain('useUrlSearchInput')
+    expect(LOOKBOOK).toContain("Leisel&apos;s pick")
+    expect(LOOKBOOK).not.toContain("Leisel&apos;s Pick")
     expect(SMS_PAGE).toContain('StudioSmsSearch')
+    expect(read('src/components/StudioSmsSearch.tsx')).toContain('useUrlSearchInput')
+    expect(read('src/components/AppointmentSetLinker.tsx')).toContain('SearchField')
+    expect(read('src/components/ColorPickerSheet.tsx')).toContain('SearchField')
+    expect(read('src/components/TagPickerSheet.tsx')).toContain('SearchField')
+    expect(read('src/components/LoginForm.tsx')).toContain('Sending...')
+    expect(read('src/components/LoginForm.tsx')).not.toContain('Sending…')
+    expect(read('src/components/RoleSettings.tsx')).toContain('Updating...')
+    expect(read('src/components/RoleSettings.tsx')).not.toContain('Updating…')
   })
 
   it('keeps sentence case on headings, tabs, and legal pills', () => {

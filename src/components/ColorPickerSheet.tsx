@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ColorSwatch } from './ColorSwatch'
+import { SearchField } from './SearchField'
 import { useDialogFocus } from './useDialogFocus'
 import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
@@ -151,18 +152,13 @@ export function ColorPickerSheet({
         </div>
 
         <div className="color-picker-sheet-body">
-          <div className="field">
-            <label htmlFor={searchId}>Search colors</label>
-            <input
-              id={searchId}
-              className="search"
-              type="search"
-              placeholder="Search colors..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-            />
-          </div>
+          <SearchField
+            id={searchId}
+            label="Search colors"
+            placeholder="Search colors..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
 
           {draft.length ? (
             <div className="color-picker-selected" role="list" aria-label="Selected colors">

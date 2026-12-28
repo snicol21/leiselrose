@@ -3,7 +3,7 @@ import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
 import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
-import { formatTagDisplayLabel } from '@/lib/constants'
+import { formatTagDisplayLabel, nailTechniqueLabel } from '@/lib/constants'
 import { getPublicReceipt } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
@@ -34,7 +34,7 @@ export default async function ReceiptPage({
         </p>
         <h1>{receipt.title}</h1>
         <p className="meta">
-          {[receipt.technique, receipt.shape, receipt.length].filter(Boolean).join(' · ') || 'Finished set'}
+          {[nailTechniqueLabel(receipt.technique), receipt.shape, receipt.length].filter(Boolean).join(' · ') || 'Finished set'}
         </p>
         <p className="meta">{formatDate(receipt.completedAt)}</p>
         {charged ? (

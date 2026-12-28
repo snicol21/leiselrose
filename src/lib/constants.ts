@@ -83,11 +83,24 @@ export function isNailTechnique(value: string): value is NailTechnique {
   return (TECHNIQUES as readonly string[]).includes(value)
 }
 
+const TECHNIQUE_DISPLAY_LABELS: Record<NailTechnique, string> = {
+  'Gel-X': 'Gel-X',
+  'Builder Gel': 'Builder gel',
+  'Gel Polish': 'Gel polish',
+  'Nail Art': 'Nail art',
+}
+
+export function nailTechniqueLabel(technique?: string | null): string {
+  if (!technique) return ''
+  if (isNailTechnique(technique)) return TECHNIQUE_DISPLAY_LABELS[technique]
+  return formatTagDisplayLabel(technique)
+}
+
 const TAG_PHRASE_LABELS: Record<string, string> = {
   valentines: "Valentine's",
   "valentine's": "Valentine's",
-  'new years': "New Year's",
-  "new year's": "New Year's",
+  'new years': "New year's",
+  "new year's": "New year's",
   'cat-eye': 'Cat eye',
   'cat eye': 'Cat eye',
   '3d-art': '3D art',
@@ -96,16 +109,14 @@ const TAG_PHRASE_LABELS: Record<string, string> = {
 }
 
 const TAG_WORD_LABELS: Record<string, string> = {
-  french: 'French',
-  christmas: 'Christmas',
-  halloween: 'Halloween',
-  "valentine's": "Valentine's",
-  valentines: "Valentine's",
-  "new year's": "New Year's",
   '3d': '3D',
   y2k: 'Y2K',
   'gel-x': 'Gel-X',
 }
+
+const TAG_PHRASE_LABEL_ENTRIES = Object.entries(TAG_PHRASE_LABELS).sort(
+  ([left], [right]) => right.length - left.length,
+)
 
 function formatTagDisplayWord(word: string, isFirst: boolean): string {
   const special = TAG_WORD_LABELS[word.toLowerCase()]
@@ -116,17 +127,30 @@ function formatTagDisplayWord(word: string, isFirst: boolean): string {
   return lower.charAt(0).toUpperCase() + lower.slice(1)
 }
 
-export function formatTagDisplayLabel(tag: string): string {
-  const normalized = tag.replace(/[_/]+/g, ' ').replace(/\s+/g, ' ').trim()
-  if (!normalized) return ''
-  const phrase = TAG_PHRASE_LABELS[normalized.toLowerCase()]
-  if (phrase) return phrase
-  const spaced = normalized.replace(/gel-x/gi, 'Gel-X').replace(/-/g, ' ')
+function formatTagDisplayWords(value: string, capitalizeFirst = true): string {
+  const spaced = value.replace(/gel-x/gi, 'Gel-X').replace(/-/g, ' ')
   return spaced
     .split(' ')
     .filter(Boolean)
-    .map((word, index) => formatTagDisplayWord(word, index === 0))
+    .map((word, index) => formatTagDisplayWord(word, capitalizeFirst && index === 0))
     .join(' ')
+}
+
+function formatLeadingTagPhrase(normalized: string): string | null {
+  const lower = normalized.toLowerCase()
+  for (const [phrase, label] of TAG_PHRASE_LABEL_ENTRIES) {
+    if (lower === phrase) return label
+    if (!lower.startsWith(`${phrase} `)) continue
+    const rest = formatTagDisplayWords(normalized.slice(phrase.length).trim(), false)
+    return rest ? `${label} ${rest}` : label
+  }
+  return null
+}
+
+export function formatTagDisplayLabel(tag: string): string {
+  const normalized = tag.replace(/[_/]+/g, ' ').replace(/\s+/g, ' ').trim()
+  if (!normalized) return ''
+  return formatLeadingTagPhrase(normalized) ?? formatTagDisplayWords(normalized)
 }
 
 export function nailSetTagLabel(tag: string): string {

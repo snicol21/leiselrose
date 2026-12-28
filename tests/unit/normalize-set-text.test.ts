@@ -34,12 +34,12 @@ async function runNailSetBeforeValidate(
 
 describe('normalizeSetTitle', () => {
   it('converts ALL CAPS titles to sentence case and restores proper terms', () => {
-    expect(normalizeSetTitle('PINK FRENCH')).toBe('Pink French')
+    expect(normalizeSetTitle('PINK FRENCH')).toBe('Pink french')
     expect(normalizeSetTitle('CHROME POLKA DOT')).toBe('Chrome polka dot')
   })
 
   it('converts Title Case titles to sentence case and restores proper terms', () => {
-    expect(normalizeSetTitle('Pink Floral French')).toBe('Pink floral French')
+    expect(normalizeSetTitle('Pink Floral French')).toBe('Pink floral french')
     expect(normalizeSetTitle('Soft Neutral Gel-X')).toBe('Soft neutral Gel-X')
   })
 
@@ -50,23 +50,25 @@ describe('normalizeSetTitle', () => {
   })
 
   it('trims and collapses internal whitespace', () => {
-    expect(normalizeSetTitle('  fall  leaves   french ')).toBe('Fall leaves French')
+    expect(normalizeSetTitle('  fall  leaves   french ')).toBe('Fall leaves french')
     expect(normalizeSetTitle('   ')).toBe('')
     expect(normalizeSetTitle('')).toBe('')
   })
 
-  it('restores nail and holiday proper terms wherever they appear', () => {
+  it('restores acronyms wherever they appear and keeps holiday words in sentence case', () => {
     expect(normalizeSetTitle('3d')).toBe('3D')
     expect(normalizeSetTitle('y2k')).toBe('Y2K')
     expect(normalizeSetTitle('gel-x')).toBe('Gel-X')
     expect(normalizeSetTitle('christmas')).toBe('Christmas')
     expect(normalizeSetTitle('halloween')).toBe('Halloween')
     expect(normalizeSetTitle("valentine's")).toBe("Valentine's")
-    expect(normalizeSetTitle("new year's")).toBe("New Year's")
+    expect(normalizeSetTitle("new year's")).toBe("New year's")
     expect(normalizeSetTitle('biab overlay')).toBe('BIAB overlay')
     expect(normalizeSetTitle('easter pastels')).toBe('Easter pastels')
+    expect(normalizeSetTitle('soft christmas chrome')).toBe('Soft christmas chrome')
+    expect(normalizeSetTitle('PINK CHRISTMAS')).toBe('Pink christmas')
     expect(normalizeSetTitle('thanksgiving chrome')).toBe('Thanksgiving chrome')
-    expect(normalizeSetTitle('4th of july tips')).toBe('4th of July tips')
+    expect(normalizeSetTitle('4th of july tips')).toBe('4th of july tips')
   })
 })
 
@@ -113,7 +115,7 @@ describe('NailSets save normalization', () => {
       'create',
     )
 
-    expect(created.title).toBe('Pink French')
+    expect(created.title).toBe('Pink french')
     expect(created.tags).toEqual(['french', 'chrome'])
     expect(created.colorTags).toEqual([{ tag: 'hot pink' }])
     expect(created.vibeTags).toEqual([{ tag: 'soft glam' }])
@@ -128,7 +130,7 @@ describe('NailSets save normalization', () => {
       'update',
     )
 
-    expect(updated.title).toBe('Fall leaves French')
+    expect(updated.title).toBe('Fall leaves french')
     expect(updated.colorTags).toEqual([{ id: 'keep-me', tag: 'baby blue' }])
     expect(updated).not.toHaveProperty('tags')
     expect(updated).not.toHaveProperty('vibeTags')

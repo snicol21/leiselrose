@@ -326,7 +326,7 @@ export function LoginForm() {
             </p>
           ) : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>
-            {pending ? 'Sending…' : channel === 'email' ? 'Email me a code' : 'Text me a code'}
+            {pending ? 'Sending...' : channel === 'email' ? 'Email me a code' : 'Text me a code'}
           </button>
         </form>
       ) : null}
@@ -382,7 +382,7 @@ export function LoginForm() {
             </p>
           ) : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>
-            {pending ? 'Checking…' : 'Sign in'}
+            {pending ? 'Checking...' : 'Sign in'}
           </button>
           <div className="otp-resend">
             <button
@@ -430,7 +430,7 @@ export function LoginForm() {
             </p>
           ) : null}
           <button className="btn btn-primary" type="submit" disabled={pending}>
-            {pending ? 'Signing in…' : 'Sign in with password'}
+            {pending ? 'Signing in...' : 'Sign in with password'}
           </button>
         </form>
       ) : null}

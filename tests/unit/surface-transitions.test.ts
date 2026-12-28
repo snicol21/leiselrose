@@ -80,7 +80,7 @@ function fixtureHtml() {
         >
           <div class="lookbook-filter-panel-inner">
             <div class="lookbook-filter-panel-body">
-              <div class="chip-row"><button class="chip" type="button">Leisel's Pick</button></div>
+              <div class="chip-row"><button class="chip" type="button">Leisel's pick</button></div>
               <div class="lookbook-filter-actions">
                 <span></span>
                 <button class="lookbook-filters-done" type="button">Done</button>

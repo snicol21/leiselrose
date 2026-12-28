@@ -142,8 +142,8 @@ Public catalog of featured sets with search and filters.
 Preconditions: none for the empty catalog. Filters need at least one featured set with photos.
 
 - Open `/lookbook`. Pass: `h1` `Finished sets` and `#lookbook-search`. Fail: missing search or heading.
-- Type a query. Pass: URL gains `?q=` and the grid updates or shows `No sets match those filters`. Fail: search does nothing. Wait for the query string: the field is controlled by the URL, so the value can lag briefly in `next dev`. Opening `/lookbook?q=almond` is a valid direct check.
-- Open `Colors` when featured sets have color tags. Pass: sheet title `Colors` and families `Pinks & Reds`, `Neutrals & Whites`, `Greens & Blues`, `Purples & Warm`, `Metallics & Finishes`. Fail: missing picker or families.
+- Type a query. Pass: the field keeps every typed character, including spaces in `pink chrome`, then the URL gains `?q=` after a short debounce and the grid updates or shows `No sets match those filters`. Fail: search drops spaces or letters while typing. Opening `/lookbook?q=almond` is a valid direct check.
+- Open `Colors` when featured sets have color tags. Pass: sheet title `Colors` and families `Pinks and reds`, `Neutrals and whites`, `Greens and blues`, `Purples and warm`, `Metallics and finishes`. Fail: missing picker or families.
 - If more than 24 matching sets exist, tap the show-more button, open a set, then `Go back`. Pass: the expanded count is still showing. Fail: the list collapses to the first page. Demo plus integration seed currently has fewer than 24 featured sets, so this control can be absent.
 - Open a card. Pass: `/lookbook/{id}`. Fail: stays on the list.
 - `GET /api/public/lookbook`. Pass: 200 JSON with no client email or phone. Fail: PII in the payload.

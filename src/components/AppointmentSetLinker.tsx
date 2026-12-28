@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
+import { SearchField } from './SearchField'
 import { SetMedia } from './SetMedia'
 import { useToast } from './ToastProvider'
 import { useDialogFocus } from './useDialogFocus'
@@ -313,17 +314,13 @@ export function AppointmentSetLinker({
                     </div>
                   </div>
                 ) : null}
-                <div className="field">
-                  <label htmlFor={`set-picker-search-${appointmentId}`}>Search sets</label>
-                  <input
-                    id={`set-picker-search-${appointmentId}`}
-                    className="search"
-                    type="search"
-                    placeholder="Title, date, notes..."
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                  />
-                </div>
+                <SearchField
+                  id={`set-picker-search-${appointmentId}`}
+                  label="Search sets"
+                  placeholder="Search title, date, or notes..."
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
                 <p className="meta">
                   {visibleCount} of {sets.length} sets
                 </p>

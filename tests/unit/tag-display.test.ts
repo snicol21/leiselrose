@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatTagDisplayLabel, nailSetTagFromValue, nailSetTagLabel } from '../../src/lib/constants'
+import { formatTagDisplayLabel, nailSetTagFromValue, nailSetTagLabel, nailTechniqueLabel, TECHNIQUES } from '../../src/lib/constants'
 import { filterLookbookSets, lookbookFilterPills } from '../../src/lib/lookbook-filters'
 import { filterTagOptions, matchesTagQuery } from '../../src/lib/set-tags'
 import type { PublicLookbookSet } from '../../src/lib/privacy'
@@ -30,16 +30,20 @@ describe('tag display labels', () => {
     expect(formatTagDisplayLabel('peachy')).toBe('Peachy')
   })
 
-  it('keeps proper nouns and acronyms while sentence-casing the rest', () => {
+  it('keeps acronyms capitalized and leaves holiday words lowercase mid-phrase', () => {
     expect(formatTagDisplayLabel('french')).toBe('French')
-    expect(formatTagDisplayLabel('pink floral french')).toBe('Pink floral French')
+    expect(formatTagDisplayLabel('pink floral french')).toBe('Pink floral french')
     expect(formatTagDisplayLabel('3d')).toBe('3D')
     expect(formatTagDisplayLabel('y2k')).toBe('Y2K')
     expect(formatTagDisplayLabel('gel-x')).toBe('Gel-X')
     expect(formatTagDisplayLabel('christmas chrome')).toBe('Christmas chrome')
+    expect(formatTagDisplayLabel('soft christmas chrome')).toBe('Soft christmas chrome')
     expect(formatTagDisplayLabel('halloween')).toBe('Halloween')
     expect(formatTagDisplayLabel('valentines')).toBe("Valentine's")
-    expect(formatTagDisplayLabel("new year's")).toBe("New Year's")
+    expect(formatTagDisplayLabel("soft valentine's glam")).toBe("Soft valentine's glam")
+    expect(formatTagDisplayLabel("new year's")).toBe("New year's")
+    expect(formatTagDisplayLabel('new years')).toBe("New year's")
+    expect(formatTagDisplayLabel("soft new year's set")).toBe("Soft new year's set")
   })
 
   it('maps studio tags through the shared label helper', () => {
@@ -49,6 +53,14 @@ describe('tag display labels', () => {
     expect(nailSetTagLabel('cat-eye')).toBe('Cat eye')
     expect(nailSetTagLabel('valentines')).toBe("Valentine's")
     expect(nailSetTagFromValue('CHRISTMAS')).toBe('christmas')
+  })
+
+  it('sentence-cases technique labels without changing stored enum values', () => {
+    expect(TECHNIQUES).toEqual(['Gel-X', 'Builder Gel', 'Gel Polish', 'Nail Art'])
+    expect(nailTechniqueLabel('Gel-X')).toBe('Gel-X')
+    expect(nailTechniqueLabel('Builder Gel')).toBe('Builder gel')
+    expect(nailTechniqueLabel('Gel Polish')).toBe('Gel polish')
+    expect(nailTechniqueLabel('Nail Art')).toBe('Nail art')
   })
 })
 

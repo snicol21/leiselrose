@@ -1,6 +1,6 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { isStaff } from '../lib/access'
-import { LENGTHS, NAIL_SET_TAGS, NAIL_SET_TAG_LABELS, SHAPES, TECHNIQUES } from '../lib/constants'
+import { LENGTHS, NAIL_SET_TAGS, NAIL_SET_TAG_LABELS, SHAPES, TECHNIQUES, nailTechniqueLabel } from '../lib/constants'
 import { normalizeNailSetWriteData } from '../lib/normalize-set-text'
 import { nextReceiptShareToken } from '../lib/receipt-share'
 import { relationId } from '../lib/studio-sets'
@@ -120,7 +120,7 @@ export const NailSets: CollectionConfig = {
       name: 'technique',
       type: 'select',
       required: false,
-      options: TECHNIQUES.map((value) => ({ label: value, value })),
+      options: TECHNIQUES.map((value) => ({ label: nailTechniqueLabel(value), value })),
     },
     {
       name: 'tags',
@@ -152,7 +152,7 @@ export const NailSets: CollectionConfig = {
       name: 'leiselsPick',
       type: 'checkbox',
       defaultValue: false,
-      label: "Leisel's Pick",
+      label: "Leisel's pick",
     },
     {
       name: 'notes',

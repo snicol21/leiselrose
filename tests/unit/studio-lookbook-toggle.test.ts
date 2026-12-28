@@ -117,7 +117,7 @@ describe('studio lookbook toggle logic', () => {
   it('places the visibility row directly below Photos on create and edit forms', () => {
     expect(VISIBILITY).toContain('Visibility')
     expect(VISIBILITY).toContain('Featured in Lookbook')
-    expect(VISIBILITY).toContain("Leisel&apos;s Pick")
+    expect(VISIBILITY).toContain("Leisel&apos;s pick")
     expect(EDIT_SET.indexOf('<h2>Photos</h2>')).toBeLessThan(EDIT_SET.indexOf('<StudioSetVisibilityFields'))
     expect(EDIT_SET.indexOf('<StudioSetVisibilityFields')).toBeLessThan(EDIT_SET.indexOf('<h2>Set details</h2>'))
     expect(EDIT_SET).toContain('featuredInLookbook,')

@@ -79,7 +79,7 @@ describe('lookbook batching helpers', () => {
     expect(BROWSER).toContain('LOOKBOOK_PAGE_SIZE')
     expect(BROWSER).toContain('filterLookbookSets(sets, viewFilters)')
     expect(BROWSER).toContain('lookbookVisibleSlice(visible, visibleCount)')
-    expect(BROWSER).toContain('const lookbookQuery = lookbookSearchParams(viewFilters)')
+    expect(BROWSER).toContain('const lookbookQuery = lookbookSearchParams(urlFilters)')
     expect(BROWSER).toContain('usePersistedListVisibleCount')
     expect(BROWSER).toContain('listVisibleCountStorageKey(pathname, lookbookQuery)')
     expect(BROWSER).toContain('rememberLookbookQuery(window.sessionStorage, lookbookQuery)')
@@ -125,7 +125,7 @@ describe('LookbookBrowser batching', () => {
     expect(html).not.toContain('Show 24 more sets')
   })
 
-  it('activates the Leisel\'s Pick filter pill when landing on pick=1', () => {
+  it('activates the Leisel\'s pick filter pill when landing on pick=1', () => {
     const html = renderBrowser(
       [
         makeSet(1, { title: 'Picked Almond', leiselsPick: true }),
@@ -133,8 +133,8 @@ describe('LookbookBrowser batching', () => {
       ],
       'pick=1',
     )
-    expect(html).toContain('aria-label="Remove Leisel&#x27;s Pick filter"')
-    expect(html).toContain('class="chip is-active" type="button" aria-pressed="true">Leisel&#x27;s Pick')
+    expect(html).toContain('aria-label="Remove Leisel&#x27;s pick filter"')
+    expect(html).toContain('class="chip is-active" type="button" aria-pressed="true">Leisel&#x27;s pick')
     expect(html).toContain('Picked Almond')
     expect(html).not.toContain('Everyday Square')
     expect(html).toContain('1 of 2 sets')

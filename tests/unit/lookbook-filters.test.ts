@@ -136,7 +136,10 @@ describe('lookbook filters', () => {
       { key: 'q', label: 'cherry' },
       { key: 'shape', label: 'Almond' },
       { key: 'tag', label: 'Chrome' },
-      { key: 'pick', label: "Leisel's Pick" },
+      { key: 'pick', label: "Leisel's pick" },
+    ])
+    expect(lookbookFilterPills({ technique: 'Gel Polish' })).toEqual([
+      { key: 'technique', label: 'Gel polish' },
     ])
     expect(withoutLookbookFilter({ shape: 'Almond', tag: 'chrome' }, 'shape')).toEqual({
       shape: undefined,

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { SearchField } from './SearchField'
 import { useDialogFocus } from './useDialogFocus'
 import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
@@ -123,18 +124,13 @@ export function TagPickerSheet({
         </div>
 
         <div className="tag-picker-sheet-body">
-          <div className="field">
-            <label htmlFor={searchId}>Filter tags</label>
-            <input
-              id={searchId}
-              className="search"
-              type="search"
-              placeholder="Filter tags..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-            />
-          </div>
+          <SearchField
+            id={searchId}
+            label="Search tags"
+            placeholder="Search tags..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
 
           {visibleVibes.length || canAddVibe ? (
             <section className="tag-picker-group" aria-labelledby={`${titleId}-vibes`}>

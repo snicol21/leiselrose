@@ -10,6 +10,7 @@ import { StudioSetRow } from './StudioSetRow'
 import styles from './StudioSetsBrowser.module.css'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import { formatDate } from '@/lib/analytics'
+import { nailTechniqueLabel } from '@/lib/constants'
 import { listVisibleCountStorageKey, studioSetsListScope } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
@@ -263,7 +264,7 @@ export function StudioSetsBrowser({
                     .join(' · ')}
                 </p>
                 <p className="meta">
-                  {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
+                  {[set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Details coming soon'}
                 </p>
               </>
             </StudioSetRow>

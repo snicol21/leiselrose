@@ -139,7 +139,7 @@ Stable handles:
 
 - Home CTA: role link `Explore the lookbook`
 - Header: logo `Leisel Rose home`, `Lookbook`, signed-in `My nails`, logged-out `Sign in`, phone `Menu`
-- Lookbook search: `#lookbook-search`. After typing, wait for `?q=` because the field is URL-controlled.
+- Lookbook search: `#lookbook-search`. The field keeps local keystrokes, including spaces. After a short debounce, wait for `?q=`.
 - Lookbook and Studio colors: button `Colors` or `+ Colors`, sheet title `Colors`
 - Legal jumps: `.legal-jump` links named `Privacy`, `SMS policy`, `Terms`
 - Floating back: button `Go back` (`.floating-back`)

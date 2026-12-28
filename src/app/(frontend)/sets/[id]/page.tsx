@@ -7,6 +7,7 @@ import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate } from '@/lib/analytics'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
+import { nailTechniqueLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
 import { getPublicShareSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
@@ -33,7 +34,7 @@ export async function generateMetadata({ params, searchParams }: SharePageProps)
     }
   }
 
-  const description = [set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished nail set'
+  const description = [set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished nail set'
   const ogImage = share
     ? `/sets/${id}/opengraph-image?share=${encodeURIComponent(share)}`
     : undefined
@@ -71,7 +72,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
       <p className="kicker">Leisel Rose</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">
-        {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished set'}
+        {[set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished set'}
       </p>
       <p className="meta">{formatDate(set.completedAt)}</p>
       <div className="set-heart-row">

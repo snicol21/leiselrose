@@ -72,6 +72,9 @@ importers:
       eslint-config-next:
         specifier: 16.5.3
         version: 16.5.3(@typescript-eslint/parser@8.77.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
       jscpd:
         specifier: ^5.4.4
         version: 5.4.4
@@ -89,7 +92,7 @@ importers:
         version: 5.1.4(typescript@5.9.3)(vite@7.3.8(@types/node@22.20.8)(jiti@2.7.0)(sass@1.77.4)(tsx@4.20.6)(yaml@2.9.1))
       vitest:
         specifier: 3.2.4
-        version: 3.2.4(@types/debug@4.1.13)(@types/node@22.20.8)(happy-dom@20.14.6)(jiti@2.7.0)(sass@1.77.4)(tsx@4.20.6)(yaml@2.9.1)
+        version: 3.2.4(@types/debug@4.1.13)(@types/node@22.20.8)(happy-dom@21.0.4)(jiti@2.7.0)(sass@1.77.4)(tsx@4.20.6)(yaml@2.9.1)
 
 packages:
 
@@ -3163,6 +3166,10 @@ packages:
 
   happy-dom@20.14.6:
     resolution: {integrity: sha512-5DDsf4QmEIlRL6NkCv/fxSjYHHkZceL/IaYQdJc2h3G7DRTEai++VTjbfL0LB9geW2VrA3+vrjF3Efx+OTtX0Q==}
+    engines: {node: '>=20.0.0'}
+
+  happy-dom@21.0.4:
+    resolution: {integrity: sha512-tFm+GaLBgo6o0awHnvHaNoraVo27qJ+2tZEtZ+cIa08hXbeitrxAJajLI05hsUy/2/YTKcUjQYzHe5mCcraLBw==}
     engines: {node: '>=20.0.0'}
 
   has-bigints@1.1.0:
@@ -7786,6 +7793,19 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
+  happy-dom@21.0.4:
+    dependencies:
+      '@types/node': 22.20.8
+      '@types/whatwg-mimetype': 3.0.2
+      '@types/ws': 8.18.2
+      buffer-image-size: 0.6.4
+      entities: 7.0.1
+      whatwg-mimetype: 3.0.0
+      ws: 8.23.4
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
+
   has-bigints@1.1.0: {}
 
   has-flag@4.0.0: {}
@@ -9617,7 +9637,7 @@ snapshots:
       tsx: 4.20.6
       yaml: 2.9.1
 
-  vitest@3.2.4(@types/debug@4.1.13)(@types/node@22.20.8)(happy-dom@20.14.6)(jiti@2.7.0)(sass@1.77.4)(tsx@4.20.6)(yaml@2.9.1):
+  vitest@3.2.4(@types/debug@4.1.13)(@types/node@22.20.8)(happy-dom@21.0.4)(jiti@2.7.0)(sass@1.77.4)(tsx@4.20.6)(yaml@2.9.1):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.4
@@ -9645,7 +9665,7 @@ snapshots:
     optionalDependencies:
       '@types/debug': 4.1.13
       '@types/node': 22.20.8
-      happy-dom: 20.14.6
+      happy-dom: 21.0.4
     transitivePeerDependencies:
       - jiti
       - less

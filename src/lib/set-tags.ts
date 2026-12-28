@@ -8,23 +8,23 @@ import {
 
 export const COLOR_TAG_GROUPS = [
   {
-    label: 'Pinks & Reds',
+    label: 'Pinks and reds',
     options: ['pink', 'blush', 'rose', 'peachy', 'coral', 'red', 'cherry', 'burgundy'],
   },
   {
-    label: 'Neutrals & Whites',
+    label: 'Neutrals and whites',
     options: ['white', 'milky', 'sheer', 'cream', 'nude', 'taupe', 'cocoa', 'brown', 'black'],
   },
   {
-    label: 'Greens & Blues',
+    label: 'Greens and blues',
     options: ['mint', 'sage', 'olive', 'green', 'emerald', 'teal', 'baby blue', 'blue', 'navy'],
   },
   {
-    label: 'Purples & Warm',
+    label: 'Purples and warm',
     options: ['lilac', 'lavender', 'purple', 'plum', 'butter yellow', 'yellow', 'orange'],
   },
   {
-    label: 'Metallics & Finishes',
+    label: 'Metallics and finishes',
     options: ['gold', 'champagne', 'silver', 'chrome', 'pearl', 'glitter'],
   },
 ] as const
