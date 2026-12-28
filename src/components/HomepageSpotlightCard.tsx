@@ -92,7 +92,7 @@ export function HomepageSpotlightCard({
   return (
     <section className={`panel ${styles.card}`} aria-labelledby="homepage-spotlight-heading">
       <div>
-        <h2 id="homepage-spotlight-heading">Homepage Spotlight</h2>
+        <h2 id="homepage-spotlight-heading">Homepage spotlight</h2>
         <p className="meta">Choose the homepage row title, tag, and whether the spotlight is visible.</p>
       </div>
 
@@ -111,7 +111,7 @@ export function HomepageSpotlightCard({
           id="homepage-spotlight-title"
           value={title}
           maxLength={80}
-          placeholder="Valentine's Spotlight, Spring Pastels..."
+          placeholder="Valentine's spotlight, spring pastels..."
           onChange={(event) => setTitle(event.target.value)}
         />
       </div>

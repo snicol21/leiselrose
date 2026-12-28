@@ -194,7 +194,7 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
       <div className="activity-card-head">
         <div>
           <div className="activity-title-row">
-            <h1 className="page-title">Studio Activity</h1>
+            <h1 className="page-title">Studio activity</h1>
             {feed.unreadCount > 0 ? (
               <span className="status-badge activity-unread-pill">{feed.unreadCount} new</span>
             ) : null}
@@ -232,7 +232,7 @@ export function StudioActivityBrowser({ initial }: { initial: StudioActivityPage
           onUnreadOpen={markItemRead}
         />
         {feed.hasMore ? (
-          <button className="btn btn-primary activity-load-more" type="button" onClick={loadMore} disabled={loading}>
+          <button className="btn btn-ghost activity-load-more" type="button" onClick={loadMore} disabled={loading}>
             {loading ? 'Loading...' : 'Load more'}
           </button>
         ) : null}

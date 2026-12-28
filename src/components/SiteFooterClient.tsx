@@ -36,7 +36,7 @@ export function SiteFooterClient({
           </Link>
           {client || staff ? (
             <Link href="/my-nails" aria-current={pathname === '/my-nails' ? 'page' : undefined}>
-              My Nails
+              My nails
             </Link>
           ) : null}
           {staff ? (
@@ -48,7 +48,7 @@ export function SiteFooterClient({
                 href="/studio/sets"
                 aria-current={pathname === '/studio/sets' || pathname.startsWith('/studio/sets/') ? 'page' : undefined}
               >
-                All Sets
+                All sets
               </Link>
               <Link
                 href="/studio/clients"
@@ -62,7 +62,7 @@ export function SiteFooterClient({
           ) : null}
           {!signedIn ? (
             <Link href="/login" aria-current={pathname === '/login' ? 'page' : undefined}>
-              Client Sign In
+              Client sign in
             </Link>
           ) : null}
         </nav>
@@ -70,7 +70,7 @@ export function SiteFooterClient({
           <p className="site-footer-copy">© {new Date().getFullYear()} Leisel Rose</p>
           <nav className="site-footer-legal-nav" aria-label="Legal">
             <Link href="/legal#privacy">Privacy</Link>
-            <Link href="/legal#sms">SMS Policy</Link>
+            <Link href="/legal#sms">SMS policy</Link>
             <Link href="/legal#terms">Terms</Link>
           </nav>
         </div>

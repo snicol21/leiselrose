@@ -3,6 +3,7 @@ import { reminderResultMessage, smsKindLabel, smsStatusLabel } from '../../src/l
 import { clientMatchesQuery } from '../../src/lib/studio-client-search'
 import { studioActivityHref } from '../../src/lib/studio-activity-links'
 import {
+  appointmentMatchesQuery,
   groupAppointmentsByTime,
   reminderButtonLabel,
   toDatetimeLocalValue,
@@ -56,6 +57,15 @@ describe('studio client search and appointment grouping', () => {
     expect(toDatetimeLocalValue('not-a-date')).toBe('')
     expect(reminderButtonLabel(null)).toBe('Send reminder')
     expect(reminderButtonLabel('2026-12-24T18:00:00.000Z')).toBe('Resend reminder')
+  })
+
+  it('filters appointments by client, planned style, or notes', () => {
+    const visit = { clientName: 'Millie Rose', plannedStyle: 'Chrome almond', notes: 'Prefers short length' }
+    expect(appointmentMatchesQuery(visit, 'mill')).toBe(true)
+    expect(appointmentMatchesQuery(visit, 'CHROME')).toBe(true)
+    expect(appointmentMatchesQuery(visit, 'short')).toBe(true)
+    expect(appointmentMatchesQuery(visit, 'coffin')).toBe(false)
+    expect(appointmentMatchesQuery(visit, '  ')).toBe(true)
   })
 })
 

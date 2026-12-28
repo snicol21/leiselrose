@@ -15,7 +15,7 @@ import type { NailSet } from '@/payload-types'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'My Nails',
+  title: 'My nails',
   description: 'Your finished Leisel Rose sets, ready to share.',
   robots: { index: false, follow: false },
 }

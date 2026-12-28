@@ -53,13 +53,13 @@ function railHtml() {
         <main class="site-main wrap">
           <section class="section">
             <div class="section-head">
-              <h2 id="spotlight-heading">Seasonal & Holiday Spotlight</h2>
+              <h2 id="spotlight-heading">Seasonal and holiday spotlight</h2>
             </div>
             <div class="pick-strip" id="spotlight-rail">${railCards('spotlight')}</div>
           </section>
           <section class="section">
             <div class="section-head">
-              <h2 id="picks-heading">Leisel's Picks</h2>
+              <h2 id="picks-heading">Leisel's picks</h2>
             </div>
             <div class="pick-strip" id="picks-rail">${railCards('picks')}</div>
           </section>

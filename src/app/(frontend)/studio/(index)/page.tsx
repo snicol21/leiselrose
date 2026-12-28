@@ -78,7 +78,7 @@ export default async function StudioHomePage() {
       <StudioActivityFeed initial={activity} />
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/studio/sets/new">
-          Add set
+          + Add set
         </Link>
         <Link className="btn btn-ghost" href="/studio/sets">
           Browse all sets
@@ -210,7 +210,7 @@ export default async function StudioHomePage() {
               body="Add a finished set to start the studio history."
               action={
                 <Link className="btn btn-primary" href="/studio/sets/new">
-                  Add set
+                  + Add set
                 </Link>
               }
             />

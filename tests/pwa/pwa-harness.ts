@@ -10,7 +10,7 @@ export const PUBLIC_ROUTES = ['/', '/lookbook', '/legal'] as const
 
 export const LEGAL_JUMPS = [
   { label: 'Privacy', id: 'privacy' },
-  { label: 'SMS Policy', id: 'sms' },
+  { label: 'SMS policy', id: 'sms' },
   { label: 'Terms', id: 'terms' },
 ] as const
 

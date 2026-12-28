@@ -8,6 +8,7 @@ import { ColorSwatch } from './ColorSwatch'
 import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, SkeletonScreen } from './Skeleton'
+import { SearchField } from './SearchField'
 import { SetCard } from './SetCard'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import './public-ux.css'
@@ -145,31 +146,26 @@ export function LookbookBrowser({
   return (
     <div className="lookbook-browser">
       <div className="lookbook-toolbar">
-        <div className="lookbook-search-wrap">
-          <label className="sr-only" htmlFor="lookbook-search">
-            Search sets
-          </label>
-          <input
-            id="lookbook-search"
-            className="search lookbook-search"
-            type="search"
-            placeholder="Search almond, chrome, cherry..."
-            value={searchValue}
-            enterKeyHint="search"
-            autoComplete="off"
-            onChange={(event) => update({ ...viewFilters, q: event.target.value })}
-          />
-          {searchValue ? (
-            <button
-              className="lookbook-search-clear"
-              type="button"
-              aria-label="Clear search"
-              onClick={() => update({ ...viewFilters, q: undefined })}
-            >
-              ×
-            </button>
-          ) : null}
-        </div>
+        <SearchField
+          id="lookbook-search"
+          label="Search sets"
+          placeholder="Search almond, chrome, cherry..."
+          value={searchValue}
+          inputClassName="lookbook-search"
+          onChange={(event) => update({ ...viewFilters, q: event.target.value })}
+          trailing={
+            searchValue ? (
+              <button
+                className="lookbook-search-clear"
+                type="button"
+                aria-label="Clear search"
+                onClick={() => update({ ...viewFilters, q: undefined })}
+              >
+                ×
+              </button>
+            ) : null
+          }
+        />
         <div className="lookbook-toolbar-actions">
           {options.colorTags.length || selectedColors.length ? (
             <button

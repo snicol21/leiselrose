@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const JUMPS = [
   { label: 'Terms', id: 'terms' },
-  { label: 'SMS Policy', id: 'sms' },
+  { label: 'SMS policy', id: 'sms' },
   { label: 'Privacy', id: 'privacy' },
 ] as const
 
@@ -125,7 +125,7 @@ async function exerciseLegalJumps(page: Page) {
 test.describe('legal jump pills', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-  test('tapping Privacy, SMS Policy, and Terms stays interactive and Back returns', async ({
+  test('tapping Privacy, SMS policy, and Terms stays interactive and Back returns', async ({
     page,
   }) => {
     await exerciseLegalJumps(page)

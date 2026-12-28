@@ -45,7 +45,7 @@ export function StudioActivityFeed({ initial }: { initial: StudioActivityPage })
         <div>
           <p className="kicker">Studio activity</p>
           <div className="activity-title-row">
-            <h2>Recent Studio Activity</h2>
+            <h2>Recent studio activity</h2>
             {feed.unreadCount > 0 ? (
               <span className="status-badge activity-unread-pill">{feed.unreadCount} new</span>
             ) : null}

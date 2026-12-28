@@ -31,7 +31,7 @@ export default function LegalPage() {
       <LegalJumpNav />
 
       <section className="legal-section" aria-labelledby="privacy">
-        <h2 id="privacy">Privacy Policy</h2>
+        <h2 id="privacy">Privacy policy</h2>
         <p>
           Leisel Rose stores the details needed to run the studio: your first and last name, phone
           number, optional email, appointment history, and photos and records of your nail sets. If you
@@ -45,7 +45,7 @@ export default function LegalPage() {
       </section>
 
       <section className="legal-section" aria-labelledby="sms">
-        <h2 id="sms">SMS Policy</h2>
+        <h2 id="sms">SMS policy</h2>
         <p>
           Phone numbers are used for invite welcome texts, 6-digit sign-in codes, appointment reminders,
           and set receipts from <span className="legal-phone">+1 (855) 774-6139</span>. Message frequency varies by appointments.
@@ -57,7 +57,7 @@ export default function LegalPage() {
       </section>
 
       <section className="legal-section" aria-labelledby="terms">
-        <h2 id="terms">Terms & Photo Permission</h2>
+        <h2 id="terms">Terms and photo permission</h2>
         <p>
           Leisel Rose is an invite-only personal nail studio site. There is no public sign-up. Visiting
           the site means you are using a private studio space that Leisel shares with invited clients

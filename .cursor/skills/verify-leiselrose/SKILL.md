@@ -5,13 +5,14 @@ description: Drive leiselrose.com the way a client or studio admin does, prove r
 
 # Verify Leisel Rose
 
-Agent-facing recipe for proving `leiselrose.com` behavior. Read this cold, then open [feature-map.md](./feature-map.md) before driving any route.
+Agent-facing recipe for proving `leiselrose.com` behavior. Read this cold, then open [feature-map.md](./feature-map.md) before driving any route. UI control rules live in [ui-consistency.md](./ui-consistency.md).
 
 Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondary surfaces: Payload `/admin`, public JSON under `/api/public/*`, staff JSON under `/api/studio/*`.
 
 ## Standing rules
 
 - Zero em dashes (U+2014) anywhere in copy, UI strings, metadata, comments, tests, or PR descriptions. Use a comma, colon, period, or parentheses.
+- Follow [ui-consistency.md](./ui-consistency.md) for primary create CTAs, button hierarchy, search fields, and sentence case.
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
 - Do not edit `src/app/(frontend)/globals.css` in a verification-only change. PR #103 owns the iOS PWA CSS clip fix on that file.
 
@@ -41,7 +42,7 @@ Pass means:
 
 1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Phone and standalone PWA scroll the document (`window` / `document.scrollingElement`). `.site-scroll` is a layout column, not an `overflow-y: auto` scroller. `html`/`body` keep `overflow-x: clip` and do not use `overflow: hidden` except during an overlay lock.
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: sticky header, document scroll, footer, and a fixed Studio tab bar when signed in as staff.
-3. On `/legal`, tapping Privacy, SMS Policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
+3. On `/legal`, tapping Privacy, SMS policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
 4. Home (`/`) hides `.floating-back`. Every other frontend route shows the bottom-left `Go back` button. Public pages sit the button about 16px above the viewport bottom. Studio routes sit it above `.studio-nav`. There is no visible `.back-breadcrumb-bar`.
 5. Lookbook to Home to Lookbook restores `window.scrollY`. Console, page, and unhandled errors stay empty, including `Illegal invocation`.
 
@@ -137,10 +138,10 @@ Phone width already triggers the shared shell through `@media (max-width: 768px)
 Stable handles:
 
 - Home CTA: role link `Explore the lookbook`
-- Header: logo `Leisel Rose home`, `Lookbook`, signed-in `My Nails`, logged-out `Sign in`, phone `Menu`
+- Header: logo `Leisel Rose home`, `Lookbook`, signed-in `My nails`, logged-out `Sign in`, phone `Menu`
 - Lookbook search: `#lookbook-search`. After typing, wait for `?q=` because the field is URL-controlled.
 - Lookbook and Studio colors: button `Colors` or `+ Colors`, sheet title `Colors`
-- Legal jumps: `.legal-jump` links named `Privacy`, `SMS Policy`, `Terms`
+- Legal jumps: `.legal-jump` links named `Privacy`, `SMS policy`, `Terms`
 - Floating back: button `Go back` (`.floating-back`)
 - Scroll root: document scrolling (`window.scrollY`). `[data-scroll-root]` remains the shared page column. `.site-scroll` `scrollTop` stays 0.
 - Studio gate: `.studio-shell` and kicker `Studio admin`
@@ -207,3 +208,4 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Shared shell PRs verify 390x844 PWA shell and `/legal` jumps | This skill, blast-radius section, `pnpm verify:pwa` |
 | Manifest `id` and `scope` stay `/` | `src/app/manifest.ts` |
 | API JSON and auth redirects stay `private, no-store` | `src/lib/pwa-cache-headers.ts`, `tests/pwa/pwa-navigation.spec.ts` |
+| Primary create CTAs, button hierarchy, search fields, and sentence case | [ui-consistency.md](./ui-consistency.md), `tests/unit/ui-consistency.test.ts` |

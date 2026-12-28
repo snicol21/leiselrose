@@ -1,38 +1,7 @@
-.toolbar {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-
-.logSet {
-  justify-self: stretch;
-  width: 100%;
-}
-
 .header {
   display: grid;
   gap: 8px;
   min-width: 0;
-}
-
-.searchWrap {
-  position: relative;
-  min-width: 0;
-}
-
-.searchIcon {
-  position: absolute;
-  top: 50%;
-  left: 12px;
-  width: 16px;
-  height: 16px;
-  color: rgb(247 243 238 / 0.55);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-.searchInput {
-  padding-left: 38px;
 }
 
 .metaRow {

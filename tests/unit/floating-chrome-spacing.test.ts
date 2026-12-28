@@ -82,7 +82,7 @@ function chromeFixtureHtml() {
         <div class="site-header-inner">Leisel Rose</div>
         <div class="nav-drawer is-open" id="site-menu">
           <div class="nav-drawer-inner">
-            <a class="nav-link" href="/my-nails">My Nails</a>
+            <a class="nav-link" href="/my-nails">My nails</a>
             <a class="nav-link" href="/studio">Studio</a>
           </div>
         </div>

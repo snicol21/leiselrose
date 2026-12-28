@@ -2,9 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DisclosureChevron } from './DisclosureChevron'
 import { PhoneInput } from './PhoneInput'
 import { RoleSettings } from './RoleSettings'
 import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
+import { StudioDisclosure } from './StudioDisclosure'
+import { usePresence } from './usePresence'
 import { useToast } from './ToastProvider'
 import { formatPhoneDisplay } from '@/lib/phone'
 import { resolveListViewState } from '@/lib/list-view-state'
@@ -69,6 +72,8 @@ export function AdminsManager({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [addOpen, setAddOpen] = useState(false)
+  const { mounted: addMounted } = usePresence(addOpen)
   const [createAlsoClient, setCreateAlsoClient] = useState(false)
   const [pendingAlsoClientId, setPendingAlsoClientId] = useState<number | null>(null)
   const [alsoClientById, setAlsoClientById] = useState<Record<number, boolean>>({})
@@ -102,6 +107,7 @@ export function AdminsManager({
     showToast(createAlsoClient ? 'Admin added and included as a client.' : 'Admin added.')
     formEl.reset()
     setCreateAlsoClient(false)
+    setAddOpen(false)
     router.refresh()
   }
 
@@ -139,31 +145,47 @@ export function AdminsManager({
 
   return (
     <div className="stack">
-      <form className="panel stack" onSubmit={onCreate}>
-        <h2>Add admin</h2>
-        <div className="field">
-          <label htmlFor="displayName">Name</label>
-          <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
-        </div>
-        <p className="meta">Add a phone number, an email address, or both.</p>
-        <div className="field">
-          <label htmlFor="phone">Phone number</label>
-          <PhoneInput id="phone" name="phone" autoComplete="tel" enterKeyHint="next" />
-        </div>
-        <div className="field">
-          <label htmlFor="email">Email address</label>
-          <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" />
-        </div>
-        <AlsoClientToggle
-          id="create-also-client"
-          checked={createAlsoClient}
-          disabled={saving}
-          onChange={setCreateAlsoClient}
-        />
-        <button className="btn btn-primary" type="submit" disabled={saving}>
-          {saving ? 'Saving...' : 'Save admin'}
+      <div className="studio-list-toolbar">
+        <button
+          className={`btn studio-create-cta disclosure-toggle${addOpen ? ' btn-ghost is-open' : ' btn-primary'}`}
+          type="button"
+          aria-expanded={addOpen}
+          aria-controls="studio-add-admin"
+          onClick={() => setAddOpen((open) => !open)}
+        >
+          {addOpen ? 'Hide add admin' : '+ Add admin'}
+          <DisclosureChevron />
         </button>
-      </form>
+      </div>
+      {addMounted ? (
+      <StudioDisclosure open={addOpen}>
+        <form id="studio-add-admin" className="panel stack" onSubmit={onCreate}>
+          <h2>Add admin</h2>
+          <div className="field">
+            <label htmlFor="displayName">Name</label>
+            <input id="displayName" name="displayName" autoComplete="name" enterKeyHint="next" required />
+          </div>
+          <p className="meta">Add a phone number, an email address, or both.</p>
+          <div className="field">
+            <label htmlFor="phone">Phone number</label>
+            <PhoneInput id="phone" name="phone" autoComplete="tel" enterKeyHint="next" />
+          </div>
+          <div className="field">
+            <label htmlFor="email">Email address</label>
+            <input id="email" name="email" type="email" inputMode="email" autoComplete="email" enterKeyHint="done" />
+          </div>
+          <AlsoClientToggle
+            id="create-also-client"
+            checked={createAlsoClient}
+            disabled={saving}
+            onChange={setCreateAlsoClient}
+          />
+          <button className="btn btn-primary" type="submit" disabled={saving}>
+            {saving ? 'Saving...' : 'Save admin'}
+          </button>
+        </form>
+      </StudioDisclosure>
+      ) : null}
       {error ? (
         <p className="error" role="alert">
           {error}

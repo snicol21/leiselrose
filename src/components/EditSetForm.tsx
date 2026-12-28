@@ -9,7 +9,6 @@ import { StickySaveBar } from './StickySaveBar'
 import { StudioSetVisibilityFields } from './StudioSetVisibilityFields'
 import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
-import styles from './StudioSetUx.module.css'
 import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
 import { appendStudioMediaUploads } from '@/lib/video-poster'
@@ -659,7 +658,7 @@ export function EditSetForm({
         {confirmDelete ? (
           <div className="chip-row">
             <button
-              className={`btn ${styles.danger}`}
+              className="btn btn-danger"
               type="button"
               disabled={pending}
               onClick={() => void deleteSet()}

@@ -24,7 +24,7 @@ describe('Studio More menu route reset', () => {
     expect(overlayPathAfterNavigation(null, '/studio')).toBeNull()
   })
 
-  it('closes after leaving /studio for My Nails and stays closed on return', () => {
+  it('closes after leaving /studio for My nails and stays closed on return', () => {
     const result = openThenNavigate('/studio', '/my-nails')
     expect(result.openAfterLeave).toBe(false)
     expect(result.openAfterReturn).toBe(false)

@@ -27,7 +27,7 @@ export const STUDIO_MOBILE_MORE_LINKS: StudioNavLink[] = [
 ]
 
 export const STUDIO_MOBILE_ACCOUNT_LINKS: StudioNavLink[] = [
-  { href: '/my-nails', label: 'My Nails' },
+  { href: '/my-nails', label: 'My nails' },
 ]
 
 export function isStudioPath(pathname: string): boolean {

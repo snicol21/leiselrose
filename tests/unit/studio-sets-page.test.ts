@@ -26,6 +26,7 @@ const CLIENT_HISTORY = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/c
 const LOG_SET_FORM = readFileSync(path.join(ROOT, 'src/components/LogSetForm.tsx'), 'utf8')
 const BROWSER = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.tsx'), 'utf8')
 const HEADER_CSS = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.module.css'), 'utf8')
+const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 const SKELETON = readFileSync(path.join(ROOT, 'src/components/RouteSkeletons.tsx'), 'utf8')
 
 function makeSet(id: number, overrides: Partial<StudioSetRecord> = {}): StudioSetRecord {
@@ -111,21 +112,22 @@ describe('StudioSetsBrowser batching', () => {
 })
 
 describe('StudioSetsBrowser header', () => {
-  it('places Add set under the search bar, matching the Add client toolbar', () => {
+  it('places + Add set under the search bar, matching the Add client toolbar', () => {
     const html = renderBrowser(Array.from({ length: 8 }, (_, index) => makeSet(index + 1)))
     const searchAt = html.indexOf('id="set-search"')
-    const addSetAt = html.indexOf('>Add set</a>')
+    const addSetAt = html.indexOf('>+ Add set</a>')
     expect(searchAt).toBeGreaterThan(-1)
     expect(addSetAt).toBeGreaterThan(searchAt)
     expect(html).toContain('href="/studio/sets/new"')
-    expect(html).toContain('class="btn btn-primary')
+    expect(html).toContain('class="btn btn-primary studio-create-cta"')
+    expect(html).toContain('search-field-icon')
     expect(html).not.toContain('Log set')
     expect(PAGE).not.toContain('hero-actions')
     expect(PAGE).not.toContain('Log set')
     expect(PAGE).not.toContain('Add set')
-    expect(STUDIO_HOME).toContain('Add set')
+    expect(STUDIO_HOME).toContain('+ Add set')
     expect(STUDIO_HOME).not.toContain('Log set')
-    expect(CLIENT_HISTORY).toContain('Add set')
+    expect(CLIENT_HISTORY).toContain('+ Add set')
     expect(CLIENT_HISTORY).not.toContain('Log a set')
     expect(NEW_PAGE).toContain("'Add set'")
     expect(NEW_PAGE).toContain('Add a set for ${getFullName(selected)}')
@@ -135,7 +137,8 @@ describe('StudioSetsBrowser header', () => {
     expect(LOG_SET_FORM).not.toContain('Save finished set')
     expect(BROWSER).toContain('href={logSetHref}')
     expect(BROWSER).toContain("clientId == null ? '/studio/sets/new' : `/studio/sets/new?clientId=${clientId}`")
-    expect(HEADER_CSS).toContain('gap: 10px')
+    expect(GLOBALS).toContain('.studio-list-toolbar')
+    expect(GLOBALS).toContain('gap: 10px')
     const setsSkeleton = SKELETON.slice(
       SKELETON.indexOf('export function StudioSetsPageSkeleton()'),
       SKELETON.indexOf('export function StudioSetEditorSkeleton()'),
@@ -153,8 +156,8 @@ describe('StudioSetsBrowser header', () => {
       4,
     )
     expect(html).toContain('href="/studio/sets/new?clientId=4"')
-    expect(html).toContain('>Add set</a>')
-    expect(html.indexOf('id="set-search"')).toBeLessThan(html.indexOf('>Add set</a>'))
+    expect(html).toContain('>+ Add set</a>')
+    expect(html.indexOf('id="set-search"')).toBeLessThan(html.indexOf('>+ Add set</a>'))
   })
 
   it('uses a compact search field, count, and segmented sort without a visible label row', () => {

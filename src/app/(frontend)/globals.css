@@ -583,13 +583,28 @@ a.btn, button.btn, a.nav-link, button.nav-link, a.chip, button.chip {
 .chip.is-active {
   box-shadow: 0 0 16px rgba(244, 178, 161, 0.28);
 }
+.btn-secondary,
 .btn-ghost {
   background: rgb(255 255 255 / 0.09);
   border: 1px solid rgb(255 255 255 / 0.25);
   color: #fff;
 }
 @media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover,
   .btn-ghost:hover { background: rgb(255 255 255 / 0.14); }
+}
+.btn-danger {
+  background: #7a1f24;
+  border: 1px solid #ff8a8a;
+  color: #ffffff;
+  font-weight: 650;
+  box-shadow: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-danger:hover {
+    background: #92262c;
+    border-color: #ffb0b0;
+  }
 }
 .btn-icon,
 .btn .btn-icon,
@@ -1249,6 +1264,30 @@ form:has(.sticky-save) {
 }
 
 .filters { display: grid; gap: 14px; margin: 22px 0 24px; }
+.studio-list-toolbar,
+.client-toolbar {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.studio-create-cta {
+  justify-self: stretch;
+  width: 100%;
+}
+.search-field {
+  position: relative;
+  min-width: 0;
+}
+.search-field-icon {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  width: 16px;
+  height: 16px;
+  color: rgb(247 243 238 / 0.55);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
 .search, .filter-row select, .field input, .field select, .field textarea, input, select, textarea {
   width: 100%;
   min-width: 0;
@@ -1260,6 +1299,12 @@ form:has(.sticky-save) {
   padding: 10px 14px;
   box-sizing: border-box;
   font-size: 16px;
+}
+.search-field .search-field-input {
+  padding-left: 38px;
+}
+.search-field .search-field-input-clearable {
+  padding-right: 50px;
 }
 input.sr-only {
   width: 1px;

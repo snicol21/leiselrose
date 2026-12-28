@@ -42,7 +42,7 @@ export function ClientAppointmentHistory({
     return (
       <EmptyState
         title="No appointments yet"
-        body="Schedule a visit, then link the finished nail set from this history."
+        body="Add an appointment, then link the finished nail set from this history."
       />
     )
   }
