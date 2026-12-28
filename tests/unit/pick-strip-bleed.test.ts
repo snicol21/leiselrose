@@ -72,7 +72,7 @@ function railHtml() {
 
 describe('homepage pick-strip full bleed', () => {
   it('extends mobile rails to the viewport with matching gutter padding and free momentum scroll', () => {
-    expect(HOME_PAGE.match(/className="pick-strip"/g)?.length).toBe(2)
+    expect(HOME_PAGE.match(/className="pick-strip"/g)?.length).toBe(3)
     expect(GLOBALS).not.toContain('scroll-snap-type: x mandatory;')
     expect(GLOBALS).not.toContain('scroll-snap-stop: always')
     expect(GLOBALS).toContain('-webkit-overflow-scrolling: touch;')

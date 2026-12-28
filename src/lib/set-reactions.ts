@@ -118,6 +118,11 @@ export function sortMostLoved<T extends HeartedSetSortable>(sets: T[]): T[] {
   })
 }
 
+export function getMostLovedSets<T extends HeartedSetSortable>(sets: T[], limit = 8): T[] {
+  const loved = sets.filter((set) => (set.heartCount || 0) >= 1)
+  return sortMostLoved(loved).slice(0, Math.max(0, limit))
+}
+
 export function formatLovedBy(clientNames: string[], visitorCount: number): string {
   const names = clientNames.map((name) => name.trim()).filter(Boolean)
   const visitors = Math.max(0, visitorCount)

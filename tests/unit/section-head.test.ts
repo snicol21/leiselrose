@@ -70,8 +70,8 @@ describe('section-head markup', () => {
     expect(HOME_PAGE).toContain('href={spotlight.seeAllHref}')
     expect(HOME_PAGE).toContain('href={leiselsPicksSeeAllHref(picks)}')
     expect(HOME_PAGE).toContain('href="/lookbook"')
-    expect(HOME_PAGE.match(/className="section-head-link"/g)?.length).toBe(2)
-    expect(HOME_PAGE.match(/See all <span aria-hidden="true">›<\/span>/g)?.length).toBe(2)
+    expect(HOME_PAGE.match(/className="section-head-link"/g)?.length).toBe(3)
+    expect(HOME_PAGE.match(/See all <span aria-hidden="true">›<\/span>/g)?.length).toBe(3)
 
     for (const [name, source] of SECTION_HEAD_FILES) {
       const blocks = sectionHeadBlocks(source)

@@ -35,7 +35,7 @@ describe('horizontal set rail momentum', () => {
   })
 
   it('keeps the audited set rails on native overflow instead of custom drag handlers', () => {
-    expect(HOME.match(/className="pick-strip"/g)?.length).toBe(2)
+    expect(HOME.match(/className="pick-strip"/g)?.length).toBe(3)
     expect(FAVORITES).toContain('className="favorited-sets-strip"')
     expect(LOOKBOOK_PHOTOS).toContain("'history-thumbs card-media'")
     expect(CLIENTS).toContain('className="client-set-thumbs"')
