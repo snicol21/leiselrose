@@ -73,6 +73,11 @@ test.describe('PWA visual harness', () => {
     await waitForHydratedShell(page)
     await assertPhonePwaShell(page, standalone)
     await assertPublicFloatingChrome(page, '/lookbook')
+    if (!standalone) {
+      await expect(page.getByRole('button', { name: 'Go back' })).toBeHidden()
+      await assertNoPageErrors(errors)
+      return
+    }
     await page.getByRole('button', { name: 'Go back' }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('heading', { name: /Hand-painted nails/ })).toBeVisible()
@@ -124,6 +129,11 @@ test.describe('PWA visual harness', () => {
     await waitForHydratedShell(page)
     await assertPhonePwaShell(page, standalone)
     await assertStudioFloatingChromeClearOfNav(page)
+    if (!standalone) {
+      await expect(page.getByRole('button', { name: 'Go back' })).toBeHidden()
+      await assertNoPageErrors(errors)
+      return
+    }
     await page.getByRole('button', { name: 'Go back' }).click()
     await expect(page).toHaveURL(/\/$/)
     await expect(page.locator('.floating-back')).toHaveCount(0)

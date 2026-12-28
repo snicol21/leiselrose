@@ -13,6 +13,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const FLOATING_BACK = readFileSync(path.join(ROOT, 'src/components/FloatingBack.tsx'), 'utf8')
 const LAYOUT = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+const STANDALONE_SCRIPT = readFileSync(path.join(ROOT, 'src/components/PwaStandaloneScript.tsx'), 'utf8')
 
 describe('floating back visibility', () => {
   it('hides only on Home', () => {
@@ -139,8 +140,20 @@ describe('floating back overlay and chrome wiring', () => {
     expect(FLOATING_BACK).toContain('router.push(action.href)')
     expect(FLOATING_BACK).not.toContain('\u2014')
     expect(GLOBALS).toContain('.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }')
-    expect(GLOBALS).toContain('bottom: calc(16px + env(safe-area-inset-bottom, 0px));')
+    expect(GLOBALS).toContain('bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);')
     expect(GLOBALS).toContain('html.is-overlay-open .floating-back')
     expect(GLOBALS).toContain('.site-shell:has(.sticky-save) .floating-back')
+  })
+
+  it('shows the floating back button only in standalone PWA mode', () => {
+    expect(LAYOUT).toContain('<PwaStandaloneScript />')
+    expect(LAYOUT).toContain('<BackBreadcrumbPathMemory />')
+    expect(STANDALONE_SCRIPT).toContain("navigator.standalone===true")
+    expect(STANDALONE_SCRIPT).toContain("matchMedia('(display-mode: standalone)')")
+    expect(STANDALONE_SCRIPT).toContain("setAttribute('data-pwa-standalone','true')")
+    expect(STANDALONE_SCRIPT).not.toContain('\u2014')
+    expect(GLOBALS).toContain('.floating-back { display: none; }')
+    expect(GLOBALS).toContain('@media (display-mode: standalone) {\n  .floating-back { display: inline-flex; }\n}')
+    expect(GLOBALS).toContain('html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }')
   })
 })

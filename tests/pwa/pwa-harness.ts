@@ -423,9 +423,24 @@ export async function assertNoPageErrors(errors: string[]) {
   expect(errors, 'uncaught pageerror events').toEqual([])
 }
 
+async function pageIsStandalonePwa(page: Page) {
+  return page.evaluate(() => {
+    const nav = window.navigator as Navigator & { standalone?: boolean }
+    return (
+      document.documentElement.getAttribute('data-pwa-standalone') === 'true' ||
+      window.matchMedia('(display-mode: standalone)').matches ||
+      nav.standalone === true
+    )
+  })
+}
+
 export async function assertPublicFloatingChrome(page: Page, route: string) {
+  const standalone = await pageIsStandalonePwa(page)
   if (route === '/') {
     await expect(page.locator('.floating-back')).toHaveCount(0)
+  } else if (!standalone) {
+    await expect(page.locator('.floating-back')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Go back' })).toBeHidden()
   } else {
     await expect(page.locator('.floating-back')).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
@@ -451,7 +466,10 @@ export async function assertPublicFloatingChrome(page: Page, route: string) {
     return {
       path: window.location.pathname,
       hasBack: Boolean(back),
-      backVisible: back instanceof HTMLElement && back.classList.contains('is-visible'),
+      backVisible:
+        back instanceof HTMLElement &&
+        back.classList.contains('is-visible') &&
+        getComputedStyle(back).display !== 'none',
       backLabel: back instanceof HTMLElement ? back.getAttribute('aria-label') : null,
       backWidth: backBox?.width ?? 0,
       backHeight: backBox?.height ?? 0,
@@ -462,7 +480,7 @@ export async function assertPublicFloatingChrome(page: Page, route: string) {
       topBottomCss: top instanceof HTMLElement ? getComputedStyle(top).bottom : '',
       backBottomCss: back instanceof HTMLElement ? getComputedStyle(back).bottom : '',
       topVisible: top instanceof HTMLElement && top.classList.contains('is-visible'),
-      shellBottom: shellBox?.bottom ?? window.innerHeight,
+      viewportBottom: window.innerHeight,
       shellRight: shellBox?.right ?? window.innerWidth,
       insetBottom,
       navTop: navBox?.top ?? null,
@@ -471,19 +489,41 @@ export async function assertPublicFloatingChrome(page: Page, route: string) {
 
   if (route === '/') {
     expect(report.hasBack, 'home hides the floating back button').toBe(false)
+  } else if (!standalone) {
+    expect(report.hasBack, `${route} keeps the floating back node mounted`).toBe(true)
+    expect(report.backVisible, `${route} hides floating back outside standalone PWA`).toBe(false)
   } else {
     expect(report.hasBack, `${route} shows the floating back button`).toBe(true)
     expect(report.backVisible, `${route} floating back is visible immediately`).toBe(true)
     expect(report.backLabel).toBe('Go back')
     expect(report.backWidth).toBeGreaterThanOrEqual(44)
     expect(report.backHeight).toBeGreaterThanOrEqual(44)
-    const expectedGap = 16 + report.insetBottom
-    const backGap = report.shellBottom - report.backBottom
+    const expectedGap = 12 + report.insetBottom
+    const backGap = report.viewportBottom - report.backBottom
     expect(backGap, `${route} floating back sits near the safe area`).toBeGreaterThanOrEqual(expectedGap - 2)
     expect(backGap, `${route} floating back is not lifted like Studio chrome`).toBeLessThanOrEqual(expectedGap + 8)
   }
 
-  if (report.topVisible && report.hasBack) {
+  if (report.topVisible) {
+    const expectedGap = 12 + report.insetBottom
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          const top = document.querySelector('.back-to-top')
+          if (!(top instanceof HTMLElement) || !top.classList.contains('is-visible')) return 99
+          return window.innerHeight - top.getBoundingClientRect().bottom
+        })
+      })
+      .toBeGreaterThanOrEqual(expectedGap - 2)
+    const settledTopGap = await page.evaluate(() => {
+      const top = document.querySelector('.back-to-top')
+      if (!(top instanceof HTMLElement)) return 99
+      return window.innerHeight - top.getBoundingClientRect().bottom
+    })
+    expect(settledTopGap, `${route} back-to-top is not lifted like Studio chrome`).toBeLessThanOrEqual(expectedGap + 8)
+  }
+
+  if (report.topVisible && report.hasBack && standalone && route !== '/') {
     await expect
       .poll(async () => {
         return page.evaluate(() => {
@@ -514,9 +554,14 @@ export async function assertPublicFloatingChrome(page: Page, route: string) {
 }
 
 export async function assertStudioFloatingChromeClearOfNav(page: Page) {
+  const standalone = await pageIsStandalonePwa(page)
   await expect(page.locator('.floating-back')).toHaveCount(1)
   await expect(page.locator('.floating-back')).toHaveClass(/is-visible/)
-  await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+  if (standalone) {
+    await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+  } else {
+    await expect(page.getByRole('button', { name: 'Go back' })).toBeHidden()
+  }
   const report = await page.evaluate(() => {
     const shell = document.querySelector('.site-shell')
     const back = document.querySelector('.floating-back')
@@ -527,7 +572,10 @@ export async function assertStudioFloatingChromeClearOfNav(page: Page) {
     const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
     const navBox = nav instanceof HTMLElement ? nav.getBoundingClientRect() : null
     return {
-      backVisible: back instanceof HTMLElement && back.classList.contains('is-visible'),
+      backVisible:
+        back instanceof HTMLElement &&
+        back.classList.contains('is-visible') &&
+        getComputedStyle(back).display !== 'none',
       backLabel: back instanceof HTMLElement ? back.getAttribute('aria-label') : null,
       backWidth: backBox?.width ?? 0,
       backHeight: backBox?.height ?? 0,
@@ -542,21 +590,48 @@ export async function assertStudioFloatingChromeClearOfNav(page: Page) {
       navVisible: Boolean(navBox && navBox.height > 0),
     }
   })
-  expect(report.backVisible, 'studio floating back is visible immediately').toBe(true)
   expect(report.backLabel).toBe('Go back')
-  expect(report.backWidth).toBeGreaterThanOrEqual(44)
-  expect(report.backHeight).toBeGreaterThanOrEqual(44)
-  if (report.navVisible) {
-    expect(report.backBottom, 'studio floating back stays above StudioNav').toBeLessThanOrEqual(
-      report.navTop + 0.5,
-    )
+  if (standalone) {
+    expect(report.backVisible, 'studio floating back is visible immediately').toBe(true)
+    expect(report.backWidth).toBeGreaterThanOrEqual(44)
+    expect(report.backHeight).toBeGreaterThanOrEqual(44)
+    if (report.navVisible) {
+      expect(report.backBottom, 'studio floating back stays above StudioNav').toBeLessThanOrEqual(
+        report.navTop + 0.5,
+      )
+    }
+  } else {
+    expect(report.backVisible, 'studio floating back stays hidden outside standalone PWA').toBe(false)
   }
   if (report.topVisible && report.navVisible) {
     expect(report.topBottom, 'studio back-to-top stays above StudioNav').toBeLessThanOrEqual(report.navTop + 0.5)
   }
-  if (report.topVisible) {
-    expect(report.backBottomCss).toBe(report.topBottomCss)
-    expect(Math.abs(report.backBottom - report.topBottom)).toBeLessThanOrEqual(1)
-    expect(Math.abs(report.backLeft - report.topRightInset)).toBeLessThanOrEqual(1)
+  if (report.topVisible && standalone) {
+    await expect
+      .poll(async () => {
+        return page.evaluate(() => {
+          const back = document.querySelector('.floating-back')
+          const top = document.querySelector('.back-to-top')
+          if (!(back instanceof HTMLElement) || !(top instanceof HTMLElement)) return 99
+          return Math.abs(back.getBoundingClientRect().bottom - top.getBoundingClientRect().bottom)
+        })
+      })
+      .toBeLessThanOrEqual(1)
+    const aligned = await page.evaluate(() => {
+      const shell = document.querySelector('.site-shell')
+      const back = document.querySelector('.floating-back')
+      const top = document.querySelector('.back-to-top')
+      const shellBox = shell instanceof HTMLElement ? shell.getBoundingClientRect() : null
+      const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
+      const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
+      return {
+        backBottomCss: back instanceof HTMLElement ? getComputedStyle(back).bottom : '',
+        topBottomCss: top instanceof HTMLElement ? getComputedStyle(top).bottom : '',
+        backLeft: backBox?.left ?? 0,
+        topRightInset: (shellBox?.right ?? window.innerWidth) - (topBox?.right ?? 0),
+      }
+    })
+    expect(aligned.backBottomCss).toBe(aligned.topBottomCss)
+    expect(Math.abs(aligned.backLeft - aligned.topRightInset)).toBeLessThanOrEqual(1)
   }
 }

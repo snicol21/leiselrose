@@ -2235,7 +2235,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .back-to-top,
 .floating-back {
   position: fixed;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
   z-index: 45;
   width: 44px;
   height: 44px;
@@ -2258,6 +2258,11 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 }
 .back-to-top { right: max(var(--floating-chrome-edge-inset), var(--safe-area-right)); }
 .floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }
+.floating-back { display: none; }
+@media (display-mode: standalone) {
+  .floating-back { display: inline-flex; }
+}
+html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }
 .back-to-top svg,
 .floating-back svg {
   display: block;
@@ -2462,7 +2467,7 @@ body.has-studio-nav .toast-stack,
   .site-shell:has(.studio-nav) .back-to-top,
   body.has-studio-nav .floating-back,
   .site-shell:has(.studio-nav) .floating-back {
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
   }
   body.has-studio-nav .toast-stack,
   .site-shell:has(.studio-nav) .toast-stack {

@@ -70,7 +70,7 @@ async function launchBrowser(): Promise<Browser> {
 
 function chromeFixtureHtml() {
   return `<!DOCTYPE html>
-<html>
+<html data-pwa-standalone="true">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -105,7 +105,7 @@ function chromeFixtureHtml() {
 
 function publicChromeFixtureHtml() {
   return `<!DOCTYPE html>
-<html>
+<html data-pwa-standalone="true">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -158,7 +158,9 @@ describe('floating chrome spacing rules', () => {
     expect(GLOBALS).toContain(
       '.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }',
     )
-    expect(GLOBALS).toContain('bottom: calc(16px + env(safe-area-inset-bottom, 0px));')
+    expect(GLOBALS).toContain('bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);')
+    expect(GLOBALS).toContain('.floating-back { display: none; }')
+    expect(GLOBALS).toContain('html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }')
     expect(GLOBALS).not.toContain('.back-to-top { right: max(16px, env(safe-area-inset-right, 0px)); }')
     expect(GLOBALS).not.toContain('.back-breadcrumb-bar')
     expect(GLOBALS).not.toContain('.back-breadcrumb-back')
@@ -322,7 +324,7 @@ describe('floating chrome spacing at phone widths', () => {
       })
 
       const label = `${viewport.width}x${viewport.height}`
-      const expectedBottom = viewport.height - 16
+      const expectedBottom = viewport.height - 12
       if (Math.abs(report.topBottom - expectedBottom) > 1) {
         failures.push(`${label}: back-to-top bottom ${report.topBottom} != ${expectedBottom} (css ${report.topBottomCss})`)
       }
@@ -340,5 +342,28 @@ describe('floating chrome spacing at phone widths', () => {
     }
 
     expect(failures).toEqual([])
+  }, 60000)
+
+  it('hides floating back in a regular browser while keeping back-to-top low', async () => {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+    await page.setContent(
+      publicChromeFixtureHtml().replace(' data-pwa-standalone="true"', ''),
+      { waitUntil: 'load' },
+    )
+    const report = await page.evaluate(() => {
+      const top = document.querySelector('.back-to-top') as HTMLElement
+      const back = document.querySelector('.floating-back') as HTMLElement
+      const topBox = top.getBoundingClientRect()
+      return {
+        backDisplay: getComputedStyle(back).display,
+        topDisplay: getComputedStyle(top).display,
+        topBottom: topBox.bottom,
+        viewportHeight: window.innerHeight,
+      }
+    })
+    expect(report.backDisplay).toBe('none')
+    expect(report.topDisplay).not.toBe('none')
+    expect(Math.abs(report.topBottom - (report.viewportHeight - 12))).toBeLessThanOrEqual(1)
+    await page.close()
   }, 60000)
 })
