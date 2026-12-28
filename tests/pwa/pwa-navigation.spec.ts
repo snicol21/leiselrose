@@ -111,6 +111,17 @@ test.describe('PWA route toggling and cache rules', () => {
     expect(loginPage.headers()['cache-control'] || '').toMatch(/private, no-store/)
     expect(loginPage.headers()['vary'] || '').toMatch(/cookie/i)
 
+    const loginFlight = await request.get('/login?_rsc=audit', {
+      headers: {
+        RSC: '1',
+        'Next-Router-Prefetch': '1',
+      },
+    })
+    expect(loginFlight.ok()).toBe(true)
+    expect(loginFlight.headers()['content-type'] || '').toMatch(/text\/x-component/)
+    expect(loginFlight.headers()['cache-control'] || '').toMatch(/private, no-store/)
+    expect((await loginFlight.body()).byteLength).toBeGreaterThan(0)
+
     const missingPage = await request.get('/this-page-does-not-exist')
     expect(missingPage.status()).toBe(404)
     expect(await missingPage.text()).toContain('This page is not here')

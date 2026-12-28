@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { applyPrivateNoStore, shouldApplyApiNoStore } from '@/lib/pwa-cache-headers'
+import { isRscRequest } from '@/lib/pwa-request-policy'
 import { SHARE_SEARCH_HEADER } from '@/lib/share-search'
 
 const PROTECTED_PREFIXES = ['/studio', '/my-nails']
@@ -12,6 +13,21 @@ function needsAuth(pathname: string) {
 }
 
 const LOGIN_HEADER_PASS = 'x-leisel-final-headers'
+
+function isLoginFlightRequest(request: NextRequest) {
+  if (
+    isRscRequest(
+      { url: request.url, headers: request.headers, method: request.method },
+      request.nextUrl,
+    )
+  ) {
+    return true
+  }
+  return Boolean(
+    request.headers.get('next-router-segment-prefetch') ||
+      request.headers.get('Next-Router-Segment-Prefetch'),
+  )
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -30,7 +46,8 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === '/login' &&
     (request.method === 'GET' || request.method === 'HEAD') &&
-    request.headers.get(LOGIN_HEADER_PASS) !== '1'
+    request.headers.get(LOGIN_HEADER_PASS) !== '1' &&
+    !isLoginFlightRequest(request)
   ) {
     const passHeaders = new Headers(request.headers)
     passHeaders.set(LOGIN_HEADER_PASS, '1')
