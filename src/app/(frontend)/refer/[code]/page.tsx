@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { ReferralRequestForm } from '@/components/ReferralRequestForm'
 import { getFirstName } from '@/lib/names'
@@ -57,30 +56,24 @@ export default async function ReferPage({ params }: { params: Promise<{ code: st
 
   if (!referrer || !referrerFirstName) {
     return (
-      <>
-        <BackBreadcrumbBar currentLabel="Invite" fallbackHref="/" />
-        <div className="auth-card panel">
-          <LeiselRoseLogo size="hero" />
-          <p className="kicker">Invite-only</p>
-          <h1>{REFERRAL_INACTIVE_LINK_MESSAGE}</h1>
-          <p className="lede">Ask your friend for a fresh link, or sign in if you already have an invite.</p>
-        </div>
-      </>
+      <div className="auth-card panel">
+        <LeiselRoseLogo size="hero" />
+        <p className="kicker">Invite-only</p>
+        <h1>{REFERRAL_INACTIVE_LINK_MESSAGE}</h1>
+        <p className="lede">Ask your friend for a fresh link, or sign in if you already have an invite.</p>
+      </div>
     )
   }
 
   return (
-    <>
-      <BackBreadcrumbBar currentLabel="Request an invite" fallbackHref="/" />
-      <div className="referral-invite-stage">
-        <div className="auth-card panel referral-invite-panel">
-          <LeiselRoseLogo size="hero" />
-          <p className="kicker referral-invite-kicker">{referralInviteEyebrow(referrerFirstName)}</p>
-          <h1>{referrerFirstName} invited you to request a spot at Leisel Rose</h1>
-          <p className="lede">Share your name and phone number. Leisel will review the request and text you if she can take you on.</p>
-          <ReferralRequestForm code={code} referrerFirstName={referrerFirstName} />
-        </div>
+    <div className="referral-invite-stage">
+      <div className="auth-card panel referral-invite-panel">
+        <LeiselRoseLogo size="hero" />
+        <p className="kicker referral-invite-kicker">{referralInviteEyebrow(referrerFirstName)}</p>
+        <h1>{referrerFirstName} invited you to request a spot at Leisel Rose</h1>
+        <p className="lede">Share your name and phone number. Leisel will review the request and text you if she can take you on.</p>
+        <ReferralRequestForm code={code} referrerFirstName={referrerFirstName} />
       </div>
-    </>
+    </div>
   )
 }

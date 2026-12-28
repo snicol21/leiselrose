@@ -158,7 +158,7 @@ button, .btn, .chip, .nav-link, .icon-btn {
 }
 button, a, summary, label, input, select, textarea,
 .btn, .chip, .nav-link, .icon-btn, .studio-nav-link, .studio-more-link, .studio-more-backdrop,
-.back-breadcrumb-back, .back-to-top, .floating-back, .card-action, .card-edit, .heart-toggle,
+.back-to-top, .floating-back, .card-action, .card-edit, .heart-toggle,
 .viewer-close, .photo-viewer-icon, .photo-viewer-nav {
   touch-action: manipulation;
   -webkit-tap-highlight-color: rgb(244 178 161 / 0.28);

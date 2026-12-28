@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
-import { BackBreadcrumbBar } from '@/components/BackBreadcrumbBar'
 import { CardPhotoActions } from '@/components/CardPhotoActions'
 import { ClientAppointmentHistory } from '@/components/ClientAppointmentHistory'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
@@ -93,7 +92,6 @@ export default async function StudioClientHistoryPage({
 
   return (
     <>
-      <BackBreadcrumbBar currentLabel={clientName} fallbackHref="/studio/clients" />
       <p className="kicker">Client history</p>
       <h1 className="page-title">{clientName}</h1>
       <div className="client-contact">

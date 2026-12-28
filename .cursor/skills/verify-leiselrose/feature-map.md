@@ -130,12 +130,12 @@ Preconditions: none for the empty catalog. Filters need at least one featured se
 
 # `/lookbook/[id]`
 
-In-app lookbook detail with photos, heart, share, and breadcrumb back to the remembered list query.
+In-app lookbook detail with photos, heart, share, and floating back to the remembered list query.
 
 ## Sub-features
 
 - `lookbook-detail`: title, photos, tags
-- `lookbook-back`: breadcrumb returns to `/lookbook` with the saved query
+- `lookbook-back`: floating back returns to `/lookbook` with the saved query
 - `lookbook-viewer`: photo opens the viewer
 - `lookbook-heart`: anonymous heart can toggle
 - `lookbook-video`: detail tiles use muted inline autoplay and posters
@@ -354,7 +354,7 @@ Preconditions: none.
 ## Gotchas
 
 - Jump links are same-page hashes. `NavigationSkeleton` and route progress must ignore them.
-- Phone and standalone CSS set `.legal-section h2 { scroll-margin-top: 128px; }` so headings clear the sticky breadcrumb.
+- Legal headings use `scroll-margin-top` so hash jumps clear the sticky header.
 - Shared shell PRs must re-check these jumps before merge.
 
 ---

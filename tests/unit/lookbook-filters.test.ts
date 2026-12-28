@@ -3,7 +3,6 @@ import {
   availableLookbookFilterOptions,
   filterLookbookSets,
   hasActiveLookbookFilters,
-  lookbookBreadcrumbOverrideHref,
   lookbookFilterPills,
   lookbookFiltersFromSearchParams,
   lookbookListHref,
@@ -196,32 +195,5 @@ describe('lookbook filters', () => {
     expect(decodeLookbookQueryCookieValue('?shape=Almond&tag=chrome')).toBe('?shape=Almond&tag=chrome')
     expect(lookbookQueryCookieHeader('')).toContain('Max-Age=0')
     expect(readLookbookQueryCookie('')).toBe('')
-  })
-
-  it('overrides a stale lookbook breadcrumb href with the saved filter query', () => {
-    expect(
-      lookbookBreadcrumbOverrideHref({
-        pathname: '/lookbook/5',
-        linkHref: '/lookbook',
-        inBreadcrumbBar: true,
-        savedQuery: '?shape=Almond',
-      }),
-    ).toBe('/lookbook?shape=Almond')
-    expect(
-      lookbookBreadcrumbOverrideHref({
-        pathname: '/lookbook/5',
-        linkHref: '/lookbook?shape=Almond',
-        inBreadcrumbBar: true,
-        savedQuery: '?shape=Almond',
-      }),
-    ).toBe(null)
-    expect(
-      lookbookBreadcrumbOverrideHref({
-        pathname: '/lookbook/5',
-        linkHref: '/lookbook',
-        inBreadcrumbBar: false,
-        savedQuery: '?shape=Almond',
-      }),
-    ).toBe(null)
   })
 })

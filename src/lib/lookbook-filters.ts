@@ -21,7 +21,7 @@ export type LookbookFilterPill = {
 }
 
 const LOOKBOOK_QUERY_STORAGE_KEY = 'lr-lookbook-query'
-export const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
+const LOOKBOOK_QUERY_COOKIE = 'lr_lookbook_query'
 export const LOOKBOOK_QUERY_EVENT = 'lr-lookbook-query'
 
 const LOOKBOOK_QUERY_KEYS: LookbookFilterKey[] = ['q', 'shape', 'length', 'technique', 'tag', 'pick', 'sort']
@@ -163,21 +163,6 @@ export function decodeLookbookQueryCookieValue(raw?: string | null): string {
 export function lookbookListHref(query?: string | null): string {
   const normalized = normalizeLookbookQuery(query)
   return normalized ? `/lookbook${normalized}` : '/lookbook'
-}
-
-export function lookbookBreadcrumbOverrideHref(opts: {
-  pathname: string
-  linkHref: string
-  inBreadcrumbBar: boolean
-  savedQuery?: string | null
-}): string | null {
-  if (!opts.inBreadcrumbBar) return null
-  const path = (opts.pathname.split('?')[0] || '/').replace(/\/$/, '') || '/'
-  if (!path.startsWith('/lookbook/')) return null
-  const href = opts.linkHref.trim()
-  if (href !== '/lookbook' && !href.startsWith('/lookbook?')) return null
-  const next = lookbookListHref(opts.savedQuery)
-  return next === href ? null : next
 }
 
 function notifyLookbookQueryChange() {
