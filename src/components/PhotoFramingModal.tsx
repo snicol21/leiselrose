@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { SetMedia } from './SetMedia'
 import { useDialogFocus } from './useDialogFocus'
+import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { prefersReducedMotion, surfaceExitDelayMs } from '@/lib/surface-transition'
 import styles from './SetPhotoGrid.module.css'
 import {
@@ -95,6 +96,7 @@ export function PhotoFramingModal({
   }, [closing, onClose])
 
   useDialogFocus(!closing, closeRef, dialogRef)
+  useOverlayScrollLock(true)
 
   useEffect(() => {
     framingRef.current = framing
@@ -105,13 +107,10 @@ export function PhotoFramingModal({
       if (event.key === 'Escape') requestClose()
     }
     document.addEventListener('keydown', onKey)
-    const previousOverflow = document.body.style.overflow
     const previousTouchAction = document.body.style.touchAction
-    document.body.style.overflow = 'hidden'
     document.body.style.touchAction = 'none'
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previousOverflow
       document.body.style.touchAction = previousTouchAction
     }
   }, [requestClose])
@@ -120,6 +119,7 @@ export function PhotoFramingModal({
     const frame = frameRef.current
     if (!frame) return
     const preventScroll = (event: TouchEvent) => {
+      if (event.touches.length > 1) return
       event.preventDefault()
     }
     frame.addEventListener('touchmove', preventScroll, { passive: false })

@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import type { NailSet } from '@/payload-types'
 import { DEFAULT_AFTERCARE } from './constants'
 import {
@@ -38,10 +39,10 @@ export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<
   return attachLookbookReactions(filterLookbookSets(sets, filters))
 }
 
-export async function getPublicShareSet(
+export const getPublicShareSet = cache(async (
   id: string,
   shareToken?: string | null,
-): Promise<PublicShareSet | null> {
+): Promise<PublicShareSet | null> => {
   const payload = await getPayloadClient()
   try {
     const doc = await payload.findByID({
@@ -61,9 +62,9 @@ export async function getPublicShareSet(
   } catch {
     return null
   }
-}
+})
 
-export async function getPublicLookbookSet(id: string): Promise<PublicLookbookSet | null> {
+export const getPublicLookbookSet = cache(async (id: string): Promise<PublicLookbookSet | null> => {
   const payload = await getPayloadClient()
   try {
     const doc = await payload.findByID({
@@ -80,7 +81,7 @@ export async function getPublicLookbookSet(id: string): Promise<PublicLookbookSe
   } catch {
     return null
   }
-}
+})
 
 export async function getLeiselsPicks(): Promise<PublicLookbookSet[]> {
   const sets = await getPublicLookbook()
@@ -114,7 +115,7 @@ export async function getHomepageSpotlight(): Promise<{
   }
 }
 
-export async function getPublicReceipt(shareToken: string): Promise<PublicReceipt | null> {
+export const getPublicReceipt = cache(async (shareToken: string): Promise<PublicReceipt | null> => {
   if (!shareToken || shareToken.length < 16) return null
   const payload = await getPayloadClient()
   const result = await payload.find({
@@ -127,7 +128,7 @@ export async function getPublicReceipt(shareToken: string): Promise<PublicReceip
   const doc = result.docs[0]
   if (!doc) return null
   return toPublicReceipt(doc as NailSet, DEFAULT_AFTERCARE)
-}
+})
 
 export function lookbookTags(sets: PublicLookbookSet[]): string[] {
   const tags = new Set<string>()

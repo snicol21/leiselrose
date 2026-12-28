@@ -47,13 +47,12 @@ async function assertPaintedRoute(
   expect(paint.pending).toBe(false)
 }
 
-test.describe('PWA route toggling and cache rules', () => {
-  test.beforeEach(async ({ page, context, baseURL }, testInfo) => {
+test.describe('PWA public route toggling', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test.beforeEach(async ({ page }, testInfo) => {
     if (isStandaloneProject(testInfo)) {
       await emulateStandalonePwa(page)
-    }
-    if (staffAuthConfigured() && baseURL) {
-      await applyStaffAuth(context, baseURL)
     }
   })
 
@@ -82,6 +81,17 @@ test.describe('PWA route toggling and cache rules', () => {
 
     await assertNoPageErrors(errors)
   })
+})
+
+test.describe('PWA route toggling and cache rules', () => {
+  test.beforeEach(async ({ page, context, baseURL }, testInfo) => {
+    if (isStandaloneProject(testInfo)) {
+      await emulateStandalonePwa(page)
+    }
+    if (staffAuthConfigured() && baseURL) {
+      await applyStaffAuth(context, baseURL)
+    }
+  })
 
   test('service worker, cache headers, and media Range stay safe', async ({ page, request }) => {
     const sw = await request.get('/sw.js')
@@ -95,6 +105,26 @@ test.describe('PWA route toggling and cache rules', () => {
     const lookbookApi = await request.get('/api/public/lookbook')
     expect(lookbookApi.ok()).toBe(true)
     expect(lookbookApi.headers()['cache-control'] || '').toMatch(/no-store/)
+
+    const loginPage = await request.get('/login')
+    expect(loginPage.ok()).toBe(true)
+    expect(loginPage.headers()['cache-control'] || '').toMatch(/private, no-store/)
+    expect(loginPage.headers()['vary'] || '').toMatch(/cookie/i)
+
+    const loginFlight = await request.get('/login?_rsc=audit', {
+      headers: {
+        RSC: '1',
+        'Next-Router-Prefetch': '1',
+      },
+    })
+    expect(loginFlight.ok()).toBe(true)
+    expect(loginFlight.headers()['content-type'] || '').toMatch(/text\/x-component/)
+    expect(loginFlight.headers()['cache-control'] || '').toMatch(/private, no-store/)
+    expect((await loginFlight.body()).byteLength).toBeGreaterThan(0)
+
+    const missingPage = await request.get('/this-page-does-not-exist')
+    expect(missingPage.status()).toBe(404)
+    expect(await missingPage.text()).toContain('This page is not here')
 
     const studioDenied = await request.get('/api/studio/activity')
     expect(studioDenied.status()).toBe(401)

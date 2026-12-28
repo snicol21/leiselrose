@@ -35,7 +35,7 @@ test('studio clients lists the seeded test client', async ({ page }) => {
   await page.goto('/studio/clients', { waitUntil: 'load' })
   await expect(page.getByRole('heading', { name: 'Clients & invites' })).toBeVisible()
   await expect(page.locator('.client-list')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Test Client' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Test Client', exact: true })).toBeVisible()
 })
 
 test('studio appointments lists the seeded booking', async ({ page }) => {

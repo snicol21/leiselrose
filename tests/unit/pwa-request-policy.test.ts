@@ -119,6 +119,13 @@ describe('PWA shell files', () => {
     expect(manifest).toContain("scope: '/'")
     expect(nextConfig).toContain('pwaConfigHeaders')
     expect(pwaConfigHeaders().some((entry) => entry.source === '/sw.js')).toBe(true)
+    const loginHeaders = pwaConfigHeaders().find((entry) => entry.source === '/login')
+    expect(loginHeaders?.headers).toEqual(
+      expect.arrayContaining([
+        { key: 'Cache-Control', value: 'private, no-store, max-age=0, must-revalidate' },
+        { key: 'Vary', value: 'Cookie' },
+      ]),
+    )
     expect(shouldRegisterServiceWorker(true, 'production')).toBe(true)
     expect(shouldRegisterServiceWorker(true, 'development')).toBe(false)
   })

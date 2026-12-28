@@ -143,7 +143,7 @@ describe('locked brand artwork invariants', () => {
     expect(statSync(icon).size).toBeGreaterThan(1000)
 
     expect(read('src/components/Logo.tsx')).toContain('/brand/leisel-rose-wordmark.png')
-    expect(read('src/app/(frontend)/page.tsx')).toContain('/brand/leisel-rose-wordmark.png')
+    expect(read('src/app/(frontend)/(home)/page.tsx')).toContain('/brand/leisel-rose-wordmark.png')
     expect(read('src/lib/og-assets.ts')).toContain('public/brand/leisel-rose-wordmark.png')
     expect(read('src/app/(frontend)/layout.tsx')).toContain('/icons/icon-512.png')
     expect(read('src/app/manifest.ts')).toContain('/icons/icon-512.png')

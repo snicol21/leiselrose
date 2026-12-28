@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ActionIcon } from './ActionIcon'
 import { useDialogFocus } from './useDialogFocus'
+import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
 import { presenceClassName } from '@/lib/surface-transition'
 import { downloadBlob, renderShareCard, type ShareCardKind } from '@/lib/share-card'
@@ -47,16 +48,15 @@ export function ShareNailsSheet({
 
   useDialogFocus(open, closeRef, panelRef)
 
+  useOverlayScrollLock(open)
+
   useEffect(() => {
     if (!open) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => {
-      document.body.style.overflow = previous
       window.removeEventListener('keydown', onKey)
     }
   }, [open, onClose])

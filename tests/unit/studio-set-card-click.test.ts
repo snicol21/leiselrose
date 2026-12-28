@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const ROW = readFileSync(path.join(ROOT, 'src/components/StudioSetRow.tsx'), 'utf8')
 const CSS = readFileSync(path.join(ROOT, 'src/components/StudioSetUx.module.css'), 'utf8')
 const BROWSER = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.tsx'), 'utf8')
-const STUDIO_HOME = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/page.tsx'), 'utf8')
+const STUDIO_HOME = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/(index)/page.tsx'), 'utf8')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 const CARD_EDIT = readFileSync(path.join(ROOT, 'src/components/CardEditLink.tsx'), 'utf8')
 
