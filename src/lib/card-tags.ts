@@ -1,4 +1,4 @@
-import { nailSetTagLabel } from './constants'
+import { formatTagDisplayLabel, nailSetTagLabel } from './constants'
 
 export const CARD_TAG_MAX_VISIBLE = 3
 export const CARD_TAG_GAP_PX = 4
@@ -8,7 +8,11 @@ export function lookbookSetTagLabels(set: {
   colorTags: string[]
   vibeTags: string[]
 }): string[] {
-  return [...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags]
+  return [
+    ...set.tags.map(nailSetTagLabel),
+    ...set.colorTags.map(formatTagDisplayLabel),
+    ...set.vibeTags.map(formatTagDisplayLabel),
+  ]
 }
 
 export function initialCardTagVisibleCount(tagCount: number, maxVisible = CARD_TAG_MAX_VISIBLE): number {

@@ -1,5 +1,6 @@
 import {
   NAIL_SET_TAGS,
+  formatTagDisplayLabel,
   isNailSetTag,
   nailSetTagLabel,
   type NailSetTag,
@@ -309,13 +310,13 @@ export function activeTagItems(selection: SetTagSelection): ActiveTagItem[] {
     ...uniqueFreeformTags(selection.colorTags).map((value) => ({
       kind: 'color' as const,
       value,
-      label: value,
+      label: formatTagDisplayLabel(value),
       swatch: colorTagSwatch(value),
     })),
     ...uniqueFreeformTags(selection.vibeTags).map((value) => ({
       kind: 'vibe' as const,
       value,
-      label: value,
+      label: formatTagDisplayLabel(value),
     })),
     ...uniqueStudioTags(selection.tags).map((value) => ({
       kind: 'studio' as const,

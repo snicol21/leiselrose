@@ -8,7 +8,7 @@ import { ShareButton } from '@/components/ShareButton'
 import { formatDate } from '@/lib/analytics'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
-import { nailSetTagLabel } from '@/lib/constants'
+import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { shareImageUrl } from '@/lib/media'
 import { getPublicLookbookSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
@@ -78,8 +78,8 @@ export default async function LookbookDetailPage({
         }}
       />
       <div className="tag-row">
-        {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].map((tag) => (
-          <span className="tag" key={tag}>
+        {lookbookSetTagLabels(set).map((tag, index) => (
+          <span className="tag" key={`${tag}-${index}`}>
             {tag}
           </span>
         ))}

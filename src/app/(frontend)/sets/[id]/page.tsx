@@ -6,7 +6,7 @@ import { HeartButton } from '@/components/HeartButton'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
 import { formatDate } from '@/lib/analytics'
-import { nailSetTagLabel } from '@/lib/constants'
+import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { shareImageUrl } from '@/lib/media'
 import { getPublicShareSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
@@ -92,8 +92,8 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
         }}
       />
       <div className="tag-row">
-        {[...set.tags.map(nailSetTagLabel), ...set.colorTags, ...set.vibeTags].map((tag) => (
-          <span className="tag" key={tag}>
+        {lookbookSetTagLabels(set).map((tag, index) => (
+          <span className="tag" key={`${tag}-${index}`}>
             {tag}
           </span>
         ))}

@@ -7,6 +7,7 @@ import { useDialogFocus } from './useDialogFocus'
 import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
 import { presenceClassName } from '@/lib/surface-transition'
+import { formatTagDisplayLabel } from '@/lib/constants'
 import {
   addCustomFreeformTag,
   canAddCustomTag,
@@ -19,14 +20,15 @@ import {
 } from '@/lib/set-tags'
 
 function ColorChoice({
-  label,
+  tag,
   active,
   onToggle,
 }: {
-  label: string
+  tag: string
   active: boolean
   onToggle: () => void
 }) {
+  const label = formatTagDisplayLabel(tag)
   return (
     <button
       className={`chip tag-choice color-choice${active ? ' is-active' : ''}`}
@@ -34,7 +36,7 @@ function ColorChoice({
       aria-pressed={active}
       onClick={onToggle}
     >
-      <ColorSwatch tag={label} />
+      <ColorSwatch tag={tag} />
       {active ? (
         <span className="tag-choice-check" aria-hidden="true">
           ✓
@@ -82,7 +84,7 @@ export function ColorPickerSheet({
     () => (allowCustom ? catalogWithSelected(available, draft) : available),
     [allowCustom, available, draft],
   )
-  const visible = filterTagOptions(catalog, query)
+  const visible = filterTagOptions(catalog, query, formatTagDisplayLabel)
   const groups = useMemo(() => groupColorTags(visible), [visible])
   const canAdd = allowCustom && canAddCustomTag(query, catalog)
 
@@ -170,11 +172,11 @@ export function ColorPickerSheet({
                   className="color-picker-chip"
                   type="button"
                   role="listitem"
-                  aria-label={`Remove ${tag}`}
+                  aria-label={`Remove ${formatTagDisplayLabel(tag)}`}
                   onClick={() => toggleColor(tag)}
                 >
                   <ColorSwatch tag={tag} />
-                  <span>{tag}</span>
+                  <span>{formatTagDisplayLabel(tag)}</span>
                   <span aria-hidden="true">×</span>
                 </button>
               ))}
@@ -188,7 +190,7 @@ export function ColorPickerSheet({
                 {group.options.map((tag) => (
                   <ColorChoice
                     key={tag}
-                    label={tag}
+                    tag={tag}
                     active={hasFreeformTag(draft, tag)}
                     onToggle={() => toggleColor(tag)}
                   />
@@ -203,7 +205,7 @@ export function ColorPickerSheet({
               type="button"
               onClick={() => commitColors(addCustomFreeformTag(currentDraft(), query))}
             >
-              Add {query.trim()} as a color
+              Add {formatTagDisplayLabel(query)} as a color
             </button>
           ) : null}
 
