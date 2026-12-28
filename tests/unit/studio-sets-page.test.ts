@@ -73,8 +73,8 @@ describe('studio sets batching helpers', () => {
     expect(BROWSER).toContain('SETS_PAGE_SIZE')
     expect(BROWSER).toContain('filterStudioSets(scopedSets, activeFilter)')
     expect(BROWSER).toContain('studioSetsVisibleSlice(visible, visibleCount)')
-    expect(BROWSER).toContain('const scopeKey = `${clientId ?? \'\'}|${filter}|${sort}|${query}`')
-    expect(BROWSER).toContain('setVisibleCount(SETS_PAGE_SIZE)')
+    expect(BROWSER).toContain('studioSetsListScope({ clientId, filter: activeFilter, sort, query })')
+    expect(BROWSER).toContain('usePersistedListVisibleCount')
   })
 })
 
