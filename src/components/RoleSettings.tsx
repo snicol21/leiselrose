@@ -86,7 +86,7 @@ export function RoleSettings({
                 disabled={pending}
                 onClick={() => void applyRole()}
               >
-                {pending ? 'Updating…' : 'Confirm'}
+                {pending ? 'Updating...' : 'Confirm'}
               </button>
               <button
                 className="btn btn-ghost"

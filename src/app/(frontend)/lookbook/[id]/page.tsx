@@ -9,6 +9,7 @@ import { formatDate } from '@/lib/analytics'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
+import { nailTechniqueLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
 import { getPublicLookbookSet } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
@@ -23,7 +24,7 @@ export async function generateMetadata({
   const { id } = await params
   const set = await getPublicLookbookSet(id)
   if (!set) return { title: 'Set not found' }
-  const description = [set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished nail set'
+  const description = [set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished nail set'
   return {
     title: set.title,
     description: `${set.title} · ${description} · ${SITE_NAME}`,
@@ -57,7 +58,7 @@ export default async function LookbookDetailPage({
       <p className="kicker">Lookbook set</p>
       <h1 className="page-title">{set.title}</h1>
       <p className="lede">
-        {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Finished set'}
+        {[set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished set'}
       </p>
       <p className="meta">{formatDate(set.completedAt)}</p>
       <div className="set-heart-row">

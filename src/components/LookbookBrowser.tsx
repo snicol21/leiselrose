@@ -11,10 +11,11 @@ import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, Skeleton
 import { SearchField } from './SearchField'
 import { SetCard } from './SetCard'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
+import { useUrlSearchInput } from './useUrlSearchInput'
 import './public-ux.css'
 import { listVisibleCountStorageKey } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
-import { formatTagDisplayLabel, nailSetTagLabel } from '@/lib/constants'
+import { formatTagDisplayLabel, nailSetTagLabel, nailTechniqueLabel } from '@/lib/constants'
 import {
   availableLookbookFilterOptions,
   filterLookbookSets,
@@ -67,7 +68,16 @@ export function LookbookBrowser({
     setPendingColors(null)
   }
   const selectedColors = pendingColors ?? urlColors
-  const viewFilters = pendingColors ? withLookbookColors(filters, pendingColors, sets) : filters
+  const urlFilters = pendingColors ? withLookbookColors(filters, pendingColors, sets) : filters
+  const urlFiltersRef = useRef(urlFilters)
+  const updateRef = useRef<(next: LookbookFilters, colors?: string[] | null) => void>(() => {})
+  const search = useUrlSearchInput(filters.q || '', (trimmed) => {
+    updateRef.current({ ...urlFiltersRef.current, q: trimmed || undefined })
+  })
+  const viewFilters = useMemo(
+    () => ({ ...urlFilters, q: search.value.trim() || undefined }),
+    [urlFilters, search.value],
+  )
   const visible = useMemo(() => {
     const filtered = filterLookbookSets(sets, viewFilters)
     return isLookbookMostLoved(viewFilters) ? sortMostLoved(filtered) : filtered
@@ -91,10 +101,10 @@ export function LookbookBrowser({
   const selectedVibe = selectedTag
     ? options.vibeTags.find((tag) => tag.toLowerCase() === selectedTag)
     : undefined
-  const searchValue = viewFilters.q || ''
+  const searchValue = search.value
   const panelState = lookbookFilterPanelState(filtersOpen)
 
-  const lookbookQuery = lookbookSearchParams(viewFilters)
+  const lookbookQuery = lookbookSearchParams(urlFilters)
   const storageKey = listVisibleCountStorageKey(pathname, lookbookQuery)
   const { visibleCount, expandVisibleCount } = usePersistedListVisibleCount(
     storageKey,
@@ -104,6 +114,10 @@ export function LookbookBrowser({
   const shownSets = lookbookVisibleSlice(visible, visibleCount)
   const remaining = Math.max(0, visible.length - shownSets.length)
   const setCountLabel = lookbookPagedCountLabel(shownSets.length, visible.length, sets.length, active)
+
+  useEffect(() => {
+    urlFiltersRef.current = urlFilters
+  }, [urlFilters])
 
   useEffect(() => {
     rememberLookbookQuery(window.sessionStorage, lookbookQuery)
@@ -123,6 +137,10 @@ export function LookbookBrowser({
     rememberLookbookQuery(window.sessionStorage, query)
     router.replace(`${pathname}${query}`, { scroll: false })
   }
+
+  useEffect(() => {
+    updateRef.current = update
+  })
 
   function updateColors(nextColors: string[]) {
     setPendingColors(nextColors)
@@ -156,14 +174,14 @@ export function LookbookBrowser({
           placeholder="Search almond, chrome, cherry..."
           value={searchValue}
           inputClassName="lookbook-search"
-          onChange={(event) => update({ ...viewFilters, q: event.target.value })}
+          onChange={(event) => search.onChange(event.target.value)}
           trailing={
             searchValue ? (
               <button
                 className="lookbook-search-clear"
                 type="button"
                 aria-label="Clear search"
-                onClick={() => update({ ...viewFilters, q: undefined })}
+                onClick={() => search.replaceValue('')}
               >
                 ×
               </button>
@@ -253,7 +271,13 @@ export function LookbookBrowser({
               type="button"
               role="listitem"
               aria-label={`Remove ${pill.label} filter`}
-              onClick={() => update(withoutLookbookFilter(viewFilters, pill.key))}
+              onClick={() => {
+                if (pill.key === 'q') {
+                  search.replaceValue('')
+                  return
+                }
+                update(withoutLookbookFilter(viewFilters, pill.key))
+              }}
             >
               <span>{pill.label}</span>
               <span aria-hidden="true">×</span>
@@ -264,6 +288,7 @@ export function LookbookBrowser({
             type="button"
             onClick={() => {
               setPendingColors(null)
+              search.replaceValue('')
               update({}, null)
             }}
           >
@@ -306,7 +331,7 @@ export function LookbookBrowser({
             aria-pressed={pickActive}
             onClick={() => update({ ...viewFilters, pick: pickActive ? undefined : '1' })}
           >
-            Leisel&apos;s Pick
+            Leisel&apos;s pick
           </button>
         </div>
         <div className="filter-row lookbook-filter-selects">
@@ -355,7 +380,7 @@ export function LookbookBrowser({
                 <option value="">All techniques</option>
                 {options.techniques.map((technique) => (
                   <option key={technique} value={technique}>
-                    {technique}
+                    {nailTechniqueLabel(technique)}
                   </option>
                 ))}
               </select>
@@ -386,6 +411,7 @@ export function LookbookBrowser({
               type="button"
               onClick={() => {
                 setPendingColors(null)
+                search.replaceValue('')
                 update({}, null)
               }}
             >
@@ -443,6 +469,7 @@ export function LookbookBrowser({
                 type="button"
                 onClick={() => {
                   setPendingColors(null)
+                  search.replaceValue('')
                   update({}, null)
                 }}
               >

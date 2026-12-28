@@ -1,17 +1,4 @@
-const CANONICAL_TITLE_TERMS = [
-  "New Year's",
-  '4th of July',
-  "Valentine's",
-  'Gel-X',
-  'French',
-  '3D',
-  'Y2K',
-  'BIAB',
-  'Christmas',
-  'Halloween',
-  'Easter',
-  'Thanksgiving',
-] as const
+const CANONICAL_TITLE_TERMS = ['Gel-X', '3D', 'Y2K', 'BIAB'] as const
 
 export type NailSetFreeformTag = {
   tag: string
@@ -52,9 +39,9 @@ function isTitleCase(value: string): boolean {
 
 function capitalizeFirstAlpha(value: string): string {
   const chars = [...value]
-  const index = chars.findIndex((char) => char.toLowerCase() !== char.toUpperCase())
-  if (index === -1) return value
-  chars[index] = chars[index]!.toUpperCase()
+  const first = chars[0]
+  if (!first || first.toLowerCase() === first.toUpperCase()) return value
+  chars[0] = first.toUpperCase()
   return chars.join('')
 }
 

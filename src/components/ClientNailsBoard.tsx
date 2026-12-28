@@ -5,6 +5,7 @@ import { FetchErrorState, SkeletonScreen, TimelineSkeleton } from './Skeleton'
 import { LookbookPhotos } from './LookbookPhotos'
 import { ShareButton } from './ShareButton'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
+import { nailTechniqueLabel } from '@/lib/constants'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { attachVideoPosters, shareImageUrl } from '@/lib/media'
 import { mediaUrl } from '@/lib/privacy'
@@ -80,7 +81,7 @@ export function ClientNailsBoard({
               )}
               <h2>{set.title}</h2>
               <p className="meta">
-                {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
+                {[formatDate(set.completedAt), set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ')}
               </p>
               {charged ? <p className="meta">{charged}</p> : null}
               <div className="chip-row client-set-actions">

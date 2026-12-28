@@ -9,7 +9,7 @@ import { StickySaveBar } from './StickySaveBar'
 import { StudioSetVisibilityFields } from './StudioSetVisibilityFields'
 import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
-import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
+import { LENGTHS, SHAPES, TECHNIQUES, nailTechniqueLabel, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
 import { appendStudioMediaUploads } from '@/lib/video-poster'
 import {
@@ -616,7 +616,9 @@ export function EditSetForm({
                 >
                   <option value="">Not set</option>
                   {TECHNIQUES.map((item) => (
-                    <option key={item}>{item}</option>
+                    <option key={item} value={item}>
+                      {nailTechniqueLabel(item)}
+                    </option>
                   ))}
                 </select>
               </div>

@@ -46,7 +46,7 @@ export function StudioSetVisibilityFields({
                 }
               : {})}
           />
-          Leisel&apos;s Pick
+          Leisel&apos;s pick
         </label>
       </div>
     </fieldset>

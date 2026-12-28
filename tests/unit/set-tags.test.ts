@@ -112,11 +112,11 @@ describe('color tag catalog', () => {
 
   it('groups the expanded catalog into five shade families', () => {
     expect(COLOR_TAG_GROUPS.map((group) => group.label)).toEqual([
-      'Pinks & Reds',
-      'Neutrals & Whites',
-      'Greens & Blues',
-      'Purples & Warm',
-      'Metallics & Finishes',
+      'Pinks and reds',
+      'Neutrals and whites',
+      'Greens and blues',
+      'Purples and warm',
+      'Metallics and finishes',
     ])
     expect(COLOR_TAG_GROUPS[0]?.options).toEqual([
       'pink',
@@ -137,8 +137,8 @@ describe('color tag catalog', () => {
 
   it('puts custom published colors in Other and marks light, dark, and metallic finishes', () => {
     expect(groupColorTags(['peachy', 'glass', 'navy'])).toEqual([
-      { label: 'Pinks & Reds', options: ['peachy'] },
-      { label: 'Greens & Blues', options: ['navy'] },
+      { label: 'Pinks and reds', options: ['peachy'] },
+      { label: 'Greens and blues', options: ['navy'] },
       { label: 'Other', options: ['glass'] },
     ])
     expect(colorTagFinish('white')).toBe('light')

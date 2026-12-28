@@ -6,6 +6,7 @@ import {
   TECHNIQUES,
   nailSetTagFromValue,
   nailSetTagLabel,
+  nailTechniqueLabel,
 } from './constants'
 import type { PublicLookbookSet } from './privacy'
 import { catalogWithSelected, hasFreeformTag, isCatalogColorTag, tagKey } from './set-tags'
@@ -208,11 +209,11 @@ export function lookbookFilterPills(filters: LookbookFilters): LookbookFilterPil
   if (query) pills.push({ key: 'q', label: query })
   if (filters.shape) pills.push({ key: 'shape', label: filters.shape })
   if (filters.length) pills.push({ key: 'length', label: filters.length })
-  if (filters.technique) pills.push({ key: 'technique', label: filters.technique })
+  if (filters.technique) pills.push({ key: 'technique', label: nailTechniqueLabel(filters.technique) })
   if (filters.tag && !isLookbookColorFilterTag(filters.tag)) {
     pills.push({ key: 'tag', label: nailSetTagLabel(filters.tag) })
   }
-  if (isLookbookPickActive(filters)) pills.push({ key: 'pick', label: "Leisel's Pick" })
+  if (isLookbookPickActive(filters)) pills.push({ key: 'pick', label: "Leisel's pick" })
   return pills
 }
 

@@ -12,6 +12,7 @@ import { isStaff } from '@/lib/access'
 import { formatDate, formatDateTime, formatDisplayMoney, formatStudioSetMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
+import { nailTechniqueLabel } from '@/lib/constants'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
 import { getFullName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
@@ -210,7 +211,7 @@ export default async function StudioClientHistoryPage({
               )}
               <h3>{set.title}</h3>
               <p className="meta">
-                {[formatDate(set.completedAt), set.shape, set.length, set.technique].filter(Boolean).join(' · ')}
+                {[formatDate(set.completedAt), set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ')}
               </p>
               {money ? <p className="meta">{money}</p> : null}
               {set.notes ? <p>{set.notes}</p> : null}

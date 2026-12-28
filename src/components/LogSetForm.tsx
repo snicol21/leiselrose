@@ -10,7 +10,7 @@ import { StudioSetVisibilityFields } from './StudioSetVisibilityFields'
 import { persistToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
 import styles from './StudioSetUx.module.css'
-import { LENGTHS, SHAPES, TECHNIQUES, type NailSetTag } from '@/lib/constants'
+import { LENGTHS, SHAPES, TECHNIQUES, nailTechniqueLabel, type NailSetTag } from '@/lib/constants'
 import { isVideoFile, validateStudioMediaFiles } from '@/lib/media'
 import { appendStudioMediaUploads } from '@/lib/video-poster'
 import { framingIsDefault, type PhotoFraming } from '@/lib/photo-framing'
@@ -351,7 +351,9 @@ export function LogSetForm({
               <select id="technique" name="technique" defaultValue="">
                 <option value="">Not set</option>
                 {TECHNIQUES.map((technique) => (
-                  <option key={technique}>{technique}</option>
+                  <option key={technique} value={technique}>
+                    {nailTechniqueLabel(technique)}
+                  </option>
                 ))}
               </select>
             </div>

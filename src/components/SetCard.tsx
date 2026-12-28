@@ -7,6 +7,7 @@ import { CardTagRow } from './CardTagRow'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
+import { nailTechniqueLabel } from '@/lib/constants'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import { shareImageUrl } from '@/lib/media'
 
@@ -32,7 +33,7 @@ export function SetCard({
     <>
       <Heading>{set.title}</Heading>
       <p className="meta">
-        {[set.shape, set.length, set.technique].filter(Boolean).join(' · ') || 'Details coming soon'}
+        {[set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Details coming soon'}
       </p>
       <CardTagRow tags={lookbookSetTagLabels(set)} />
     </>
