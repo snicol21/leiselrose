@@ -103,7 +103,7 @@ test.describe('PWA public route toggling', () => {
     })
     expect(saved).toBeGreaterThan(200)
 
-    await page.getByRole('link', { name: 'Home', exact: true }).first().click()
+    await page.locator('.site-header').getByRole('link', { name: 'Leisel Rose home' }).click()
     await expect(page).toHaveURL(/\/$/)
     await assertPaintedRoute(page, /Hand-painted nails/, standalone)
 

@@ -34,11 +34,22 @@ export async function proxy(request: NextRequest) {
   ) {
     const passHeaders = new Headers(request.headers)
     passHeaders.set(LOGIN_HEADER_PASS, '1')
-    const upstream = await fetch(request.nextUrl, {
+    const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || 'localhost'
+    const proto = request.headers.get('x-forwarded-proto') || request.nextUrl.protocol.replace(':', '') || 'http'
+    const upstreamUrl = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, `${proto}://${host}`)
+    let upstream = await fetch(upstreamUrl, {
       method: request.method,
       headers: passHeaders,
       redirect: 'manual',
     })
+    const location = upstream.headers.get('location')
+    if (location && upstream.status >= 300 && upstream.status < 400) {
+      upstream = await fetch(new URL(location, upstreamUrl), {
+        method: request.method,
+        headers: passHeaders,
+        redirect: 'manual',
+      })
+    }
     const headers = new Headers(upstream.headers)
     applyPrivateNoStore(headers)
     return new NextResponse(upstream.body, {

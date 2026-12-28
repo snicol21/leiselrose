@@ -10,6 +10,9 @@ describe('login proxy headers', () => {
     expect(proxy).toContain('LOGIN_HEADER_PASS')
     expect(proxy).toContain("pathname === '/login'")
     expect(proxy).toContain('applyPrivateNoStore(headers)')
+    expect(proxy).toContain('x-forwarded-host')
+    expect(proxy).toContain('request.nextUrl.pathname')
+    expect(proxy).toContain("upstream.headers.get('location')")
     expect(readFileSync(path.join(ROOT, 'next.config.ts'), 'utf8')).toContain(
       'skipProxyUrlNormalize: true',
     )
