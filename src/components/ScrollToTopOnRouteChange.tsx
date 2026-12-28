@@ -2,7 +2,6 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
 import {
   getActiveScrollTop,
   isRouteScrollPending,
@@ -13,38 +12,69 @@ import {
   routeScrollKey,
   shouldResetScrollOnRouteChange,
 } from '@/lib/route-scroll'
-import { scheduleScrollTileNudge } from '@/lib/scroll-tile-nudge'
 
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+const RESTORE_HOLD_MS = 900
 
 function currentRouteKey() {
   return routeScrollKey(window.location.pathname, window.location.search)
+}
+
+function reachableScrollTop(target: number) {
+  const maxTop = Math.max(
+    0,
+    Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) -
+      (window.innerHeight || 0),
+  )
+  return Math.min(target, maxTop)
 }
 
 export function ScrollToTopOnRouteChange() {
   const pathname = usePathname()
   const previousPathname = useRef<string | null>(null)
   const previousKey = useRef<string | null>(null)
+  const committedKey = useRef<string | null>(null)
   const applyingRef = useRef(false)
+  const navigatingRef = useRef(false)
+  const lastKnownTop = useRef(0)
 
   useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual'
+    }
+    committedKey.current = currentRouteKey()
+
     const saveIfIdle = () => {
-      if (applyingRef.current) return
+      if (applyingRef.current || navigatingRef.current) return
       if (isRouteScrollPending()) return
-      rememberRouteScroll(currentRouteKey(), getActiveScrollTop())
+      const key = currentRouteKey()
+      if (committedKey.current && key !== committedKey.current) return
+      const top = getActiveScrollTop()
+      if (navigatingRef.current && top === 0 && readRouteScroll(key) > 0) return
+      lastKnownTop.current = top
+      rememberRouteScroll(key, top)
     }
 
-    const root = document.querySelector(SCROLL_ROOT_SELECTOR)
+    const saveBeforeNavigate = (event: Event) => {
+      const node = event.target
+      if (!(node instanceof Element)) return
+      if (!node.closest('a')) return
+      if (isRouteScrollPending()) return
+      const top = Math.max(getActiveScrollTop(), lastKnownTop.current)
+      lastKnownTop.current = top
+      rememberRouteScroll(currentRouteKey(), top)
+      navigatingRef.current = true
+    }
+
     window.addEventListener('scroll', saveIfIdle, { passive: true })
-    if (root instanceof HTMLElement) {
-      root.addEventListener('scroll', saveIfIdle, { passive: true })
-    }
-
+    document.addEventListener('pointerdown', saveBeforeNavigate, true)
+    document.addEventListener('touchstart', saveBeforeNavigate, true)
+    document.addEventListener('click', saveBeforeNavigate, true)
     return () => {
       window.removeEventListener('scroll', saveIfIdle)
-      if (root instanceof HTMLElement) {
-        root.removeEventListener('scroll', saveIfIdle)
-      }
+      document.removeEventListener('pointerdown', saveBeforeNavigate, true)
+      document.removeEventListener('touchstart', saveBeforeNavigate, true)
+      document.removeEventListener('click', saveBeforeNavigate, true)
     }
   }, [])
 
@@ -52,6 +82,7 @@ export function ScrollToTopOnRouteChange() {
     const previous = previousPathname.current
     previousPathname.current = pathname
     const destinationKey = currentRouteKey()
+    committedKey.current = destinationKey
     if (
       !shouldResetScrollOnRouteChange({
         previousPathname: previous,
@@ -60,60 +91,106 @@ export function ScrollToTopOnRouteChange() {
       })
     ) {
       previousKey.current = destinationKey
+      navigatingRef.current = false
       return
-    }
-
-    if (previousKey.current && !isRouteScrollPending()) {
-      rememberRouteScroll(previousKey.current, getActiveScrollTop())
     }
 
     previousKey.current = destinationKey
     let cancelled = false
     let restored = false
-    const frames: number[] = []
-    const timers: number[] = []
+    let pinnedTop = false
+    let frame = 0
+    let watchTimer = 0
+    let holdTimer = 0
     let observer: MutationObserver | null = null
+    const holdUntil = Date.now() + RESTORE_HOLD_MS
 
-    const cancelRetries = () => {
-      cancelled = true
+    const stopWatching = () => {
+      observer?.disconnect()
+      observer = null
+      if (frame) {
+        window.cancelAnimationFrame(frame)
+        frame = 0
+      }
+      if (watchTimer) {
+        window.clearTimeout(watchTimer)
+        watchTimer = 0
+      }
+      if (holdTimer) {
+        window.clearTimeout(holdTimer)
+        holdTimer = 0
+      }
     }
 
-    const apply = () => {
+    const holdRestore = () => {
+      holdTimer = 0
       if (cancelled) return
+      const target = readRouteScroll(destinationKey)
+      const reachable = reachableScrollTop(target)
+      if (reachable > 0 && getActiveScrollTop() + 2 < reachable) {
+        applyingRef.current = true
+        restoreRouteScroll(target, { nudge: false })
+        applyingRef.current = false
+      }
+      if (Date.now() < holdUntil) {
+        holdTimer = window.setTimeout(holdRestore, 80)
+        return
+      }
+      navigatingRef.current = false
+    }
+
+    const apply = (nudge: boolean) => {
+      if (cancelled || restored) return
       applyingRef.current = true
       if (isRouteScrollPending()) {
-        resetScrollToTop()
+        if (!pinnedTop) {
+          resetScrollToTop({ nudge: false })
+          pinnedTop = true
+        }
         applyingRef.current = false
         return
       }
-      restoreRouteScroll(readRouteScroll(destinationKey))
+      const target = readRouteScroll(destinationKey)
+      restoreRouteScroll(target, { nudge })
+      const reachable = reachableScrollTop(target)
+      if (reachable > 0 && getActiveScrollTop() + 2 < reachable) {
+        applyingRef.current = false
+        return
+      }
       restored = true
-      scheduleScrollTileNudge()
       applyingRef.current = false
-      observer?.disconnect()
-      observer = null
+      stopWatching()
+      holdRestore()
     }
 
-    apply()
-    frames.push(window.requestAnimationFrame(apply))
-    frames.push(
-      window.requestAnimationFrame(() => {
-        frames.push(window.requestAnimationFrame(apply))
-      }),
-    )
-    timers.push(window.setTimeout(apply, 50))
-    timers.push(window.setTimeout(apply, 120))
-    timers.push(window.setTimeout(apply, 240))
+    const watchUntilReady = () => {
+      watchTimer = 0
+      if (cancelled || restored) return
+      apply(true)
+      if (!restored && !cancelled) {
+        watchTimer = window.setTimeout(watchUntilReady, 120)
+      }
+    }
+
+    apply(false)
+    frame = window.requestAnimationFrame(() => {
+      frame = 0
+      apply(false)
+    })
 
     if (typeof MutationObserver !== 'undefined') {
       observer = new MutationObserver(() => {
-        if (!cancelled && !restored) apply()
+        if (!cancelled && !restored) apply(false)
       })
       observer.observe(document.body, { childList: true, subtree: true })
     }
 
+    watchTimer = window.setTimeout(watchUntilReady, 240)
+
     const onUserScrollIntent = () => {
-      if (restored) cancelRetries()
+      cancelled = true
+      navigatingRef.current = false
+      stopWatching()
     }
 
     for (const eventName of USER_SCROLL_EVENTS) {
@@ -122,9 +199,7 @@ export function ScrollToTopOnRouteChange() {
 
     return () => {
       cancelled = true
-      observer?.disconnect()
-      for (const frame of frames) window.cancelAnimationFrame(frame)
-      for (const timer of timers) window.clearTimeout(timer)
+      stopWatching()
       for (const eventName of USER_SCROLL_EVENTS) {
         window.removeEventListener(eventName, onUserScrollIntent)
       }

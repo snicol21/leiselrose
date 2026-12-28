@@ -240,7 +240,7 @@ describe('floating chrome spacing at phone widths', () => {
           `${viewport.width}x${viewport.height}: breadcrumb right=${Math.round(report.barRight)} wrapRight=${Math.round(report.wrapRight)}`,
         )
       }
-      if (report.barMarginLeft !== '4px' || report.barTop !== '4px') {
+      if (report.barMarginLeft !== '4px' || Number.parseFloat(report.barTop) < 40) {
         failures.push(
           `${viewport.width}x${viewport.height}: computed breadcrumb marginLeft=${report.barMarginLeft} top=${report.barTop}`,
         )

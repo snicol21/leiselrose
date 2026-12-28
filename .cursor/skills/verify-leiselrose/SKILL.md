@@ -35,8 +35,8 @@ Any PR that touches a shared shell file, UI layout, or PWA chrome must verify ph
 
 Pass means:
 
-1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Document scroll stays locked on the phone/PWA shell. The inner root scrolls.
-2. Standalone PWA (`display-mode: standalone`) keeps the same shell: header, inner scroll root, footer, and Studio tab bar when signed in as staff.
+1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Phone and standalone PWA scroll the document (`window` / `document.scrollingElement`). `.site-scroll` is a layout column, not an `overflow-y: auto` scroller. `html`/`body` keep `overflow-x: clip` and do not use `overflow: hidden` except during an overlay lock.
+2. Standalone PWA (`display-mode: standalone`) keeps the same shell: sticky header, document scroll, footer, and a fixed Studio tab bar when signed in as staff.
 3. On `/legal`, tapping Privacy, SMS Policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
 
 `pnpm verify:pwa` is the on-demand harness for that live pass. It is not part of default CI. One command runs desktop Chromium at 1440x900, mobile WebKit at 390x844, and standalone PWA emulation together. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
@@ -123,7 +123,7 @@ Stable handles:
 - Home CTA: role link `Explore the lookbook`
 - Lookbook search: `#lookbook-search`
 - Legal jumps: `.legal-jump` links named `Privacy`, `SMS Policy`, `Terms`
-- Scroll root: `[data-scroll-root]`
+- Scroll root: document scrolling (`window.scrollY`). `[data-scroll-root]` remains the shared page column.
 - Studio gate: `.studio-shell` and kicker `Studio admin`
 - Sign in heading: `Sign in`
 
@@ -172,7 +172,7 @@ These checks encode recurring regressions:
 5. Manifest `id` and `scope` stay `/` (`src/app/manifest.ts`).
 6. API JSON and auth redirects send `Cache-Control: private, no-store` (`src/lib/pwa-cache-headers.ts`, `src/proxy.ts`). Auth redirects also send `Vary: Cookie`.
 
-`globals.css` on current `main` still contains `-webkit-overflow-scrolling: touch` on `.site-scroll` inside the phone/PWA media query. PR #103 edits that file. The unit test does not fail `main` for that shared-shell declaration. It does fail if a page or page stylesheet adds the property.
+Phone and standalone PWA use native document scrolling. The unit test fails if a page or page stylesheet adds `-webkit-overflow-scrolling: touch`.
 
 ## Rule table
 

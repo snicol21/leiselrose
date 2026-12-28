@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
 import {
   applyStaffAuth,
   assertNoPageErrors,
@@ -78,6 +79,48 @@ test.describe('PWA public route toggling', () => {
         await assertPaintedRoute(page, route.heading, standalone)
       }
     }
+
+    await assertNoPageErrors(errors)
+  })
+
+  test('lookbook to home paints immediately and lookbook restores saved scroll', async ({
+    page,
+  }, testInfo) => {
+    const errors = attachPageErrorCollector(page)
+    const standalone = isStandaloneProject(testInfo)
+
+    await page.goto('/lookbook', { waitUntil: 'load' })
+    await assertPaintedRoute(page, 'Finished sets', standalone)
+
+    const saved = await page.evaluate(() => {
+      const max = Math.max(
+        0,
+        Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight,
+      )
+      const top = Math.min(max, Math.max(480, Math.floor(window.innerHeight * 1.2)))
+      window.scrollTo(0, top)
+      return window.scrollY
+    })
+    expect(saved).toBeGreaterThan(200)
+
+    await page.getByRole('link', { name: 'Home', exact: true }).first().click()
+    await expect(page).toHaveURL(/\/$/)
+    await assertPaintedRoute(page, /Hand-painted nails/, standalone)
+
+    const homePaint = await page.screenshot({ animations: 'disabled' })
+    const stats = await sharp(homePaint).stats()
+    const maxStdev = Math.max(...stats.channels.slice(0, 3).map((channel) => channel.stdev))
+    expect(maxStdev, 'home viewport stayed blank after leaving a scrolled lookbook').toBeGreaterThan(8)
+
+    const homeScroll = await page.evaluate(() => window.scrollY)
+    expect(homeScroll).toBeLessThan(40)
+
+    await page.getByRole('link', { name: 'Lookbook', exact: true }).first().click()
+    await expect(page).toHaveURL(/\/lookbook(?:[?#]|$)/)
+    await assertPaintedRoute(page, 'Finished sets', standalone)
+    await expect
+      .poll(async () => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(saved - 80)
 
     await assertNoPageErrors(errors)
   })

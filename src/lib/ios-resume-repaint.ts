@@ -1,17 +1,7 @@
-import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
 import { scheduleScrollTileNudge, type ScrollTileNudgeHandle } from '@/lib/scroll-tile-nudge'
-
-type ScrollNode = {
-  scrollTop: number
-  scrollLeft: number
-}
 
 export type IosResumeRepaintHandle = {
   cancel: () => void
-}
-
-function isScrollNode(node: unknown): node is ScrollNode {
-  return Boolean(node && typeof node === 'object' && 'scrollTop' in node && 'scrollLeft' in node)
 }
 
 function restoreWindowScroll(top: number, left: number): void {
@@ -41,10 +31,6 @@ export function startIosResumeRepaint(): IosResumeRepaintHandle {
 
   const currentY = window.scrollY
   const currentX = window.scrollX
-  const rootCandidate = document.querySelector(SCROLL_ROOT_SELECTOR)
-  const root = isScrollNode(rootCandidate) ? rootCandidate : null
-  const rootTop = root ? root.scrollTop : 0
-  const rootLeft = root ? root.scrollLeft : 0
 
   let cancelled = false
   let userMoved = false
@@ -54,9 +40,6 @@ export function startIosResumeRepaint(): IosResumeRepaintHandle {
 
   const restoreScroll = () => {
     restoreWindowScroll(currentY, currentX)
-    if (!root) return
-    root.scrollTop = rootTop
-    root.scrollLeft = rootLeft
   }
 
   const onUserIntent = () => {

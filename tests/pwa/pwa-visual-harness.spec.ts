@@ -50,8 +50,8 @@ test.describe('PWA visual harness', () => {
       await captureRouteScreenshot(page, testInfo, route, 'after-scroll')
 
       if (route === '/legal') {
-        await page.locator('.site-scroll[data-scroll-root]').evaluate((node) => {
-          if (node instanceof HTMLElement) node.scrollTop = 0
+        await page.evaluate(() => {
+          window.scrollTo(0, 0)
         })
         await assertLegalJumps(page, testInfo)
       }

@@ -169,6 +169,7 @@ export function NavigationSkeleton() {
         ) {
           return
         }
+        if (window.location.pathname === nextPath) return
         revealPending(nextPath)
       }, NAVIGATION_SKELETON_SHOW_DELAY_MS)
     }
@@ -255,7 +256,34 @@ export function NavigationSkeleton() {
   }, [committedKey])
 
   useEffect(() => {
-    if (!pendingPath) clearPendingClass()
+    if (!pendingPath) {
+      clearPendingClass()
+      return
+    }
+
+    const watch = window.setInterval(() => {
+      if (
+        shouldClearCommittedNavigationSkeleton({
+          pendingPath,
+          currentPathname: window.location.pathname,
+          destinationReady: isRouteDestinationReady(document),
+        })
+      ) {
+        clearPendingClass()
+        setPendingPath(null)
+        setHost(null)
+      }
+    }, 120)
+    const recover = window.setTimeout(() => {
+      clearPendingClass()
+      setPendingPath(null)
+      setHost(null)
+    }, NAVIGATION_SKELETON_RECOVER_MS)
+
+    return () => {
+      window.clearInterval(watch)
+      window.clearTimeout(recover)
+    }
   }, [pendingPath])
 
   if (!pendingPath || !host) return null

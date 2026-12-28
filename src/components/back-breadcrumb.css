@@ -155,6 +155,12 @@
   }
 }
 
+@media (max-width: 768px), (display-mode: standalone) {
+  .back-breadcrumb-bar {
+    top: calc(var(--header-row-height) + var(--safe-area-top) + 4px);
+  }
+}
+
 @media (max-width: 390px) {
   .back-breadcrumb-bar {
     gap: 4px;

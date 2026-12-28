@@ -1,5 +1,3 @@
-import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
-
 const USER_INTENT_EVENTS = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'] as const
 const NUDGE_PX = 1
 
@@ -22,24 +20,6 @@ let activeNudge: ScrollTileNudgeHandle | null = null
 
 function idleHandle(): ScrollTileNudgeHandle {
   return { cancel() {} }
-}
-
-function isScrollSurface(node: unknown): node is ScrollSurface {
-  return Boolean(
-    node &&
-      typeof node === 'object' &&
-      'scrollTop' in node &&
-      'scrollLeft' in node &&
-      'scrollHeight' in node &&
-      'clientHeight' in node,
-  )
-}
-
-function overflowYAllowsScroll(node: unknown): boolean {
-  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return true
-  if (typeof HTMLElement === 'undefined' || !(node instanceof HTMLElement)) return true
-  const overflowY = window.getComputedStyle(node).overflowY
-  return overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay'
 }
 
 function windowScrollSurface(): ScrollSurface | null {
@@ -75,13 +55,6 @@ function windowScrollSurface(): ScrollSurface | null {
   }
 }
 
-function getActiveScrollSurface(): ScrollSurface | null {
-  if (typeof document === 'undefined') return null
-  const root = document.querySelector(SCROLL_ROOT_SELECTOR)
-  if (isScrollSurface(root) && overflowYAllowsScroll(root)) return root
-  return windowScrollSurface()
-}
-
 function scrollSurfaceTo(surface: ScrollSurface, top: number, left: number): void {
   if (typeof surface.scrollTo === 'function') {
     try {
@@ -102,7 +75,7 @@ export function startScrollTileNudge(): ScrollTileNudgeHandle {
   if (typeof window === 'undefined' || typeof document === 'undefined') return idleHandle()
   if (typeof window.requestAnimationFrame !== 'function') return idleHandle()
 
-  const surface = getActiveScrollSurface()
+  const surface = windowScrollSurface()
   if (!surface) return idleHandle()
 
   const originTop = surface.scrollTop
@@ -117,7 +90,6 @@ export function startScrollTileNudge(): ScrollTileNudgeHandle {
   let cancelled = false
   let restored = false
   let frame = 0
-  const root = document.querySelector(SCROLL_ROOT_SELECTOR)
 
   const restoreOrigin = () => {
     if (restored) return
@@ -128,7 +100,6 @@ export function startScrollTileNudge(): ScrollTileNudgeHandle {
   const detach = () => {
     for (const eventName of USER_INTENT_EVENTS) {
       window.removeEventListener(eventName, onUserIntent)
-      root?.removeEventListener(eventName, onUserIntent)
     }
   }
 
@@ -141,13 +112,16 @@ export function startScrollTileNudge(): ScrollTileNudgeHandle {
 
   for (const eventName of USER_INTENT_EVENTS) {
     window.addEventListener(eventName, onUserIntent, { passive: true })
-    root?.addEventListener(eventName, onUserIntent, { passive: true })
   }
 
   scrollSurfaceTo(surface, nudgedTop, originLeft)
 
   frame = window.requestAnimationFrame(() => {
     if (cancelled) return
+    if (Math.abs(surface.scrollTop - nudgedTop) > 1) {
+      detach()
+      return
+    }
     restoreOrigin()
     detach()
   })

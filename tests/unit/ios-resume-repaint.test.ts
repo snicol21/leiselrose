@@ -196,22 +196,19 @@ describe('IosResumeRepaint', () => {
     const handle = startIosResumeRepaint()
 
     expect(harness.fakeWindow.requestAnimationFrame).toHaveBeenCalled()
-    expect(harness.root.scrollTop).toBe(639)
+    expect(harness.fakeWindow.scrollY).toBe(479)
     expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollTo).toHaveBeenCalledWith({
       top: 480,
       left: 12,
       behavior: 'instant',
     })
-    expect(harness.fakeWindow.scrollY).toBe(480)
     expect(harness.fakeWindow.scrollX).toBe(12)
-    expect(harness.root.scrollLeft).toBe(8)
 
     harness.flushFrames()
 
     expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollY).toBe(480)
-    expect(harness.root.scrollTop).toBe(640)
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalledWith({
       top: 0,
       left: 0,
@@ -231,12 +228,10 @@ describe('IosResumeRepaint', () => {
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalled()
 
     harness.dispatchVisibility('visible')
-    expect(harness.root.scrollTop).toBe(639)
+    expect(harness.fakeWindow.scrollY).toBe(479)
     expectNoLayerPromotion(harness)
-    expect(harness.fakeWindow.scrollY).toBe(480)
 
     harness.flushFrames()
-    expect(harness.root.scrollTop).toBe(640)
     expect(harness.fakeWindow.scrollY).toBe(480)
 
     unbind()
@@ -252,12 +247,11 @@ describe('IosResumeRepaint', () => {
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalled()
 
     harness.dispatchPageShow(true)
-    expect(harness.root.scrollTop).toBe(639)
+    expect(harness.fakeWindow.scrollY).toBe(479)
     expectNoLayerPromotion(harness)
-    expect(harness.fakeWindow.scrollY).toBe(480)
 
     harness.flushFrames()
-    expect(harness.root.scrollTop).toBe(640)
+    expect(harness.fakeWindow.scrollY).toBe(480)
     unbind()
   })
 
@@ -266,11 +260,11 @@ describe('IosResumeRepaint', () => {
     const unbind = bindIosResumeRepaint()
 
     harness.dispatchVisibility('visible')
-    expect(harness.root.scrollTop).toBe(639)
-    harness.root.scrollTop = 700
+    expect(harness.fakeWindow.scrollY).toBe(479)
+    harness.fakeWindow.scrollY = 700
     harness.dispatchWindow('touchstart')
     harness.flushFrames()
-    expect(harness.root.scrollTop).toBe(700)
+    expect(harness.fakeWindow.scrollY).toBe(700)
 
     unbind()
   })
@@ -293,7 +287,6 @@ describe('IosResumeRepaint', () => {
     harness.flushFrames()
     expectNoLayerPromotion(harness)
     expect(harness.fakeWindow.scrollY).toBe(480)
-    expect(harness.root.scrollTop).toBe(640)
   })
 })
 
@@ -320,9 +313,9 @@ describe('resume repaint stays independent of route scroll reset', () => {
     expect(recoveryLib).not.toContain('translateZ(0)')
     expect(nudgeLib).toContain("behavior: 'instant'")
     expect(nudgeLib).toContain('touchstart')
-    expect(routeScroll).toContain('resetScrollToTop()')
+    expect(routeScroll).toContain('resetScrollToTop(')
     expect(routeScroll).toContain('shouldResetScrollOnRouteChange')
-    expect(routeScroll).toContain('scheduleScrollTileNudge')
+    expect(routeScroll).toContain("window.history.scrollRestoration = 'manual'")
     expect(routeScroll).not.toContain('visibilitychange')
     expect(routeScroll).not.toContain('pageshow')
     expect(css).toContain('.page-enter {\n  animation: none;\n  opacity: 1;\n  transform: none;')

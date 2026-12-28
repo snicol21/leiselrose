@@ -1,40 +1,45 @@
-import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
-
 const LOCK_CLASS = 'is-overlay-open'
 
-type SavedOverflow = {
+type SavedLock = {
   htmlOverflow: string
   bodyOverflow: string
-  rootOverflow: string
+  bodyPosition: string
+  bodyTop: string
+  bodyLeft: string
+  bodyRight: string
+  bodyWidth: string
+  scrollY: number
 }
 
 let lockCount = 0
-let saved: SavedOverflow | null = null
-
-function scrollRoot(): { style: { overflow: string } } | null {
-  if (typeof document === 'undefined') return null
-  const root = document.querySelector(SCROLL_ROOT_SELECTOR)
-  if (!root || typeof root !== 'object' || !('style' in root)) return null
-  return root as { style: { overflow: string } }
-}
+let saved: SavedLock | null = null
 
 export function lockOverlayScroll(): () => void {
-  if (typeof document === 'undefined') return () => undefined
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => undefined
 
   const html = document.documentElement
   const body = document.body
-  const root = scrollRoot()
 
   if (lockCount === 0) {
+    const scrollY = window.scrollY || html.scrollTop || 0
     saved = {
       htmlOverflow: html.style.overflow,
       bodyOverflow: body.style.overflow,
-      rootOverflow: root?.style.overflow ?? '',
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      scrollY,
     }
     html.classList.add(LOCK_CLASS)
     html.style.overflow = 'hidden'
     body.style.overflow = 'hidden'
-    if (root) root.style.overflow = 'hidden'
+    body.style.position = 'fixed'
+    body.style.top = `-${scrollY}px`
+    body.style.left = '0'
+    body.style.right = '0'
+    body.style.width = '100%'
   }
   lockCount += 1
 
@@ -44,7 +49,13 @@ export function lockOverlayScroll(): () => void {
     html.classList.remove(LOCK_CLASS)
     html.style.overflow = saved.htmlOverflow
     body.style.overflow = saved.bodyOverflow
-    if (root) root.style.overflow = saved.rootOverflow
+    body.style.position = saved.bodyPosition
+    body.style.top = saved.bodyTop
+    body.style.left = saved.bodyLeft
+    body.style.right = saved.bodyRight
+    body.style.width = saved.bodyWidth
+    const restoreY = saved.scrollY
     saved = null
+    window.scrollTo(0, restoreY)
   }
 }
