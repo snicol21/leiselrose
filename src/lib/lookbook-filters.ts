@@ -2,6 +2,7 @@ import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES, isNailSetTag
 import type { PublicLookbookSet } from './privacy'
 import { catalogWithSelected, hasFreeformTag, isCatalogColorTag, tagKey } from './set-tags'
 
+
 type LookbookSort = 'newest' | 'loved'
 
 export type LookbookFilters = {
@@ -188,8 +189,7 @@ export function lookbookPanelFilterCount(filters: LookbookFilters): number {
   if (filters.shape) count += 1
   if (filters.length) count += 1
   if (filters.technique) count += 1
-  if (filters.tag) count += 1
-  count += parseLookbookColors(filters.color).length
+  if (filters.tag && (isNailSetTag(filters.tag) || !isCatalogColorTag(filters.tag))) count += 1
   if (isLookbookPickActive(filters)) count += 1
   return count
 }

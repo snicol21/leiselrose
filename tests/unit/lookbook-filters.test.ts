@@ -109,6 +109,8 @@ describe('lookbook filters', () => {
     expect(lookbookPanelFilterCount({})).toBe(0)
     expect(lookbookPanelFilterCount({ q: 'chrome' })).toBe(0)
     expect(lookbookPanelFilterCount({ shape: 'Almond', tag: 'chrome' })).toBe(2)
+    expect(lookbookPanelFilterCount({ color: 'peachy,milky' })).toBe(0)
+    expect(lookbookPanelFilterCount({ tag: 'peachy' })).toBe(0)
     expect(
       lookbookPanelFilterCount({
         q: 'cherry',

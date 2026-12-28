@@ -69,10 +69,18 @@ export function ColorPickerSheet({
   const closeRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
+  const [draft, setDraft] = useState(selected)
+  const [sessionOpen, setSessionOpen] = useState(open)
+  const draftRef = useRef(selected)
+  const dirtyRef = useRef(false)
+  if (open !== sessionOpen) {
+    setSessionOpen(open)
+    if (open) setDraft(selected)
+  }
   const { mounted, exiting } = usePresence(open)
   const catalog = useMemo(
-    () => (allowCustom ? catalogWithSelected(available, selected) : available),
-    [allowCustom, available, selected],
+    () => (allowCustom ? catalogWithSelected(available, draft) : available),
+    [allowCustom, available, draft],
   )
   const visible = filterTagOptions(catalog, query)
   const groups = useMemo(() => groupColorTags(visible), [visible])
@@ -82,6 +90,7 @@ export function ColorPickerSheet({
   useOverlayScrollLock(open)
 
   const closePicker = useCallback(() => {
+    dirtyRef.current = false
     setQuery('')
     onClose()
   }, [onClose])
@@ -99,8 +108,19 @@ export function ColorPickerSheet({
 
   if (!mounted || typeof document === 'undefined') return null
 
+  function commitColors(next: string[]) {
+    dirtyRef.current = true
+    draftRef.current = next
+    setDraft(next)
+    onChange(next)
+  }
+
+  function currentDraft() {
+    return dirtyRef.current ? draftRef.current : draft
+  }
+
   function toggleColor(tag: string) {
-    onChange(toggleFreeformTag(selected, tag))
+    commitColors(toggleFreeformTag(currentDraft(), tag))
   }
 
   return createPortal(
@@ -121,7 +141,7 @@ export function ColorPickerSheet({
           <div>
             <p className="kicker">{kicker}</p>
             <h2 id={titleId}>{title}</h2>
-            <p className="meta">{selected.length ? `${selected.length} selected` : 'Pick one or more colors'}</p>
+            <p className="meta">{draft.length ? `${draft.length} selected` : 'Pick one or more colors'}</p>
           </div>
           <button ref={closeRef} className="btn btn-ghost" type="button" onClick={closePicker}>
             Done
@@ -142,9 +162,9 @@ export function ColorPickerSheet({
             />
           </div>
 
-          {selected.length ? (
+          {draft.length ? (
             <div className="color-picker-selected" role="list" aria-label="Selected colors">
-              {selected.map((tag) => (
+              {draft.map((tag) => (
                 <button
                   key={tag}
                   className="color-picker-chip"
@@ -169,7 +189,7 @@ export function ColorPickerSheet({
                   <ColorChoice
                     key={tag}
                     label={tag}
-                    active={hasFreeformTag(selected, tag)}
+                    active={hasFreeformTag(draft, tag)}
                     onToggle={() => toggleColor(tag)}
                   />
                 ))}
@@ -181,7 +201,7 @@ export function ColorPickerSheet({
             <button
               className="btn btn-ghost tag-picker-add"
               type="button"
-              onClick={() => onChange(addCustomFreeformTag(selected, query))}
+              onClick={() => commitColors(addCustomFreeformTag(currentDraft(), query))}
             >
               Add {query.trim()} as a color
             </button>
@@ -194,8 +214,8 @@ export function ColorPickerSheet({
           <button
             className="btn btn-ghost"
             type="button"
-            disabled={selected.length === 0}
-            onClick={() => onChange([])}
+            disabled={draft.length === 0}
+            onClick={() => commitColors([])}
           >
             Clear colors
           </button>

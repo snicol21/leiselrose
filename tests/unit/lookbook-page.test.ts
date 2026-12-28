@@ -77,9 +77,9 @@ describe('lookbook batching helpers', () => {
 
   it('keeps search, filters, and sort on the full list and resets the batch window', () => {
     expect(BROWSER).toContain('LOOKBOOK_PAGE_SIZE')
-    expect(BROWSER).toContain('filterLookbookSets(sets, filters)')
+    expect(BROWSER).toContain('filterLookbookSets(sets, viewFilters)')
     expect(BROWSER).toContain('lookbookVisibleSlice(visible, visibleCount)')
-    expect(BROWSER).toContain('const lookbookQuery = lookbookSearchParams(filters)')
+    expect(BROWSER).toContain('const lookbookQuery = lookbookSearchParams(viewFilters)')
     expect(BROWSER).toContain('setVisibleCount(LOOKBOOK_PAGE_SIZE)')
     expect(BROWSER).toContain('rememberLookbookQuery(window.sessionStorage, lookbookQuery)')
     expect(BROWSER).toContain('eager={index < 4}')
