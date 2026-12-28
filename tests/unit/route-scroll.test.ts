@@ -4,13 +4,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   clampScrollTop,
   clearRouteScrollMemory,
+  consumeNavScrollToTop,
+  handlePrimaryNavClick,
   isRouteScrollPending,
+  navTapToTopBehavior,
   normalizeRouteHash,
+  peekNavScrollToTopKey,
   readRouteScroll,
   rememberRouteScroll,
+  requestNavScrollToTop,
   resetScrollToTop,
   restoreRouteScroll,
   routeScrollKey,
+  scrollWindowToTop,
   shouldResetScrollOnRouteChange,
 } from '../../src/lib/route-scroll'
 
@@ -294,9 +300,190 @@ describe('route scroll restoration', () => {
     expect(source).toContain('scheduleScrollTileNudge()')
     expect(routeChange).toContain("window.history.scrollRestoration = 'manual'")
     expect(routeChange).toContain('saveBeforeNavigate')
+    expect(routeChange).toContain('consumeNavScrollToTop')
+    expect(routeChange).toContain('clearNavScrollToTop')
+    expect(routeChange).toContain("window.addEventListener('popstate'")
     expect(routeChange).not.toContain('setTimeout(apply, 50)')
     expect(routeChange).not.toContain('setTimeout(apply, 120)')
     expect(routeChange).not.toContain('setTimeout(apply, 240)')
     expect(source).not.toContain('translateZ(0)')
+    expect(source).toContain('window.scrollTo.bind(window)')
+  })
+})
+
+describe('primary nav scroll-to-top signaling', () => {
+  afterEach(() => {
+    clearRouteScrollMemory()
+    vi.unstubAllGlobals()
+  })
+
+  function stubNavWindow(options?: {
+    pathname?: string
+    search?: string
+    reduceMotion?: boolean
+    scrollY?: number
+  }) {
+    const html = { scrollTo: vi.fn(), scrollTop: options?.scrollY ?? 640, scrollLeft: 0 }
+    const body = { scrollTo: vi.fn(), scrollTop: options?.scrollY ?? 640, scrollLeft: 0 }
+    const windowScrollTo = vi.fn()
+    const fakeWindow = {
+      scrollTo: windowScrollTo,
+      scrollY: options?.scrollY ?? 640,
+      location: {
+        origin: 'http://localhost:3000',
+        pathname: options?.pathname ?? '/lookbook',
+        search: options?.search ?? '',
+      },
+      matchMedia: (query: string) => ({
+        matches: Boolean(options?.reduceMotion) && query.includes('prefers-reduced-motion'),
+      }),
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        callback(0)
+        return 1
+      },
+      cancelAnimationFrame: () => undefined,
+      setTimeout: () => 1,
+      clearTimeout: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }
+    vi.stubGlobal('window', fakeWindow)
+    vi.stubGlobal('document', {
+      documentElement: html,
+      body,
+      scrollingElement: html,
+      querySelector: () => null,
+    })
+    return { fakeWindow, html, body, windowScrollTo }
+  }
+
+  function clickEvent(overrides?: Partial<{
+    defaultPrevented: boolean
+    button: number
+    metaKey: boolean
+    ctrlKey: boolean
+    shiftKey: boolean
+    altKey: boolean
+  }>) {
+    return {
+      defaultPrevented: false,
+      button: 0,
+      metaKey: false,
+      ctrlKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: vi.fn(),
+      ...overrides,
+    }
+  }
+
+  it('signals a destination top reset for a top-nav or Studio-nav click', () => {
+    stubNavWindow({ pathname: '/' })
+    rememberRouteScroll('/lookbook', 860)
+    const event = clickEvent()
+
+    expect(handlePrimaryNavClick(event, '/lookbook')).toBe('navigate-top')
+    expect(peekNavScrollToTopKey()).toBe('/lookbook')
+    expect(readRouteScroll('/lookbook')).toBe(860)
+    expect(consumeNavScrollToTop('/lookbook')).toBe(true)
+    expect(peekNavScrollToTopKey()).toBeNull()
+    expect(consumeNavScrollToTop('/lookbook')).toBe(false)
+  })
+
+  it('keeps Back and Forward restoration when no nav click signaled a top reset', () => {
+    rememberRouteScroll('/lookbook', 860)
+    rememberRouteScroll('/lookbook/12', 40)
+    expect(peekNavScrollToTopKey()).toBeNull()
+    expect(consumeNavScrollToTop('/lookbook')).toBe(false)
+    expect(readRouteScroll('/lookbook')).toBe(860)
+    expect(readRouteScroll('/lookbook/12')).toBe(40)
+  })
+
+  it('smooth-scrolls to the top when the active nav item is tapped', () => {
+    const { windowScrollTo } = stubNavWindow({ pathname: '/lookbook', scrollY: 720 })
+    rememberRouteScroll('/lookbook', 720)
+    const event = clickEvent()
+
+    expect(handlePrimaryNavClick(event, '/lookbook')).toBe('tap-to-top')
+    expect(event.preventDefault).toHaveBeenCalled()
+    expect(windowScrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'smooth' })
+    expect(readRouteScroll('/lookbook')).toBe(0)
+    expect(peekNavScrollToTopKey()).toBeNull()
+  })
+
+  it('uses instant tap-to-top when reduced motion is preferred', () => {
+    const { windowScrollTo, html } = stubNavWindow({
+      pathname: '/studio/sets',
+      reduceMotion: true,
+      scrollY: 510,
+    })
+    const event = clickEvent()
+
+    expect(navTapToTopBehavior({ matches: true })).toBe('auto')
+    expect(navTapToTopBehavior({ matches: false })).toBe('smooth')
+    expect(handlePrimaryNavClick(event, '/studio/sets')).toBe('tap-to-top')
+    expect(windowScrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' })
+    expect(html.scrollTop).toBe(0)
+  })
+
+  it('ignores modified nav clicks so Back restoration stays intact', () => {
+    stubNavWindow({ pathname: '/' })
+    rememberRouteScroll('/lookbook', 640)
+    expect(handlePrimaryNavClick(clickEvent({ metaKey: true }), '/lookbook')).toBe('ignored')
+    expect(handlePrimaryNavClick(clickEvent({ button: 1 }), '/lookbook')).toBe('ignored')
+    expect(peekNavScrollToTopKey()).toBeNull()
+    expect(readRouteScroll('/lookbook')).toBe(640)
+  })
+
+  it('calls window.scrollTo with window as this during tap-to-top', () => {
+    const fakeWindow = {
+      scrollY: 300,
+      location: { origin: 'http://localhost:3000', pathname: '/', search: '' },
+      matchMedia: () => ({ matches: false }),
+      scrollTo(this: unknown, options?: ScrollToOptions | number) {
+        if (this !== fakeWindow) {
+          throw new TypeError("Failed to execute 'scrollTo' on 'Window': Illegal invocation")
+        }
+        if (typeof options === 'object' && options) fakeWindow.scrollY = options.top ?? fakeWindow.scrollY
+      },
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        callback(0)
+        return 1
+      },
+      setTimeout: () => 1,
+      clearTimeout: () => undefined,
+    }
+    vi.stubGlobal('window', fakeWindow)
+    vi.stubGlobal('document', {
+      documentElement: { scrollTop: 300, scrollLeft: 0 },
+      body: { scrollTop: 300, scrollLeft: 0 },
+      scrollingElement: { scrollTop: 300, scrollLeft: 0 },
+      querySelector: () => null,
+    })
+
+    expect(() => scrollWindowToTop('smooth')).not.toThrow()
+    expect(fakeWindow.scrollY).toBe(0)
+  })
+
+  it('wires top-nav and Studio-nav links to the shared nav scroll handler', () => {
+    const header = readFileSync(path.join(ROOT, 'src/components/SiteHeaderClient.tsx'), 'utf8')
+    const studioNav = readFileSync(path.join(ROOT, 'src/components/StudioNav.tsx'), 'utf8')
+    expect(header).toContain('handlePrimaryNavClick')
+    expect(header).toContain("onPrimaryNavClick(event, '/')")
+    expect(header).toContain("onPrimaryNavClick(event, '/lookbook')")
+    expect(header).toContain("onPrimaryNavClick(event, '/my-nails')")
+    expect(header).toContain("onPrimaryNavClick(event, '/studio')")
+    expect(studioNav).toContain('handlePrimaryNavClick(event, link.href)')
+    expect(studioNav).toContain('STUDIO_NAV_LINKS')
+    expect(studioNav).toContain('STUDIO_MOBILE_PRIMARY_LINKS')
+  })
+
+  it('does not treat a later Back visit as a pending nav top reset', () => {
+    stubNavWindow({ pathname: '/' })
+    requestNavScrollToTop('/lookbook')
+    expect(consumeNavScrollToTop('/')).toBe(false)
+    expect(peekNavScrollToTopKey()).toBe('/lookbook')
+    rememberRouteScroll('/lookbook', 860)
+    expect(readRouteScroll('/lookbook')).toBe(860)
   })
 })
