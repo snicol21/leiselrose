@@ -108,9 +108,36 @@ function chromeFixtureHtml() {
       </div>
       <nav class="studio-nav" aria-label="Studio"></nav>
       <button class="back-to-top is-visible" type="button" aria-label="Back to top"></button>
+      <button class="floating-back is-visible" type="button" aria-label="Go back"></button>
     </div>
     <div class="toast-stack" aria-live="polite">
       <div class="toast"><p>Saved</p></div>
+    </div>
+  </body>
+</html>`
+}
+
+function publicChromeFixtureHtml() {
+  const css = [GLOBALS, BREADCRUMB].join('\n')
+  return `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>${css}</style>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">Leisel Rose</div>
+      </header>
+      <div class="site-scroll">
+        <main class="site-main wrap">
+          <p class="lede">Public floating chrome fixture</p>
+        </main>
+      </div>
+      <button class="back-to-top is-visible" type="button" aria-label="Back to top"></button>
+      <button class="floating-back is-visible" type="button" aria-label="Go back"></button>
     </div>
   </body>
 </html>`
@@ -142,7 +169,7 @@ describe('floating chrome spacing rules', () => {
   it('lifts studio back-to-top and toasts above the mobile tab bar', () => {
     const mobile = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
     expect(mobile).toContain(
-      'body.has-studio-nav .back-to-top,\n  .site-shell:has(.studio-nav) .back-to-top {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
+      'body.has-studio-nav .back-to-top,\n  .site-shell:has(.studio-nav) .back-to-top,\n  body.has-studio-nav .floating-back,\n  .site-shell:has(.studio-nav) .floating-back {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
     )
     expect(mobile).toContain(
       'body.has-studio-nav .toast-stack,\n  .site-shell:has(.studio-nav) .toast-stack {\n    bottom: calc(74px + max(10px, env(safe-area-inset-bottom, 0px)));\n  }',
@@ -159,6 +186,10 @@ describe('floating chrome spacing rules', () => {
     expect(GLOBALS).toContain(
       '.back-to-top { right: max(var(--floating-chrome-edge-inset), var(--safe-area-right)); }',
     )
+    expect(GLOBALS).toContain(
+      '.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }',
+    )
+    expect(GLOBALS).toContain('bottom: calc(16px + env(safe-area-inset-bottom, 0px));')
     expect(GLOBALS).not.toContain('.back-to-top { right: max(16px, env(safe-area-inset-right, 0px)); }')
     expect(BREADCRUMB).toContain('margin: 0 0 14px var(--floating-chrome-gap, 4px);')
   })
@@ -284,9 +315,11 @@ describe('floating chrome spacing at phone widths', () => {
         const viewportWidth = window.innerWidth
         const bar = document.querySelector('.back-breadcrumb-bar') as HTMLElement
         const button = document.querySelector('.back-to-top') as HTMLElement
+        const back = document.querySelector('.floating-back') as HTMLElement
         const nav = document.querySelector('.studio-nav') as HTMLElement
         const barBox = bar.getBoundingClientRect()
         const buttonBox = button.getBoundingClientRect()
+        const backBox = back.getBoundingClientRect()
         const navBox = nav.getBoundingClientRect()
         const buttonStyle = getComputedStyle(button)
         return {
@@ -297,6 +330,10 @@ describe('floating chrome spacing at phone widths', () => {
           buttonRight: buttonBox.right,
           buttonBottom: buttonBox.bottom,
           buttonTop: buttonBox.top,
+          backLeft: backBox.left,
+          backBottom: backBox.bottom,
+          backTop: backBox.top,
+          backRight: backBox.right,
           navTop: navBox.top,
           navVisible: navBox.height > 0 && getComputedStyle(nav).display !== 'none',
           buttonRightCss: buttonStyle.right,
@@ -321,6 +358,74 @@ describe('floating chrome spacing at phone widths', () => {
         failures.push(
           `${label}: back-to-top overlaps tab bar buttonBottom=${report.buttonBottom} navTop=${report.navTop}`,
         )
+      }
+      if (Math.abs(report.backLeft - report.buttonRightInset) > 0.5) {
+        failures.push(
+          `${label}: floating-back left ${report.backLeft} != back-to-top right inset ${report.buttonRightInset}`,
+        )
+      }
+      if (Math.abs(report.backBottom - report.buttonBottom) > 0.5) {
+        failures.push(
+          `${label}: floating buttons misaligned backBottom=${report.backBottom} topBottom=${report.buttonBottom}`,
+        )
+      }
+      if (report.backLeft < -0.5 || report.backRight > report.viewportWidth + 0.5) {
+        failures.push(`${label}: floating-back clipped left=${report.backLeft} right=${report.backRight}`)
+      }
+      if (viewport.width <= 768 && report.navVisible && report.backBottom > report.navTop + 0.5) {
+        failures.push(
+          `${label}: floating-back overlaps tab bar backBottom=${report.backBottom} navTop=${report.navTop}`,
+        )
+      }
+
+      await page.close()
+    }
+
+    expect(failures).toEqual([])
+  }, 60000)
+
+  it('lowers public floating buttons to the safe-area edge and keeps them mirrored', async () => {
+    const failures: string[] = []
+
+    for (const viewport of VIEWPORTS) {
+      const page = await browser.newPage({ viewport })
+      await page.setContent(publicChromeFixtureHtml(), { waitUntil: 'load' })
+      const report = await page.evaluate(() => {
+        const top = document.querySelector('.back-to-top') as HTMLElement
+        const back = document.querySelector('.floating-back') as HTMLElement
+        const topBox = top.getBoundingClientRect()
+        const backBox = back.getBoundingClientRect()
+        const topStyle = getComputedStyle(top)
+        const backStyle = getComputedStyle(back)
+        return {
+          viewportHeight: window.innerHeight,
+          viewportWidth: window.innerWidth,
+          topBottomCss: topStyle.bottom,
+          backBottomCss: backStyle.bottom,
+          topBottom: topBox.bottom,
+          backBottom: backBox.bottom,
+          topRightInset: window.innerWidth - topBox.right,
+          backLeft: backBox.left,
+          topHeight: topBox.height,
+          backHeight: backBox.height,
+          topWidth: topBox.width,
+          backWidth: backBox.width,
+        }
+      })
+
+      const label = `${viewport.width}x${viewport.height}`
+      const expectedBottom = viewport.height - 16
+      if (Math.abs(report.topBottom - expectedBottom) > 1) {
+        failures.push(`${label}: back-to-top bottom ${report.topBottom} != ${expectedBottom} (css ${report.topBottomCss})`)
+      }
+      if (Math.abs(report.backBottom - report.topBottom) > 0.5) {
+        failures.push(`${label}: floating-back bottom ${report.backBottom} != back-to-top ${report.topBottom}`)
+      }
+      if (Math.abs(report.backLeft - report.topRightInset) > 0.5) {
+        failures.push(`${label}: floating-back left ${report.backLeft} != right inset ${report.topRightInset}`)
+      }
+      if (report.topWidth < 44 || report.topHeight < 44 || report.backWidth < 44 || report.backHeight < 44) {
+        failures.push(`${label}: tap target too small`)
       }
 
       await page.close()

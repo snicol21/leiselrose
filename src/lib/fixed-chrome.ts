@@ -1,4 +1,4 @@
-export const FIXED_CHROME_SELECTOR = '.studio-nav, .back-to-top'
+export const FIXED_CHROME_SELECTOR = '.studio-nav, .back-to-top, .floating-back'
 
 const PHONE_PWA_MEDIA = '(max-width: 768px), (display-mode: standalone)'
 

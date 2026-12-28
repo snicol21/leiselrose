@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+import {
+  floatingBackFallbackHref,
+  overlayBlocksFloatingBack,
+  resolveFloatingBackAction,
+  shouldShowFloatingBack,
+  shouldUseInAppHistoryBack,
+} from '../../src/lib/floating-back'
+
+const ROOT = path.resolve(__dirname, '../..')
+const FLOATING_BACK = readFileSync(path.join(ROOT, 'src/components/FloatingBack.tsx'), 'utf8')
+const LAYOUT = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
+const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+
+describe('floating back visibility', () => {
+  it('hides on Home and Studio top-level tabs', () => {
+    expect(shouldShowFloatingBack('/')).toBe(false)
+    expect(shouldShowFloatingBack('/studio')).toBe(false)
+    expect(shouldShowFloatingBack('/studio/activity')).toBe(false)
+    expect(shouldShowFloatingBack('/studio/sets')).toBe(false)
+    expect(shouldShowFloatingBack('/studio/clients')).toBe(false)
+    expect(shouldShowFloatingBack('/studio/admins')).toBe(false)
+    expect(shouldShowFloatingBack('/studio/appointments')).toBe(false)
+    expect(shouldShowFloatingBack('/studio/sms')).toBe(false)
+  })
+
+  it('shows on non-Home public, client, and nested Studio routes', () => {
+    expect(shouldShowFloatingBack('/lookbook')).toBe(true)
+    expect(shouldShowFloatingBack('/lookbook/12')).toBe(true)
+    expect(shouldShowFloatingBack('/my-nails')).toBe(true)
+    expect(shouldShowFloatingBack('/legal')).toBe(true)
+    expect(shouldShowFloatingBack('/login')).toBe(true)
+    expect(shouldShowFloatingBack('/sets/12')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/sets/9')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/clients/4')).toBe(true)
+  })
+})
+
+describe('floating back history and fallback', () => {
+  it('uses in-app history when a previous Leisel Rose path is known', () => {
+    expect(
+      shouldUseInAppHistoryBack({
+        currentPath: '/lookbook/12',
+        previousPath: '/lookbook',
+        historyLength: 3,
+      }),
+    ).toBe(true)
+    expect(
+      resolveFloatingBackAction({
+        pathname: '/lookbook/12',
+        previousPath: '/lookbook',
+        historyLength: 3,
+      }),
+    ).toEqual({ type: 'history' })
+  })
+
+  it('falls back to the logical parent when the page was opened directly', () => {
+    expect(
+      shouldUseInAppHistoryBack({
+        currentPath: '/lookbook/12',
+        previousPath: null,
+        historyLength: 1,
+      }),
+    ).toBe(false)
+    expect(floatingBackFallbackHref({ pathname: '/lookbook/12' })).toBe('/lookbook')
+    expect(floatingBackFallbackHref({ pathname: '/lookbook' })).toBe('/')
+    expect(floatingBackFallbackHref({ pathname: '/my-nails' })).toBe('/')
+    expect(floatingBackFallbackHref({ pathname: '/legal' })).toBe('/')
+    expect(floatingBackFallbackHref({ pathname: '/login' })).toBe('/')
+    expect(
+      resolveFloatingBackAction({
+        pathname: '/lookbook/12',
+        previousPath: null,
+        historyLength: 1,
+        lookbookQuery: '?shape=Almond',
+      }),
+    ).toEqual({ type: 'fallback', href: '/lookbook?shape=Almond' })
+  })
+
+  it('does not treat a same-path previous entry as history back', () => {
+    expect(
+      shouldUseInAppHistoryBack({
+        currentPath: '/legal',
+        previousPath: '/legal',
+        historyLength: 4,
+      }),
+    ).toBe(false)
+  })
+})
+
+describe('floating back overlay and chrome wiring', () => {
+  it('treats overlays, lightboxes, and sheets as blocking', () => {
+    expect(overlayBlocksFloatingBack(null)).toBe(false)
+    expect(
+      overlayBlocksFloatingBack({
+        querySelector: (selector: string) => (selector.includes('.photo-viewer') ? {} : null),
+      } as unknown as ParentNode),
+    ).toBe(true)
+    expect(
+      overlayBlocksFloatingBack({
+        querySelector: () => null,
+      } as unknown as ParentNode),
+    ).toBe(false)
+  })
+
+  it('mounts an accessible mirrored control beside BackToTop', () => {
+    expect(LAYOUT).toContain('<FloatingBack />')
+    expect(LAYOUT).toContain('<BackToTop />')
+    expect(FLOATING_BACK).toContain('type="button"')
+    expect(FLOATING_BACK).toContain('aria-label="Go back"')
+    expect(FLOATING_BACK).toContain('router.back()')
+    expect(FLOATING_BACK).toContain('router.push(action.href)')
+    expect(FLOATING_BACK).not.toContain('\u2014')
+    expect(GLOBALS).toContain('.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }')
+    expect(GLOBALS).toContain('bottom: calc(16px + env(safe-area-inset-bottom, 0px));')
+    expect(GLOBALS).toContain('html.is-overlay-open .floating-back')
+  })
+})

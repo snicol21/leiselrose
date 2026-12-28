@@ -155,6 +155,15 @@ test.describe('desktop Chromium viewport', () => {
 
       if (route === '/legal') {
         await expect(page.getByRole('heading', { name: 'Legal notes' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+      }
+
+      if (route === '/') {
+        await expect(page.getByRole('button', { name: 'Go back' })).toHaveCount(0)
+      }
+
+      if (route === '/lookbook' || route === '/login') {
+        await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
       }
 
       const dir = artifactDir()

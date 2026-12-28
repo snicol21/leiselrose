@@ -3,6 +3,7 @@ import { Allura, Fraunces, Outfit } from 'next/font/google'
 import { Suspense } from 'react'
 import { BackBreadcrumbPathMemory } from '@/components/BackBreadcrumbPathMemory'
 import { BackToTop } from '@/components/BackToTop'
+import { FloatingBack } from '@/components/FloatingBack'
 import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
@@ -134,6 +135,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             </div>
             <StudioNav />
             <BackToTop />
+            <FloatingBack />
             <BackBreadcrumbPathMemory />
           </div>
         </ToastProvider>

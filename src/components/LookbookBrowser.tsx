@@ -9,7 +9,9 @@ import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, SkeletonScreen } from './Skeleton'
 import { SetCard } from './SetCard'
+import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import './public-ux.css'
+import { listVisibleCountStorageKey } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { nailSetTagLabel } from '@/lib/constants'
 import {
@@ -80,7 +82,6 @@ export function LookbookBrowser({
   const view = resolveListViewState({ loaded, error, count: visible.length })
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [colorsOpen, setColorsOpen] = useState(false)
-  const [visibleCount, setVisibleCount] = useState(LOOKBOOK_PAGE_SIZE)
   const filterToggleRef = useRef<HTMLButtonElement>(null)
   const colorToggleRef = useRef<HTMLButtonElement>(null)
   const filterPanelRef = useRef<HTMLDivElement>(null)
@@ -89,11 +90,12 @@ export function LookbookBrowser({
   const panelState = lookbookFilterPanelState(filtersOpen)
 
   const lookbookQuery = lookbookSearchParams(viewFilters)
-  const [seenScope, setSeenScope] = useState(lookbookQuery)
-  if (lookbookQuery !== seenScope) {
-    setSeenScope(lookbookQuery)
-    setVisibleCount(LOOKBOOK_PAGE_SIZE)
-  }
+  const storageKey = listVisibleCountStorageKey(pathname, lookbookQuery)
+  const { visibleCount, expandVisibleCount } = usePersistedListVisibleCount(
+    storageKey,
+    LOOKBOOK_PAGE_SIZE,
+    visible.length,
+  )
   const shownSets = lookbookVisibleSlice(visible, visibleCount)
   const remaining = Math.max(0, visible.length - shownSets.length)
   const setCountLabel = lookbookPagedCountLabel(shownSets.length, visible.length, sets.length, active)
@@ -419,7 +421,7 @@ export function LookbookBrowser({
             <button
               className="btn btn-ghost"
               type="button"
-              onClick={() => setVisibleCount((count) => nextLookbookVisibleCount(count, visible.length))}
+              onClick={() => expandVisibleCount(nextLookbookVisibleCount(visibleCount, visible.length))}
             >
               {lookbookShowMoreLabel(remaining)}
             </button>
