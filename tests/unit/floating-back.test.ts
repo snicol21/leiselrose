@@ -15,18 +15,20 @@ const LAYOUT = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'u
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
 describe('floating back visibility', () => {
-  it('hides on Home and Studio top-level tabs', () => {
+  it('hides only on Home', () => {
     expect(shouldShowFloatingBack('/')).toBe(false)
-    expect(shouldShowFloatingBack('/studio')).toBe(false)
-    expect(shouldShowFloatingBack('/studio/activity')).toBe(false)
-    expect(shouldShowFloatingBack('/studio/sets')).toBe(false)
-    expect(shouldShowFloatingBack('/studio/clients')).toBe(false)
-    expect(shouldShowFloatingBack('/studio/admins')).toBe(false)
-    expect(shouldShowFloatingBack('/studio/appointments')).toBe(false)
-    expect(shouldShowFloatingBack('/studio/sms')).toBe(false)
+    expect(shouldShowFloatingBack('/?ref=nav')).toBe(false)
   })
 
-  it('shows on non-Home public, client, and nested Studio routes', () => {
+  it('shows on Studio, Studio tabs, and every other non-Home route', () => {
+    expect(shouldShowFloatingBack('/studio')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/activity')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/sets')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/clients')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/admins')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/appointments')).toBe(true)
+    expect(shouldShowFloatingBack('/studio/sms')).toBe(true)
     expect(shouldShowFloatingBack('/lookbook')).toBe(true)
     expect(shouldShowFloatingBack('/lookbook/12')).toBe(true)
     expect(shouldShowFloatingBack('/my-nails')).toBe(true)
@@ -54,6 +56,13 @@ describe('floating back history and fallback', () => {
         historyLength: 3,
       }),
     ).toEqual({ type: 'history' })
+    expect(
+      resolveFloatingBackAction({
+        pathname: '/studio/sets',
+        previousPath: '/studio',
+        historyLength: 3,
+      }),
+    ).toEqual({ type: 'history' })
   })
 
   it('falls back to the logical parent when the page was opened directly', () => {
@@ -69,6 +78,15 @@ describe('floating back history and fallback', () => {
     expect(floatingBackFallbackHref({ pathname: '/my-nails' })).toBe('/')
     expect(floatingBackFallbackHref({ pathname: '/legal' })).toBe('/')
     expect(floatingBackFallbackHref({ pathname: '/login' })).toBe('/')
+    expect(floatingBackFallbackHref({ pathname: '/studio' })).toBe('/')
+    expect(floatingBackFallbackHref({ pathname: '/studio/sets' })).toBe('/studio')
+    expect(floatingBackFallbackHref({ pathname: '/studio/clients' })).toBe('/studio')
+    expect(floatingBackFallbackHref({ pathname: '/studio/appointments' })).toBe('/studio')
+    expect(floatingBackFallbackHref({ pathname: '/studio/activity' })).toBe('/studio')
+    expect(floatingBackFallbackHref({ pathname: '/studio/admins' })).toBe('/studio')
+    expect(floatingBackFallbackHref({ pathname: '/studio/sms' })).toBe('/studio')
+    expect(floatingBackFallbackHref({ pathname: '/studio/sets/9' })).toBe('/studio/sets')
+    expect(floatingBackFallbackHref({ pathname: '/studio/clients/4' })).toBe('/studio/clients')
     expect(
       resolveFloatingBackAction({
         pathname: '/lookbook/12',
@@ -91,11 +109,16 @@ describe('floating back history and fallback', () => {
 })
 
 describe('floating back overlay and chrome wiring', () => {
-  it('treats overlays, lightboxes, and sheets as blocking', () => {
+  it('treats overlays, lightboxes, sheets, and sticky-save as blocking', () => {
     expect(overlayBlocksFloatingBack(null)).toBe(false)
     expect(
       overlayBlocksFloatingBack({
         querySelector: (selector: string) => (selector.includes('.photo-viewer') ? {} : null),
+      } as unknown as ParentNode),
+    ).toBe(true)
+    expect(
+      overlayBlocksFloatingBack({
+        querySelector: (selector: string) => (selector.includes('.sticky-save') ? {} : null),
       } as unknown as ParentNode),
     ).toBe(true)
     expect(
@@ -116,5 +139,6 @@ describe('floating back overlay and chrome wiring', () => {
     expect(GLOBALS).toContain('.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }')
     expect(GLOBALS).toContain('bottom: calc(16px + env(safe-area-inset-bottom, 0px));')
     expect(GLOBALS).toContain('html.is-overlay-open .floating-back')
+    expect(GLOBALS).toContain('.site-shell:has(.sticky-save) .floating-back')
   })
 })

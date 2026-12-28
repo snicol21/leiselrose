@@ -510,20 +510,49 @@ export async function assertPublicFloatingChrome(page: Page, route: string) {
 }
 
 export async function assertStudioFloatingChromeClearOfNav(page: Page) {
-  await expect(page.locator('.floating-back')).toHaveCount(0)
+  await expect(page.locator('.floating-back')).toHaveCount(1)
+  await expect(page.locator('.floating-back')).toHaveClass(/is-visible/)
+  await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
   const report = await page.evaluate(() => {
+    const shell = document.querySelector('.site-shell')
+    const back = document.querySelector('.floating-back')
     const top = document.querySelector('.back-to-top')
     const nav = document.querySelector('.studio-nav')
+    const shellBox = shell instanceof HTMLElement ? shell.getBoundingClientRect() : null
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
     const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
     const navBox = nav instanceof HTMLElement ? nav.getBoundingClientRect() : null
     return {
+      backVisible: back instanceof HTMLElement && back.classList.contains('is-visible'),
+      backLabel: back instanceof HTMLElement ? back.getAttribute('aria-label') : null,
+      backWidth: backBox?.width ?? 0,
+      backHeight: backBox?.height ?? 0,
+      backLeft: backBox?.left ?? 0,
+      backBottom: backBox?.bottom ?? 0,
+      backBottomCss: back instanceof HTMLElement ? getComputedStyle(back).bottom : '',
       topVisible: top instanceof HTMLElement && top.classList.contains('is-visible'),
       topBottom: topBox?.bottom ?? 0,
+      topBottomCss: top instanceof HTMLElement ? getComputedStyle(top).bottom : '',
+      topRightInset: (shellBox?.right ?? window.innerWidth) - (topBox?.right ?? 0),
       navTop: navBox?.top ?? 0,
       navVisible: Boolean(navBox && navBox.height > 0),
     }
   })
+  expect(report.backVisible, 'studio floating back is visible immediately').toBe(true)
+  expect(report.backLabel).toBe('Go back')
+  expect(report.backWidth).toBeGreaterThanOrEqual(44)
+  expect(report.backHeight).toBeGreaterThanOrEqual(44)
+  if (report.navVisible) {
+    expect(report.backBottom, 'studio floating back stays above StudioNav').toBeLessThanOrEqual(
+      report.navTop + 0.5,
+    )
+  }
   if (report.topVisible && report.navVisible) {
     expect(report.topBottom, 'studio back-to-top stays above StudioNav').toBeLessThanOrEqual(report.navTop + 0.5)
+  }
+  if (report.topVisible) {
+    expect(report.backBottomCss).toBe(report.topBottomCss)
+    expect(Math.abs(report.backBottom - report.topBottom)).toBeLessThanOrEqual(1)
+    expect(Math.abs(report.backLeft - report.topRightInset)).toBeLessThanOrEqual(1)
   }
 }
