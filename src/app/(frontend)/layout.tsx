@@ -10,6 +10,7 @@ import { IosResumeRepaint } from '@/components/IosResumeRepaint'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
 import { OfflineBanner } from '@/components/OfflineBanner'
+import { PwaStandaloneScript } from '@/components/PwaStandaloneScript'
 import { RoutePaintRecovery } from '@/components/RoutePaintRecovery'
 import { RouteProgress } from '@/components/RouteProgress'
 import { ScrollToTopOnRouteChange } from '@/components/ScrollToTopOnRouteChange'
@@ -105,6 +106,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
     >
       <body style={{ backgroundColor: '#0B0A0C' }}>
         <LogoPlayScript />
+        <PwaStandaloneScript />
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>
