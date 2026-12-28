@@ -8,12 +8,17 @@ describe('overlay scroll lock', () => {
 
   it('locks document scroll with an iOS-safe fixed body and restores the offset', () => {
     const classes = new Set<string>()
+    const props = new Map<string, string>()
     const html = {
       classList: {
         add: (name: string) => classes.add(name),
         remove: (name: string) => classes.delete(name),
+        contains: (name: string) => classes.has(name),
       },
-      style: { overflow: '' },
+      style: {
+        overflow: '',
+        setProperty: (name: string, value: string) => props.set(name, value),
+      },
       scrollTop: 240,
     }
     const body = {
@@ -39,6 +44,7 @@ describe('overlay scroll lock', () => {
     expect(body.style.overflow).toBe('hidden')
     expect(body.style.position).toBe('fixed')
     expect(body.style.top).toBe('-240px')
+    expect(props.get('--safe-area-bottom')).toBe('0px')
     expect(scrollTo).not.toHaveBeenCalled()
     unlock()
     expect(classes.has('is-overlay-open')).toBe(false)

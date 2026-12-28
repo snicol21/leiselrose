@@ -196,7 +196,7 @@
   z-index: 120;
   display: grid;
   place-items: center;
-  padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, env(safe-area-inset-bottom, 0px));
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px max(12px, var(--safe-area-bottom));
   background: rgb(11 10 12 / 0.72);
   touch-action: none;
   overscroll-behavior: none;
@@ -210,7 +210,7 @@
 
 .modal {
   width: min(100%, 420px);
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - var(--safe-area-bottom));
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 14px;
