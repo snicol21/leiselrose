@@ -4,8 +4,7 @@ import {
   resolveBackHref,
 } from '@/lib/back-breadcrumb'
 
-const STUDIO_TOP_LEVEL_PATHS = new Set([
-  '/studio',
+const STUDIO_TAB_PATHS = new Set([
   '/studio/activity',
   '/studio/sets',
   '/studio/clients',
@@ -21,6 +20,7 @@ const FLOATING_BACK_OVERLAY_SELECTOR = [
   '.lightbox',
   '.share-sheet',
   '.studio-more',
+  '.sticky-save',
 ].join(', ')
 
 function normalizeFloatingBackPath(pathname: string): string {
@@ -30,10 +30,7 @@ function normalizeFloatingBackPath(pathname: string): string {
 }
 
 export function shouldShowFloatingBack(pathname: string): boolean {
-  const path = normalizeFloatingBackPath(pathname)
-  if (path === '/') return false
-  if (STUDIO_TOP_LEVEL_PATHS.has(path)) return false
-  return true
+  return normalizeFloatingBackPath(pathname) !== '/'
 }
 
 export function shouldUseInAppHistoryBack(opts: {
@@ -54,9 +51,16 @@ export function floatingBackFallbackHref(opts: {
   lookbookQuery?: string | null
 }): string {
   const path = normalizeFloatingBackPath(opts.pathname)
-  if (path === '/lookbook' || path === '/my-nails' || path === '/legal' || path === '/login') {
+  if (
+    path === '/lookbook' ||
+    path === '/my-nails' ||
+    path === '/legal' ||
+    path === '/login' ||
+    path === '/studio'
+  ) {
     return '/'
   }
+  if (STUDIO_TAB_PATHS.has(path)) return '/studio'
   return resolveBackHref({
     pathname: path,
     modelFallbackHref: parentRouteForPath(path, opts.previousPath),

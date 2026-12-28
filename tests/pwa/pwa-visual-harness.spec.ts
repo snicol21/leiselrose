@@ -81,6 +81,55 @@ test.describe('PWA visual harness', () => {
     await assertNoPageErrors(errors)
   })
 
+  test('studio tabs show the floating back button when staff auth is provided', async ({
+    page,
+    context,
+    baseURL,
+  }, testInfo) => {
+    test.skip(!staffAuthConfigured(), 'Set VERIFY_PWA_STORAGE_STATE or VERIFY_PWA_STAFF_COOKIE')
+    if (baseURL) await applyStaffAuth(context, baseURL)
+    const errors = attachPageErrorCollector(page)
+    const standalone = isStandaloneProject(testInfo)
+    const studioTabs = [
+      '/studio',
+      '/studio/sets',
+      '/studio/clients',
+      '/studio/appointments',
+      '/studio/activity',
+      '/studio/admins',
+      '/studio/sms',
+    ] as const
+
+    for (const route of studioTabs) {
+      await page.goto(route, { waitUntil: 'load' })
+      await waitForHydratedShell(page)
+      await assertPhonePwaShell(page, standalone)
+      await assertStudioFloatingChromeClearOfNav(page)
+    }
+
+    await assertNoPageErrors(errors)
+  })
+
+  test('floating back falls back from a direct studio visit to home', async ({
+    page,
+    context,
+    baseURL,
+  }, testInfo) => {
+    test.skip(!staffAuthConfigured(), 'Set VERIFY_PWA_STORAGE_STATE or VERIFY_PWA_STAFF_COOKIE')
+    if (baseURL) await applyStaffAuth(context, baseURL)
+    const errors = attachPageErrorCollector(page)
+    const standalone = isStandaloneProject(testInfo)
+
+    await page.goto('/studio', { waitUntil: 'load' })
+    await waitForHydratedShell(page)
+    await assertPhonePwaShell(page, standalone)
+    await assertStudioFloatingChromeClearOfNav(page)
+    await page.getByRole('button', { name: 'Go back' }).click()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.locator('.floating-back')).toHaveCount(0)
+    await assertNoPageErrors(errors)
+  })
+
   test('studio /studio shell when staff auth is provided', async ({ page, context, baseURL }, testInfo) => {
     test.skip(!staffAuthConfigured(), 'Set VERIFY_PWA_STORAGE_STATE or VERIFY_PWA_STAFF_COOKIE')
     if (baseURL) await applyStaffAuth(context, baseURL)
