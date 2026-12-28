@@ -19,8 +19,10 @@ import {
 } from '../../src/lib/studio-sets-page'
 
 const ROOT = path.resolve(__dirname, '../..')
+const PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/sets/(index)/page.tsx'), 'utf8')
 const BROWSER = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.tsx'), 'utf8')
 const HEADER_CSS = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.module.css'), 'utf8')
+const SKELETON = readFileSync(path.join(ROOT, 'src/components/RouteSkeletons.tsx'), 'utf8')
 
 function makeSet(id: number, overrides: Partial<StudioSetRecord> = {}): StudioSetRecord {
   return {
@@ -105,6 +107,39 @@ describe('StudioSetsBrowser batching', () => {
 })
 
 describe('StudioSetsBrowser header', () => {
+  it('places Log set under the search bar, matching the Add client toolbar', () => {
+    const html = renderBrowser(Array.from({ length: 8 }, (_, index) => makeSet(index + 1)))
+    const searchAt = html.indexOf('id="set-search"')
+    const logSetAt = html.indexOf('>Log set</a>')
+    expect(searchAt).toBeGreaterThan(-1)
+    expect(logSetAt).toBeGreaterThan(searchAt)
+    expect(html).toContain('href="/studio/sets/new"')
+    expect(html).toContain('class="btn btn-primary')
+    expect(PAGE).not.toContain('hero-actions')
+    expect(PAGE).not.toContain('Log set')
+    expect(BROWSER).toContain('href={logSetHref}')
+    expect(BROWSER).toContain("clientId == null ? '/studio/sets/new' : `/studio/sets/new?clientId=${clientId}`")
+    expect(HEADER_CSS).toContain('gap: 10px')
+    const setsSkeleton = SKELETON.slice(
+      SKELETON.indexOf('export function StudioSetsPageSkeleton()'),
+      SKELETON.indexOf('export function StudioSetEditorSkeleton()'),
+    )
+    expect(setsSkeleton).toContain('skeleton-input')
+    expect(setsSkeleton.indexOf('skeleton-input')).toBeLessThan(setsSkeleton.indexOf('skeleton-btn'))
+    expect(setsSkeleton).not.toContain('hero-actions')
+    expect(PAGE).not.toContain('\u2014')
+    expect(BROWSER).not.toContain('\u2014')
+  })
+
+  it('keeps the active client filter on the Log set link', () => {
+    const html = renderBrowser(
+      Array.from({ length: 4 }, (_, index) => makeSet(index + 1, { clientId: 4, clientName: 'Ava' })),
+      4,
+    )
+    expect(html).toContain('href="/studio/sets/new?clientId=4"')
+    expect(html.indexOf('id="set-search"')).toBeLessThan(html.indexOf('>Log set</a>'))
+  })
+
   it('uses a compact search field, count, and segmented sort without a visible label row', () => {
     const html = renderBrowser(
       Array.from({ length: 8 }, (_, index) =>
