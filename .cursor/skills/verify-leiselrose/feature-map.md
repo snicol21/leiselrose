@@ -75,7 +75,7 @@ Home hero, optional spotlight, Leisel's Picks, and a short lookbook grid.
 ## How to get to it (user POV)
 
 - Open `/`
-- Header logo or Home
+- Header logo
 
 ## Driving it with verify-leiselrose
 
