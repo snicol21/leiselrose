@@ -5,6 +5,7 @@ import {
   hasActiveLookbookFilters,
   lookbookFilterPills,
   lookbookFiltersFromSearchParams,
+  leiselsPicksSeeAllHref,
   lookbookListHref,
   lookbookPanelFilterCount,
   lookbookSelectedColors,
@@ -220,6 +221,13 @@ describe('lookbook filters', () => {
     rememberLookbookQuery(storage, '')
     expect(readLookbookQuery(storage)).toBe('')
     expect(lookbookListHref(readLookbookQuery(storage))).toBe('/lookbook')
+  })
+
+  it('sends homepage See all to the pick filter only when a set is marked Leisel\'s Pick', () => {
+    expect(leiselsPicksSeeAllHref(sets)).toBe('/lookbook?pick=1')
+    expect(leiselsPicksSeeAllHref([sets[0]])).toBe('/lookbook?pick=1')
+    expect(leiselsPicksSeeAllHref([sets[1]])).toBe('/lookbook')
+    expect(leiselsPicksSeeAllHref([])).toBe('/lookbook')
   })
 
   it('encodes the lookbook query cookie for server-rendered return links', () => {

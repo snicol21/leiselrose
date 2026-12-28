@@ -4,6 +4,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
+import { leiselsPicksSeeAllHref } from '@/lib/lookbook-filters'
 import { getHomepageSpotlight, getLeiselsPicks, getPublicLookbook } from '@/lib/queries'
 import '@/components/section-head.css'
 
@@ -77,7 +78,7 @@ export default async function HomePage() {
       <section className="section">
         <div className="section-head">
           <h2>Leisel&apos;s Picks</h2>
-          <Link className="section-head-link" href="/lookbook">
+          <Link className="section-head-link" href={leiselsPicksSeeAllHref(picks)}>
             See all <span aria-hidden="true">›</span>
           </Link>
         </div>
