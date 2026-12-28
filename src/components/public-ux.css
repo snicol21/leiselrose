@@ -20,9 +20,49 @@
 
 .lookbook-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 8px;
+}
+
+.lookbook-toolbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.lookbook-colors-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #0b0a0c;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 550;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lookbook-colors-toggle.is-active {
+  border-color: #f4b2a1;
+  color: #f4b2a1;
+}
+
+.lookbook-colors-dots {
+  display: inline-flex;
+  align-items: center;
+}
+
+.lookbook-colors-dots .tag-swatch + .tag-swatch {
+  margin-left: -4px;
 }
 
 .lookbook-search-wrap {
@@ -225,6 +265,10 @@
 }
 
 @media (min-width: 760px) {
+  .lookbook-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
   .lookbook-filter-selects {
     grid-template-columns: repeat(4, 1fr);
   }
