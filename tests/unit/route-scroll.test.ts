@@ -120,6 +120,54 @@ describe('resetScrollToTop', () => {
     expect(body.scrollTop).toBe(0)
   })
 
+  it('calls element scrollTo with the element as this', () => {
+    const html = {
+      scrollTop: 320,
+      scrollLeft: 0,
+      scrollTo(this: unknown, options?: ScrollToOptions | number) {
+        if (this !== html) {
+          throw new TypeError("Failed to execute 'scrollTo' on 'Element': Illegal invocation")
+        }
+        if (typeof options === 'object' && options) html.scrollTop = options.top ?? html.scrollTop
+      },
+    }
+    const body = {
+      scrollTop: 320,
+      scrollLeft: 0,
+      scrollTo(this: unknown, options?: ScrollToOptions | number) {
+        if (this !== body) {
+          throw new TypeError("Failed to execute 'scrollTo' on 'Element': Illegal invocation")
+        }
+        if (typeof options === 'object' && options) body.scrollTop = options.top ?? body.scrollTop
+      },
+    }
+    const fakeWindow = {
+      scrollTo: vi.fn(),
+      scrollY: 320,
+      scrollX: 0,
+      innerHeight: 640,
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        callback(0)
+        return 1
+      },
+      cancelAnimationFrame: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }
+
+    vi.stubGlobal('window', fakeWindow)
+    vi.stubGlobal('document', {
+      documentElement: html,
+      body,
+      scrollingElement: html,
+      querySelector: () => null,
+    })
+
+    expect(() => resetScrollToTop({ nudge: false })).not.toThrow()
+    expect(html.scrollTop).toBe(0)
+    expect(body.scrollTop).toBe(0)
+  })
+
   it('falls back when instant scrollTo is unavailable', () => {
     const windowScrollTo = vi.fn((options?: ScrollToOptions | number) => {
       if (typeof options === 'object') {

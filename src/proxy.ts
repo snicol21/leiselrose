@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { applyPrivateNoStore, shouldApplyApiNoStore } from '@/lib/pwa-cache-headers'
+import { isRscRequest } from '@/lib/pwa-request-policy'
 import { SHARE_SEARCH_HEADER } from '@/lib/share-search'
 
 const PROTECTED_PREFIXES = ['/studio', '/my-nails']
@@ -12,6 +13,21 @@ function needsAuth(pathname: string) {
 }
 
 const LOGIN_HEADER_PASS = 'x-leisel-final-headers'
+
+function isLoginFlightRequest(request: NextRequest) {
+  if (
+    isRscRequest(
+      { url: request.url, headers: request.headers, method: request.method },
+      request.nextUrl,
+    )
+  ) {
+    return true
+  }
+  return Boolean(
+    request.headers.get('next-router-segment-prefetch') ||
+      request.headers.get('Next-Router-Segment-Prefetch'),
+  )
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
@@ -30,26 +46,16 @@ export async function proxy(request: NextRequest) {
   if (
     pathname === '/login' &&
     (request.method === 'GET' || request.method === 'HEAD') &&
-    request.headers.get(LOGIN_HEADER_PASS) !== '1'
+    request.headers.get(LOGIN_HEADER_PASS) !== '1' &&
+    !isLoginFlightRequest(request)
   ) {
     const passHeaders = new Headers(request.headers)
     passHeaders.set(LOGIN_HEADER_PASS, '1')
-    const host = request.headers.get('x-forwarded-host') || request.headers.get('host') || 'localhost'
-    const proto = request.headers.get('x-forwarded-proto') || request.nextUrl.protocol.replace(':', '') || 'http'
-    const upstreamUrl = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, `${proto}://${host}`)
-    let upstream = await fetch(upstreamUrl, {
+    const upstream = await fetch(request.nextUrl, {
       method: request.method,
       headers: passHeaders,
       redirect: 'manual',
     })
-    const location = upstream.headers.get('location')
-    if (location && upstream.status >= 300 && upstream.status < 400) {
-      upstream = await fetch(new URL(location, upstreamUrl), {
-        method: request.method,
-        headers: passHeaders,
-        redirect: 'manual',
-      })
-    }
     const headers = new Headers(upstream.headers)
     applyPrivateNoStore(headers)
     return new NextResponse(upstream.body, {

@@ -116,7 +116,9 @@ function scrollWithInstantFallback(scrollTo: ScrollToFn | undefined, top: number
 
 function scrollNodeTo(node: unknown, top: number): void {
   if (!isScrollNode(node)) return
-  scrollWithInstantFallback(node.scrollTo, top)
+  if (typeof node.scrollTo === 'function') {
+    scrollWithInstantFallback(node.scrollTo.bind(node) as ScrollToFn, top)
+  }
   node.scrollTop = top
   node.scrollLeft = 0
 }
