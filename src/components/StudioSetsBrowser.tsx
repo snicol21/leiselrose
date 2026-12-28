@@ -115,13 +115,13 @@ export function StudioSetsBrowser({
     if (!localSets.length) {
       return {
         title: 'No sets yet',
-        body: 'Log a finished set to start the studio history.',
+        body: 'Add a finished set to start the studio history.',
       }
     }
     if (clientId != null && !scopedSets.length) {
       return {
         title: 'No sets for this client',
-        body: 'Log a finished set for this client, or clear the client filter.',
+        body: 'Add a finished set for this client, or clear the client filter.',
       }
     }
     if (activeFilter === 'unassigned') {
@@ -149,6 +149,7 @@ export function StudioSetsBrowser({
 
   const scopedClientName =
     clientId == null ? null : scopedSets.find((set) => set.clientName)?.clientName || 'this client'
+  const logSetHref = clientId == null ? '/studio/sets/new' : `/studio/sets/new?clientId=${clientId}`
 
   if (view === 'loading') {
     return (
@@ -177,7 +178,7 @@ export function StudioSetsBrowser({
           </Link>
         </p>
       ) : null}
-      <div className={styles.header}>
+      <div className={styles.toolbar}>
         <div className={styles.searchWrap}>
           <label className="sr-only" htmlFor="set-search">
             Search sets
@@ -195,6 +196,11 @@ export function StudioSetsBrowser({
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
+        <Link className={`btn btn-primary ${styles.logSet}`} href={logSetHref}>
+          Add set
+        </Link>
+      </div>
+      <div className={styles.header}>
         <div className={styles.metaRow}>
           <p className={styles.count}>
             {studioSetsCountLabel(shownSets.length, visible.length, scopedSets.length)}

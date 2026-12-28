@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { StudioSetsBrowser } from '@/components/StudioSetsBrowser'
 import { getPayloadClient } from '@/lib/payload'
 import { attachStudioHeartCounts } from '@/lib/set-reaction-store'
@@ -25,11 +24,6 @@ export default async function StudioSetsPage({
     <>
       <h1 className="page-title">All sets</h1>
       <p className="lede">Find any Lookbook set or paid visit, then open it to edit details, photos, and payment.</p>
-      <div className="hero-actions">
-        <Link className="btn btn-primary" href="/studio/sets/new">
-          Log set
-        </Link>
-      </div>
       <StudioSetsBrowser
         sets={await attachStudioHeartCounts(sets.docs.map((doc) => toStudioSetRecord(doc as NailSet)))}
         clientId={Number.isFinite(requestedId) && requestedId > 0 ? requestedId : null}

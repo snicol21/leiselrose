@@ -142,10 +142,8 @@ export function StudioSetsPageSkeleton() {
     <SkeletonScreen label="Loading sets" className="studio-route-skeleton">
       <Skeleton className="skeleton-title" />
       <Skeleton className="skeleton-line" />
-      <div className="hero-actions">
-        <Skeleton className="skeleton-btn" />
-      </div>
       <Skeleton className="skeleton-input" />
+      <Skeleton className="skeleton-btn skeleton-btn-block" />
       <div className="skeleton-chip-row">
         <Skeleton className="skeleton-chip" />
         <Skeleton className="skeleton-chip" />

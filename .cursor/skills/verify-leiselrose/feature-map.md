@@ -394,7 +394,7 @@ Staff dashboard: activity, stats, spotlight, recent sets.
 ## Sub-features
 
 - `studio-gate`: logged-out users go to login, clients go to `/my-nails`
-- `studio-home`: `Studio home`, activity, stats, `Log set`, `Browse all sets`
+- `studio-home`: `Studio home`, activity, stats, `Add set`, `Browse all sets`
 - `studio-read`: mark all read clears the nav badge
 
 ## How to get to it (user POV)
@@ -409,7 +409,7 @@ Preconditions: staff session for the dashboard. Separate logged-out and client s
 
 - Logged out, open `/studio`. Pass: `/login?next=/studio`. Fail: dashboard HTML.
 - Client session, open `/studio`. Pass: `/my-nails`. Fail: Studio chrome.
-- Staff session. Pass: Studio home, activity, `Log set`, `Browse all sets`. Fail: missing dashboard.
+- Staff session. Pass: Studio home, activity, `Add set`, `Browse all sets`. Fail: missing dashboard.
 - `GET /api/studio/activity` without staff. Pass: 401. Fail: 200.
 
 ## Gotchas
@@ -429,7 +429,7 @@ Searchable set directory with a two-row search and sort header.
 - `sets-sort`: `Newest` and `Most loved`. `?sort=loved` selects Most loved on load.
 - `sets-triage`: cleanup chips `All`, `Unassigned`, and `Needs photos` appear only when those counts are non-zero
 - `sets-open`: row opens `/studio/sets/[id]`
-- `sets-new`: `Log set` opens `/studio/sets/new`
+- `sets-new`: `Add set` opens `/studio/sets/new`
 
 ## How to get to it (user POV)
 
@@ -440,7 +440,7 @@ Searchable set directory with a two-row search and sort header.
 
 Preconditions: staff session.
 
-- Open `/studio/sets`. Pass: `All sets`, `#set-search`, and sort group `Sort sets` below the search field. Fail: missing list chrome.
+- Open `/studio/sets`. Pass: `All sets`, `#set-search`, `Add set` below the search field, and sort group `Sort sets`. Fail: missing list chrome.
 - Open `?sort=loved`. Pass: `Most loved` is pressed. Fail: query ignored.
 - Cleanup chips. Pass: chips show when unassigned or needs-photos counts are non-zero, and stay hidden on a clean list. Fail: missing chips when triage work exists.
 - Tap a row title. Pass: `/studio/sets/{id}`. Fail: row does not navigate.
@@ -458,7 +458,7 @@ Create a finished set.
 
 ## Sub-features
 
-- `sets-new-blank`: `Log a finished set`
+- `sets-new-blank`: `Add set`
 - `sets-new-client`: `?clientId=` personalizes the form
 - `sets-new-validate`: title is required
 - `sets-new-colors`: `+ Colors` opens the grouped swatch sheet
@@ -466,15 +466,15 @@ Create a finished set.
 
 ## How to get to it (user POV)
 
-- `Log set` from Studio home or Sets
-- Client history `Log a set`
+- `Add set` from Studio home or Sets
+- Client history `Add set`
 
 ## Driving it with verify-leiselrose
 
 Preconditions: staff session. A client id for the preselect path.
 
-- Open `/studio/sets/new`. Pass: `Log a finished set`. Fail: missing form.
-- Open with a valid `clientId`. Pass: heading `Log a visit for {name}` and the client is preselected. Fail: picker stays empty.
+- Open `/studio/sets/new`. Pass: `Add set`. Fail: missing form.
+- Open with a valid `clientId`. Pass: heading `Add a set for {name}` and the client is preselected. Fail: picker stays empty.
 - Submit with no title. Pass: `A set title is required.` Fail: set is created.
 - Open `+ Colors`. Pass: sheet `Colors` with the five shade families. Fail: missing picker.
 - `Go back` with no in-app history. Pass: `/studio/sets`. Fail: dead back control.
@@ -562,7 +562,7 @@ Client history hub: contact, welcome, appointments, sets, preview.
 
 - `client-history`: stats and timeline
 - `client-preview`: `Preview as client`
-- `client-log`: `Log a set` with `clientId`
+- `client-log`: `Add set` with `clientId`
 - `client-missing`: unknown or non-viewable id 404s
 
 ## How to get to it (user POV)
@@ -576,7 +576,7 @@ Preconditions: staff session and a viewable client id.
 
 - Open a valid client. Pass: visits stats and set timeline. Fail: not-found UI for a real client.
 - `Preview as client`. Pass: `/studio/clients/{id}/preview`. Fail: missing preview.
-- `Log a set`. Pass: `/studio/sets/new?clientId={id}`. Fail: client not carried.
+- `Add set`. Pass: `/studio/sets/new?clientId={id}`. Fail: client not carried.
 - Staff admin with no client history. Pass: not-found UI. Fail: empty admin profile treated as a client.
 
 ## Gotchas
