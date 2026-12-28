@@ -426,6 +426,12 @@ export async function assertNoPageErrors(errors: string[]) {
 }
 
 export async function assertPublicFloatingChrome(page: Page, route: string) {
+  if (route === '/') {
+    await expect(page.locator('.floating-back')).toHaveCount(0)
+  } else {
+    await expect(page.locator('.floating-back')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Go back' })).toBeVisible()
+  }
   const report = await page.evaluate(() => {
     const shell = document.querySelector('.site-shell')
     const back = document.querySelector('.floating-back')
