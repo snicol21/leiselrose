@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { EditSetForm } from '@/components/EditSetForm'
 import { StudioHeartSummary } from '@/components/StudioHeartSummary'
+import { VenmoQrButton } from '@/components/VenmoQrButton'
 import { getPayloadClient } from '@/lib/payload'
 import { getSetHeartSummary } from '@/lib/set-reaction-store'
 import { listStudioClients } from '@/lib/studio-clients'
@@ -44,12 +45,15 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
     <>
       <h1 className="page-title">Edit {record.title}</h1>
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
-      {record.clientId ? (
+      {record.clientId || record.priceCents > 0 ? (
         <div className="hero-actions">
-          <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
-            <ActionIcon name="history" />
-            Client history
-          </Link>
+          {record.clientId ? (
+            <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
+              <ActionIcon name="history" />
+              Client history
+            </Link>
+          ) : null}
+          <VenmoQrButton title={record.title} amountCents={record.priceCents} />
         </div>
       ) : null}
       <EditSetForm key={editorKey} set={record} clients={clients} />

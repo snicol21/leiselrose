@@ -16,10 +16,8 @@ export function ReceiptActions({ title }: { title: string }) {
   }
 
   return (
-    <div className="receipt-actions">
-      <button className="btn btn-primary" type="button" onClick={() => share().catch(() => undefined)}>
-        {copied ? 'Link copied' : 'Save or share this card'}
-      </button>
-    </div>
+    <button className="btn btn-ghost" type="button" onClick={() => share().catch(() => undefined)}>
+      {copied ? 'Link copied' : 'Save or share this card'}
+    </button>
   )
 }

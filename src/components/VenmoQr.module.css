@@ -1,0 +1,32 @@
+.qrWrap {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.qrFrame {
+  display: grid;
+  place-items: center;
+  width: min(100%, 260px);
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid rgb(244 178 161 / 0.35);
+}
+
+.qrFrame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.handle {
+  margin: 0;
+  color: #f4b2a1;
+  font-size: 0.95rem;
+}
+
+.amount {
+  margin: 0;
+  font-size: 1.35rem;
+}
