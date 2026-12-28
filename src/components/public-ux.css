@@ -253,6 +253,20 @@
   margin-top: 10px;
 }
 
+.lookbook-browser > .lookbook-more {
+  width: 100%;
+  margin-top: 32px;
+  padding-inline: 32px;
+}
+
+@media (min-width: 640px) {
+  .lookbook-browser > .lookbook-more {
+    width: auto;
+    min-width: 220px;
+    justify-self: center;
+  }
+}
+
 @keyframes lookbook-pill-in {
   from {
     opacity: 0;
