@@ -266,6 +266,21 @@ export function isTagsOnlyPatch(body: Record<string, unknown>): boolean {
   return keys.length > 0 && keys.every((key) => TAGS_ONLY_PATCH_KEYS.has(key))
 }
 
+export function isLookbookOnlyPatch(body: Record<string, unknown>): boolean {
+  const keys = Object.keys(body)
+  return keys.length === 1 && keys[0] === 'featuredInLookbook'
+}
+
+export function parseLookbookOnlyPatch(body: Record<string, unknown>): {
+  data?: { featuredInLookbook: boolean }
+  error?: string
+} {
+  if (typeof body.featuredInLookbook !== 'boolean') {
+    return { error: 'Choose whether this set is in the Lookbook.' }
+  }
+  return { data: { featuredInLookbook: body.featuredInLookbook } }
+}
+
 export function parseTagsOnlyPatch(body: Record<string, unknown>): {
   data?: {
     tags?: NailSetTag[]

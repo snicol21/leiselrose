@@ -7,6 +7,7 @@ import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
+import { StudioLookbookToggle } from '@/components/StudioLookbookToggle'
 import { isStaff } from '@/lib/access'
 import { formatDate, formatDateTime, formatDisplayMoney, formatStudioSetMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
@@ -214,14 +215,20 @@ export default async function StudioClientHistoryPage({
               </p>
               {money ? <p className="meta">{money}</p> : null}
               {set.notes ? <p>{set.notes}</p> : null}
-              <div className="tag-row">
-                {set.featuredInLookbook ? <span className="tag is-highlight">Lookbook</span> : null}
-                {set.tags.map((tag) => (
-                  <span className="tag" key={tag}>
-                    {nailSetTagLabel(tag)}
-                  </span>
-                ))}
-              </div>
+              <StudioLookbookToggle
+                setId={set.id}
+                featuredInLookbook={set.featuredInLookbook}
+                photoCount={set.photos.length}
+              />
+              {set.tags.length ? (
+                <div className="tag-row">
+                  {set.tags.map((tag) => (
+                    <span className="tag" key={tag}>
+                      {nailSetTagLabel(tag)}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
               </article>
             )
           })}
