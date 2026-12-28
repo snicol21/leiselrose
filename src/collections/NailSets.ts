@@ -1,6 +1,7 @@
 import type { Access, CollectionConfig, FieldAccess, Where } from 'payload'
 import { isStaff } from '../lib/access'
 import { LENGTHS, NAIL_SET_TAGS, NAIL_SET_TAG_LABELS, SHAPES, TECHNIQUES } from '../lib/constants'
+import { normalizeNailSetWriteData } from '../lib/normalize-set-text'
 import { nextReceiptShareToken } from '../lib/receipt-share'
 import { relationId } from '../lib/studio-sets'
 
@@ -39,6 +40,12 @@ export const NailSets: CollectionConfig = {
     delete: ({ req }) => isStaff(req.user),
   },
   hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        if (data) normalizeNailSetWriteData(data as Record<string, unknown>)
+        return data
+      },
+    ],
     beforeChange: [
       ({ data, originalDoc }) => {
         data.receiptShareToken = nextReceiptShareToken({

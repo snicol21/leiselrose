@@ -276,7 +276,7 @@ export function LogSetForm({
       </div>
       <div className="field">
         <label htmlFor="title">Set title</label>
-        <input id="title" name="title" required />
+        <input id="title" name="title" autoCapitalize="sentences" required />
       </div>
       <div className="field date-field">
         <label htmlFor="completedAt">Date</label>
