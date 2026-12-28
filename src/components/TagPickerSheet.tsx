@@ -6,7 +6,7 @@ import { useDialogFocus } from './useDialogFocus'
 import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
 import { presenceClassName } from '@/lib/surface-transition'
-import { nailSetTagLabel, type NailSetTag } from '@/lib/constants'
+import { formatTagDisplayLabel, nailSetTagLabel, type NailSetTag } from '@/lib/constants'
 import {
   VIBE_TAG_OPTIONS,
   addCustomFreeformTag,
@@ -71,7 +71,7 @@ export function TagPickerSheet({
   )
   const studioOptions = useMemo(() => studioTagOptions(), [])
 
-  const visibleVibes = filterTagOptions(vibeOptions, query)
+  const visibleVibes = filterTagOptions(vibeOptions, query, formatTagDisplayLabel)
   const visibleStudio = filterTagOptions(studioOptions, query, nailSetTagLabel)
   const canAddVibe = canAddCustomTag(query, vibeOptions)
   const hasVisible = visibleVibes.length + visibleStudio.length > 0
@@ -143,7 +143,7 @@ export function TagPickerSheet({
                 {visibleVibes.map((tag) => (
                   <TagChoice
                     key={`vibe-${tag}`}
-                    label={tag}
+                    label={formatTagDisplayLabel(tag)}
                     active={hasFreeformTag(value.vibeTags, tag)}
                     onToggle={() => toggleVibe(tag)}
                   />
@@ -155,7 +155,7 @@ export function TagPickerSheet({
                   type="button"
                   onClick={() => onChange({ ...value, vibeTags: addCustomFreeformTag(value.vibeTags, query) })}
                 >
-                  Add {query.trim()} as a vibe
+                  Add {formatTagDisplayLabel(query)} as a vibe
                 </button>
               ) : null}
             </section>

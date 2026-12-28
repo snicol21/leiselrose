@@ -13,7 +13,7 @@ import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import './public-ux.css'
 import { listVisibleCountStorageKey } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
-import { nailSetTagLabel } from '@/lib/constants'
+import { formatTagDisplayLabel, nailSetTagLabel } from '@/lib/constants'
 import {
   availableLookbookFilterOptions,
   filterLookbookSets,
@@ -86,6 +86,10 @@ export function LookbookBrowser({
   const colorToggleRef = useRef<HTMLButtonElement>(null)
   const filterPanelRef = useRef<HTMLDivElement>(null)
   const pickActive = isLookbookPickActive(viewFilters)
+  const selectedTag = viewFilters.tag?.toLowerCase()
+  const selectedVibe = selectedTag
+    ? options.vibeTags.find((tag) => tag.toLowerCase() === selectedTag)
+    : undefined
   const searchValue = viewFilters.q || ''
   const panelState = lookbookFilterPanelState(filtersOpen)
 
@@ -236,13 +240,13 @@ export function LookbookBrowser({
               className="lookbook-filter-pill"
               type="button"
               role="listitem"
-              aria-label={`Remove ${color} color filter`}
+              aria-label={`Remove ${formatTagDisplayLabel(color)} color filter`}
               onClick={() =>
                 updateColors(selectedColors.filter((item) => item.toLowerCase() !== color.toLowerCase()))
               }
             >
               <ColorSwatch tag={color} />
-              <span>{color}</span>
+              <span>{formatTagDisplayLabel(color)}</span>
               <span aria-hidden="true">×</span>
             </button>
           ))}
@@ -284,7 +288,7 @@ export function LookbookBrowser({
         {options.tags.length ? (
           <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">
             {options.tags.map((tag) => {
-              const selected = viewFilters.tag === tag
+              const selected = Boolean(selectedTag) && selectedTag === tag.toLowerCase()
               return (
                 <button
                   key={tag}
@@ -361,18 +365,18 @@ export function LookbookBrowser({
               </select>
             </div>
           ) : null}
-          {options.vibeTags.length || (viewFilters.tag && options.vibeTags.includes(viewFilters.tag)) ? (
+          {options.vibeTags.length || selectedVibe ? (
             <div className="field">
               <label htmlFor="lookbook-vibe">Vibe</label>
               <select
                 id="lookbook-vibe"
-                value={viewFilters.tag && options.vibeTags.includes(viewFilters.tag) ? viewFilters.tag : ''}
+                value={selectedVibe || ''}
                 onChange={(event) => update({ ...viewFilters, tag: event.target.value || undefined })}
               >
                 <option value="">All vibes</option>
                 {options.vibeTags.map((tag) => (
                   <option key={tag} value={tag}>
-                    {tag}
+                    {formatTagDisplayLabel(tag)}
                   </option>
                 ))}
               </select>

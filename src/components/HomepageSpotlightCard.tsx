@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { NAIL_SET_TAG_LABELS, nailSetTagLabel } from '@/lib/constants'
+import { NAIL_SET_TAG_LABELS, formatTagDisplayLabel } from '@/lib/constants'
 import {
   PRESET_SPOTLIGHT_TAGS,
   countMatchingSpotlightSets,
@@ -145,7 +145,7 @@ export function HomepageSpotlightCard({
             <optgroup label="Color and vibe tags">
               {customTags.map((custom) => (
                 <option key={custom} value={custom}>
-                  {nailSetTagLabel(custom)}
+                  {formatTagDisplayLabel(custom)}
                 </option>
               ))}
             </optgroup>

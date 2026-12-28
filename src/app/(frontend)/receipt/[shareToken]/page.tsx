@@ -3,6 +3,7 @@ import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
 import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
+import { formatTagDisplayLabel } from '@/lib/constants'
 import { getPublicReceipt } from '@/lib/queries'
 
 export const dynamic = 'force-dynamic'
@@ -43,9 +44,9 @@ export default async function ReceiptPage({
         ) : null}
         <p>{receipt.aftercareTip}</p>
         <div className="tag-row">
-          {[...receipt.colorTags, ...receipt.vibeTags].map((tag) => (
-            <span className="tag" key={tag}>
-              {tag}
+          {[...receipt.colorTags, ...receipt.vibeTags].map((tag, index) => (
+            <span className="tag" key={`${tag}-${index}`}>
+              {formatTagDisplayLabel(tag)}
             </span>
           ))}
         </div>

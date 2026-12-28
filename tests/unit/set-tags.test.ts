@@ -75,7 +75,7 @@ describe('set tag selection helpers', () => {
       colorTags: selection.colorTags,
       vibeTags: selection.vibeTags,
     })
-    expect(items.map((item) => item.label)).toEqual(['peachy', 'glossy', 'Bridal'])
+    expect(items.map((item) => item.label)).toEqual(['Peachy', 'Glossy', 'Bridal'])
     expect(items[0]?.swatch).toBe('#f4b2a1')
     expect(
       removeActiveTag(

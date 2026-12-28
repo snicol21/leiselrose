@@ -11,7 +11,7 @@ import { StudioLookbookToggle } from '@/components/StudioLookbookToggle'
 import { isStaff } from '@/lib/access'
 import { formatDate, formatDateTime, formatDisplayMoney, formatStudioSetMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
-import { nailSetTagLabel } from '@/lib/constants'
+import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
 import { getFullName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
@@ -220,11 +220,11 @@ export default async function StudioClientHistoryPage({
                 featuredInLookbook={set.featuredInLookbook}
                 photoCount={set.photos.length}
               />
-              {set.tags.length ? (
+              {set.tags.length || set.colorTags.length || set.vibeTags.length ? (
                 <div className="tag-row">
-                  {set.tags.map((tag) => (
-                    <span className="tag" key={tag}>
-                      {nailSetTagLabel(tag)}
+                  {lookbookSetTagLabels(set).map((tag, index) => (
+                    <span className="tag" key={`${tag}-${index}`}>
+                      {tag}
                     </span>
                   ))}
                 </div>

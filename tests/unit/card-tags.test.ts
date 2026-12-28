@@ -14,7 +14,7 @@ describe('card tag labels', () => {
         colorTags: ['peachy'],
         vibeTags: ['glossy'],
       }),
-    ).toEqual(['Christmas', 'Holiday', 'peachy', 'glossy'])
+    ).toEqual(['Christmas', 'Holiday', 'Peachy', 'Glossy'])
   })
 })
 

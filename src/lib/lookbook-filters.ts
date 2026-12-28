@@ -1,4 +1,12 @@
-import { LENGTHS, NAIL_SET_TAGS, SEASONAL_TAGS, SHAPES, TECHNIQUES, isNailSetTag, nailSetTagLabel } from './constants'
+import {
+  LENGTHS,
+  NAIL_SET_TAGS,
+  SEASONAL_TAGS,
+  SHAPES,
+  TECHNIQUES,
+  nailSetTagFromValue,
+  nailSetTagLabel,
+} from './constants'
 import type { PublicLookbookSet } from './privacy'
 import { catalogWithSelected, hasFreeformTag, isCatalogColorTag, tagKey } from './set-tags'
 
@@ -68,7 +76,7 @@ function isLookbookColorFilterTag(
   tag: string | undefined,
   sets: PublicLookbookSet[] = [],
 ): boolean {
-  if (!tag || isNailSetTag(tag)) return false
+  if (!tag || nailSetTagFromValue(tag)) return false
   if (isCatalogColorTag(tag)) return true
   return sets.some((set) => setHasColorTag(set, tag))
 }
@@ -189,7 +197,7 @@ export function lookbookPanelFilterCount(filters: LookbookFilters): number {
   if (filters.shape) count += 1
   if (filters.length) count += 1
   if (filters.technique) count += 1
-  if (filters.tag && (isNailSetTag(filters.tag) || !isCatalogColorTag(filters.tag))) count += 1
+  if (filters.tag && (nailSetTagFromValue(filters.tag) || !isCatalogColorTag(filters.tag))) count += 1
   if (isLookbookPickActive(filters)) count += 1
   return count
 }
@@ -345,8 +353,14 @@ function withoutFilter(filters: LookbookFilters, key: keyof LookbookFilters): Lo
   return { ...filters, [key]: undefined }
 }
 
+function sameFilterValue(left: string, right: string) {
+  return left.trim().toLowerCase() === right.trim().toLowerCase()
+}
+
 function keepSelected(options: string[], selected: string | undefined, available: Set<string>) {
-  return options.filter((option) => available.has(option) || option === selected)
+  return options.filter(
+    (option) => available.has(option) || Boolean(selected && sameFilterValue(option, selected)),
+  )
 }
 
 function optionSourceSets(sets: PublicLookbookSet[], filters: LookbookFilters): PublicLookbookSet[] {
@@ -394,7 +408,7 @@ export function availableLookbookFilterOptions(
     ),
     tags: keepSelected(
       [...NAIL_SET_TAGS],
-      filters.tag && (NAIL_SET_TAGS as readonly string[]).includes(filters.tag) ? filters.tag : undefined,
+      filters.tag && nailSetTagFromValue(filters.tag) ? filters.tag : undefined,
       new Set(NAIL_SET_TAGS.filter((tag) => tagPool.some((set) => setHasTag(set, tag)))),
     ),
     colorTags: keepSelectedColors(
@@ -405,7 +419,7 @@ export function availableLookbookFilterOptions(
     vibeTags: keepSelected(
       uniqueLookbookVibeTags(sets),
       filters.tag &&
-        !isNailSetTag(filters.tag) &&
+        !nailSetTagFromValue(filters.tag) &&
         !isLookbookColorFilterTag(filters.tag, sets)
         ? filters.tag
         : undefined,
