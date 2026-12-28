@@ -30,10 +30,13 @@ describe('iOS PWA video tile paint', () => {
     expect(block).toContain(
       '.panel.set-row,\n  .timeline-card,\n  .panel.client-card,\n  .favorited-set-card {\n    transform: translate3d(0, 0, 0);\n    backface-visibility: hidden;\n  }',
     )
-    expect(block).toContain('.studio-nav {\n    position: relative;')
+    expect(block).toContain('.studio-nav {\n    position: fixed;')
     expect(block).toContain('transform: none;')
-    expect(block).toContain('.site-header {\n    position: relative;\n    flex-shrink: 0;\n  }')
-    expect(block).toContain('.site-shell > .sticky-save {\n    position: absolute;')
+    expect(block).toContain('.site-header {\n    position: sticky;\n    top: 0;\n    flex-shrink: 0;\n    background: #0b0a0c;\n  }')
+    expect(block).toContain('.site-shell > .sticky-save {\n    position: fixed;')
+    expect(block).toContain('overflow-y: auto;')
+    expect(block).not.toContain('.site-scroll {\n    display: block;\n    flex: 1 1 auto;\n    min-height: 0;\n    overflow-x: hidden;\n    overflow-y: auto;')
+    expect(block).not.toContain('overflow: hidden;')
     expect(block).not.toContain('.studio-nav {\n    transform: translate3d')
     expect(block).not.toContain('.site-header {\n    transform: translate3d')
     expect(block).not.toContain('.sticky-save {\n    transform: translate3d')

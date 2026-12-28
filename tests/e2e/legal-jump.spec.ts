@@ -8,18 +8,20 @@ const JUMPS = [
 
 async function assertStandalonePwaShell(page: Page) {
   const shell = await page.evaluate(() => {
-    const root = document.querySelector('[data-scroll-root]')
+    const html = document.documentElement
     return {
       pwaShell: window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,
       standaloneRule: window.matchMedia('(display-mode: standalone)').media,
-      overflowY: root instanceof HTMLElement ? getComputedStyle(root).overflowY : '',
-      htmlOverflow: getComputedStyle(document.documentElement).overflowY,
+      htmlOverflowY: getComputedStyle(html).overflowY,
+      htmlOverflow: getComputedStyle(html).overflow,
     }
   })
   expect(shell.pwaShell).toBe(true)
   expect(shell.standaloneRule).toContain('display-mode: standalone')
-  expect(shell.overflowY === 'auto' || shell.overflowY === 'scroll').toBe(true)
-  expect(shell.htmlOverflow).toBe('hidden')
+  expect(shell.htmlOverflow).not.toBe('hidden')
+  expect(shell.htmlOverflowY === 'auto' || shell.htmlOverflowY === 'scroll' || shell.htmlOverflowY === 'visible').toBe(
+    true,
+  )
 }
 
 async function assertNoLoadingSkeleton(page: Page) {
@@ -42,11 +44,7 @@ async function assertJumpedTo(page: Page, id: string) {
   await expect
     .poll(async () => page.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top))
     .toBeLessThan(260)
-  const scrolled = await page.evaluate(() => {
-    const root = document.querySelector('[data-scroll-root]')
-    if (root instanceof HTMLElement && root.scrollTop > 0) return root.scrollTop
-    return window.scrollY
-  })
+  const scrolled = await page.evaluate(() => window.scrollY)
   expect(scrolled).toBeGreaterThan(80)
   const phoneShell = await page.evaluate(() =>
     window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,

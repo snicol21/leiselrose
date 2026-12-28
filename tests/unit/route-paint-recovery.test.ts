@@ -59,33 +59,28 @@ describe('route paint recovery', () => {
   it('runs a scroll-tile nudge on route commit and cancels pending frames', () => {
     const html = {
       style: { transform: '', webkitTransform: '' },
-      scrollTop: 0,
-      scrollLeft: 0,
-      scrollHeight: 2400,
-      clientHeight: 640,
-    }
-    const root = {
-      style: { transform: '', webkitTransform: '' },
       scrollTop: 420,
       scrollLeft: 0,
       scrollHeight: 2400,
       clientHeight: 640,
-      scrollTo: vi.fn((options?: ScrollToOptions) => {
-        if (options && typeof options === 'object') {
-          root.scrollTop = options.top ?? root.scrollTop
-          root.scrollLeft = options.left ?? root.scrollLeft
-        }
-      }),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
     }
     const frames = new Map<number, FrameRequestCallback>()
     let nextFrame = 1
     const fakeWindow = {
-      scrollY: 0,
+      scrollY: 420,
       scrollX: 0,
       innerHeight: 640,
-      scrollTo: vi.fn(),
+      scrollTo: vi.fn((options?: ScrollToOptions | number, y?: number) => {
+        if (options && typeof options === 'object') {
+          fakeWindow.scrollY = options.top ?? fakeWindow.scrollY
+          html.scrollTop = fakeWindow.scrollY
+          return
+        }
+        if (typeof options === 'number') {
+          fakeWindow.scrollY = y ?? 0
+          html.scrollTop = fakeWindow.scrollY
+        }
+      }),
       getComputedStyle: () => ({ overflowY: 'auto' }),
       requestAnimationFrame: vi.fn((callback: FrameRequestCallback) => {
         const id = nextFrame
@@ -103,19 +98,18 @@ describe('route paint recovery', () => {
     vi.stubGlobal('document', {
       documentElement: html,
       body: html,
-      querySelector: (selector: string) => (selector === '[data-scroll-root]' ? root : null),
+      querySelector: () => null,
       querySelectorAll: () => [],
     })
     vi.stubGlobal('getComputedStyle', () => ({ opacity: '1' }))
     vi.stubGlobal('HTMLElement', class HTMLElement {})
 
     const handle = startRoutePaintRecovery()
-    expect(root.scrollTop).toBe(419)
+    expect(fakeWindow.scrollY).toBe(419)
     expect(html.style.transform).toBe('')
-    expect(root.style.transform).toBe('')
 
     handle.cancel()
-    expect(root.scrollTop).toBe(420)
+    expect(fakeWindow.scrollY).toBe(420)
     expect(frames.size).toBe(0)
   })
 })

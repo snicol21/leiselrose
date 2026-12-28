@@ -1,4 +1,3 @@
-import { SCROLL_ROOT_SELECTOR } from '@/lib/scroll-root'
 import { scheduleScrollTileNudge } from '@/lib/scroll-tile-nudge'
 
 export type RouteScrollIntent = {
@@ -25,6 +24,11 @@ type QueryNode = {
 }
 
 const routeScrollMemory = new Map<string, number>()
+const ROUTE_SCROLL_STORAGE_PREFIX = 'lr-route-scroll:'
+
+function storageKey(key: string) {
+  return `${ROUTE_SCROLL_STORAGE_PREFIX}${key}`
+}
 
 export function normalizeRouteHash(hash?: string | null): string {
   const value = (hash || '').trim()
@@ -50,15 +54,42 @@ export function routeScrollKey(pathname: string, search = ''): string {
 
 export function rememberRouteScroll(key: string, top: number): void {
   if (!key) return
-  routeScrollMemory.set(key, Math.max(0, top))
+  const next = Math.max(0, top)
+  routeScrollMemory.set(key, next)
+  try {
+    sessionStorage.setItem(storageKey(key), String(next))
+  } catch {
+    // Ignore quota or private-mode storage failures.
+  }
 }
 
 export function readRouteScroll(key: string): number {
-  return routeScrollMemory.get(key) ?? 0
+  if (routeScrollMemory.has(key)) return routeScrollMemory.get(key) ?? 0
+  try {
+    const raw = sessionStorage.getItem(storageKey(key))
+    const parsed = raw == null ? 0 : Number(raw)
+    if (Number.isFinite(parsed) && parsed > 0) {
+      routeScrollMemory.set(key, parsed)
+      return parsed
+    }
+  } catch {
+    // Fall through to the default top offset.
+  }
+  return 0
 }
 
 export function clearRouteScrollMemory(): void {
   routeScrollMemory.clear()
+  try {
+    const keys: string[] = []
+    for (let index = 0; index < sessionStorage.length; index += 1) {
+      const key = sessionStorage.key(index)
+      if (key?.startsWith(ROUTE_SCROLL_STORAGE_PREFIX)) keys.push(key)
+    }
+    for (const key of keys) sessionStorage.removeItem(key)
+  } catch {
+    // Ignore storage access failures.
+  }
 }
 
 export function clampScrollTop(top: number, scrollHeight: number, clientHeight: number): number {
@@ -85,30 +116,23 @@ function scrollWithInstantFallback(scrollTo: ScrollToFn | undefined, top: number
 
 function scrollNodeTo(node: unknown, top: number): void {
   if (!isScrollNode(node)) return
-  scrollWithInstantFallback(node.scrollTo, top)
+  if (typeof node.scrollTo === 'function') {
+    scrollWithInstantFallback(node.scrollTo.bind(node) as ScrollToFn, top)
+  }
   node.scrollTop = top
   node.scrollLeft = 0
 }
 
-function scrollRootNode(): ScrollNode | null {
-  if (typeof document === 'undefined') return null
-  const root = document.querySelector(SCROLL_ROOT_SELECTOR)
-  return isScrollNode(root) ? root : null
-}
-
-function rootIsActiveScroller(root: ScrollNode | null): boolean {
-  if (!root) return false
-  if (typeof document === 'undefined' || typeof window === 'undefined') return true
-  if (typeof HTMLElement === 'undefined' || !(root instanceof HTMLElement)) return true
-  const overflowY = window.getComputedStyle(root).overflowY
-  return overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay'
+function documentScrollHeight(): number {
+  if (typeof document === 'undefined') return 0
+  const doc = document.documentElement
+  const body = document.body
+  return Math.max(doc?.scrollHeight || 0, body?.scrollHeight || 0)
 }
 
 export function getActiveScrollTop(): number {
-  const root = scrollRootNode()
-  if (root && rootIsActiveScroller(root)) return root.scrollTop
   if (typeof window === 'undefined') return 0
-  return window.scrollY || 0
+  return window.scrollY || document.documentElement?.scrollTop || 0
 }
 
 export function isRouteScrollPending(
@@ -124,34 +148,26 @@ export function isRouteScrollPending(
   return Boolean(scope.querySelector('.site-main > .page-enter > .skeleton-screen'))
 }
 
-export function resetScrollToTop(): void {
+function scrollDocumentTo(top: number): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
 
-  scrollWithInstantFallback(window.scrollTo.bind(window) as ScrollToFn, 0)
-  scrollNodeTo(document.documentElement, 0)
-  scrollNodeTo(document.body, 0)
+  scrollWithInstantFallback(window.scrollTo.bind(window) as ScrollToFn, top)
+  scrollNodeTo(document.documentElement, top)
+  scrollNodeTo(document.body, top)
   if (document.scrollingElement && document.scrollingElement !== document.documentElement) {
-    scrollNodeTo(document.scrollingElement, 0)
+    scrollNodeTo(document.scrollingElement, top)
   }
-
-  scrollNodeTo(document.querySelector(SCROLL_ROOT_SELECTOR), 0)
-  scheduleScrollTileNudge()
 }
 
-export function restoreRouteScroll(top: number): void {
+export function resetScrollToTop(options?: { nudge?: boolean }): void {
+  scrollDocumentTo(0)
+  if (options?.nudge !== false) scheduleScrollTileNudge()
+}
+
+export function restoreRouteScroll(top: number, options?: { nudge?: boolean }): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
 
-  const root = scrollRootNode()
-  if (root && rootIsActiveScroller(root)) {
-    const next = clampScrollTop(top, root.scrollHeight ?? top, root.clientHeight ?? 0)
-    scrollNodeTo(root, next)
-    scheduleScrollTileNudge()
-    return
-  }
-
-  const doc = document.documentElement
-  const next = clampScrollTop(top, doc?.scrollHeight ?? top, window.innerHeight || 0)
-  scrollWithInstantFallback(window.scrollTo.bind(window) as ScrollToFn, next)
-  if (doc) doc.scrollTop = next
-  scheduleScrollTileNudge()
+  const next = clampScrollTop(top, documentScrollHeight(), window.innerHeight || 0)
+  scrollDocumentTo(next)
+  if (options?.nudge !== false) scheduleScrollTileNudge()
 }

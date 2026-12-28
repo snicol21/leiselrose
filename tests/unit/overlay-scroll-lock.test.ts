@@ -6,7 +6,7 @@ describe('overlay scroll lock', () => {
     vi.unstubAllGlobals()
   })
 
-  it('locks the inner scroll root without issuing a scroll', () => {
+  it('locks document scroll with an iOS-safe fixed body and restores the offset', () => {
     const classes = new Set<string>()
     const html = {
       classList: {
@@ -14,21 +14,35 @@ describe('overlay scroll lock', () => {
         remove: (name: string) => classes.delete(name),
       },
       style: { overflow: '' },
+      scrollTop: 240,
     }
-    const body = { style: { overflow: '' } }
-    const root = { style: { overflow: 'auto' }, scrollTo: vi.fn() }
+    const body = {
+      style: {
+        overflow: '',
+        position: '',
+        top: '',
+        left: '',
+        right: '',
+        width: '',
+      },
+    }
+    const scrollTo = vi.fn()
+    vi.stubGlobal('window', { scrollY: 240, scrollTo })
     vi.stubGlobal('document', {
       documentElement: html,
       body,
-      querySelector: () => root,
     })
 
     const unlock = lockOverlayScroll()
     expect(classes.has('is-overlay-open')).toBe(true)
-    expect(root.style.overflow).toBe('hidden')
-    expect(root.scrollTo).not.toHaveBeenCalled()
+    expect(html.style.overflow).toBe('hidden')
+    expect(body.style.overflow).toBe('hidden')
+    expect(body.style.position).toBe('fixed')
+    expect(body.style.top).toBe('-240px')
+    expect(scrollTo).not.toHaveBeenCalled()
     unlock()
     expect(classes.has('is-overlay-open')).toBe(false)
-    expect(root.style.overflow).toBe('auto')
+    expect(body.style.position).toBe('')
+    expect(scrollTo).toHaveBeenCalledWith(0, 240)
   })
 })

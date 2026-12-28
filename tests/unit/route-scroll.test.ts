@@ -87,20 +87,22 @@ describe('resetScrollToTop', () => {
     vi.unstubAllGlobals()
   })
 
-  it('scrolls the window and the mobile scroll root to the top instantly', () => {
+  it('scrolls the window and document to the top instantly', () => {
     const windowScrollTo = vi.fn()
-    const rootScrollTo = vi.fn()
-    const root = {
-      scrollTo: rootScrollTo,
-      scrollTop: 480,
-      scrollLeft: 12,
-    }
     const html = { scrollTo: vi.fn(), scrollTop: 320, scrollLeft: 0 }
     const body = { scrollTo: vi.fn(), scrollTop: 320, scrollLeft: 0 }
     const fakeWindow = {
       scrollTo: windowScrollTo,
       scrollY: 320,
       scrollX: 0,
+      innerHeight: 640,
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        callback(0)
+        return 1
+      },
+      cancelAnimationFrame: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
     }
 
     vi.stubGlobal('window', fakeWindow)
@@ -108,15 +110,60 @@ describe('resetScrollToTop', () => {
       documentElement: html,
       body,
       scrollingElement: html,
-      querySelector: (selector: string) => (selector === '[data-scroll-root]' ? root : null),
+      querySelector: () => null,
     })
 
     resetScrollToTop()
 
     expect(windowScrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
-    expect(rootScrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'instant' })
-    expect(root.scrollTop).toBe(0)
-    expect(root.scrollLeft).toBe(0)
+    expect(html.scrollTop).toBe(0)
+    expect(body.scrollTop).toBe(0)
+  })
+
+  it('calls element scrollTo with the element as this', () => {
+    const html = {
+      scrollTop: 320,
+      scrollLeft: 0,
+      scrollTo(this: unknown, options?: ScrollToOptions | number) {
+        if (this !== html) {
+          throw new TypeError("Failed to execute 'scrollTo' on 'Element': Illegal invocation")
+        }
+        if (typeof options === 'object' && options) html.scrollTop = options.top ?? html.scrollTop
+      },
+    }
+    const body = {
+      scrollTop: 320,
+      scrollLeft: 0,
+      scrollTo(this: unknown, options?: ScrollToOptions | number) {
+        if (this !== body) {
+          throw new TypeError("Failed to execute 'scrollTo' on 'Element': Illegal invocation")
+        }
+        if (typeof options === 'object' && options) body.scrollTop = options.top ?? body.scrollTop
+      },
+    }
+    const fakeWindow = {
+      scrollTo: vi.fn(),
+      scrollY: 320,
+      scrollX: 0,
+      innerHeight: 640,
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        callback(0)
+        return 1
+      },
+      cancelAnimationFrame: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }
+
+    vi.stubGlobal('window', fakeWindow)
+    vi.stubGlobal('document', {
+      documentElement: html,
+      body,
+      scrollingElement: html,
+      querySelector: () => null,
+    })
+
+    expect(() => resetScrollToTop({ nudge: false })).not.toThrow()
     expect(html.scrollTop).toBe(0)
     expect(body.scrollTop).toBe(0)
   })
@@ -196,34 +243,44 @@ describe('route scroll restoration', () => {
     ).toBe(false)
   })
 
-  it('pins the inner scroller to the top while a skeleton is short, then restores after content can hold the saved offset', () => {
-    const root = {
-      scrollTo: vi.fn(),
-      scrollTop: 920,
-      scrollLeft: 0,
-      scrollHeight: 640,
-      clientHeight: 640,
-    }
-    const html = { scrollTo: vi.fn(), scrollTop: 0, scrollLeft: 0, scrollHeight: 640 }
-    vi.stubGlobal('window', {
-      scrollTo: vi.fn(),
-      scrollY: 0,
+  it('pins document scroll to the top while a skeleton is short, then restores after content can hold the saved offset', () => {
+    const html = { scrollTo: vi.fn(), scrollTop: 920, scrollLeft: 0, scrollHeight: 640 }
+    const fakeWindow = {
+      scrollY: 920,
+      scrollTo: vi.fn((options?: ScrollToOptions | number, y?: number) => {
+        if (typeof options === 'object' && options) {
+          fakeWindow.scrollY = options.top ?? fakeWindow.scrollY
+          html.scrollTop = fakeWindow.scrollY
+          return
+        }
+        if (typeof options === 'number') {
+          fakeWindow.scrollY = y ?? 0
+          html.scrollTop = fakeWindow.scrollY
+        }
+      }),
       innerHeight: 640,
-      getComputedStyle: () => ({ overflowY: 'auto' }),
-    })
+      requestAnimationFrame: (callback: FrameRequestCallback) => {
+        callback(0)
+        return 1
+      },
+      cancelAnimationFrame: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }
+    vi.stubGlobal('window', fakeWindow)
     vi.stubGlobal('document', {
       documentElement: html,
       body: html,
       scrollingElement: html,
-      querySelector: (selector: string) => (selector === '[data-scroll-root]' ? root : null),
+      querySelector: () => null,
     })
 
     resetScrollToTop()
-    expect(root.scrollTop).toBe(0)
+    expect(html.scrollTop).toBe(0)
 
-    root.scrollHeight = 2400
+    html.scrollHeight = 2400
     restoreRouteScroll(860)
-    expect(root.scrollTop).toBe(860)
+    expect(html.scrollTop).toBe(860)
     expect(clampScrollTop(860, 640, 640)).toBe(0)
     expect(clampScrollTop(860, 2400, 640)).toBe(860)
   })
@@ -235,7 +292,11 @@ describe('route scroll restoration', () => {
       'utf8',
     )
     expect(source).toContain('scheduleScrollTileNudge()')
-    expect(routeChange).toContain('scheduleScrollTileNudge()')
+    expect(routeChange).toContain("window.history.scrollRestoration = 'manual'")
+    expect(routeChange).toContain('saveBeforeNavigate')
+    expect(routeChange).not.toContain('setTimeout(apply, 50)')
+    expect(routeChange).not.toContain('setTimeout(apply, 120)')
+    expect(routeChange).not.toContain('setTimeout(apply, 240)')
     expect(source).not.toContain('translateZ(0)')
   })
 })

@@ -17,27 +17,28 @@ function createHarness(options?: { scrollTop?: number; scrollHeight?: number; cl
     listeners.get(type)?.delete(listener)
   }
 
-  const root = {
+  const html = {
     scrollTop: options?.scrollTop ?? 420,
     scrollLeft: 0,
     scrollHeight: options?.scrollHeight ?? 2400,
     clientHeight: options?.clientHeight ?? 640,
-    scrollTo: vi.fn((opts?: ScrollToOptions) => {
-      if (opts && typeof opts === 'object') {
-        root.scrollTop = opts.top ?? root.scrollTop
-        root.scrollLeft = opts.left ?? root.scrollLeft
-      }
-    }),
-    addEventListener: vi.fn((type: string, listener: Listener) => add(`root:${type}`, listener)),
-    removeEventListener: vi.fn((type: string, listener: Listener) => remove(`root:${type}`, listener)),
   }
 
   const fakeWindow = {
-    scrollY: 0,
+    scrollY: options?.scrollTop ?? 420,
     scrollX: 0,
-    innerHeight: 640,
-    scrollTo: vi.fn(),
-    getComputedStyle: () => ({ overflowY: 'auto' }),
+    innerHeight: options?.clientHeight ?? 640,
+    scrollTo: vi.fn((opts?: ScrollToOptions | number, y?: number) => {
+      if (opts && typeof opts === 'object') {
+        fakeWindow.scrollY = opts.top ?? fakeWindow.scrollY
+        html.scrollTop = fakeWindow.scrollY
+        return
+      }
+      if (typeof opts === 'number') {
+        fakeWindow.scrollY = y ?? 0
+        html.scrollTop = fakeWindow.scrollY
+      }
+    }),
     requestAnimationFrame: vi.fn((callback: FrameRequestCallback) => {
       const id = nextFrame
       nextFrame += 1
@@ -53,9 +54,9 @@ function createHarness(options?: { scrollTop?: number; scrollHeight?: number; cl
 
   vi.stubGlobal('window', fakeWindow)
   vi.stubGlobal('document', {
-    documentElement: { scrollTop: 0, scrollLeft: 0, scrollHeight: 2400, clientHeight: 640 },
-    body: { scrollHeight: 2400 },
-    querySelector: (selector: string) => (selector === '[data-scroll-root]' ? root : null),
+    documentElement: html,
+    body: { scrollHeight: html.scrollHeight },
+    querySelector: () => null,
   })
 
   const flushFrames = () => {
@@ -66,10 +67,9 @@ function createHarness(options?: { scrollTop?: number; scrollHeight?: number; cl
 
   const dispatch = (type: string) => {
     for (const listener of listeners.get(type) ?? []) listener()
-    for (const listener of listeners.get(`root:${type}`) ?? []) listener()
   }
 
-  return { root, fakeWindow, frames, flushFrames, dispatch, listeners }
+  return { html, fakeWindow, frames, flushFrames, dispatch, listeners }
 }
 
 describe('scroll tile nudge', () => {
@@ -77,57 +77,68 @@ describe('scroll tile nudge', () => {
     vi.unstubAllGlobals()
   })
 
-  it('nudges the inner scroller by 1px and restores the original offset', () => {
+  it('nudges document scroll by 1px and restores the original offset', () => {
     const harness = createHarness({ scrollTop: 420 })
     const handle = startScrollTileNudge()
 
-    expect(harness.root.scrollTop).toBe(419)
-    expect(harness.root.scrollTo).toHaveBeenCalledWith({
+    expect(harness.fakeWindow.scrollY).toBe(419)
+    expect(harness.fakeWindow.scrollTo).toHaveBeenCalledWith({
       top: 419,
       left: 0,
       behavior: 'instant',
     })
 
     harness.flushFrames()
-    expect(harness.root.scrollTop).toBe(420)
+    expect(harness.fakeWindow.scrollY).toBe(420)
     handle.cancel()
   })
 
-  it('nudges forward when the scroller is already at the top', () => {
+  it('nudges forward when the document is already at the top', () => {
     const harness = createHarness({ scrollTop: 0 })
     startScrollTileNudge()
-    expect(harness.root.scrollTop).toBe(1)
+    expect(harness.fakeWindow.scrollY).toBe(1)
     harness.flushFrames()
-    expect(harness.root.scrollTop).toBe(0)
+    expect(harness.fakeWindow.scrollY).toBe(0)
+  })
+
+  it('does not snap back if scroll moved before the restore frame', () => {
+    const harness = createHarness({ scrollTop: 420 })
+    startScrollTileNudge()
+    expect(harness.fakeWindow.scrollY).toBe(419)
+    harness.fakeWindow.scrollY = 1012
+    harness.html.scrollTop = 1012
+    harness.flushFrames()
+    expect(harness.fakeWindow.scrollY).toBe(1012)
   })
 
   it('cancels immediately on user scroll intent and does not snap back', () => {
     const harness = createHarness({ scrollTop: 420 })
     startScrollTileNudge()
-    expect(harness.root.scrollTop).toBe(419)
+    expect(harness.fakeWindow.scrollY).toBe(419)
 
-    harness.root.scrollTop = 460
+    harness.fakeWindow.scrollY = 460
+    harness.html.scrollTop = 460
     harness.dispatch('touchstart')
     harness.flushFrames()
 
-    expect(harness.root.scrollTop).toBe(460)
+    expect(harness.fakeWindow.scrollY).toBe(460)
     expect(harness.frames.size).toBe(0)
   })
 
   it('skips the nudge when the page cannot scroll', () => {
     const harness = createHarness({ scrollTop: 0, scrollHeight: 640, clientHeight: 640 })
     startScrollTileNudge()
-    expect(harness.root.scrollTop).toBe(0)
-    expect(harness.root.scrollTo).not.toHaveBeenCalled()
+    expect(harness.fakeWindow.scrollY).toBe(0)
+    expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalled()
   })
 
   it('replaces an in-flight nudge so restore retries cannot stack offsets', () => {
     const harness = createHarness({ scrollTop: 420 })
     scheduleScrollTileNudge()
-    expect(harness.root.scrollTop).toBe(419)
+    expect(harness.fakeWindow.scrollY).toBe(419)
     scheduleScrollTileNudge()
-    expect(harness.root.scrollTop).toBe(419)
+    expect(harness.fakeWindow.scrollY).toBe(419)
     harness.flushFrames()
-    expect(harness.root.scrollTop).toBe(420)
+    expect(harness.fakeWindow.scrollY).toBe(420)
   })
 })

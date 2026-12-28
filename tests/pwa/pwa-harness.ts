@@ -190,31 +190,35 @@ export async function assertPhonePwaShell(page: Page, standalone: boolean) {
     const root = document.querySelector('.site-scroll[data-scroll-root]')
     const html = document.documentElement
     const body = document.body
+    const header = document.querySelector('.site-header')
+    const studioNav = document.querySelector('.studio-nav')
     const rootStyle = root instanceof HTMLElement ? getComputedStyle(root) : null
     return {
       phoneOrPwa: window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,
       standalone: window.matchMedia('(display-mode: standalone)').matches,
-      htmlOverflow: getComputedStyle(html).overflowY,
-      bodyOverflow: getComputedStyle(body).overflowY,
+      htmlOverflowY: getComputedStyle(html).overflowY,
+      htmlOverflowX: getComputedStyle(html).overflowX,
       htmlOverflowLock: getComputedStyle(html).overflow,
       bodyOverflowLock: getComputedStyle(body).overflow,
       rootOverflowY: rootStyle?.overflowY || '',
-      rootScrollHeight: root instanceof HTMLElement ? root.scrollHeight : 0,
-      rootClientHeight: root instanceof HTMLElement ? root.clientHeight : 0,
-      windowScrollY: window.scrollY,
-      htmlScrollTop: html.scrollTop,
-      bodyScrollTop: body.scrollTop,
+      headerPosition: header instanceof HTMLElement ? getComputedStyle(header).position : '',
+      studioNavPosition: studioNav instanceof HTMLElement ? getComputedStyle(studioNav).position : '',
       safeAreaTop: getComputedStyle(html).getPropertyValue('--safe-area-top').trim(),
     }
   })
 
   expect(shell.phoneOrPwa).toBe(true)
-  expect(shell.htmlOverflow === 'hidden' || shell.htmlOverflowLock === 'hidden').toBe(true)
-  expect(shell.bodyOverflow === 'hidden' || shell.bodyOverflowLock === 'hidden').toBe(true)
-  expect(shell.rootOverflowY === 'auto' || shell.rootOverflowY === 'scroll').toBe(true)
-  expect(shell.windowScrollY).toBe(0)
-  expect(shell.htmlScrollTop).toBe(0)
-  expect(shell.bodyScrollTop).toBe(0)
+  expect(shell.htmlOverflowY === 'auto' || shell.htmlOverflowY === 'scroll' || shell.htmlOverflowY === 'visible').toBe(
+    true,
+  )
+  expect(shell.htmlOverflowLock).not.toBe('hidden')
+  expect(shell.bodyOverflowLock).not.toBe('hidden')
+  expect(shell.htmlOverflowX === 'clip' || shell.htmlOverflowX === 'hidden').toBe(true)
+  expect(shell.rootOverflowY === 'visible' || shell.rootOverflowY === '').toBe(true)
+  expect(shell.headerPosition === 'sticky' || shell.headerPosition === 'fixed').toBe(true)
+  if (shell.studioNavPosition) {
+    expect(shell.studioNavPosition).toBe('fixed')
+  }
 
   if (standalone) {
     expect(shell.standalone).toBe(true)
@@ -251,16 +255,17 @@ export async function assertWordmarkArtwork(page: Page) {
 
 export async function scrollInnerRoot(page: Page) {
   const scrolled = await page.evaluate(() => {
-    const root = document.querySelector('.site-scroll[data-scroll-root]')
-    if (!(root instanceof HTMLElement)) return { before: 0, after: 0, locked: window.scrollY }
-    const before = root.scrollTop
-    const delta = Math.max(240, Math.floor(root.clientHeight * 0.65))
-    root.scrollTop = Math.min(root.scrollHeight - root.clientHeight, before + delta)
-    return { before, after: root.scrollTop, locked: window.scrollY }
+    const before = window.scrollY
+    const max = Math.max(
+      0,
+      Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight,
+    )
+    const delta = Math.max(240, Math.floor(window.innerHeight * 0.65))
+    window.scrollTo(0, Math.min(max, before + delta))
+    return { before, after: window.scrollY, locked: 0 }
   })
-  expect(scrolled.locked).toBe(0)
   if (scrolled.after === scrolled.before) {
-    // Short pages such as a sparse legal view may not overflow. Shell lock still holds.
+    // Short pages such as a sparse legal view may not overflow. Document scroll still holds.
     return scrolled
   }
   expect(scrolled.after).toBeGreaterThan(scrolled.before)
@@ -275,11 +280,7 @@ async function visibleCards(page: Page, selector: string) {
     const card = cards.nth(index)
     const inView = await card.evaluate((node) => {
       const rect = node.getBoundingClientRect()
-      const root = document.querySelector('.site-scroll[data-scroll-root]')
-      const bounds =
-        root instanceof HTMLElement
-          ? root.getBoundingClientRect()
-          : { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth }
+      const bounds = { top: 0, bottom: window.innerHeight, left: 0, right: window.innerWidth }
       const overlapX = Math.min(rect.right, bounds.right) - Math.max(rect.left, bounds.left)
       const overlapY = Math.min(rect.bottom, bounds.bottom) - Math.max(rect.top, bounds.top)
       return overlapX > 8 && overlapY > 8
@@ -383,12 +384,8 @@ export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
         return box ? box.y : Number.POSITIVE_INFINITY
       })
       .toBeLessThan(IPHONE_VIEWPORT.height * 0.7)
-    const scrolled = await page.evaluate(() => {
-      const root = document.querySelector('.site-scroll[data-scroll-root]')
-      if (root instanceof HTMLElement && root.scrollTop > 0) return root.scrollTop
-      return window.scrollY
-    })
-    expect(scrolled, `${jump.label} scrolled the inner root`).toBeGreaterThan(40)
+    const scrolled = await page.evaluate(() => window.scrollY)
+    expect(scrolled, `${jump.label} scrolled the document`).toBeGreaterThan(40)
     const headingTop = await heading.evaluate((node) => node.getBoundingClientRect().top)
     const headerBottom = await page.locator('.site-header').evaluate((node) => node.getBoundingClientRect().bottom)
     expect(headingTop, `${jump.label} heading clears the header`).toBeGreaterThanOrEqual(headerBottom)
