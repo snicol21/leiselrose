@@ -56,6 +56,19 @@ describe('startup schema compatibility', () => {
     )
   })
 
+  it('adds lookbook, client history, and SMS sort indexes for larger catalogs', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain(
+      'CREATE INDEX IF NOT EXISTS "nail_sets_featured_completed_idx" ON "nail_sets" USING btree ("featured_in_lookbook", "completed_at" DESC)',
+    )
+    expect(joined).toContain(
+      'CREATE INDEX IF NOT EXISTS "nail_sets_client_completed_idx" ON "nail_sets" USING btree ("client_id", "completed_at" DESC)',
+    )
+    expect(joined).toContain(
+      'CREATE INDEX IF NOT EXISTS "sms_messages_sent_at_idx" ON "sms_messages" USING btree ("sent_at" DESC)',
+    )
+  })
+
   it('clears leftover Acrylic techniques without dropping the production enum', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain(`UPDATE "nail_sets" SET "technique" = NULL WHERE "technique"::text = 'Acrylic'`)
