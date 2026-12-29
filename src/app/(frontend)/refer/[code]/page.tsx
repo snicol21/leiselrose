@@ -4,11 +4,10 @@ import { ReferralRequestForm } from '@/components/ReferralRequestForm'
 import { getFirstName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
 import { findReferrerByCode } from '@/lib/referrals'
+import { referralPreviewMetadata } from '@/lib/og-share'
 import {
   REFERRAL_INACTIVE_LINK_MESSAGE,
-  REFERRAL_INVITE_DESCRIPTION,
   referralInviteEyebrow,
-  referralInviteTitle,
 } from '@/lib/referral-share'
 
 export const dynamic = 'force-dynamic'
@@ -22,30 +21,7 @@ export async function generateMetadata({
   const payload = await getPayloadClient()
   const referrer = await findReferrerByCode(payload, code)
   const firstName = referrer ? getFirstName(referrer) : ''
-  if (!firstName) {
-    return {
-      title: 'Invite',
-      description: REFERRAL_INVITE_DESCRIPTION,
-      robots: { index: false, follow: false },
-    }
-  }
-
-  const title = referralInviteTitle(firstName)
-  return {
-    title,
-    description: REFERRAL_INVITE_DESCRIPTION,
-    robots: { index: false, follow: false },
-    openGraph: {
-      title,
-      description: REFERRAL_INVITE_DESCRIPTION,
-      type: 'website',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description: REFERRAL_INVITE_DESCRIPTION,
-    },
-  }
+  return referralPreviewMetadata(code, firstName)
 }
 
 export default async function ReferPage({ params }: { params: Promise<{ code: string }> }) {

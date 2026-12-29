@@ -9,8 +9,8 @@ import { formatDate } from '@/lib/analytics'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { nailTechniqueLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
+import { lookbookPreviewMetadata } from '@/lib/og-share'
 import { getPublicShareSet } from '@/lib/queries'
-import { SITE_NAME } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,30 +35,13 @@ export async function generateMetadata({ params, searchParams }: SharePageProps)
   }
 
   const description = [set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished nail set'
-  const ogImage = share
-    ? `/sets/${id}/opengraph-image?share=${encodeURIComponent(share)}`
-    : undefined
 
-  return {
+  return lookbookPreviewMetadata({
     title: set.title,
-    description: `${set.title} · ${description} · ${SITE_NAME}`,
-    openGraph: {
-      title: `${set.title} · ${SITE_NAME}`,
-      description,
-      url: sharePath(id, share),
-      type: 'website',
-      siteName: SITE_NAME,
-      ...(ogImage
-        ? { images: [{ url: ogImage, width: 1200, height: 630, alt: `${set.title} by ${SITE_NAME}` }] }
-        : {}),
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${set.title} · ${SITE_NAME}`,
-      description,
-      ...(ogImage ? { images: [ogImage] } : {}),
-    },
-  }
+    description,
+    url: sharePath(id, share),
+    ...(share ? { imagePath: `/og/sets/${id}?share=${encodeURIComponent(share)}` } : {}),
+  })
 }
 
 export default async function PublicShareSetPage({ params, searchParams }: SharePageProps) {

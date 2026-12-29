@@ -7,10 +7,20 @@ import { LoginForm } from '@/components/LoginForm'
 import { FormSkeleton } from '@/components/Skeleton'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
+import { invitationPreviewMetadata, isStudioReturnPath, studioPreviewMetadata } from '@/lib/og-share'
 
-export const metadata: Metadata = {
-  title: 'Sign in',
-  description: 'Sign in to Leisel Rose with a 6-digit code.',
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>
+}): Promise<Metadata> {
+  const { next } = await searchParams
+  if (isStudioReturnPath(next)) return studioPreviewMetadata(next || '/studio', '/og/studio')
+  return {
+    ...invitationPreviewMetadata('/login'),
+    title: 'Sign in',
+    description: 'Sign in to Leisel Rose with a 6-digit code.',
+  }
 }
 
 export default async function LoginPage() {
