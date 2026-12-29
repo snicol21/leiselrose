@@ -16,7 +16,8 @@ describe('passwordless login helpers', () => {
   it('uses WebOTP-friendly SMS copy and a 90-day session', () => {
     expect(loginCodeSmsBody('123456')).toContain('123456')
     expect(loginCodeSmsBody('123456')).toContain('@leiselrose.com #123456')
-    expect(inviteSmsBody('https://leiselrose.com/login')).toContain('Reply OK to get your sign-in link.')
+    expect(inviteSmsBody('https://leiselrose.com/login')).toContain('https://leiselrose.com/login')
+    expect(inviteSmsBody('https://leiselrose.com/login')).not.toMatch(/Reply OK/i)
     expect(SESSION_MAX_AGE_SECONDS).toBe(90 * 24 * 60 * 60)
   })
 
