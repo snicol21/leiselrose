@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import type { NailSet } from '@/payload-types'
 import { DEFAULT_AFTERCARE } from './constants'
+import { isVideoMedia } from './media'
 import {
   DEFAULT_HOMEPAGE_SPOTLIGHT,
   homepageSpotlightSeeAllHref,
@@ -22,19 +23,29 @@ import {
 
 export type { LookbookFilters }
 
+const LOOKBOOK_SET_LIMIT = 2000
+
+function lookbookCardPhotos(set: PublicLookbookSet): PublicLookbookSet {
+  if (set.photos.length <= 1) return set
+  const cover = set.photos[0]
+  const still = set.photos.find((photo) => !isVideoMedia(photo))
+  const photos = still && still !== cover ? [cover, still] : [cover]
+  return { ...set, photos }
+}
+
 export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<PublicLookbookSet[]> {
   const payload = await getPayloadClient()
   const result = await payload.find({
     collection: 'nail-sets',
     overrideAccess: true,
     depth: 1,
-    limit: 200,
+    limit: LOOKBOOK_SET_LIMIT,
     sort: '-completedAt',
     where: { featuredInLookbook: { equals: true } },
   })
 
   const sets = result.docs
-    .map((doc) => toPublicLookbookSet(doc as NailSet))
+    .map((doc) => lookbookCardPhotos(toPublicLookbookSet(doc as NailSet)))
     .filter((set) => set.photos.length > 0)
   return attachLookbookReactions(filterLookbookSets(sets, filters))
 }
