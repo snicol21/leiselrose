@@ -11,8 +11,8 @@ import { getCurrentUser } from '@/lib/auth'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { nailTechniqueLabel } from '@/lib/constants'
 import { shareImageUrl } from '@/lib/media'
+import { lookbookPreviewMetadata } from '@/lib/og-share'
 import { getPublicLookbookSet } from '@/lib/queries'
-import { SITE_NAME } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,22 +25,11 @@ export async function generateMetadata({
   const set = await getPublicLookbookSet(id)
   if (!set) return { title: 'Set not found' }
   const description = [set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished nail set'
-  return {
+  return lookbookPreviewMetadata({
     title: set.title,
-    description: `${set.title} · ${description} · ${SITE_NAME}`,
-    openGraph: {
-      title: `${set.title} · ${SITE_NAME}`,
-      description,
-      url: `/sets/${set.id}`,
-      type: 'website',
-      siteName: SITE_NAME,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${set.title} · ${SITE_NAME}`,
-      description,
-    },
-  }
+    description,
+    url: `/sets/${set.id}`,
+  })
 }
 
 export default async function LookbookDetailPage({

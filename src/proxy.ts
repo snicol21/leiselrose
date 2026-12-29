@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { applyPrivateNoStore, shouldApplyApiNoStore } from '@/lib/pwa-cache-headers'
 import { isRscRequest } from '@/lib/pwa-request-policy'
+import { isPreviewImagePath } from '@/lib/preview-path'
 import { SHARE_SEARCH_HEADER } from '@/lib/share-search'
 
 const PROTECTED_PREFIXES = ['/studio', '/my-nails']
@@ -32,7 +33,7 @@ function isLoginFlightRequest(request: NextRequest) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  if (needsAuth(pathname)) {
+  if (needsAuth(pathname) && !isPreviewImagePath(pathname)) {
     const token = request.cookies.get('payload-token')?.value
     if (!token) {
       const login = new URL('/login', request.url)
@@ -66,13 +67,17 @@ export async function proxy(request: NextRequest) {
   }
 
   const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-leisel-pathname', pathname)
   if (pathname === '/sets' || pathname.startsWith('/sets/')) {
     requestHeaders.set(SHARE_SEARCH_HEADER, request.nextUrl.search)
   }
   const response = NextResponse.next({
     request: { headers: requestHeaders },
   })
-  if (needsAuth(pathname) || shouldApplyApiNoStore(pathname) || pathname === '/login') {
+  if (
+    !isPreviewImagePath(pathname) &&
+    (needsAuth(pathname) || shouldApplyApiNoStore(pathname) || pathname === '/login')
+  ) {
     applyPrivateNoStore(response.headers)
   }
   return response
@@ -86,6 +91,10 @@ export const config = {
     '/my-nails',
     '/login',
     '/sets/:path*',
+    '/receipt/:path*',
+    '/invite/:path*',
+    '/refer/:path*',
+    '/lookbook/:path*',
     '/api/:path*',
   ],
 }

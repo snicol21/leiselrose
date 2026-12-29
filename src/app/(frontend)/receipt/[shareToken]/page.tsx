@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
@@ -5,13 +6,20 @@ import { ReceiptVenmoPay } from '@/components/ReceiptVenmoPay'
 import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { formatTagDisplayLabel, nailTechniqueLabel } from '@/lib/constants'
+import { receiptPreviewMetadata } from '@/lib/og-share'
 import { getPublicReceipt } from '@/lib/queries'
 import { VENMO_HANDLE } from '@/lib/venmo'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-  robots: { index: false, follow: false },
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ shareToken: string }>
+}): Promise<Metadata> {
+  const { shareToken } = await params
+  const receipt = await getPublicReceipt(shareToken)
+  return receiptPreviewMetadata(shareToken, receipt?.title)
 }
 
 export default async function ReceiptPage({
