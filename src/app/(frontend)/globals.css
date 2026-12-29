@@ -841,7 +841,6 @@ a.btn .btn-icon,
   max-width: 100%;
 }
 @media (max-width: 639px) {
-  .favorited-sets-strip,
   .pick-strip {
     width: calc(100% + (var(--gutter) * 2));
     max-width: none;
@@ -3382,6 +3381,18 @@ body.has-studio-nav .toast-stack,
   overflow-x: auto;
   overflow-y: hidden;
   padding-bottom: 6px;
+}
+/* Match the home carousels on phones: run edge to edge so cards keep their
+   rounded corners instead of being cut flat at the page margin. */
+@media (max-width: 639px) {
+  .favorited-sets-strip {
+    width: calc(100% + (var(--gutter) * 2));
+    max-width: none;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scroll-padding-inline-start: var(--gutter);
+    scroll-padding-inline-end: var(--gutter);
+  }
 }
 .favorited-set-card {
   display: grid;
