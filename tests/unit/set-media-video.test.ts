@@ -161,6 +161,8 @@ describe('SetMedia video playback', () => {
     expect(AUTO_PLAY_VIDEO).toContain('CLIP_STRICT_ROOT_MARGIN')
     expect(AUTO_PLAY_VIDEO).toContain('afterPageIdle')
     expect(AUTO_PLAY_VIDEO).toContain('enqueueClipDownload')
+    expect(AUTO_PLAY_VIDEO).toContain('startClipDownloadNow')
+    expect(AUTO_PLAY_VIDEO).toContain("beginDownload(constrained ? 'metadata' : 'auto', true)")
     expect(AUTO_PLAY_VIDEO).toContain('prefersConstrainedMediaNetwork')
     expect(AUTO_PLAY_VIDEO).toContain('video.play().catch(() => {})')
     expect(AUTO_PLAY_VIDEO).toContain('video.pause()')

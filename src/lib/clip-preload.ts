@@ -83,6 +83,11 @@ export function enqueueClipDownload(start: () => void): () => void {
   }
 }
 
+export function startClipDownloadNow(start: () => void) {
+  activeDownloads += 1
+  start()
+}
+
 export function releaseClipDownload() {
   if (activeDownloads > 0) activeDownloads -= 1
   pumpClipDownloads()

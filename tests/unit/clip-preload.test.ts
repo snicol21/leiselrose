@@ -12,6 +12,7 @@ import {
   prefersConstrainedMediaNetwork,
   releaseClipDownload,
   resetClipDownloadQueueForTests,
+  startClipDownloadNow,
 } from '../../src/lib/clip-preload'
 
 const ROOT = path.resolve(__dirname, '../..')
@@ -67,6 +68,11 @@ describe('clip preload helpers', () => {
     releaseClipDownload()
     expect(started).toEqual([0, 1, 2, 3, 4, 5])
     expect(clipDownloadQueueStateForTests()).toEqual({ activeDownloads: 4, waiting: 0 })
+    startClipDownloadNow(() => {
+      started.push(6)
+    })
+    expect(started).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(clipDownloadQueueStateForTests().activeDownloads).toBe(5)
   })
 
   it('lets lazy card photos start early and keeps first-screen cards eager', () => {
