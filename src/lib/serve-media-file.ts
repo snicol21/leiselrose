@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
+import { Readable } from 'node:stream'
 import {
   safeServedMediaContentType,
   sanitizeMediaFilename,
@@ -20,7 +21,7 @@ type MediaFileSource = {
   filename: string
   size: number
   contentType: string
-  read: (range?: { start: number; end: number } | null) => Promise<Buffer | null>
+  open: (range?: { start: number; end: number } | null) => Promise<ReadableStream<Uint8Array> | null>
 }
 
 function localFilePath(filename: string): string | null {
@@ -39,13 +40,9 @@ async function localMediaSource(filename: string): Promise<MediaFileSource | nul
       filename,
       size: info.size,
       contentType: safeServedMediaContentType(filename),
-      read: async (range) => {
+      open: async (range) => {
         const stream = createReadStream(filePath, range ? { start: range.start, end: range.end } : undefined)
-        const chunks: Buffer[] = []
-        for await (const chunk of stream) {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-        }
-        return Buffer.concat(chunks)
+        return Readable.toWeb(stream) as ReadableStream<Uint8Array>
       },
     }
   } catch {
@@ -66,12 +63,12 @@ async function blobMediaSource(filename: string): Promise<MediaFileSource | null
     filename,
     size,
     contentType,
-    read: async (range) => {
+    open: async (range) => {
       const headers = new Headers()
       if (range) headers.set('Range', `bytes=${range.start}-${range.end}`)
       const response = await fetch(objectUrl, { headers })
       if (!response.ok && response.status !== 206) return null
-      return Buffer.from(await response.arrayBuffer())
+      return response.body
     },
   }
 }
@@ -121,9 +118,9 @@ export async function serveMediaFile(request: Request, rawFilename: string): Pro
     return new Response(null, { status, headers })
   }
 
-  const body = await source.read(range)
+  const body = await source.open(range)
   if (!body) {
     return new Response(null, { status: 404, statusText: 'Not Found' })
   }
-  return new Response(new Uint8Array(body), { status, headers })
+  return new Response(body, { status, headers })
 }
