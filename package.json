@@ -15,6 +15,7 @@
     "check:dupes": "jscpd",
     "check:copy": "node scripts/check-copy.mjs",
     "check:hygiene": "pnpm check:deadcode && pnpm check:dupes && pnpm check:copy",
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
     "test": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "verify:pwa": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.pwa.config.ts",
