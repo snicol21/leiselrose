@@ -120,10 +120,9 @@ describe('hero calligraphy animation', () => {
       'html[data-logo-play] .lr-logo-hero.lr-logo-replay .lr-logo-img',
     )
     expect(GLOBALS).toContain('opacity: 0;')
-    expect(GLOBALS).toContain('@keyframes lr-logo-static-fallback')
-    expect(GLOBALS).toContain('animation: lr-logo-static-fallback 180ms ease 2.5s forwards;')
+    expect(GLOBALS).not.toContain('lr-logo-static-fallback')
     expect(GLOBALS).toContain(
-      'html[data-logo-play] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img',
+      'html[data-logo-fallback] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img',
     )
     expect(GLOBALS).toContain('.lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img')
     expect(GLOBALS).toContain('.lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img')
@@ -140,6 +139,13 @@ describe('hero calligraphy animation', () => {
     expect(PLAY_SCRIPT).toContain("setAttribute('data-logo-play','1')")
     expect(PLAY_SCRIPT).toContain("sessionStorage.getItem('lr-logo-calligraphy')!=='1'")
     expect(PLAY_SCRIPT).toContain("prefers-reduced-motion: reduce")
+    const delay = PLAY_SCRIPT.match(/data-logo-fallback','1'\)\}\},(\d+)\)/)
+    expect(delay).not.toBeNull()
+    expect(Number(delay![1])).toBeGreaterThanOrEqual(8000)
+    expect(PLAY_SCRIPT).toContain("getAttribute('data-logo-script')!=='1'")
+    expect(BLOOM_LOGO).toContain("setAttribute('data-logo-script', '1')")
+    expect(BLOOM_LOGO).toContain('window.clearTimeout(window.__lrLogoFallbackTimer)')
+    expect(BLOOM_LOGO).toContain('markLogoScriptLoaded()')
     expect(PLAY_SCRIPT).not.toContain('useServerInsertedHTML')
     expect(PLAY_SCRIPT.includes('\u2014')).toBe(false)
   })
