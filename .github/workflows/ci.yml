@@ -51,6 +51,8 @@ jobs:
       - run: pnpm seed:admins
       - run: pnpm seed:demo
       - run: pnpm build
+      - name: Bundle size budget
+        run: pnpm check:bundle
       - name: Unit and integration tests
         run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium

@@ -200,6 +200,7 @@ These checks encode recurring regressions:
 4. Locked brand artwork: `public/brand/leisel-rose-wordmark.png` and `public/icons/icon-512.png` exist and stay referenced from logo, layout, manifest, and home preload.
 5. Manifest `id` and `scope` stay `/` (`src/app/manifest.ts`).
 6. API JSON and auth redirects send `Cache-Control: private, no-store` (`src/lib/pwa-cache-headers.ts`, `src/proxy.ts`). Auth redirects also send `Vary: Cookie`.
+7. After `pnpm build`, `pnpm check:bundle` fails when `.next/static` JS exceeds the CI budget.
 
 Phone and standalone PWA use native document scrolling. The unit test fails if a page or page stylesheet adds `-webkit-overflow-scrolling: touch`. Lookbook to Home scroll restoration reads and writes `window.scrollY`. `src/lib/route-scroll.ts` binds `scrollTo` on the node or window so restoration cannot throw `Illegal invocation`.
 
@@ -215,4 +216,6 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Shared shell PRs verify 390x844 PWA shell and `/legal` jumps | This skill, blast-radius section, `pnpm verify:pwa` |
 | Manifest `id` and `scope` stay `/` | `src/app/manifest.ts` |
 | API JSON and auth redirects stay `private, no-store` | `src/lib/pwa-cache-headers.ts`, `tests/pwa/pwa-navigation.spec.ts` |
+| Built JS stays inside the CI bundle budget | `scripts/check-bundle-budget.mjs`, `pnpm check:bundle` |
+| Lookbook and set detail keep the shared public queries | `tests/unit/perf-guards.test.ts` |
 | Primary create CTAs, button hierarchy, search fields, and sentence case | [ui-consistency.md](./ui-consistency.md), `tests/unit/ui-consistency.test.ts` |

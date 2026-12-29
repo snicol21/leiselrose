@@ -19,6 +19,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 - Authenticated Studio, OTP, mutation, and permission proof uses `pnpm verify:integration` against a test database.
 - After `pnpm test`, leftover `SMS Test Client` rows can make `getByRole('link', { name: 'Test Client' })` match more than one client. Search with an exact name.
 - `/api/test/outbound` returns 404 unless `INTEGRATION_TEST_MODE=true` outside production.
+- Perf proof, when a PR touches media, lookbook queries, caching, or CI: `pnpm build` then `pnpm check:bundle`. Public lookbook and set detail should keep using `getPublicLookbook` and `getPublicLookbookSet`. Private `/studio` and `/my-nails` stay `private, no-store`. Lookbook cards page 24 at a time and still restore `window.scrollY`.
 
 ## Shared shell files
 
@@ -160,6 +161,7 @@ Preconditions: none for the empty catalog. Filters need at least one featured se
 - If more than 24 matching sets exist, tap the show-more button, open a set, then go back. Pass: the expanded count is still showing and `window.scrollY` restores. Fail: the list collapses to the first page or jumps to the top. Demo plus integration seed currently has fewer than 24 featured sets, so this control can be absent.
 - Open a card. Pass: `/lookbook/{id}`. Fail: stays on the list.
 - `GET /api/public/lookbook`. Pass: 200 JSON with no client email or phone. Fail: PII in the payload.
+- Perf: the public lookbook query is the shared `getPublicLookbook` helper. The grid still pages 24 cards and restores `window.scrollY` after a detail visit.
 - Seeded video set. Pass: `.lookbook-grid video` is muted and `playsinline`, poster is non-empty. `GET` the video URL with `Range: bytes=0-1` returns `206`, `Accept-Ranges: bytes`, and `X-Content-Type-Options: nosniff`. Fail: missing poster or Range ignored. Demo seed alone has no video.
 
 ## Gotchas
@@ -192,6 +194,7 @@ In-app lookbook detail with photos, heart, share, and floating back to the remem
 Preconditions: a featured set id from seed or `/api/public/lookbook`.
 
 - Open a valid id. Pass: `h1` is the set title and kicker `Lookbook set`. Fail: 404 for a featured set.
+- Perf: detail media uses card or full URLs with a poster on clips. Range `GET` of a clip returns `206`.
 - Open an invalid id. Pass: HTTP 404 and not-found UI with `This page is not here`. Fail: a blank or crashing page, or HTTP 200 with the not-found UI.
 - Go back to the list. Pass: returns to `/lookbook` and restores the saved query and `window.scrollY` when one exists. Fail: loses the list.
 - Tap a photo. Pass: viewer opens and can dismiss. Fail: photo is inert.
