@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server'
 import { getPayloadClient } from '@/lib/payload'
 import { optOutPhone } from '@/lib/sms'
-import { isStopMessage } from '@/lib/sms-templates'
+import { isStopMessage, isTapHintReply } from '@/lib/sms-templates'
 import twilio from 'twilio'
+import { buildOkReply, GENERIC_SMS_REPLY } from '@/lib/sms-inbound-reply'
 
 function twiml(message: string) {
   return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?><Response><Message>${message}</Message></Response>`, {
@@ -32,6 +33,21 @@ export async function POST(request: Request) {
   }
 
   if (!isStopMessage(body)) {
+    if (isTapHintReply(body)) {
+      try {
+        const payload = await getPayloadClient()
+        const reply = await buildOkReply(payload, from)
+        return twiml(
+          reply
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;'),
+        )
+      } catch (error) {
+        console.error('[sms] Could not build inbound OK reply', error)
+        return twiml(GENERIC_SMS_REPLY)
+      }
+    }
     return twiml('Leisel Rose studio received your message.')
   }
 

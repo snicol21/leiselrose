@@ -1,16 +1,25 @@
 import { STUDIO_NAME } from './constants'
 import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
-import { clientGreeting, welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
+import { clientGreeting, type WelcomeInviteCopyOpts } from './invite-status'
 import type { NamedPerson } from './names'
 import { VENMO_HANDLE } from './venmo'
 
-export function inviteSmsBody(inviteUrl: string, opts: WelcomeInviteCopyOpts = {}): string {
-  return welcomeInviteSmsBody({ ...opts, loginUrl: inviteUrl })
+// iPhones can show links from unsaved numbers as plain text until the person
+// replies, so texts that carry a link say how to make it tappable.
+const SMS_TAP_HINT = "Link not tappable? Reply OK."
+
+export function inviteSmsBody(_inviteUrl?: string, opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteSmsBody(opts)
 }
 
+// The first invite has no link. The client replies OK to receive the sign-in link.
 export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
-  return `${welcomeInviteMessage(opts)} Reply STOP to opt out.`
+  return `${clientGreeting(opts)} Leisel invited you to her website Leisel Rose, where you can see your nail sets, receipts, and friend invite link. Reply OK to get your sign-in link. Reply STOP to opt out.`
+}
+
+export function inviteLinkReplySmsBody(person: NamedPerson = {}): string {
+  return `${clientGreeting(person)} Here is your Leisel Rose sign-in link: ${appUrl('/login')} Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen.`
 }
 
 export function loginCodeSmsBody(code: string): string {
@@ -38,7 +47,7 @@ export function receiptSmsBody(
 ): string {
   const trimmedTitle = title?.trim()
   const setLabel = trimmedTitle ? `Your "${trimmedTitle}" set` : 'Your new set'
-  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.`
+  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. ${SMS_TAP_HINT} Reply STOP to opt out.`
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
@@ -46,4 +55,8 @@ const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'
 export function isStopMessage(body: string | null | undefined): boolean {
   const normalized = (body || '').trim().toUpperCase()
   return STOP_KEYWORDS.includes(normalized as (typeof STOP_KEYWORDS)[number])
+}
+
+export function isTapHintReply(body: string): boolean {
+  return /^\s*(ok|okay)[.!\s]*$/i.test(body)
 }
