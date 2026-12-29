@@ -3,6 +3,7 @@ import {
   PWA_SW_CACHE_CONTROL,
   apiPathNeedsPrivateCache,
 } from './pwa-request-policy'
+import { STUDIO_VCARD_PATH, studioVcardHeaders } from './studio-vcard'
 
 export function pwaConfigHeaders(): Array<{
   source: string
@@ -24,6 +25,10 @@ export function pwaConfigHeaders(): Array<{
     {
       source: '/offline.html',
       headers: [{ key: 'Cache-Control', value: PWA_SW_CACHE_CONTROL }],
+    },
+    {
+      source: STUDIO_VCARD_PATH,
+      headers: studioVcardHeaders(),
     },
     { source: '/api/auth/:path*', headers: noStore },
     { source: '/api/studio/:path*', headers: noStore },
