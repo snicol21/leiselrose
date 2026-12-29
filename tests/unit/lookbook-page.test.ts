@@ -140,4 +140,12 @@ describe('LookbookBrowser batching', () => {
     expect(html).toContain('1 of 2 sets')
     expect(html).toContain('Filters · 1')
   })
+
+  it('uses a secondary Clear filters button when filters match nothing', () => {
+    const html = renderBrowser([makeSet(1)], 'q=zzzz-no-match')
+    expect(html).toContain('No sets match those filters')
+    expect(html).toContain('Clear filters')
+    expect(html).toContain('class="btn btn-secondary"')
+    expect(html).not.toContain('class="btn btn-primary"')
+  })
 })

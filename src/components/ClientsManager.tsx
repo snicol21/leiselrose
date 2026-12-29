@@ -438,7 +438,7 @@ export function ClientsManager({
                   />
                 </div>
                 <button
-                  className="btn btn-primary client-card-invite"
+                  className="btn btn-secondary client-card-invite"
                   type="button"
                   disabled={sendingId != null || !canSendWelcome}
                   title={canSendWelcome ? undefined : WELCOME_INVITE_CONTACT_HINT}

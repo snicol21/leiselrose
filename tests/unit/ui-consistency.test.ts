@@ -33,6 +33,8 @@ const ADMINS = read('src/components/AdminsManager.tsx')
 const STUDIO_HOME = read('src/app/(frontend)/studio/(index)/page.tsx')
 const CLIENT_HISTORY = read('src/app/(frontend)/studio/clients/[id]/(history)/page.tsx')
 const LOG_SET_FORM = read('src/components/LogSetForm.tsx')
+const EDIT_SET_FORM = read('src/components/EditSetForm.tsx')
+const STICKY_SAVE_BAR = read('src/components/StickySaveBar.tsx')
 const LOOKBOOK = read('src/components/LookbookBrowser.tsx')
 const SEARCH_FIELD = read('src/components/SearchField.tsx')
 const SMS_PAGE = read('src/app/(frontend)/studio/sms/page.tsx')
@@ -74,9 +76,56 @@ describe('UI consistency rules', () => {
     expect(STUDIO_HOME).toContain('+ Add set')
     expect(CLIENT_HISTORY).toContain('+ Add set')
     expect(LOG_SET_FORM).toContain("'Save set'")
+    expect(LOG_SET_FORM).toContain('saveLabel="Save set"')
+    expect(EDIT_SET_FORM).toContain("{pending ? 'Saving...' : 'Save changes'}")
+    expect(EDIT_SET_FORM).not.toContain('saveLabel=')
+    expect(STICKY_SAVE_BAR).toContain("saveLabel = 'Save changes'")
     expect(CLIENTS).not.toContain('Log ')
     expect(SETS).not.toContain('Log set')
     expect(APPOINTMENTS).not.toContain('Log ')
+  })
+
+  it('keeps supporting actions secondary so each view has one filled primary', () => {
+    expect(LOOKBOOK).toContain('Clear filters')
+    expect(LOOKBOOK).toMatch(/className="btn btn-secondary"[\s\S]*Clear filters/)
+    expect(LOOKBOOK).not.toMatch(/className="btn btn-primary"[\s\S]*Clear filters/)
+    expect(CLIENTS).toContain('btn btn-secondary client-card-invite')
+    expect(CLIENTS).not.toContain('btn btn-primary client-card-invite')
+    expect(CLIENTS).toContain("'Enable & send welcome invite'")
+    expect(CLIENTS).toContain("'Resend invite'")
+
+    const clientsHtml = renderToStaticMarkup(
+      createElement(ClientsManager, {
+        clients: [
+          {
+            id: 11,
+            displayName: 'Ada Lovelace',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            phone: '+15555550111',
+            email: 'ada@example.com',
+            welcomeSentAt: null,
+          },
+          {
+            id: 12,
+            displayName: 'Grace Hopper',
+            firstName: 'Grace',
+            lastName: 'Hopper',
+            phone: '+15555550112',
+            email: 'grace@example.com',
+            welcomeSentAt: '2026-12-20T12:00:00.000Z',
+          },
+        ],
+        loaded: true,
+      }),
+    )
+    expect(clientsHtml).toContain('+ Add client')
+    expect(clientsHtml).toContain('class="btn studio-create-cta disclosure-toggle btn-primary"')
+    expect(clientsHtml).toContain('Enable &amp; send welcome invite')
+    expect(clientsHtml).toContain('Resend invite')
+    expect(clientsHtml).toContain('class="btn btn-secondary client-card-invite"')
+    expect(clientsHtml).not.toContain('class="btn btn-primary client-card-invite"')
+    expect(clientsHtml.match(/btn-primary/g)?.length).toBe(1)
   })
 
   it('places create CTAs under search and shares the search field treatment', () => {
@@ -163,5 +212,26 @@ describe('UI consistency rules', () => {
     expect(read('src/components/EditSetForm.tsx')).toContain('btn btn-danger')
     expect(ACTIVITY).toContain('btn btn-ghost activity-load-more')
     expect(ACTIVITY).not.toContain('btn btn-primary activity-load-more')
+  })
+
+  it('styles native checkboxes and radios from one shared globals rule', () => {
+    expect(GLOBALS).toContain("input[type='checkbox']")
+    expect(GLOBALS).toContain("input[type='radio']")
+    expect(GLOBALS).toContain('appearance: none')
+    expect(GLOBALS).toContain('-webkit-appearance: none')
+    expect(GLOBALS).toContain('width: 22px')
+    expect(GLOBALS).toContain('border-radius: 6px')
+    expect(GLOBALS).toContain('border: 1.5px solid rgba(255, 255, 255, 0.35)')
+    expect(GLOBALS).toContain('background-color: #0b0a0c')
+    expect(GLOBALS).toContain("input[type='checkbox']:checked")
+    expect(GLOBALS).toContain('background-color: #f4b2a1')
+    expect(GLOBALS).toContain("input[type='checkbox']:focus-visible")
+    expect(GLOBALS).toContain("input[type='checkbox']:disabled")
+    expect(GLOBALS).toContain("input[type='radio']:checked")
+    expect(GLOBALS).toContain('border-radius: 50%')
+    expect(GLOBALS.indexOf("input[type='checkbox'],")).toBeGreaterThan(
+      GLOBALS.indexOf('padding: 10px 14px'),
+    )
+    expect(GLOBALS).toContain('label { min-height: var(--tap); display: inline-flex; align-items: center; gap: 10px; }')
   })
 })
