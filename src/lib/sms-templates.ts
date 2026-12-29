@@ -1,21 +1,19 @@
 import { STUDIO_NAME } from './constants'
 import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
-import { clientGreeting, type WelcomeInviteCopyOpts } from './invite-status'
+import { clientGreeting, welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
 import type { NamedPerson } from './names'
 import { VENMO_HANDLE } from './venmo'
 
-// iPhones can show links from unsaved numbers as plain text until the person
-// replies, so texts that carry a link say how to make it tappable.
-const SMS_TAP_HINT = "Link not tappable? Reply OK."
-
-export function inviteSmsBody(_inviteUrl?: string, opts: WelcomeInviteCopyOpts = {}): string {
-  return welcomeInviteSmsBody(opts)
+export function inviteSmsBody(inviteUrl?: string, opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteSmsBody({
+    ...opts,
+    loginUrl: opts.loginUrl || inviteUrl,
+  })
 }
 
-// The first invite has no link. The client replies OK to receive the sign-in link.
 export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
-  return `${clientGreeting(opts)} Leisel invited you to her website Leisel Rose, where you can see your nail sets, receipts, and friend invite link. Reply OK to get your sign-in link. Reply STOP to opt out.`
+  return welcomeInviteMessage(opts)
 }
 
 export function inviteLinkReplySmsBody(person: NamedPerson = {}): string {
@@ -47,7 +45,7 @@ export function receiptSmsBody(
 ): string {
   const trimmedTitle = title?.trim()
   const setLabel = trimmedTitle ? `Your "${trimmedTitle}" set` : 'Your new set'
-  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. ${SMS_TAP_HINT} Reply STOP to opt out.`
+  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.`
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
