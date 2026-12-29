@@ -21,7 +21,11 @@ import {
 import { STROKE_CUES } from '../../src/lib/logo-paint'
 import { LOGO_LEAVES, LOGO_ROSEBUD, LOGO_STROKES, LOGO_VIEWBOX } from '../../src/components/logoWritePaths'
 
-const GLOBALS = readFileSync(path.join(path.resolve(__dirname, '../..'), 'src/app/(frontend)/globals.css'), 'utf8')
+const ROOT = path.resolve(__dirname, '../..')
+const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+const LAYOUT = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
+const PLAY_SCRIPT = readFileSync(path.join(ROOT, 'src/components/LogoPlayScript.tsx'), 'utf8')
+const BLOOM_LOGO = readFileSync(path.join(ROOT, 'src/components/BloomLogo.tsx'), 'utf8')
 
 describe('hero calligraphy animation', () => {
   it('writes letters first, then vine and rosebud, then settles on the original artwork', () => {
@@ -111,13 +115,40 @@ describe('hero calligraphy animation', () => {
     expect(letterCues[letterCues.length - 1].end).toBeLessThan(LOGO_WRITE_END_MS)
   })
 
-  it('keeps the static hero wordmark visible until calligraphy writing starts', () => {
+  it('hides the hero wordmark from first paint until calligraphy writing starts', () => {
     expect(GLOBALS).toContain(
-      'html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img',
+      'html[data-logo-play] .lr-logo-hero.lr-logo-replay .lr-logo-img',
     )
-    expect(GLOBALS).not.toContain(
-      'html[data-logo-play] .lr-logo-hero.lr-logo-replay:not(.is-writing) .lr-logo-img',
+    expect(GLOBALS).toContain('opacity: 0;')
+    expect(GLOBALS).toContain('@keyframes lr-logo-static-fallback')
+    expect(GLOBALS).toContain('animation: lr-logo-static-fallback 180ms ease 2.5s forwards;')
+    expect(GLOBALS).toContain(
+      'html[data-logo-play] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img',
+    )
+    expect(GLOBALS).toContain('.lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img')
+    expect(GLOBALS).toContain('.lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img')
+    expect(GLOBALS).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*html\[data-logo-play\] \.lr-logo-hero\.lr-logo-replay \.lr-logo-img \{\s*opacity: 1;\s*animation: none;/,
     )
     expect(GLOBALS.includes('\u2014')).toBe(false)
+  })
+
+  it('sets data-logo-play from a blocking head script before the hero paints', () => {
+    expect(LAYOUT).toContain('<head>')
+    expect(LAYOUT).toContain('<LogoPlayScript />')
+    expect(LAYOUT.indexOf('<LogoPlayScript />')).toBeLessThan(LAYOUT.indexOf('<body'))
+    expect(PLAY_SCRIPT).toContain("setAttribute('data-logo-play','1')")
+    expect(PLAY_SCRIPT).toContain("sessionStorage.getItem('lr-logo-calligraphy')!=='1'")
+    expect(PLAY_SCRIPT).toContain("prefers-reduced-motion: reduce")
+    expect(PLAY_SCRIPT).not.toContain('useServerInsertedHTML')
+    expect(PLAY_SCRIPT.includes('\u2014')).toBe(false)
+  })
+
+  it('keeps the static hero image mounted for layout space and reasserts play before paint', () => {
+    expect(BLOOM_LOGO).toContain('<StaticWordmark />')
+    expect(BLOOM_LOGO).toContain('useLayoutEffect')
+    expect(BLOOM_LOGO).toContain("className=\"lr-logo-img\"")
+    expect(BLOOM_LOGO).toContain('is-settled')
+    expect(BLOOM_LOGO.includes('\u2014')).toBe(false)
   })
 })

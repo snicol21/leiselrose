@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   LOGO_ANIMATION_MS,
   LOGO_SESSION_KEY,
@@ -76,8 +76,18 @@ export function BloomLogo() {
     setMode('animate')
   }, [])
 
+  useLayoutEffect(() => {
+    // Read the live client decision. Hydration still reports the server snapshot
+    // as false, and clearing data-logo-play here would flash the static wordmark.
+    if (!decidePlay()) {
+      document.documentElement.removeAttribute('data-logo-play')
+      return
+    }
+    document.documentElement.setAttribute('data-logo-play', '1')
+  }, [])
+
   useEffect(() => {
-    if (!shouldPlay) {
+    if (!decidePlay()) {
       document.documentElement.removeAttribute('data-logo-play')
       return
     }
@@ -100,7 +110,7 @@ export function BloomLogo() {
     return () => {
       cancelled = true
     }
-  }, [shouldPlay, startAnimation])
+  }, [startAnimation])
 
   useEffect(() => {
     return () => {
@@ -153,6 +163,7 @@ export function BloomLogo() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (modeRef.current === 'animate' && elapsedRef.current < LOGO_SETTLE_MS) return
     setForcePlay(true)
+    document.documentElement.setAttribute('data-logo-play', '1')
     if (!assetsRef.current) {
       loadLogoArtwork()
         .then(({ layers, master }) => {
@@ -161,6 +172,7 @@ export function BloomLogo() {
           startAnimation()
         })
         .catch(() => {
+          document.documentElement.removeAttribute('data-logo-play')
           modeRef.current = 'static'
           setMode('static')
         })
@@ -170,36 +182,28 @@ export function BloomLogo() {
   }
 
   const showCanvas = play && ready && (mode === 'animate' || mode === 'settled')
-  if (!showCanvas) {
-    return (
-      <button
-        ref={buttonRef}
-        type="button"
-        className={`lr-logo lr-logo-hero lr-logo-replay${shouldPlay && mode === 'pending' ? ' is-pending' : ''}`}
-        onClick={replay}
-        aria-label="Leisel Rose"
-      >
-        <StaticWordmark />
-      </button>
-    )
-  }
+  const writing = showCanvas && mode === 'animate'
+  const settled = showCanvas && mode === 'settled'
 
   return (
     <button
       ref={buttonRef}
       type="button"
-      className={`lr-logo lr-logo-hero lr-logo-replay${mode === 'animate' ? ' is-writing' : ''}`}
+      className={`lr-logo lr-logo-hero lr-logo-replay${writing ? ' is-writing' : ''}${settled ? ' is-settled' : ''}${play && mode === 'pending' ? ' is-pending' : ''}`}
       onClick={replay}
       aria-label="Leisel Rose"
-      data-logo-phase={mode === 'settled' ? 'settled' : 'write'}
+      data-logo-phase={writing ? 'write' : settled ? 'settled' : undefined}
     >
-      <canvas
-        ref={canvasRef}
-        className="lr-logo-stage"
-        width={LOGO_WIDTH}
-        height={LOGO_HEIGHT}
-        aria-hidden="true"
-      />
+      <StaticWordmark />
+      {showCanvas ? (
+        <canvas
+          ref={canvasRef}
+          className="lr-logo-stage"
+          width={LOGO_WIDTH}
+          height={LOGO_HEIGHT}
+          aria-hidden="true"
+        />
+      ) : null}
     </button>
   )
 }
