@@ -60,7 +60,7 @@ const MEDIA_FILE_CDN_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 // uncached at the CDN.
 const RANDOM_SUFFIX_FILENAME = /^[A-Za-z0-9_-]{20,}__/
 
-export function mediaFilenameIsUnguessable(filename?: string | null): boolean {
+function mediaFilenameIsUnguessable(filename?: string | null): boolean {
   const value = String(filename || '')
     .split('?')[0]
     ?.split('#')[0]
