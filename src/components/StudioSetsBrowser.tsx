@@ -14,7 +14,7 @@ import { nailTechniqueLabel } from '@/lib/constants'
 import { listVisibleCountStorageKey, studioSetsListScope } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { shareImageUrl } from '@/lib/media'
-import { sortMostLoved } from '@/lib/set-reactions'
+import { sortMostLoved } from '@/lib/set-reaction-sort'
 import {
   SETS_PAGE_SIZE,
   nextStudioSetsVisibleCount,

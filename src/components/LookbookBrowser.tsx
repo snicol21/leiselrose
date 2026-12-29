@@ -39,7 +39,7 @@ import {
   lookbookVisibleSlice,
   nextLookbookVisibleCount,
 } from '@/lib/lookbook-page'
-import { sortMostLoved } from '@/lib/set-reactions'
+import { sortMostLoved } from '@/lib/set-reaction-sort'
 import { lookbookFilterPanelState } from '@/lib/surface-transition'
 import type { PublicLookbookSet } from '@/lib/privacy'
 

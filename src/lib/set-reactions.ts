@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { isStaff } from './access'
+export {
+  getMostLovedSets,
+  publicHeartCountLabel,
+  sortMostLoved,
+} from './set-reaction-sort'
 
 export const VISITOR_COOKIE = 'lr_visitor_id'
 const VISITOR_MAX_AGE_SECONDS = 365 * 24 * 60 * 60
@@ -44,10 +49,6 @@ export type ReactionStore = {
   countReactions(setId: number): Promise<number>
 }
 
-export type HeartedSetSortable = {
-  heartCount?: number | null
-  completedAt?: string | null
-}
 
 export function isVisitorId(value: string | null | undefined): value is string {
   return Boolean(value && VISITOR_ID_PATTERN.test(value))
@@ -110,19 +111,6 @@ export function canReactToSet(
   return set.clientId === user.id
 }
 
-export function sortMostLoved<T extends HeartedSetSortable>(sets: T[]): T[] {
-  return [...sets].sort((a, b) => {
-    const countDiff = (b.heartCount || 0) - (a.heartCount || 0)
-    if (countDiff) return countDiff
-    return new Date(b.completedAt || 0).getTime() - new Date(a.completedAt || 0).getTime()
-  })
-}
-
-export function getMostLovedSets<T extends HeartedSetSortable>(sets: T[], limit = 8): T[] {
-  const loved = sets.filter((set) => (set.heartCount || 0) >= 1)
-  return sortMostLoved(loved).slice(0, Math.max(0, limit))
-}
-
 export function formatLovedBy(clientNames: string[], visitorCount: number): string {
   const names = clientNames.map((name) => name.trim()).filter(Boolean)
   const visitors = Math.max(0, visitorCount)
@@ -139,10 +127,6 @@ export function formatLovedBy(clientNames: string[], visitorCount: number): stri
   }
   if (names.length === 1) return `Loved by ${names[0]} and ${visitorLabel}`
   return `Loved by ${names.join(', ')}, and ${visitorLabel}`
-}
-
-export function publicHeartCountLabel(count: number): string | null {
-  return count >= 1 ? String(count) : null
 }
 
 export function studioHeartedByLabel(

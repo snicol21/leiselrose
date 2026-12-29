@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type MouseEvent, type PointerEvent } from 'react'
-import { publicHeartCountLabel } from '@/lib/set-reactions'
+import { publicHeartCountLabel } from '@/lib/set-reaction-sort'
 
 type HeartButtonProps = {
   setId: string | number
