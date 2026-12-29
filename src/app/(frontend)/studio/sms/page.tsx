@@ -51,6 +51,11 @@ export default async function StudioSmsPage({
     <>
       <h1 className="page-title">SMS activity log</h1>
       <p className="lede">Every outbound text is logged here for studio admins.</p>
+      <p>
+        <Link className="btn btn-ghost" href="/studio/sms/test">
+          Send me a test text
+        </Link>
+      </p>
       <div className="studio-list-toolbar">
         <StudioSmsSearch query={feed.query} />
       </div>

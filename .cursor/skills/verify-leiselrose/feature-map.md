@@ -747,10 +747,42 @@ Preconditions: staff session.
 - Open `?page=0` or an out-of-range page. Pass: redirect to a canonical `/studio/sms` URL. Fail: crash or blank pager.
 - Filter to zero matches. Pass: `No matching texts` and a link back to `/studio/sms`. Fail: empty unexplained list.
 - Non-staff `GET /api/studio/sms`. Pass: 401. Fail: 200.
+- `Send me a test text` opens `/studio/sms/test`.
 
 ## Gotchas
 
 - Failed sends use `is-failed` styling.
+
+---
+
+# `/studio/sms/test`
+
+Admin self-test for client SMS templates.
+
+## Sub-features
+
+- `sms-test`: heading `Send me a test text` and four send actions
+- `sms-test-self`: confirmation `Sent to (801) 554-3307` using the signed-in admin phone
+- `sms-test-gate`: non-staff cannot send
+
+## How to get to it (user POV)
+
+- Studio More menu `SMS`, then `Send me a test text`
+- Open `/studio/sms/test`
+
+## Driving it with verify-leiselrose
+
+Preconditions: staff session with a phone on file. Do not send a live SMS.
+
+- Open `/studio/sms`. Pass: link `Send me a test text` to `/studio/sms/test`. Fail: missing entry.
+- Open `/studio/sms/test`. Pass: heading `Send me a test text` and buttons `Send welcome invite`, `Send receipt`, `Send sign-in link`, `Send appointment reminder`. Fail: missing templates.
+- Non-staff `POST /api/studio/sms/test`. Pass: 401. Fail: 200.
+- With Twilio unset or `SMS_DRY_RUN=true`, send one template. Pass: `Sent to` plus the admin phone in US format. Fail: a send to any other number, or a mutated invite or opt-in state.
+
+## Gotchas
+
+- Test sends go only to the signed-in admin phone on file.
+- Welcome invite uses the same MMS vCard as production, with plain SMS fallback.
 
 ---
 
