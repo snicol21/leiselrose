@@ -17,7 +17,7 @@ export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
 }
 
 export function inviteLinkReplySmsBody(person: NamedPerson = {}): string {
-  return `${clientGreeting(person)} Here is your Leisel Rose sign-in link: ${appUrl('/login')} Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen.`
+  return `${clientGreeting(person)} Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Here is your Leisel Rose sign-in link: ${appUrl('/login')}`
 }
 
 export function loginCodeSmsBody(code: string): string {
@@ -45,7 +45,7 @@ export function receiptSmsBody(
 ): string {
   const trimmedTitle = title?.trim()
   const setLabel = trimmedTitle ? `Your "${trimmedTitle}" set` : 'Your new set'
-  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.`
+  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out. View your photos and receipt: ${appUrl(`/receipt/${shareToken}`)}`
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const

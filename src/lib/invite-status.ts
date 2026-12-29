@@ -52,5 +52,5 @@ function welcomeInviteLoginUrl(loginUrl?: string | null): string {
 export function welcomeInviteMessage(opts: WelcomeInviteCopyOpts = {}): string {
   const greeting = clientGreeting(opts)
   const loginUrl = welcomeInviteLoginUrl(opts.loginUrl)
-  return `${greeting} Leisel invited you to her website Leisel Rose. See your nail sets, receipts, and friend invite link anytime at ${loginUrl} using this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out.`
+  return `${greeting} Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. ${loginUrl}`
 }

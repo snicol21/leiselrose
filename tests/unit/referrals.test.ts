@@ -161,6 +161,13 @@ describe('referral admin SMS', () => {
     ).toBe(
       'Hi Leisel! Sarah Lane referred Maya Chen to Leisel Rose. Review it in Studio: https://leiselrose.com/studio/clients',
     )
+    expect(
+      referralAdminSmsBody({
+        admin: { firstName: 'Leisel' },
+        referrerName: 'Sarah Lane',
+        friendName: 'Maya Chen',
+      }).endsWith('https://leiselrose.com/studio/clients'),
+    ).toBe(true)
   })
 
   it('falls back to a blank greeting and never includes a free-text note', () => {
