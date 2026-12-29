@@ -841,6 +841,7 @@ a.btn .btn-icon,
   max-width: 100%;
 }
 @media (max-width: 639px) {
+  .favorited-sets-strip,
   .pick-strip {
     width: calc(100% + (var(--gutter) * 2));
     max-width: none;
