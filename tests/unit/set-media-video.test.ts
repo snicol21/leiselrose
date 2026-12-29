@@ -85,6 +85,23 @@ describe('SetMedia video playback', () => {
     expect(html).toContain('video-badge')
   })
 
+  it('plays the compressed rendition inline and keeps the original as fallback', () => {
+    const html = renderToStaticMarkup(
+      createElement(SetMedia, {
+        media: {
+          ...clip,
+          renditionUrl: '/media/shine-rendition.mp4',
+        },
+        className: 'card-photo',
+        display: 'card',
+      }),
+    )
+    expect(SET_MEDIA).toContain('videoInlinePlaybackUrl(media)')
+    expect(SET_MEDIA).toContain('fallbackSrc={fallbackSrc}')
+    expect(html).toContain('preload="none"')
+    expect(html).not.toContain('src="/media/shine.mp4#t=0.001"')
+  })
+
   it('autoplays muted looping card clips with a still poster fallback', () => {
     const html = renderToStaticMarkup(
       createElement(SetMedia, {
@@ -126,12 +143,12 @@ describe('SetMedia video playback', () => {
 
   it('uses AutoPlayVideo and delays clip bytes until the video is in view', () => {
     expect(SET_MEDIA).toContain("from './AutoPlayVideo'")
-    expect(SET_MEDIA).toContain('videoPreviewSrc(media.url)')
+    expect(SET_MEDIA).toContain('videoInlinePlaybackUrl(media)')
     expect(SET_MEDIA).toContain("playback === 'auto' || display !== 'thumb'")
     expect(SET_MEDIA).toContain('poster={poster || undefined}')
     expect(SET_MEDIA).toContain('blurDataURL={media.blurDataURL}')
     expect(AUTO_PLAY_VIDEO).toContain("preload={resolvedSrc ? 'metadata' : 'none'}")
-    expect(AUTO_PLAY_VIDEO).toContain('setActiveSrc(src)')
+    expect(AUTO_PLAY_VIDEO).toContain('setActiveSrc(playbackSrc)')
   })
 
   it('mutes the DOM node and plays only while the clip is visible', () => {

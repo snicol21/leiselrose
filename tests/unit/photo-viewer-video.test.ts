@@ -14,6 +14,7 @@ describe('PhotoViewer clip playback', () => {
     expect(PHOTO_VIEWER).toContain("from '@/lib/media'")
     expect(PHOTO_VIEWER).toContain('videoPreviewSrc')
     expect(PHOTO_VIEWER).toContain('src={videoPreviewSrc(item.url)}')
+    expect(PHOTO_VIEWER).not.toContain('renditionUrl')
     expect(PHOTO_VIEWER).toContain('poster={videoPosterUrl(item) || undefined}')
     expect(PHOTO_VIEWER).toContain('autoPlay={active}')
     expect(PHOTO_VIEWER).toContain('controls={active}')

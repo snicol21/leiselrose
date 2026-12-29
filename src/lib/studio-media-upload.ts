@@ -1,6 +1,8 @@
 import { del } from '@vercel/blob'
 import type { Payload, PayloadRequest } from 'payload'
 import { isVideoMedia, mimeTypeFromUpload, validateStudioMediaFile, videoPosterUrl, type MediaLike } from './media'
+import { MEDIA_PLACEHOLDER_CONTEXT_KEY } from './media-placeholder'
+import { MEDIA_RENDITION_CONTEXT_KEY } from './video-rendition'
 import {
   isTrustedStudioBlobUrl,
   studioBlobReadWriteToken,
@@ -61,6 +63,10 @@ export async function attachPosterToVideoMedia(
     id: video.id,
     overrideAccess: true,
     req,
+    context: {
+      [MEDIA_PLACEHOLDER_CONTEXT_KEY]: true,
+      [MEDIA_RENDITION_CONTEXT_KEY]: true,
+    },
     data: { sizes },
   })) as Media
 }

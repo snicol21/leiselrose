@@ -12,6 +12,7 @@ function muteInline(video: HTMLVideoElement) {
 
 export function AutoPlayVideo({
   src,
+  fallbackSrc,
   poster,
   className,
   ariaLabel,
@@ -23,6 +24,7 @@ export function AutoPlayVideo({
   badge,
 }: {
   src?: string
+  fallbackSrc?: string
   poster?: string
   className?: string
   ariaLabel?: string
@@ -37,40 +39,59 @@ export function AutoPlayVideo({
   const visibleRef = useRef(false)
   const [readySrc, setReadySrc] = useState<string | null>(null)
   const [activeSrc, setActiveSrc] = useState<string | undefined>(undefined)
-  const resolvedSrc = autoPlay ? activeSrc : src
-  const ready = Boolean(src && readySrc === src)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const [seenSrc, setSeenSrc] = useState(src)
+  if (src !== seenSrc) {
+    setSeenSrc(src)
+    setFailedSrc(null)
+  }
+  const playbackSrc = failedSrc && fallbackSrc ? fallbackSrc : src
+  const resolvedSrc = autoPlay ? activeSrc : playbackSrc
+  const ready = Boolean(playbackSrc && readySrc === playbackSrc)
 
   useLayoutEffect(() => {
     const video = videoRef.current
     if (!video) return
 
     muteInline(video)
-    if (src && video.readyState >= 2) setReadySrc(src)
+    if (playbackSrc && video.readyState >= 2) setReadySrc(playbackSrc)
 
     const markReady = () => {
-      if (src) setReadySrc(src)
+      if (playbackSrc) setReadySrc(playbackSrc)
       if (autoPlay && visibleRef.current && !prefersReducedMotion() && video.getAttribute('src')) {
         muteInline(video)
         void video.play().catch(() => {})
       }
     }
+    const useFallback = () => {
+      if (!fallbackSrc || !src || fallbackSrc === src) return
+      setFailedSrc(src)
+      if (autoPlay) setActiveSrc(fallbackSrc)
+      video.setAttribute('src', fallbackSrc)
+      muteInline(video)
+      if (autoPlay && visibleRef.current && !prefersReducedMotion()) {
+        void video.play().catch(() => {})
+      }
+    }
     video.addEventListener('loadeddata', markReady)
     video.addEventListener('canplay', markReady)
+    video.addEventListener('error', useFallback)
 
     if (!autoPlay || prefersReducedMotion()) {
       video.pause()
       return () => {
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
+        video.removeEventListener('error', useFallback)
       }
     }
 
     const playMuted = () => {
       visibleRef.current = true
       muteInline(video)
-      if (src) {
-        if (video.getAttribute('src') !== src) video.setAttribute('src', src)
-        setActiveSrc(src)
+      if (playbackSrc) {
+        if (video.getAttribute('src') !== playbackSrc) video.setAttribute('src', playbackSrc)
+        setActiveSrc(playbackSrc)
       }
       void video.play().catch(() => {})
     }
@@ -80,6 +101,7 @@ export function AutoPlayVideo({
       return () => {
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
+        video.removeEventListener('error', useFallback)
       }
     }
 
@@ -98,8 +120,9 @@ export function AutoPlayVideo({
       observer.disconnect()
       video.removeEventListener('loadeddata', markReady)
       video.removeEventListener('canplay', markReady)
+      video.removeEventListener('error', useFallback)
     }
-  }, [autoPlay, src])
+  }, [autoPlay, fallbackSrc, playbackSrc, src])
 
   return (
     <BlurUpFrame

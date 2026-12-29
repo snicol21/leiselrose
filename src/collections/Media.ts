@@ -1,7 +1,12 @@
 import type { CollectionConfig } from 'payload'
 import { staffOnlyAccess } from '../lib/access'
-import { ensureMediaPlaceholder } from '../lib/ensure-media-placeholder'
-import { MEDIA_PLACEHOLDER_CONTEXT_KEY } from '../lib/media-placeholder'
+import {
+  MEDIA_FILE_REPLACED_CONTEXT_KEY,
+  clearedMediaDerivativeFields,
+  ensureMediaDerivatives,
+  mediaFileWasReplaced,
+  shouldSkipMediaDerivativeHooks,
+} from '../lib/media-derivatives'
 import type { Media as MediaDoc } from '../payload-types'
 
 const SAFE_MEDIA_MIME_TYPES = [
@@ -77,21 +82,80 @@ export const Media: CollectionConfig = {
         description: 'Fallback fill color sampled from the photo or clip poster.',
       },
     },
+    {
+      name: 'renditionUrl',
+      type: 'text',
+      admin: {
+        readOnly: true,
+        description: 'Phone-sized clip used for inline Lookbook and card playback.',
+      },
+    },
+    {
+      name: 'renditionFilename',
+      type: 'text',
+      admin: {
+        readOnly: true,
+        description: 'Stored filename of the compressed clip rendition.',
+      },
+    },
+    {
+      name: 'renditionFilesize',
+      type: 'number',
+      admin: {
+        readOnly: true,
+        description: 'Byte size of the compressed clip rendition.',
+      },
+    },
+    {
+      name: 'renditionWidth',
+      type: 'number',
+      admin: {
+        readOnly: true,
+        description: 'Pixel width of the compressed clip rendition.',
+      },
+    },
+    {
+      name: 'renditionHeight',
+      type: 'number',
+      admin: {
+        readOnly: true,
+        description: 'Pixel height of the compressed clip rendition.',
+      },
+    },
+    {
+      name: 'renditionSkipped',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        readOnly: true,
+        description: 'True when a rendition was not at least 30 percent smaller than the original.',
+      },
+    },
   ],
   hooks: {
+    beforeChange: [
+      ({ data, req, operation, originalDoc }) => {
+        if (shouldSkipMediaDerivativeHooks(req.context)) return data
+        const replaced =
+          operation === 'create' ||
+          mediaFileWasReplaced(originalDoc as MediaDoc | undefined, { ...originalDoc, ...data } as MediaDoc, {
+            hasUpload: Boolean(req.file),
+          })
+        if (operation === 'update' && replaced) {
+          req.context[MEDIA_FILE_REPLACED_CONTEXT_KEY] = true
+          return {
+            ...data,
+            ...clearedMediaDerivativeFields((originalDoc || data) as MediaDoc),
+          }
+        }
+        return data
+      },
+    ],
     afterChange: [
       async ({ doc, req }) => {
-        if (req.context?.[MEDIA_PLACEHOLDER_CONTEXT_KEY]) return doc
-        try {
-          const ensured = await ensureMediaPlaceholder(req.payload, doc as MediaDoc, { req })
-          return ensured.media
-        } catch (error) {
-          req.payload.logger.warn({
-            err: error,
-            msg: `Could not build a media placeholder for ${doc.id}`,
-          })
-          return doc
-        }
+        if (shouldSkipMediaDerivativeHooks(req.context)) return doc
+        const force = Boolean(req.context?.[MEDIA_FILE_REPLACED_CONTEXT_KEY])
+        return ensureMediaDerivatives(req.payload, doc as MediaDoc, { force, req })
       },
     ],
   },

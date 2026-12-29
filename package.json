@@ -29,6 +29,7 @@
     "backfill:names": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-user-names.ts",
     "backfill:video-posters": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-video-posters.ts",
     "backfill:media-placeholders": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-media-placeholders.ts",
+    "backfill:media-renditions": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-media-renditions.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create"
   },

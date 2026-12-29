@@ -214,7 +214,30 @@ export interface Media {
    * Fallback fill color sampled from the photo or clip poster.
    */
   dominantColor?: string | null;
-  _objectKey?: string | null;
+  /**
+   * Phone-sized clip used for inline Lookbook and card playback.
+   */
+  renditionUrl?: string | null;
+  /**
+   * Stored filename of the compressed clip rendition.
+   */
+  renditionFilename?: string | null;
+  /**
+   * Byte size of the compressed clip rendition.
+   */
+  renditionFilesize?: number | null;
+  /**
+   * Pixel width of the compressed clip rendition.
+   */
+  renditionWidth?: number | null;
+  /**
+   * Pixel height of the compressed clip rendition.
+   */
+  renditionHeight?: number | null;
+  /**
+   * True when a rendition was not at least 30 percent smaller than the original.
+   */
+  renditionSkipped?: boolean | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -546,7 +569,12 @@ export interface MediaSelect<T extends boolean = true> {
   focalZoom?: T;
   blurDataURL?: T;
   dominantColor?: T;
-  _objectKey?: T;
+  renditionUrl?: T;
+  renditionFilename?: T;
+  renditionFilesize?: T;
+  renditionWidth?: T;
+  renditionHeight?: T;
+  renditionSkipped?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
