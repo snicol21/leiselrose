@@ -8,7 +8,7 @@ import {
   WELCOME_INVITE_CONTACT_HINT,
 } from './phone'
 import { sendStudioSms } from './sms'
-import { welcomeInviteSmsBody } from './sms-templates'
+import { welcomeInviteFallbackSmsBody, welcomeInviteSmsBody } from './sms-templates'
 import { welcomeInviteMessage } from './invite-status'
 import { welcomeLoginUrl } from './otp'
 import { STUDIO_VCARD_MEDIA_URL } from './studio-vcard'
@@ -57,6 +57,7 @@ export async function enableAndSendWelcomeInvite(opts: {
       },
       kind: 'invite',
       body: welcomeInviteSmsBody(welcomeCopy),
+      fallbackBody: welcomeInviteFallbackSmsBody(welcomeCopy),
       skipStudioRateLimit: true,
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })

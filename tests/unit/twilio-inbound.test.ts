@@ -96,8 +96,9 @@ describe('Twilio inbound replies', () => {
     const text = await response.text()
     expect(response.status).toBe(200)
     expect(text).toContain('Hi Sarah!')
+    expect(text).toContain("Here's your Leisel Rose sign-in link:")
     expect(text).toContain('https://leiselrose.com/login')
-    expect(text).toContain('Add to Home Screen')
+    expect(text).not.toContain('Add to Home Screen')
     expect(db.create).toHaveBeenCalledWith(
       expect.objectContaining({
         collection: 'sms-messages',
@@ -151,11 +152,28 @@ describe('Twilio inbound replies', () => {
     expect(db.create).not.toHaveBeenCalled()
   })
 
-  it('keeps the existing acknowledgment for other text', async () => {
+  it.each(['START', ' unstop ', 'Yes', 'SUBSCRIBE'])(
+    'opts the client back in on %s',
+    async (body) => {
+      addClient({ smsOptIn: false, smsOptedOutAt: '2026-12-28T11:00:00.000Z' })
+      const text = await (await post(body, '801-555-1234')).text()
+      expect(text).toContain("You're opted back in to Leisel Rose texts. Reply STOP to opt out.")
+      expect(db.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          collection: 'users',
+          id: 1,
+          data: expect.objectContaining({ smsOptIn: true, smsOptedOutAt: null }),
+        }),
+      )
+      expect(db.create).not.toHaveBeenCalled()
+    },
+  )
+
+  it('tells other inbound texts that the number only sends studio updates', async () => {
     addClient()
-    for (const body of ['See you tomorrow', 'START']) {
-      expect(await (await post(body)).text()).toContain('Leisel Rose studio received your message.')
-    }
+    const text = await (await post('See you tomorrow')).text()
+    expect(text).toContain('This number only sends Leisel Rose updates. To reach Leisel, message her directly.')
+    expect(text).not.toContain('Leisel Rose studio received your message.')
     expect(db.find).not.toHaveBeenCalled()
     expect(db.update).not.toHaveBeenCalled()
   })

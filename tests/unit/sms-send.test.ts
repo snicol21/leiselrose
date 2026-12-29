@@ -142,13 +142,15 @@ describe('studio SMS send helper', () => {
       payload: mockPayload(),
       client,
       kind: 'invite',
-      body: 'Invite with card',
+      body: 'Invite with card\n\nTip: Tap the contact card to save this number.',
+      fallbackBody: 'Invite with card',
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })
 
     expect(result.status).toBe('sent')
     expect(create).toHaveBeenCalledTimes(2)
     expect(create.mock.calls[0][0].mediaUrl).toEqual([STUDIO_VCARD_MEDIA_URL])
+    expect(create.mock.calls[0][0].body).toContain('Tip: Tap the contact card to save this number.')
     expect(create.mock.calls[1][0]).toEqual({
       body: 'Invite with card',
       from: '+18557746139',

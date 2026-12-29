@@ -49,8 +49,19 @@ function welcomeInviteLoginUrl(loginUrl?: string | null): string {
   return trimmed || appUrl('/login')
 }
 
-export function welcomeInviteMessage(opts: WelcomeInviteCopyOpts = {}): string {
+const CONTACT_CARD_TIP = 'Tip: Tap the contact card to save this number.'
+
+function welcomeInviteBody(opts: WelcomeInviteCopyOpts, includeContactCardTip: boolean): string {
   const greeting = clientGreeting(opts)
   const loginUrl = welcomeInviteLoginUrl(opts.loginUrl)
-  return `${greeting} Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. ${loginUrl}`
+  const tip = includeContactCardTip ? `\n\n${CONTACT_CARD_TIP}` : ''
+  return `${greeting} Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.${tip}\n\nReply STOP to opt out.\n${loginUrl}`
+}
+
+export function welcomeInviteMessage(opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteBody(opts, true)
+}
+
+export function welcomeInviteFallbackMessage(opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteBody(opts, false)
 }

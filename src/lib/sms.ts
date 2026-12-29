@@ -16,6 +16,7 @@ export type SendStudioSmsInput = {
   body: string
   skipStudioRateLimit?: boolean
   mediaUrl?: string
+  fallbackBody?: string
 }
 
 export function isSmsConfigured(): boolean {
@@ -92,6 +93,8 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
 }> {
   const toPhone = normalizePhoneToE164(input.client.phone) || input.client.phone || 'unknown'
   const mediaUrl = input.mediaUrl?.trim() || undefined
+  const fallbackBody = input.fallbackBody || input.body
+  let loggedBody = input.body
 
   if (!input.client.smsOptIn || input.client.smsOptedOutAt) {
     const logged = await logSms(input.payload, {
@@ -196,15 +199,16 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
         error: mmsError,
       })
       response = await createTwilioMessage({
-        body: input.body,
+        body: fallbackBody,
         toPhone,
       })
+      loggedBody = fallbackBody
     }
     const logged = await logSms(input.payload, {
       client: input.client.id,
       toPhone,
       kind: input.kind,
-      body: input.body,
+      body: loggedBody,
       status: 'sent',
       providerSid: response.sid ?? null,
     })
@@ -223,7 +227,11 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
   }
 }
 
-export async function optOutPhone(payload: Payload, fromPhone: string): Promise<number> {
+async function updateSmsConsentForPhone(
+  payload: Payload,
+  fromPhone: string,
+  data: { smsOptIn: boolean; smsOptedOutAt: string | null },
+): Promise<number> {
   const normalized = normalizePhoneToE164(fromPhone)
   if (!normalized) return 0
 
@@ -243,14 +251,25 @@ export async function optOutPhone(payload: Payload, fromPhone: string): Promise<
       id: user.id,
       overrideAccess: true,
       context: { seed: true },
-      data: {
-        smsOptIn: false,
-        smsOptedOutAt: new Date().toISOString(),
-      },
+      data,
     })
     updated += 1
   }
   return updated
+}
+
+export async function optOutPhone(payload: Payload, fromPhone: string): Promise<number> {
+  return updateSmsConsentForPhone(payload, fromPhone, {
+    smsOptIn: false,
+    smsOptedOutAt: new Date().toISOString(),
+  })
+}
+
+export async function optInPhone(payload: Payload, fromPhone: string): Promise<number> {
+  return updateSmsConsentForPhone(payload, fromPhone, {
+    smsOptIn: true,
+    smsOptedOutAt: null,
+  })
 }
 
 // Record a reply that Twilio sends directly from the webhook's TwiML response.
