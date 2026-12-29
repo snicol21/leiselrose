@@ -82,7 +82,7 @@ describe('lookbook batching helpers', () => {
     expect(BROWSER).toContain('usePersistedListVisibleCount')
     expect(BROWSER).toContain('listVisibleCountStorageKey(pathname, lookbookQuery)')
     expect(BROWSER).toContain('rememberLookbookQuery(window.sessionStorage, lookbookQuery)')
-    expect(BROWSER).toContain('eager={index < 4}')
+    expect(BROWSER).toContain('eager={index < 6}')
   })
 
   it('loads more than 200 featured sets and keeps card payloads to the cover photo', () => {

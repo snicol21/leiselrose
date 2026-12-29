@@ -116,7 +116,7 @@ describe('studio media upload validation', () => {
     expect(mediaSrcSet(photo, 'card')).toBe(
       '/api/media/file/set-480x640.jpg 480w, /api/media/file/set-900x1200.jpg 900w',
     )
-    expect(CARD_IMAGE_SIZES).toBe('(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw')
+    expect(CARD_IMAGE_SIZES).toBe('(max-width: 759px) 100vw, 33vw')
   })
 
   it('returns a still poster for video thumbs only when a separate image URL exists', () => {

@@ -8,6 +8,10 @@ import {
   type ImgHTMLAttributes,
   type ReactNode,
 } from 'react'
+import {
+  CLIP_PRELOAD_ROOT_MARGIN,
+  prefersConstrainedMediaNetwork,
+} from '@/lib/clip-preload'
 import { isBlurDataURL, isDominantColor } from '@/lib/media-placeholder-shared'
 
 export function mediaPlaceholderStyle(input: {
@@ -101,6 +105,26 @@ export function BlurUpImage({
     }
     markReady()
   }, [src])
+
+  useEffect(() => {
+    const image = imageRef.current
+    if (!image || imgProps.loading !== 'lazy') return
+    if (prefersConstrainedMediaNetwork()) return
+    if (typeof IntersectionObserver === 'undefined') {
+      image.loading = 'eager'
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        image.loading = 'eager'
+        observer.disconnect()
+      },
+      { rootMargin: CLIP_PRELOAD_ROOT_MARGIN },
+    )
+    observer.observe(image)
+    return () => observer.disconnect()
+  }, [imgProps.loading, src])
 
   return (
     <BlurUpFrame

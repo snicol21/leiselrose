@@ -141,25 +141,30 @@ describe('SetMedia video playback', () => {
     expect(html).not.toContain('<img')
   })
 
-  it('uses AutoPlayVideo and delays clip bytes until the video is in view', () => {
+  it('uses AutoPlayVideo and keeps clip bytes off first paint', () => {
     expect(SET_MEDIA).toContain("from './AutoPlayVideo'")
     expect(SET_MEDIA).toContain('videoInlinePlaybackUrl(media)')
     expect(SET_MEDIA).toContain("playback === 'auto' || display !== 'thumb'")
     expect(SET_MEDIA).toContain('poster={poster || undefined}')
     expect(SET_MEDIA).toContain('blurDataURL={media.blurDataURL}')
-    expect(AUTO_PLAY_VIDEO).toContain("preload={resolvedSrc ? 'metadata' : 'none'}")
+    expect(AUTO_PLAY_VIDEO).toContain("autoPlay ? (resolvedSrc ? preload : 'none') : 'metadata'")
     expect(AUTO_PLAY_VIDEO).toContain('setActiveSrc(playbackSrc)')
   })
 
-  it('mutes the DOM node and plays only while the clip is visible', () => {
+  it('mutes the DOM node, preloads ahead, and plays only while the clip is visible', () => {
     expect(AUTO_PLAY_VIDEO).toContain('video.defaultMuted = true')
     expect(AUTO_PLAY_VIDEO).toContain('video.muted = true')
     expect(AUTO_PLAY_VIDEO).toContain('video.playsInline = true')
-    expect(AUTO_PLAY_VIDEO).toContain("rootMargin: '80px'")
+    expect(AUTO_PLAY_VIDEO).toContain('CLIP_PRELOAD_ROOT_MARGIN')
+    expect(AUTO_PLAY_VIDEO).toContain('CLIP_PLAY_ROOT_MARGIN')
+    expect(AUTO_PLAY_VIDEO).toContain('CLIP_PAUSE_ROOT_MARGIN')
+    expect(AUTO_PLAY_VIDEO).toContain('CLIP_STRICT_ROOT_MARGIN')
+    expect(AUTO_PLAY_VIDEO).toContain('afterPageIdle')
+    expect(AUTO_PLAY_VIDEO).toContain('enqueueClipDownload')
+    expect(AUTO_PLAY_VIDEO).toContain('prefersConstrainedMediaNetwork')
     expect(AUTO_PLAY_VIDEO).toContain('video.play().catch(() => {})')
     expect(AUTO_PLAY_VIDEO).toContain('video.pause()')
     expect(AUTO_PLAY_VIDEO).toContain('prefersReducedMotion()')
-    expect(AUTO_PLAY_VIDEO).toContain("preload={resolvedSrc ? 'metadata' : 'none'}")
     expect(AUTO_PLAY_VIDEO).toContain('poster={poster}')
   })
 

@@ -141,7 +141,7 @@ export default async function HomePage() {
                 href={`/lookbook/${set.id}`}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
                 sharePath={`/sets/${set.id}`}
-                eager={index < 4}
+                eager={index < 6}
               />
             ))}
           </div>

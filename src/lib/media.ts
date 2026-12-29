@@ -79,7 +79,7 @@ export type MediaLike = {
   renditionSkipped?: boolean | null
 }
 
-export const CARD_IMAGE_SIZES = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
+export const CARD_IMAGE_SIZES = '(max-width: 759px) 100vw, 33vw'
 const THUMB_IMAGE_SIZES = '96px'
 const CARD_IMAGE_WIDTH = 900
 const THUMB_IMAGE_WIDTH = 480

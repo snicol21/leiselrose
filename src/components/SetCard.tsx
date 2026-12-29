@@ -45,7 +45,7 @@ export function SetCard({
       alt={photo.alt}
       display="card"
       loading={eager ? 'eager' : 'lazy'}
-      fetchPriority={eager ? 'high' : 'low'}
+      fetchPriority={eager ? 'high' : 'auto'}
     />
   ) : null
 
