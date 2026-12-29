@@ -163,6 +163,8 @@ export const STAFF_ROLES = ['admin', 'co_admin'] as const
 export const SMS_RATE_LIMIT_PER_CLIENT = 3
 export const SMS_RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000
 export const SMS_DAILY_STUDIO_LIMIT = 80
+export const SMS_TEST_SEND_LIMIT_PER_HOUR = 10
+export const SMS_TEST_SEND_WINDOW_MS = 60 * 60 * 1000
 
 export const REFERRAL_NOTE_MAX_LENGTH = 240
 
