@@ -155,7 +155,7 @@ describe('SetMedia video playback', () => {
     expect(AUTO_PLAY_VIDEO).toContain('video.defaultMuted = true')
     expect(AUTO_PLAY_VIDEO).toContain('video.muted = true')
     expect(AUTO_PLAY_VIDEO).toContain('video.playsInline = true')
-    expect(AUTO_PLAY_VIDEO).toContain('CLIP_PRELOAD_ROOT_MARGIN')
+    expect(AUTO_PLAY_VIDEO).toContain('clipPreloadRootMargin()')
     expect(AUTO_PLAY_VIDEO).toContain('CLIP_PLAY_ROOT_MARGIN')
     expect(AUTO_PLAY_VIDEO).toContain('CLIP_PAUSE_ROOT_MARGIN')
     expect(AUTO_PLAY_VIDEO).toContain('CLIP_STRICT_ROOT_MARGIN')
