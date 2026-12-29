@@ -77,6 +77,37 @@ function sizeCanvas(canvas: HTMLCanvasElement) {
   return ctx
 }
 
+// Paint each animation frame on an offscreen canvas and copy it to the visible
+// canvas once. Drawing the layers straight onto the on-page canvas made every
+// layer flush to the page, which was the main main-thread cost on phones.
+// The offscreen canvas uses the same size and transform, so pixels match.
+function createFramePainter(canvas: HTMLCanvasElement) {
+  const visible = sizeCanvas(canvas)
+  if (!visible) return null
+  const buffer = document.createElement('canvas')
+  buffer.width = canvas.width
+  buffer.height = canvas.height
+  const ctx = buffer.getContext('2d')
+  if (!ctx) {
+    return {
+      ctx: visible,
+      present: () => {},
+    }
+  }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  return {
+    ctx,
+    present: () => {
+      visible.save()
+      visible.setTransform(1, 0, 0, 1, 0, 0)
+      visible.clearRect(0, 0, canvas.width, canvas.height)
+      visible.drawImage(buffer, 0, 0)
+      visible.restore()
+    },
+  }
+}
+
 export function BloomLogo() {
   const shouldPlay = useSyncExternalStore(
     () => () => {},
@@ -149,10 +180,11 @@ export function BloomLogo() {
       const canvas = canvasRef.current
       const assets = assetsRef.current
       if (!canvas || !assets) return
-      const ctx = sizeCanvas(canvas)
-      if (!ctx) return
-      ctx.clearRect(0, 0, LOGO_WIDTH, LOGO_HEIGHT)
-      ctx.drawImage(assets.master, 0, 0, LOGO_WIDTH, LOGO_HEIGHT)
+      const painter = createFramePainter(canvas)
+      if (!painter) return
+      painter.ctx.clearRect(0, 0, LOGO_WIDTH, LOGO_HEIGHT)
+      painter.ctx.drawImage(assets.master, 0, 0, LOGO_WIDTH, LOGO_HEIGHT)
+      painter.present()
       return
     }
     if (mode !== 'animate') return
@@ -160,21 +192,25 @@ export function BloomLogo() {
     const button = buttonRef.current
     const assets = assetsRef.current
     if (!canvas || !assets) return
-    const ctx = sizeCanvas(canvas)
-    if (!ctx) return
+    const painter = createFramePainter(canvas)
+    if (!painter) return
+    const ctx = painter.ctx
     const surfaces = createPaintSurfaces()
 
     paintLogoFrame(ctx, assets, surfaces, 0)
+    painter.present()
     const startedAt = performance.now()
     let frame = 0
     const tick = (now: number) => {
       const elapsed = now - startedAt
       elapsedRef.current = elapsed
       paintLogoFrame(ctx, assets, surfaces, elapsed)
+      painter.present()
       if (button) button.dataset.logoPhase = calligraphyPhaseAt(elapsed)
       if (elapsed < LOGO_ANIMATION_MS) frame = requestAnimationFrame(tick)
       else {
         paintLogoFrame(ctx, assets, surfaces, LOGO_ANIMATION_MS)
+        painter.present()
         document.documentElement.removeAttribute('data-logo-play')
         modeRef.current = 'settled'
         setMode('settled')
