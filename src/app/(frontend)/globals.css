@@ -841,7 +841,9 @@ a.btn .btn-icon,
   max-width: 100%;
 }
 @media (max-width: 639px) {
-  .pick-strip {
+  /* Favorites on My nails bleed edge to edge like the home carousels. */
+  .pick-strip,
+  .favorited-sets-strip {
     width: calc(100% + (var(--gutter) * 2));
     max-width: none;
     margin-inline: calc(var(--gutter) * -1);
