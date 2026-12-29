@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { formatDateTime } from '../../src/lib/analytics'
 import { isSmsConfigured } from '../../src/lib/sms'
-import { inviteSmsBody, isStopMessage, receiptSmsBody, referralAdminSmsBody, reminderSmsBody } from '../../src/lib/sms-templates'
+import { inviteSmsBody, isStopMessage, isTapHintReply, receiptSmsBody, referralAdminSmsBody, reminderSmsBody } from '../../src/lib/sms-templates'
 import { hashInviteToken, inviteTokensMatch, createInviteToken } from '../../src/lib/invites'
 
 const ORIGINAL_APP_URL = process.env.NEXT_PUBLIC_APP_URL
@@ -80,7 +80,7 @@ describe('sms templates and invite-only helpers', () => {
   it('personalizes finished set receipts with a first name and set title', () => {
     withProductionAppUrl(() => {
       expect(receiptSmsBody('tok_123', 'Peach set', { firstName: 'Sarah' })).toBe(
-        'Hi Sarah! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi Sarah! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Link not tappable? Reply OK. Reply STOP to opt out.',
       )
     })
   })
@@ -88,10 +88,10 @@ describe('sms templates and invite-only helpers', () => {
   it('uses new set copy on receipts when the title is missing', () => {
     withProductionAppUrl(() => {
       expect(receiptSmsBody('tok_123', '  ', { firstName: 'Sarah' })).toBe(
-        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Link not tappable? Reply OK. Reply STOP to opt out.',
       )
       expect(receiptSmsBody('tok_123', null, { firstName: 'Sarah' })).toBe(
-        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Link not tappable? Reply OK. Reply STOP to opt out.',
       )
     })
   })
@@ -99,10 +99,10 @@ describe('sms templates and invite-only helpers', () => {
   it('falls back to a blank greeting on receipts when first name is missing', () => {
     withProductionAppUrl(() => {
       expect(receiptSmsBody('tok_123', 'Peach set')).toBe(
-        'Hi! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Link not tappable? Reply OK. Reply STOP to opt out.',
       )
       expect(receiptSmsBody('tok_123', null, { firstName: '   ', displayName: '' })).toBe(
-        'Hi! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Link not tappable? Reply OK. Reply STOP to opt out.',
       )
     })
   })
@@ -112,5 +112,14 @@ describe('sms templates and invite-only helpers', () => {
     const hash = hashInviteToken(token)
     expect(inviteTokensMatch(token, hash)).toBe(true)
     expect(inviteTokensMatch('other-token', hash)).toBe(false)
+  })
+})
+
+describe('tap hint reply', () => {
+  it('recognizes an OK reply and ignores other text', () => {
+    expect(isTapHintReply('OK')).toBe(true)
+    expect(isTapHintReply(' okay! ')).toBe(true)
+    expect(isTapHintReply('ok thanks so much')).toBe(false)
+    expect(isTapHintReply('STOP')).toBe(false)
   })
 })

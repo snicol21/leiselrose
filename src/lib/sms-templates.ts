@@ -5,12 +5,16 @@ import { clientGreeting, welcomeInviteMessage, type WelcomeInviteCopyOpts } from
 import type { NamedPerson } from './names'
 import { VENMO_HANDLE } from './venmo'
 
+// iPhones can show links from unsaved numbers as plain text until the person
+// replies, so texts that carry a link say how to make it tappable.
+export const SMS_TAP_HINT = "Link not tappable? Reply OK."
+
 export function inviteSmsBody(inviteUrl: string, opts: WelcomeInviteCopyOpts = {}): string {
   return welcomeInviteSmsBody({ ...opts, loginUrl: inviteUrl })
 }
 
 export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
-  return `${welcomeInviteMessage(opts)} Reply STOP to opt out.`
+  return `${welcomeInviteMessage(opts)} ${SMS_TAP_HINT} Reply STOP to opt out.`
 }
 
 export function loginCodeSmsBody(code: string): string {
@@ -38,7 +42,7 @@ export function receiptSmsBody(
 ): string {
   const trimmedTitle = title?.trim()
   const setLabel = trimmedTitle ? `Your "${trimmedTitle}" set` : 'Your new set'
-  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.`
+  return `${clientGreeting(person)} ${setLabel} from ${STUDIO_NAME} is ready. View your photos and receipt here: ${appUrl(`/receipt/${shareToken}`)} To pay, tap Pay with Venmo on your receipt or Venmo @${VENMO_HANDLE}. Love your nails? Share your friend invite link anytime from your page. ${SMS_TAP_HINT} Reply STOP to opt out.`
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
@@ -46,4 +50,8 @@ const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'
 export function isStopMessage(body: string | null | undefined): boolean {
   const normalized = (body || '').trim().toUpperCase()
   return STOP_KEYWORDS.includes(normalized as (typeof STOP_KEYWORDS)[number])
+}
+
+export function isTapHintReply(body: string): boolean {
+  return /^\s*(ok|okay)[.!\s]*$/i.test(body)
 }

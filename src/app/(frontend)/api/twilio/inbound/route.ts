@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayloadClient } from '@/lib/payload'
 import { optOutPhone } from '@/lib/sms'
-import { isStopMessage } from '@/lib/sms-templates'
+import { isStopMessage, isTapHintReply } from '@/lib/sms-templates'
 import twilio from 'twilio'
 
 function twiml(message: string) {
@@ -32,6 +32,9 @@ export async function POST(request: Request) {
   }
 
   if (!isStopMessage(body)) {
+    if (isTapHintReply(body)) {
+      return twiml('Thanks! Links from Leisel Rose should be tappable now.')
+    }
     return twiml('Leisel Rose studio received your message.')
   }
 
