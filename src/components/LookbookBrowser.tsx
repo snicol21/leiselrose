@@ -465,7 +465,7 @@ export function LookbookBrowser({
           action={
             sets.length ? (
               <button
-                className="btn btn-primary"
+                className="btn btn-secondary"
                 type="button"
                 onClick={() => {
                   setPendingColors(null)

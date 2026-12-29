@@ -134,6 +134,7 @@ describe('StudioSetsBrowser header', () => {
     expect(NEW_PAGE).not.toContain('Log a finished set')
     expect(NEW_PAGE).not.toContain('Log a visit')
     expect(LOG_SET_FORM).toContain("'Save set'")
+    expect(LOG_SET_FORM).toContain('saveLabel="Save set"')
     expect(LOG_SET_FORM).not.toContain('Save finished set')
     expect(BROWSER).toContain('href={logSetHref}')
     expect(BROWSER).toContain("clientId == null ? '/studio/sets/new' : `/studio/sets/new?clientId=${clientId}`")
