@@ -20,6 +20,31 @@ import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from './logoWritePaths'
 
 let playDecision: boolean | null = null
 
+declare global {
+  interface Window {
+    __lrLogoFallbackTimer?: number
+  }
+}
+
+// Runs as soon as this client module loads. Cancels the head script's long
+// safety timer so the static wordmark can never appear before the write-on.
+function markLogoScriptLoaded() {
+  if (typeof window === 'undefined') return
+  try {
+    const root = document.documentElement
+    root.setAttribute('data-logo-script', '1')
+    if (window.__lrLogoFallbackTimer) {
+      window.clearTimeout(window.__lrLogoFallbackTimer)
+      window.__lrLogoFallbackTimer = undefined
+    }
+    root.removeAttribute('data-logo-fallback')
+  } catch {
+    // Ignore storage or DOM access failures.
+  }
+}
+
+markLogoScriptLoaded()
+
 function decidePlay() {
   if (playDecision !== null) return playDecision
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches

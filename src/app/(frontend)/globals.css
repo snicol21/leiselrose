@@ -394,8 +394,10 @@ html.is-overlay-open body {
 html[data-logo-play] .lr-logo-hero.lr-logo-replay .lr-logo-img {
   opacity: 0;
 }
-html[data-logo-play] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img {
-  animation: lr-logo-static-fallback 180ms ease 2.5s forwards;
+/* Static fallback only when the logo script never loads or fails. Set by a long
+   safety timer in the head script, which the logo script cancels once it runs. */
+html[data-logo-fallback] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img {
+  opacity: 1;
 }
 html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img,
 html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img,
@@ -403,10 +405,6 @@ html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img,
 .lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img {
   opacity: 0;
   animation: none;
-}
-@keyframes lr-logo-static-fallback {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 .lr-logo-replay.is-pending {
   opacity: 1;
