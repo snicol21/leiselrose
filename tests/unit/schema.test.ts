@@ -53,6 +53,7 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referral_code" varchar')
     expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "referred_by_id" integer')
     expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "seen_activity_ids" jsonb')
+    expect(joined).toContain('ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "home_screen_tip_dismissed_at" timestamp(3) with time zone')
     expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."referrals"')
     expect(joined).toContain(`ADD VALUE 'referral'`)
   })

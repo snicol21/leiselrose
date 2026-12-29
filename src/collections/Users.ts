@@ -121,6 +121,7 @@ export const Users: CollectionConfig = {
           if ('alsoClient' in next) delete next.alsoClient
           if ('referralCode' in next) delete next.referralCode
           if ('referredBy' in next) delete next.referredBy
+          if ('homeScreenTipDismissedAt' in next) delete next.homeScreenTipDismissedAt
           syncUserNameFields(next as Record<string, unknown>, originalDoc)
           return next
         }
@@ -300,6 +301,15 @@ export const Users: CollectionConfig = {
       access: {
         read: staffOnlyFieldAccess,
         update: staffOnlyFieldAccess,
+      },
+    },
+    {
+      name: 'homeScreenTipDismissedAt',
+      type: 'date',
+      admin: { readOnly: true, hidden: true },
+      access: {
+        read: ({ req }) => Boolean(req.user),
+        update: () => false,
       },
     },
   ],

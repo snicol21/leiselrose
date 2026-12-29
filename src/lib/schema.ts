@@ -118,6 +118,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_login_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_activity_seen_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "seen_activity_ids" jsonb`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "home_screen_tip_dismissed_at" timestamp(3) with time zone`,
   `UPDATE "users" SET "first_signed_in_at" = "invite_accepted_at" WHERE "first_signed_in_at" IS NULL AND "invite_accepted_at" IS NOT NULL`,
   `UPDATE "users" SET "last_login_at" = COALESCE("last_login_at", "first_signed_in_at", "invite_accepted_at") WHERE "last_login_at" IS NULL AND ("first_signed_in_at" IS NOT NULL OR "invite_accepted_at" IS NOT NULL)`,
   `DO $$ BEGIN CREATE TYPE "public"."enum_nail_sets_tags" AS ENUM (${TAG_ENUM_VALUES}); EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,

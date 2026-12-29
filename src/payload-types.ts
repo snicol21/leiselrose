@@ -175,6 +175,7 @@ export interface User {
    */
   referralCode?: string | null;
   referredBy?: (number | null) | User;
+  homeScreenTipDismissedAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -542,6 +543,7 @@ export interface UsersSelect<T extends boolean = true> {
   seenActivityIds?: T;
   referralCode?: T;
   referredBy?: T;
+  homeScreenTipDismissedAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
