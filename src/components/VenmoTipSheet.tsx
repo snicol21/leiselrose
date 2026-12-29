@@ -47,7 +47,7 @@ export function VenmoTipSheet({
       <div className={styles.stack}>
         <p className="meta">
           {hasPrice
-            ? 'A tip is optional. Leave the field blank to pay the set price only.'
+            ? 'Leave the field blank to pay the set price only.'
             : 'Add a tip if you want, or continue with a blank payment.'}
         </p>
 
@@ -59,20 +59,24 @@ export function VenmoTipSheet({
         ) : null}
 
         <div className="field">
-          <label htmlFor={tipId}>Add a tip (optional)</label>
-          <input
-            id={tipId}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            enterKeyHint="done"
-            placeholder="e.g. $10"
-            value={tipDollars}
-            onChange={(event) => {
-              const next = event.target.value
-              if (isTipDollarDraft(next)) setTipDollars(next)
-            }}
-          />
+          <label htmlFor={tipId}>Add a tip</label>
+          <div className={styles.tipInputWrap}>
+            <span className={styles.tipPrefix} aria-hidden="true">$</span>
+            <input
+              id={tipId}
+              className={styles.tipInput}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              enterKeyHint="done"
+              placeholder="e.g. $10"
+              value={tipDollars}
+              onChange={(event) => {
+                const next = event.target.value
+                if (isTipDollarDraft(next)) setTipDollars(next)
+              }}
+            />
+          </div>
         </div>
 
         <div className={styles.totalRow}>

@@ -19,3 +19,22 @@
 .totalValue {
   font-size: 1.45rem;
 }
+
+.tipInputWrap {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+
+.tipPrefix {
+  position: absolute;
+  left: 14px;
+  z-index: 1;
+  color: var(--muted);
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.tipInputWrap .tipInput {
+  padding-left: 32px;
+}
