@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { welcomeInviteSmsBody } from '../../src/lib/sms-templates'
+import { welcomeInviteFallbackSmsBody, welcomeInviteSmsBody } from '../../src/lib/sms-templates'
 import {
   canClientSignIn,
   clientInviteStatus,
   clientInviteStatusLabel,
+  welcomeInviteFallbackMessage,
   welcomeInviteMessage,
 } from '../../src/lib/invite-status'
 import { welcomeLoginUrl } from '../../src/lib/otp'
@@ -45,17 +46,24 @@ describe('welcome invite helpers', () => {
       expect(loginUrl).toBe('https://leiselrose.com/login')
       const message = welcomeInviteMessage({ firstName: 'Sarah', loginUrl })
       expect(message).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+        'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
       expect(welcomeInviteSmsBody({ firstName: 'Sarah', loginUrl })).toBe(message)
-      expect(message).not.toMatch(/Reply OK/i)
+      expect(welcomeInviteFallbackMessage({ firstName: 'Sarah', loginUrl })).toBe(
+        'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
+      )
+      expect(welcomeInviteFallbackSmsBody({ firstName: 'Sarah', loginUrl })).toBe(
+        welcomeInviteFallbackMessage({ firstName: 'Sarah', loginUrl }),
+      )
+      expect(message.endsWith(loginUrl)).toBe(true)
+      expect(message).not.toMatch(/Reply OK|Add to Home Screen/i)
     })
   })
 
   it('personalizes the welcome SMS with a trimmed first name', () => {
     withProductionAppUrl(() => {
       expect(welcomeInviteSmsBody({ firstName: '  Sarah  ' })).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+        'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
     })
   })
@@ -63,7 +71,7 @@ describe('welcome invite helpers', () => {
   it('falls back to the first word of a combined name when first name is missing', () => {
     withProductionAppUrl(() => {
       expect(welcomeInviteSmsBody({ displayName: 'Sarah Lane' })).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+        'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
       expect(welcomeInviteSmsBody({ name: 'Sarah Lane' })).toContain('Hi Sarah!')
     })
@@ -72,10 +80,10 @@ describe('welcome invite helpers', () => {
   it('uses a blank greeting when first name and full name are missing', () => {
     withProductionAppUrl(() => {
       expect(welcomeInviteSmsBody({ firstName: '   ', displayName: '' })).toBe(
-        'Hi! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+        'Hi! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
       expect(welcomeInviteMessage({})).toBe(
-        'Hi! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+        'Hi! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
     })
   })

@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { welcomeLoginUrl } from './otp'
 import { sendStudioSms } from './sms'
-import { inviteSmsBody } from './sms-templates'
+import { inviteSmsBody, welcomeInviteFallbackSmsBody } from './sms-templates'
 import { STUDIO_VCARD_MEDIA_URL } from './studio-vcard'
 
 export async function sendWelcomeText(opts: {
@@ -21,6 +21,12 @@ export async function sendWelcomeText(opts: {
         firstName: opts.client.firstName,
         lastName: opts.client.lastName,
         displayName: opts.client.displayName,
+      }),
+      fallbackBody: welcomeInviteFallbackSmsBody({
+        firstName: opts.client.firstName,
+        lastName: opts.client.lastName,
+        displayName: opts.client.displayName,
+        loginUrl: inviteUrl,
       }),
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayloadClient } from '@/lib/payload'
-import { optOutPhone } from '@/lib/sms'
-import { isStopMessage, isTapHintReply } from '@/lib/sms-templates'
+import { optInPhone, optOutPhone } from '@/lib/sms'
+import { isStartMessage, isStopMessage, isTapHintReply } from '@/lib/sms-templates'
 import twilio from 'twilio'
 import { buildOkReply, GENERIC_SMS_REPLY } from '@/lib/sms-inbound-reply'
 
@@ -32,26 +32,33 @@ export async function POST(request: Request) {
     }
   }
 
-  if (!isStopMessage(body)) {
-    if (isTapHintReply(body)) {
-      try {
-        const payload = await getPayloadClient()
-        const reply = await buildOkReply(payload, from)
-        return twiml(
-          reply
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;'),
-        )
-      } catch (error) {
-        console.error('[sms] Could not build inbound OK reply', error)
-        return twiml(GENERIC_SMS_REPLY)
-      }
-    }
-    return twiml('Leisel Rose studio received your message.')
+  if (isStopMessage(body)) {
+    const payload = await getPayloadClient()
+    await optOutPhone(payload, from)
+    return twiml('You are opted out of Leisel Rose texts. Reply START if you want reminders again later.')
   }
 
-  const payload = await getPayloadClient()
-  await optOutPhone(payload, from)
-  return twiml('You are opted out of Leisel Rose texts. Reply START if you want reminders again later.')
+  if (isStartMessage(body)) {
+    const payload = await getPayloadClient()
+    await optInPhone(payload, from)
+    return twiml("You're opted back in to Leisel Rose texts. Reply STOP to opt out.")
+  }
+
+  if (isTapHintReply(body)) {
+    try {
+      const payload = await getPayloadClient()
+      const reply = await buildOkReply(payload, from)
+      return twiml(
+        reply
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;'),
+      )
+    } catch (error) {
+      console.error('[sms] Could not build inbound OK reply', error)
+      return twiml(GENERIC_SMS_REPLY)
+    }
+  }
+
+  return twiml('This number only sends Leisel Rose updates. To reach Leisel, message her directly.')
 }

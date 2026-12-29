@@ -57,7 +57,11 @@ describe('welcome invite MMS attachment', () => {
       }),
     )
     const body = sendStudioSmsMock.mock.calls[0][0].body as string
+    const fallbackBody = sendStudioSmsMock.mock.calls[0][0].fallbackBody as string
     expect(body.endsWith('https://leiselrose.com/login')).toBe(true)
+    expect(body).toContain('Tip: Tap the contact card to save this number.')
+    expect(fallbackBody.endsWith('https://leiselrose.com/login')).toBe(true)
+    expect(fallbackBody).not.toContain('Tip: Tap the contact card to save this number.')
   })
 
   it('attaches the studio vCard when Studio resends the invite text', async () => {
@@ -70,7 +74,11 @@ describe('welcome invite MMS attachment', () => {
       }),
     )
     const body = sendStudioSmsMock.mock.calls[0][0].body as string
+    const fallbackBody = sendStudioSmsMock.mock.calls[0][0].fallbackBody as string
     expect(body.endsWith('https://leiselrose.com/login')).toBe(true)
+    expect(body).toContain('Tip: Tap the contact card to save this number.')
+    expect(fallbackBody.endsWith('https://leiselrose.com/login')).toBe(true)
+    expect(fallbackBody).not.toContain('Tip: Tap the contact card to save this number.')
   })
 
   it('keeps receipts, codes, reminders, replies, and referral texts on plain SMS', () => {

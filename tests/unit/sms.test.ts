@@ -5,11 +5,13 @@ import { welcomeInviteMessage } from '../../src/lib/invite-status'
 import {
   inviteLinkReplySmsBody,
   inviteSmsBody,
+  isStartMessage,
   isStopMessage,
   isTapHintReply,
   receiptSmsBody,
   referralAdminSmsBody,
   reminderSmsBody,
+  welcomeInviteFallbackSmsBody,
   welcomeInviteSmsBody,
 } from '../../src/lib/sms-templates'
 import { hashInviteToken, inviteTokensMatch, createInviteToken } from '../../src/lib/invites'
@@ -52,9 +54,15 @@ describe('sms templates and invite-only helpers', () => {
     expect(isStopMessage('STOP')).toBe(true)
     expect(isStopMessage('stopall')).toBe(true)
     expect(isStopMessage('hello')).toBe(false)
+    expect(isStartMessage('START')).toBe(true)
+    expect(isStartMessage(' unstop ')).toBe(true)
+    expect(isStartMessage('Yes')).toBe(true)
+    expect(isStartMessage('SUBSCRIBE')).toBe(true)
+    expect(isStartMessage('yes please')).toBe(false)
+    expect(isStartMessage('hello')).toBe(false)
     const invite = inviteSmsBody('https://leiselrose.com/login', { firstName: 'Sarah' })
     expect(invite).toBe(
-      'Hi Sarah! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+      'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
     )
     expect(invite).toContain('https://leiselrose.com/login')
     expect(invite).not.toMatch(/Reply OK|\u2014/)
@@ -89,11 +97,14 @@ describe('sms templates and invite-only helpers', () => {
       })
 
       expect(invite).toBe(
-        'Hi Sarah! Leisel invited you to her website Leisel Rose to see your nail sets, receipts, and friend invite link. Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Reply STOP to opt out. https://leiselrose.com/login',
+        'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nTip: Tap the contact card to save this number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
-      expect(reply).toBe(
-        'Hi Sarah! Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Here is your Leisel Rose sign-in link: https://leiselrose.com/login',
+      expect(welcomeInviteFallbackSmsBody({ firstName: 'Sarah', loginUrl })).toBe(
+        'Hi Sarah! Leisel invited you to her nail website, Leisel Rose Nails, to see your nail sets, receipts, and friend invite link. Sign in with this phone number.\n\nReply STOP to opt out.\nhttps://leiselrose.com/login',
       )
+      expect(reply).toBe("Hi Sarah! Here's your Leisel Rose sign-in link:\nhttps://leiselrose.com/login")
+      expect(invite).not.toContain('Add to Home Screen')
+      expect(reply).not.toContain('Add to Home Screen')
       expect(invite.endsWith(loginUrl)).toBe(true)
       expect(inviteSms.endsWith(loginUrl)).toBe(true)
       expect(inviteFromUrl.endsWith(loginUrl)).toBe(true)

@@ -1,7 +1,12 @@
 import { STUDIO_NAME } from './constants'
 import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
-import { clientGreeting, welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
+import {
+  clientGreeting,
+  welcomeInviteFallbackMessage,
+  welcomeInviteMessage,
+  type WelcomeInviteCopyOpts,
+} from './invite-status'
 import type { NamedPerson } from './names'
 import { VENMO_HANDLE } from './venmo'
 
@@ -16,8 +21,12 @@ export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
   return welcomeInviteMessage(opts)
 }
 
+export function welcomeInviteFallbackSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteFallbackMessage(opts)
+}
+
 export function inviteLinkReplySmsBody(person: NamedPerson = {}): string {
-  return `${clientGreeting(person)} Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen. Here is your Leisel Rose sign-in link: ${appUrl('/login')}`
+  return `${clientGreeting(person)} Here's your Leisel Rose sign-in link:\n${appUrl('/login')}`
 }
 
 export function loginCodeSmsBody(code: string): string {
@@ -49,10 +58,16 @@ export function receiptSmsBody(
 }
 
 const STOP_KEYWORDS = ['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT'] as const
+const START_KEYWORDS = ['START', 'UNSTOP', 'YES', 'SUBSCRIBE'] as const
 
 export function isStopMessage(body: string | null | undefined): boolean {
   const normalized = (body || '').trim().toUpperCase()
   return STOP_KEYWORDS.includes(normalized as (typeof STOP_KEYWORDS)[number])
+}
+
+export function isStartMessage(body: string | null | undefined): boolean {
+  const normalized = (body || '').trim().toUpperCase()
+  return START_KEYWORDS.includes(normalized as (typeof START_KEYWORDS)[number])
 }
 
 export function isTapHintReply(body: string): boolean {
