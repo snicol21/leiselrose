@@ -1,24 +1,25 @@
 export const VENMO_HANDLE = 'Leisel-Nicol'
 
-export const VENMO_TIP_PERCENTS = [15, 20, 25] as const
-
-export type VenmoTipPercent = (typeof VENMO_TIP_PERCENTS)[number]
-
 export function venmoPriceCents(amountCents?: number | null): number {
   const cents = amountCents == null ? 0 : Math.round(Number(amountCents))
   if (!Number.isFinite(cents) || cents <= 0) return 0
   return cents
 }
 
-export function percentTipCents(priceCents: number | null | undefined, percent: number): number {
-  const price = venmoPriceCents(priceCents)
-  if (!price || !Number.isFinite(percent) || percent <= 0) return 0
-  return Math.round(price * (percent / 100))
+export function isTipDollarDraft(value: string): boolean {
+  return value === '' || /^\$?\d*(?:\.\d{0,2})?$/.test(value)
 }
 
 export function dollarsInputToCents(value: string | number | null | undefined): number {
   if (value == null || value === '') return 0
-  const amount = typeof value === 'number' ? value : Number(String(value).trim())
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value) || value <= 0) return 0
+    return Math.round(value * 100)
+  }
+  const trimmed = String(value).trim().replace(/^\$/, '').trim()
+  if (!trimmed || trimmed === '.') return 0
+  if (!/^\d+(\.\d+)?$/.test(trimmed) && !/^\.\d+$/.test(trimmed)) return 0
+  const amount = Number(trimmed)
   if (!Number.isFinite(amount) || amount <= 0) return 0
   return Math.round(amount * 100)
 }

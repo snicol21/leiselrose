@@ -7,7 +7,7 @@ import { ReceiptActions } from '../../src/components/ReceiptActions'
 import { ReceiptVenmoPay } from '../../src/components/ReceiptVenmoPay'
 import {
   dollarsInputToCents,
-  percentTipCents,
+  isTipDollarDraft,
   venmoCheckoutCents,
   venmoPayNote,
   venmoPayUrl,
@@ -80,21 +80,26 @@ describe('venmoPayUrl', () => {
 })
 
 describe('venmo tip math', () => {
-  it('rounds percentage tips to the nearest cent', () => {
-    expect(percentTipCents(6500, 15)).toBe(975)
-    expect(percentTipCents(6500, 20)).toBe(1300)
-    expect(percentTipCents(6500, 25)).toBe(1625)
-    expect(percentTipCents(3333, 15)).toBe(500)
-    expect(percentTipCents(0, 20)).toBe(0)
-    expect(percentTipCents(6500, 0)).toBe(0)
-  })
-
-  it('parses custom dollar tips and adds them to the set price', () => {
+  it('parses whole and cent tip amounts and ignores invalid input', () => {
+    expect(dollarsInputToCents('10')).toBe(1000)
     expect(dollarsInputToCents('4.5')).toBe(450)
+    expect(dollarsInputToCents('4.50')).toBe(450)
+    expect(dollarsInputToCents('$10')).toBe(1000)
     expect(dollarsInputToCents('4.555')).toBe(456)
     expect(dollarsInputToCents('')).toBe(0)
+    expect(dollarsInputToCents('.')).toBe(0)
     expect(dollarsInputToCents('-2')).toBe(0)
-    expect(venmoCheckoutCents(6500, 975)).toBe(7475)
+    expect(dollarsInputToCents('abc')).toBe(0)
+    expect(dollarsInputToCents('10 dollars')).toBe(0)
+    expect(isTipDollarDraft('')).toBe(true)
+    expect(isTipDollarDraft('10')).toBe(true)
+    expect(isTipDollarDraft('10.')).toBe(true)
+    expect(isTipDollarDraft('10.50')).toBe(true)
+    expect(isTipDollarDraft('$10')).toBe(true)
+    expect(isTipDollarDraft('10.555')).toBe(false)
+    expect(isTipDollarDraft('abc')).toBe(false)
+    expect(isTipDollarDraft('-2')).toBe(false)
+    expect(venmoCheckoutCents(6500, 1000)).toBe(7500)
     expect(venmoCheckoutCents(6500, 0)).toBe(6500)
     expect(venmoCheckoutCents(0, 1000)).toBe(1000)
   })
@@ -174,12 +179,17 @@ describe('receipt Venmo pay', () => {
     expect(receiptPage).toContain('@{VENMO_HANDLE}')
     expect(receiptPage).toContain('VENMO_HANDLE')
     expect(tipSheet).toContain('Continue to Venmo')
-    expect(tipSheet).toContain('No tip')
-    expect(tipSheet).toContain('VENMO_TIP_PERCENTS')
-    expect(tipSheet).toContain('{percent}%')
-    expect(tipSheet).toContain('Custom')
+    expect(tipSheet).toContain('Add a tip (optional)')
+    expect(tipSheet).toContain('e.g. $10')
+    expect(tipSheet).toContain('inputMode="decimal"')
+    expect(tipSheet).toContain('dollarsInputToCents')
     expect(tipSheet).toContain('venmoReceiptCheckout')
-    expect(read('src/lib/venmo.ts')).toContain('VENMO_TIP_PERCENTS = [15, 20, 25]')
+    expect(tipSheet).not.toContain('No tip')
+    expect(tipSheet).not.toContain('VENMO_TIP_PERCENTS')
+    expect(tipSheet).not.toContain('{percent}%')
+    expect(tipSheet).not.toContain('percentTipCents')
+    expect(read('src/lib/venmo.ts')).not.toContain('VENMO_TIP_PERCENTS')
+    expect(read('src/lib/venmo.ts')).not.toContain('percentTipCents')
   })
 })
 
