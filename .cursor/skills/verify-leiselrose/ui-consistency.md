@@ -27,6 +27,8 @@ Read [SKILL.md](./SKILL.md) first. These rules keep Studio and public controls o
 - `Add ...` opens or starts a new item. `Save ...` submits a form.
 - Do not use leftover `Log ...`, `New ...`, `Schedule appointment`, or mixed Title Case on those controls.
 - Proper nouns and acronyms stay intact: Lookbook, SMS, Leisel Rose.
+- Set titles and freeform tags are silently sentence-cased on save. Only `Gel-X`, `3D`, `Y2K`, and `BIAB` are forced back to those capitals.
+- Kickers may paint in uppercase through CSS. Assert the source sentence case, not the painted capitals.
 
 ## Out of scope for this pattern
 
