@@ -38,7 +38,7 @@ type PreparedStroke = StrokeCue & {
   probe: SVGPathElement
 }
 
-export type LogoPaintAssets = {
+type LogoPaintAssets = {
   layers: LogoLayerBitmaps
   master: ImageBitmap
   strokes: PreparedStroke[]
@@ -131,7 +131,7 @@ function makeProbe(d: string) {
   return { svg, path, length: Math.max(1, path.getTotalLength()) }
 }
 
-export function prepareLogoPaint(layers: LogoLayerBitmaps, master: ImageBitmap): LogoPaintAssets {
+function prepareLogoPaint(layers: LogoLayerBitmaps, master: ImageBitmap): LogoPaintAssets {
   const strokes = STROKE_CUES.map((cue) => {
     const probe = makeProbe(cue.d)
     return {
@@ -144,7 +144,7 @@ export function prepareLogoPaint(layers: LogoLayerBitmaps, master: ImageBitmap):
   return { layers, master, strokes }
 }
 
-export function releaseLogoPaint(assets: LogoPaintAssets | null) {
+function releaseLogoPaint(assets: LogoPaintAssets | null) {
   if (!assets) return
   for (const stroke of assets.strokes) {
     stroke.probe.ownerSVGElement?.remove()
@@ -158,12 +158,12 @@ function makeCanvas() {
   return canvas
 }
 
-export type LogoPaintSurfaces = {
+type LogoPaintSurfaces = {
   mask: HTMLCanvasElement
   layer: HTMLCanvasElement
 }
 
-export function createPaintSurfaces(): LogoPaintSurfaces {
+function createPaintSurfaces(): LogoPaintSurfaces {
   return { mask: makeCanvas(), layer: makeCanvas() }
 }
 
@@ -280,7 +280,7 @@ function activeStroke(assets: LogoPaintAssets, elapsed: number) {
   return null
 }
 
-export function paintLogoFrame(
+function paintLogoFrame(
   dest: CanvasRenderingContext2D,
   assets: LogoPaintAssets,
   surfaces: LogoPaintSurfaces,

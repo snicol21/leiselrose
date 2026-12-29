@@ -142,7 +142,7 @@ async function splitWordmarkLayers() {
   return { layers, master }
 }
 
-export function loadLogoArtwork() {
+function loadLogoArtwork() {
   if (!cachedLayers) cachedLayers = splitWordmarkLayers()
   return cachedLayers
 }
