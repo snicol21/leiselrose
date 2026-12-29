@@ -43,7 +43,7 @@ Pass means:
 1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Phone and standalone PWA scroll the document (`window` / `document.scrollingElement`). `.site-scroll` is a layout column, not an `overflow-y: auto` scroller. `html`/`body` keep `overflow-x: clip` and do not use `overflow: hidden` except during an overlay lock.
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: sticky header, document scroll, footer, and a fixed Studio tab bar when signed in as staff.
 3. On `/legal`, tapping Privacy, SMS policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
-4. Home (`/`) hides `.floating-back`. Every other frontend route shows the bottom-left `Go back` button. Public pages sit the button about 16px above the viewport bottom. Studio routes sit it above `.studio-nav`. There is no visible `.back-breadcrumb-bar`.
+4. Home (`/`) hides `.floating-back`. On every other frontend route the button is mounted, but CSS shows `Go back` only in standalone PWA (`display-mode: standalone` or `html[data-pwa-standalone="true"]`). In a normal browser the computed display is `none`. When visible, public pages sit the button about 16px above the viewport bottom. Studio routes sit it above `.studio-nav`. There is no visible `.back-breadcrumb-bar`.
 5. Lookbook to Home to Lookbook restores `window.scrollY`. Console, page, and unhandled errors stay empty, including `Illegal invocation`.
 
 `pnpm verify:pwa` is the on-demand harness for that live pass. It is not part of default CI. One command runs desktop Chromium at 1440x900, mobile WebKit at 390x844, and standalone PWA emulation together. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
@@ -139,10 +139,14 @@ Stable handles:
 
 - Home CTA: role link `Explore the lookbook`
 - Header: logo `Leisel Rose home`, `Lookbook`, signed-in `My nails`, logged-out `Sign in`, phone `Menu`
-- Lookbook search: `#lookbook-search`. The field keeps local keystrokes, including spaces. After a short debounce, wait for `?q=`.
+- Lookbook search: `#lookbook-search`. The field keeps local keystrokes, including spaces. After a short debounce, wait for `?q=`. SMS search `#sms-search` uses the same `useUrlSearchInput` debounce.
+- Studio list search: `#set-search`, `#client-search`, `#appointment-search`. These filter locally and do not write `?q=`.
 - Lookbook and Studio colors: button `Colors` or `+ Colors`, sheet title `Colors`
-- Legal jumps: `.legal-jump` links named `Privacy`, `SMS policy`, `Terms`
-- Floating back: button `Go back` (`.floating-back`)
+- Legal jumps: `.legal-jump` links named `Privacy`, `SMS policy`, `Terms`. Prefer the in-page `Legal sections` nav when the footer repeats those names.
+- Floating back: button `Go back` (`.floating-back`). Visible only in standalone PWA.
+- Receipt pay: button `Pay with Venmo`, tip field label `Add a tip`, placeholder `e.g. $10`, link `Continue to Venmo`
+- Studio Venmo: button `Venmo QR` on a priced set
+- Link previews: read `meta[property="og:image"]` and GET that hashed URL. Bare `/opengraph-image` paths 404 because Next appends a six-character suffix. Logged-out hashed `/studio/opengraph-image-*` must still return PNG.
 - Scroll root: document scrolling (`window.scrollY`). `[data-scroll-root]` remains the shared page column. `.site-scroll` `scrollTop` stays 0.
 - Studio gate: `.studio-shell` and kicker `Studio admin`
 - Sign in heading: `Sign in`
@@ -166,6 +170,8 @@ Mocks are allowed only at existing production boundaries: Twilio or Resend dry-r
 
 Direct Vercel Blob uploads need `BLOB_READ_WRITE_TOKEN`. Local proof without that token: staff `GET /api/studio/media/blob` returns `{ enabled: false }`, anonymous GET returns 401, and set forms fall back to multipart `/media` uploads. Live Blob PUT proof is `verified-unreachable` until that token is set.
 
+Blur-up placeholders: staff `GET /api/studio/media/placeholders` returns `{ remaining }`. Anonymous GET returns 401. `pnpm backfill:media-placeholders` is the CLI sibling. Demo and integration seeds already write placeholders, so `remaining` can be 0.
+
 ## Cleanup
 
 Stop the Next.js process this run started, if any. Leave Postgres and seed data in place unless this run created a disposable database. Keep evidence files.
@@ -177,6 +183,7 @@ pnpm check:hygiene
 pnpm test
 pnpm verify:pwa
 pnpm verify:integration
+pnpm backfill:media-placeholders
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 node scripts/check-copy.mjs
 ```
