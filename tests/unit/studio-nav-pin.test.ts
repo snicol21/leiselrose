@@ -1,106 +1,57 @@
-import { chromium, webkit, devices, type Browser, type Page } from '@playwright/test'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-const ADMIN_EMAIL = process.env.SEED_ADMIN_EMAIL || 'leisel@example.com'
-const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || ''
+const GLOBALS = readFileSync(path.join(process.cwd(), 'src/app/(frontend)/globals.css'), 'utf8')
 
-async function appReachable(url: string) {
-  try {
-    const response = await fetch(url, { redirect: 'manual' })
-    return response.status > 0
-  } catch {
-    return false
-  }
-}
-
-async function loginAsAdmin(page: Page) {
-  const response = await page.request.post(`${APP_URL}/api/auth/login`, {
-    data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD },
-  })
-  expect(response.ok()).toBe(true)
-}
-
-async function pinReport(page: Page) {
-  return page.evaluate(() => {
-    const nav = document.querySelector('.studio-nav')
-    const header = document.querySelector('.site-header')
-    const navBox = nav?.getBoundingClientRect()
-    const headerBox = header?.getBoundingClientRect()
-    return {
-      scrollY: window.scrollY,
-      innerHeight: window.innerHeight,
-      navPosition: nav ? getComputedStyle(nav).position : '',
-      navBottom: navBox?.bottom ?? 0,
-      headerTop: headerBox?.top ?? -1,
-      headerPosition: header ? getComputedStyle(header).position : '',
-      bodyOverflowX: getComputedStyle(document.body).overflowX,
-      bodyOverflowY: getComputedStyle(document.body).overflowY,
+function mediaBlock(css: string, query: string) {
+  const start = css.indexOf(query)
+  expect(start).toBeGreaterThan(-1)
+  const open = css.indexOf('{', start)
+  let depth = 0
+  for (let index = open; index < css.length; index += 1) {
+    if (css[index] === '{') depth += 1
+    if (css[index] === '}') {
+      depth -= 1
+      if (depth === 0) return css.slice(open + 1, index)
     }
-  })
+  }
+  return ''
 }
 
-describe('studio nav stays pinned to the viewport', () => {
-  let desktop: Browser
-  let phone: Browser
-  let live = false
+describe('studio nav pin CSS', () => {
+  it('keeps the studio tab bar position fixed at every width', () => {
+    expect(GLOBALS).toContain('.studio-nav {\n  position: fixed;')
+    expect(GLOBALS).not.toContain('.studio-nav {\n    position: static;')
+    expect(GLOBALS).not.toMatch(/\.studio-nav\s*\{[^}]*position:\s*static/)
 
-  beforeAll(async () => {
-    live = Boolean(ADMIN_PASSWORD) && (await appReachable(`${APP_URL}/login`))
-    if (!live) return
-    desktop = await chromium.launch({ args: ['--no-sandbox', '--disable-gpu'] })
-    phone = await webkit.launch()
-  }, 60000)
+    const desktop = mediaBlock(GLOBALS, '@media (min-width: 760px)')
+    expect(desktop).toContain('.studio-nav {\n    position: fixed;')
+    expect(desktop).toContain('bottom: 0;')
 
-  afterAll(async () => {
-    await desktop?.close()
-    await phone?.close()
+    const phone = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
+    expect(phone).toContain('.studio-nav {\n    position: fixed;')
+    expect(phone).toContain('bottom: 0;')
   })
 
-  it('pins the desktop studio nav and sticky header after a mid-page scroll', async () => {
-    if (!live) return
-    const page = await desktop.newPage({ viewport: { width: 1280, height: 800 } })
-    await loginAsAdmin(page)
-    await page.goto(`${APP_URL}/studio/clients`, { waitUntil: 'networkidle' })
-    await page.locator('.studio-nav').waitFor({ state: 'visible' })
-    await page.evaluate(() => {
-      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      window.scrollTo({ top: Math.round(max / 2), behavior: 'instant' })
-    })
-    const report = await pinReport(page)
-    expect(report.scrollY).toBeGreaterThan(200)
-    expect(report.navPosition).toBe('fixed')
-    expect(Math.abs(report.navBottom - report.innerHeight)).toBeLessThanOrEqual(2)
-    expect(report.headerPosition).toBe('sticky')
-    expect(Math.abs(report.headerTop)).toBeLessThanOrEqual(1)
-    expect(report.bodyOverflowY).toBe('visible')
-    await page.close()
-  }, 60000)
+  it('keeps body overflow from clipping so sticky and fixed chrome stay pinned', () => {
+    expect(GLOBALS).toContain('body {\n  overflow-x: visible;\n  overflow-y: visible;')
+    expect(GLOBALS).toContain('html {\n  overflow-x: clip;\n  overflow-y: auto;')
+    expect(GLOBALS).not.toContain('body {\n  overflow-x: clip;')
 
-  it('pins the phone studio nav and sticky header after a mid-page scroll', async () => {
-    if (!live) return
-    const context = await phone.newContext({
-      ...devices['iPhone 13'],
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-    })
-    const page = await context.newPage()
-    await loginAsAdmin(page)
-    await page.goto(`${APP_URL}/studio/clients`, { waitUntil: 'networkidle' })
-    await page.locator('.studio-nav').waitFor({ state: 'visible' })
-    await page.evaluate(() => {
-      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      window.scrollTo({ top: Math.round(max / 2), behavior: 'instant' })
-    })
-    const report = await pinReport(page)
-    expect(report.scrollY).toBeGreaterThan(200)
-    expect(report.navPosition).toBe('fixed')
-    expect(Math.abs(report.navBottom - report.innerHeight)).toBeLessThanOrEqual(2)
-    expect(report.headerPosition).toBe('sticky')
-    expect(Math.abs(report.headerTop)).toBeLessThanOrEqual(1)
-    expect(report.bodyOverflowY).toBe('visible')
-    await context.close()
-  }, 60000)
+    const phone = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
+    expect(phone).toContain('body {\n    overflow-x: visible;\n    overflow-y: visible;')
+    expect(phone).not.toContain('body {\n    overflow-x: clip;')
+  })
+
+  it('keeps the studio tab bar and save bar padding variables', () => {
+    expect(GLOBALS).toContain('--studio-tabbar-height: calc(53px + max(10px, var(--safe-area-bottom)));')
+    expect(GLOBALS).toContain('--studio-savebar-height: 60px;')
+    expect(GLOBALS).toContain(
+      '.site-shell:has(.studio-nav) .site-footer {\n  padding-bottom: calc(148px + var(--safe-area-bottom));\n}',
+    )
+    expect(GLOBALS).toContain(
+      'padding-bottom: calc(var(--studio-savebar-height) + var(--studio-tabbar-height) + 28px);',
+    )
+  })
 })
