@@ -439,7 +439,7 @@ export function LookbookBrowser({
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
                 sharePath={`/sets/${set.id}`}
                 headingLevel={2}
-                eager={index < 4}
+                eager={index < 6}
               />
             ))}
           </div>

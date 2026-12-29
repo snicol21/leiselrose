@@ -65,7 +65,7 @@ export function LookbookPhotos({
               display={layout === 'thumbs' ? 'thumb' : 'card'}
               playback="auto"
               loading={index < 4 ? 'eager' : 'lazy'}
-              fetchPriority={index < 4 ? 'high' : 'low'}
+              fetchPriority={index < 4 ? 'high' : 'auto'}
             />
           </button>
         ))}

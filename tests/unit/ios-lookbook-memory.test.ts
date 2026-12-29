@@ -97,7 +97,7 @@ function lookbookFixtureHtml() {
       <div class="card-media">
         <button class="photo-open" type="button">
           <span class="set-media">
-            <img class="card-photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Set ${index + 1}" width="480" height="640" loading="${loading}" decoding="async" fetchpriority="${priority}" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
+            <img class="card-photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Set ${index + 1}" width="480" height="640" loading="${loading}" decoding="async" fetchpriority="${priority}" sizes="(max-width: 759px) 100vw, 33vw" />
           </span>
         </button>
         <div class="card-photo-actions">

@@ -2,6 +2,18 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { BlurUpFrame } from './BlurUpMedia'
+import {
+  CLIP_PAUSE_ROOT_MARGIN,
+  CLIP_PLAY_ROOT_MARGIN,
+  CLIP_PRELOAD_ROOT_MARGIN,
+  CLIP_STRICT_ROOT_MARGIN,
+  afterPageIdle,
+  enqueueClipDownload,
+  isInIdlePreloadRange,
+  prefersConstrainedMediaNetwork,
+  releaseClipDownload,
+  startClipDownloadNow,
+} from '@/lib/clip-preload'
 import { prefersReducedMotion } from '@/lib/surface-transition'
 
 function muteInline(video: HTMLVideoElement) {
@@ -37,8 +49,10 @@ export function AutoPlayVideo({
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const visibleRef = useRef(false)
+  const downloadHeldRef = useRef(false)
   const [readySrc, setReadySrc] = useState<string | null>(null)
   const [activeSrc, setActiveSrc] = useState<string | undefined>(undefined)
+  const [preload, setPreload] = useState<'none' | 'metadata' | 'auto'>('none')
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const [seenSrc, setSeenSrc] = useState(src)
   if (src !== seenSrc) {
@@ -48,6 +62,7 @@ export function AutoPlayVideo({
   const playbackSrc = failedSrc && fallbackSrc ? fallbackSrc : src
   const resolvedSrc = autoPlay ? activeSrc : playbackSrc
   const ready = Boolean(playbackSrc && readySrc === playbackSrc)
+  const resolvedPreload = autoPlay ? (resolvedSrc ? preload : 'none') : 'metadata'
 
   useLayoutEffect(() => {
     const video = videoRef.current
@@ -56,14 +71,24 @@ export function AutoPlayVideo({
     muteInline(video)
     if (playbackSrc && video.readyState >= 2) setReadySrc(playbackSrc)
 
+    const releaseHeldDownload = () => {
+      if (!downloadHeldRef.current) return
+      downloadHeldRef.current = false
+      releaseClipDownload()
+    }
+
     const markReady = () => {
       if (playbackSrc) setReadySrc(playbackSrc)
+      releaseHeldDownload()
       if (autoPlay && visibleRef.current && !prefersReducedMotion() && video.getAttribute('src')) {
         muteInline(video)
         void video.play().catch(() => {})
       }
     }
+    video.addEventListener('loadeddata', markReady)
+    video.addEventListener('canplay', markReady)
     const useFallback = () => {
+      releaseHeldDownload()
       if (!fallbackSrc || !src || fallbackSrc === src) return
       setFailedSrc(src)
       if (autoPlay) setActiveSrc(fallbackSrc)
@@ -73,8 +98,6 @@ export function AutoPlayVideo({
         void video.play().catch(() => {})
       }
     }
-    video.addEventListener('loadeddata', markReady)
-    video.addEventListener('canplay', markReady)
     video.addEventListener('error', useFallback)
 
     if (!autoPlay || prefersReducedMotion()) {
@@ -83,17 +106,51 @@ export function AutoPlayVideo({
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
         video.removeEventListener('error', useFallback)
+        releaseHeldDownload()
       }
+    }
+
+    const constrained = prefersConstrainedMediaNetwork()
+    let cancelIdle = () => {}
+    let cancelQueued = () => {}
+    let queued = false
+    let downloading = false
+
+    const startDownload = (mode: 'auto' | 'metadata') => {
+      if (!playbackSrc || downloading) return
+      downloading = true
+      if (!constrained) downloadHeldRef.current = true
+      if (video.getAttribute('src') !== playbackSrc) video.setAttribute('src', playbackSrc)
+      video.preload = mode
+      setActiveSrc(playbackSrc)
+      setPreload(mode)
+      if (video.readyState >= 2) markReady()
+    }
+
+    const beginDownload = (mode: 'auto' | 'metadata', immediate = false) => {
+      if (!playbackSrc || downloading) return
+      if (constrained || immediate) {
+        cancelQueued()
+        queued = false
+        if (constrained) startDownload(mode)
+        else startClipDownloadNow(() => startDownload(mode))
+        return
+      }
+      if (queued) return
+      queued = true
+      cancelQueued = enqueueClipDownload(() => startDownload(mode))
     }
 
     const playMuted = () => {
       visibleRef.current = true
       muteInline(video)
-      if (playbackSrc) {
-        if (video.getAttribute('src') !== playbackSrc) video.setAttribute('src', playbackSrc)
-        setActiveSrc(playbackSrc)
-      }
+      beginDownload(constrained ? 'metadata' : 'auto', true)
       void video.play().catch(() => {})
+    }
+
+    const pauseClip = () => {
+      visibleRef.current = false
+      video.pause()
     }
 
     if (typeof IntersectionObserver === 'undefined') {
@@ -102,25 +159,59 @@ export function AutoPlayVideo({
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
         video.removeEventListener('error', useFallback)
+        releaseHeldDownload()
       }
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) playMuted()
-        else {
-          visibleRef.current = false
-          video.pause()
-        }
-      },
-      { rootMargin: '80px' },
-    )
-    observer.observe(video)
+    const observers: IntersectionObserver[] = []
+
+    if (constrained) {
+      const strictObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) playMuted()
+          else pauseClip()
+        },
+        { rootMargin: CLIP_STRICT_ROOT_MARGIN },
+      )
+      strictObserver.observe(video)
+      observers.push(strictObserver)
+    } else {
+      const preloadObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) beginDownload('auto')
+        },
+        { rootMargin: CLIP_PRELOAD_ROOT_MARGIN },
+      )
+      const playObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) playMuted()
+        },
+        { rootMargin: CLIP_PLAY_ROOT_MARGIN },
+      )
+      const pauseObserver = new IntersectionObserver(
+        (entries) => {
+          if (entries.every((entry) => !entry.isIntersecting)) pauseClip()
+        },
+        { rootMargin: CLIP_PAUSE_ROOT_MARGIN },
+      )
+      preloadObserver.observe(video)
+      playObserver.observe(video)
+      pauseObserver.observe(video)
+      observers.push(preloadObserver, playObserver, pauseObserver)
+
+      cancelIdle = afterPageIdle(() => {
+        if (isInIdlePreloadRange(video)) beginDownload('auto')
+      })
+    }
+
     return () => {
-      observer.disconnect()
+      cancelIdle()
+      cancelQueued()
+      for (const observer of observers) observer.disconnect()
       video.removeEventListener('loadeddata', markReady)
       video.removeEventListener('canplay', markReady)
       video.removeEventListener('error', useFallback)
+      releaseHeldDownload()
     }
   }, [autoPlay, fallbackSrc, playbackSrc, src])
 
@@ -145,7 +236,7 @@ export function AutoPlayVideo({
         loop={autoPlay}
         playsInline
         autoPlay={autoPlay}
-        preload={resolvedSrc ? 'metadata' : 'none'}
+        preload={resolvedPreload}
         aria-label={ariaLabel}
         draggable={false}
         style={style}
