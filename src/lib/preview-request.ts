@@ -3,13 +3,7 @@ import { isPreviewImagePath } from './preview-path'
 
 export async function isPreviewImageRequest(): Promise<boolean> {
   const headerStore = await headers()
-  const candidates = [
-    headerStore.get('next-url'),
-    headerStore.get('x-url'),
-    headerStore.get('x-invoke-path'),
-    headerStore.get('x-matched-path'),
-    headerStore.get('x-forwarded-uri'),
-    headerStore.get('x-leisel-pathname'),
-  ]
-  return candidates.some((value) => Boolean(value && isPreviewImagePath(value)))
+  // The proxy always overwrites this header with the actual request pathname.
+  const pathname = headerStore.get('x-leisel-pathname')
+  return Boolean(pathname && isPreviewImagePath(pathname))
 }
