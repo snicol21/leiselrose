@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import type { NailSet } from '@/payload-types'
 import { DEFAULT_AFTERCARE } from './constants'
@@ -10,6 +11,7 @@ import {
 import { readHomepageSpotlight } from './homepage-spotlight-store'
 import { filterLookbookSets, type LookbookFilters } from './lookbook-filters'
 import { getPayloadClient } from './payload'
+import { LOOKBOOK_CACHE_TAG } from './cache-tags'
 import { attachLookbookReactions } from './set-reaction-store'
 import {
   toPublicLookbookSet,
@@ -22,22 +24,41 @@ import {
 
 export type { LookbookFilters }
 
-export async function getPublicLookbook(filters: LookbookFilters = {}): Promise<PublicLookbookSet[]> {
+const LOOKBOOK_SET_LIMIT = 200
+const EMPTY_LOOKBOOK_FILTERS: LookbookFilters = {}
+
+async function fetchPublicLookbookSets(): Promise<PublicLookbookSet[]> {
   const payload = await getPayloadClient()
   const result = await payload.find({
     collection: 'nail-sets',
     overrideAccess: true,
     depth: 1,
-    limit: 200,
+    limit: LOOKBOOK_SET_LIMIT,
     sort: '-completedAt',
     where: { featuredInLookbook: { equals: true } },
   })
 
-  const sets = result.docs
+  return result.docs
     .map((doc) => toPublicLookbookSet(doc as NailSet))
     .filter((set) => set.photos.length > 0)
-  return attachLookbookReactions(filterLookbookSets(sets, filters))
 }
+
+const getCachedPublicLookbookSets = unstable_cache(fetchPublicLookbookSets, ['public-lookbook-sets'], {
+  tags: [LOOKBOOK_CACHE_TAG],
+  revalidate: 3600,
+})
+
+const loadPublicLookbookSets = cache(async (): Promise<PublicLookbookSet[]> => {
+  if (!process.env.NEXT_RUNTIME) return fetchPublicLookbookSets()
+  return getCachedPublicLookbookSets()
+})
+
+export const getPublicLookbook = cache(async (
+  filters: LookbookFilters = EMPTY_LOOKBOOK_FILTERS,
+): Promise<PublicLookbookSet[]> => {
+  const sets = await loadPublicLookbookSets()
+  return attachLookbookReactions(filterLookbookSets(sets, filters))
+})
 
 export const getPublicShareSet = cache(async (
   id: string,

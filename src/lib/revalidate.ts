@@ -1,10 +1,12 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
+import { LOOKBOOK_CACHE_TAG } from './cache-tags'
 
 export function revalidateStudioPaths(opts?: {
   setId?: string | number | null
   clientId?: string | number | null
   previousClientId?: string | number | null
 }) {
+  revalidateTag(LOOKBOOK_CACHE_TAG, 'max')
   revalidatePath('/')
   revalidatePath('/lookbook')
   revalidatePath('/lookbook/[id]', 'page')
