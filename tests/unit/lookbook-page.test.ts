@@ -22,10 +22,9 @@ vi.mock('next/navigation', () => ({
 
 const { LookbookBrowser } = await import('../../src/components/LookbookBrowser')
 
-const BROWSER = readFileSync(
-  path.join(path.resolve(__dirname, '../..'), 'src/components/LookbookBrowser.tsx'),
-  'utf8',
-)
+const ROOT = path.resolve(__dirname, '../..')
+const BROWSER = readFileSync(path.join(ROOT, 'src/components/LookbookBrowser.tsx'), 'utf8')
+const QUERIES = readFileSync(path.join(ROOT, 'src/lib/queries.ts'), 'utf8')
 
 function makeSet(id: number, overrides: Partial<PublicLookbookSet> = {}): PublicLookbookSet {
   return {
@@ -84,6 +83,13 @@ describe('lookbook batching helpers', () => {
     expect(BROWSER).toContain('listVisibleCountStorageKey(pathname, lookbookQuery)')
     expect(BROWSER).toContain('rememberLookbookQuery(window.sessionStorage, lookbookQuery)')
     expect(BROWSER).toContain('eager={index < 4}')
+  })
+
+  it('loads more than 200 featured sets and keeps card payloads to the cover photo', () => {
+    expect(QUERIES).toContain('const LOOKBOOK_SET_LIMIT = 2000')
+    expect(QUERIES).toContain('limit: LOOKBOOK_SET_LIMIT')
+    expect(QUERIES).toContain('lookbookCardPhotos')
+    expect(QUERIES).not.toContain('limit: 200,')
   })
 })
 
