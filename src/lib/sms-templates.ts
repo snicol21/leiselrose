@@ -7,7 +7,7 @@ import { VENMO_HANDLE } from './venmo'
 
 // iPhones can show links from unsaved numbers as plain text until the person
 // replies, so texts that carry a link say how to make it tappable.
-export const SMS_TAP_HINT = "Link not tappable? Reply OK."
+const SMS_TAP_HINT = "Link not tappable? Reply OK."
 
 export function inviteSmsBody(_inviteUrl?: string, opts: WelcomeInviteCopyOpts = {}): string {
   return welcomeInviteSmsBody(opts)
