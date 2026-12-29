@@ -78,7 +78,7 @@ describe('homepage pick-strip full bleed', () => {
     expect(GLOBALS).toContain('-webkit-overflow-scrolling: touch;')
     expect(GLOBALS).toContain('overscroll-behavior-x: contain;')
     expect(GLOBALS).toContain('touch-action: pan-x pan-y;')
-    expect(GLOBALS).toContain('@media (max-width: 639px) {\n  .pick-strip {')
+    expect(GLOBALS).toContain('  .pick-strip,\n  .favorited-sets-strip {')
     expect(GLOBALS).toContain('width: calc(100% + (var(--gutter) * 2));')
     expect(GLOBALS).toContain('margin-inline: calc(var(--gutter) * -1);')
     expect(GLOBALS).toContain('padding-inline: var(--gutter);')
