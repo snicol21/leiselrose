@@ -34,7 +34,10 @@ export function AutoPlayVideo({
   badge?: ReactNode
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const visibleRef = useRef(false)
   const [readySrc, setReadySrc] = useState<string | null>(null)
+  const [activeSrc, setActiveSrc] = useState<string | undefined>(undefined)
+  const resolvedSrc = autoPlay ? activeSrc : src
   const ready = Boolean(src && readySrc === src)
 
   useLayoutEffect(() => {
@@ -46,6 +49,10 @@ export function AutoPlayVideo({
 
     const markReady = () => {
       if (src) setReadySrc(src)
+      if (autoPlay && visibleRef.current && !prefersReducedMotion() && video.getAttribute('src')) {
+        muteInline(video)
+        void video.play().catch(() => {})
+      }
     }
     video.addEventListener('loadeddata', markReady)
     video.addEventListener('canplay', markReady)
@@ -59,7 +66,12 @@ export function AutoPlayVideo({
     }
 
     const playMuted = () => {
+      visibleRef.current = true
       muteInline(video)
+      if (src) {
+        if (video.getAttribute('src') !== src) video.setAttribute('src', src)
+        setActiveSrc(src)
+      }
       void video.play().catch(() => {})
     }
 
@@ -74,9 +86,12 @@ export function AutoPlayVideo({
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) playMuted()
-        else video.pause()
+        else {
+          visibleRef.current = false
+          video.pause()
+        }
       },
-      { rootMargin: '200px' },
+      { rootMargin: '80px' },
     )
     observer.observe(video)
     return () => {
@@ -101,13 +116,13 @@ export function AutoPlayVideo({
           if (node) muteInline(node)
         }}
         className={className}
-        src={src}
+        src={resolvedSrc}
         poster={poster}
         muted
         loop={autoPlay}
         playsInline
         autoPlay={autoPlay}
-        preload="metadata"
+        preload={resolvedSrc ? 'metadata' : 'none'}
         aria-label={ariaLabel}
         draggable={false}
         style={style}

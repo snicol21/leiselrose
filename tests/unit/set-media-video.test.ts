@@ -53,13 +53,12 @@ describe('SetMedia video playback', () => {
   it('autoplays muted inline looping clips on full and card displays', () => {
     for (const display of ['full', 'card'] as const) {
       const tag = videoTag(renderMedia(display))
-      expect(tag).toContain('src="/media/shine.mp4#t=0.001"')
+      expect(tag).not.toContain('src="/media/shine.mp4#t=0.001"')
       expect(tag).toMatch(/\bmuted\b/)
       expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
       expect(tag).toMatch(/\bloop\b/)
       expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
-      expect(tag).toContain('preload="metadata"')
-      expect(tag).not.toContain('preload="none"')
+      expect(tag).toContain('preload="none"')
     }
   })
 
@@ -70,7 +69,6 @@ describe('SetMedia video playback', () => {
     expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
     expect(tag).toContain('preload="metadata"')
     expect(tag).not.toMatch(/\bautoPlay\b|\bautoplay\b/)
-    expect(tag).not.toContain('preload="none"')
   })
 
   it('renders a still image for video thumbs when a poster URL exists', () => {
@@ -96,13 +94,13 @@ describe('SetMedia video playback', () => {
       }),
     )
     const tag = videoTag(html)
-    expect(tag).toContain('src="/media/shine.mp4#t=0.001"')
+    expect(tag).not.toContain('src="/media/shine.mp4#t=0.001"')
     expect(tag).toContain('poster="/media/shine-thumb.jpg"')
     expect(tag).toMatch(/\bmuted\b/)
     expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
     expect(tag).toMatch(/\bloop\b/)
     expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
-    expect(tag).toContain('preload="metadata"')
+    expect(tag).toContain('preload="none"')
     expect(html).toContain('video-badge')
     expect(html).not.toContain('<img')
   })
@@ -122,28 +120,29 @@ describe('SetMedia video playback', () => {
     expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
     expect(tag).toMatch(/\bloop\b/)
     expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
+    expect(tag).toContain('preload="none"')
     expect(html).not.toContain('<img')
   })
 
-  it('uses AutoPlayVideo and never preload none for set clips', () => {
+  it('uses AutoPlayVideo and delays clip bytes until the video is in view', () => {
     expect(SET_MEDIA).toContain("from './AutoPlayVideo'")
     expect(SET_MEDIA).toContain('videoPreviewSrc(media.url)')
     expect(SET_MEDIA).toContain("playback === 'auto' || display !== 'thumb'")
     expect(SET_MEDIA).toContain('poster={poster || undefined}')
     expect(SET_MEDIA).toContain('blurDataURL={media.blurDataURL}')
-    expect(SET_MEDIA).not.toContain('preload="none"')
-    expect(SET_MEDIA).not.toContain("preload={preview ? 'none' : 'metadata'}")
+    expect(AUTO_PLAY_VIDEO).toContain("preload={resolvedSrc ? 'metadata' : 'none'}")
+    expect(AUTO_PLAY_VIDEO).toContain('setActiveSrc(src)')
   })
 
   it('mutes the DOM node and plays only while the clip is visible', () => {
     expect(AUTO_PLAY_VIDEO).toContain('video.defaultMuted = true')
     expect(AUTO_PLAY_VIDEO).toContain('video.muted = true')
     expect(AUTO_PLAY_VIDEO).toContain('video.playsInline = true')
-    expect(AUTO_PLAY_VIDEO).toContain("rootMargin: '200px'")
+    expect(AUTO_PLAY_VIDEO).toContain("rootMargin: '80px'")
     expect(AUTO_PLAY_VIDEO).toContain('video.play().catch(() => {})')
     expect(AUTO_PLAY_VIDEO).toContain('video.pause()')
     expect(AUTO_PLAY_VIDEO).toContain('prefersReducedMotion()')
-    expect(AUTO_PLAY_VIDEO).toContain('preload="metadata"')
+    expect(AUTO_PLAY_VIDEO).toContain("preload={resolvedSrc ? 'metadata' : 'none'}")
     expect(AUTO_PLAY_VIDEO).toContain('poster={poster}')
   })
 
