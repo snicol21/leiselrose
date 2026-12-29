@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['sharp', 'ffmpeg-static'],
   outputFileTracingIncludes: {
     '/api/studio/media/placeholders': ['./node_modules/ffmpeg-static/**/*'],
+    '/api/studio/media/renditions': ['./node_modules/ffmpeg-static/**/*'],
+    '/api/cron/media-derivatives': ['./node_modules/ffmpeg-static/**/*'],
     '/api/studio/sets': ['./node_modules/ffmpeg-static/**/*'],
     '/api/studio/sets/[id]/photos': ['./node_modules/ffmpeg-static/**/*'],
     '/admin/[[...segments]]': ['./node_modules/ffmpeg-static/**/*'],

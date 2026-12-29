@@ -70,6 +70,13 @@ export type MediaLike = {
   focalZoom?: number | null
   blurDataURL?: string | null
   dominantColor?: string | null
+  filesize?: number | null
+  renditionUrl?: string | null
+  renditionFilename?: string | null
+  renditionFilesize?: number | null
+  renditionWidth?: number | null
+  renditionHeight?: number | null
+  renditionSkipped?: boolean | null
 }
 
 export const CARD_IMAGE_SIZES = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'

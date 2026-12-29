@@ -10,6 +10,7 @@ import {
   type MediaLike,
   type MediaSizeName,
 } from '@/lib/media'
+import { videoInlinePlaybackUrl, videoOriginalPlaybackUrl } from '@/lib/video-rendition'
 import { photoFramingStyle } from '@/lib/photo-framing'
 
 type SetMediaItem = MediaLike & {
@@ -54,9 +55,13 @@ export function SetMedia({
   const autoPlay = Boolean(renderVideo && (playback === 'auto' || display !== 'thumb'))
   const label = alt ?? media.alt ?? ''
   const framingStyle = photoFramingStyle(media)
+  const inlineUrl = renderVideo ? videoInlinePlaybackUrl(media) : null
+  const originalUrl = renderVideo ? videoOriginalPlaybackUrl(media) : null
   const src = renderVideo
-    ? videoPreviewSrc(media.url)
+    ? videoPreviewSrc(inlineUrl)
     : poster || mediaDisplayUrl(media, display) || undefined
+  const fallbackSrc =
+    renderVideo && originalUrl && originalUrl !== inlineUrl ? videoPreviewSrc(originalUrl) : undefined
   const srcSet = renderVideo ? undefined : mediaSrcSet(media, display)
   const sizes = renderVideo ? undefined : mediaImageSizes(display)
   const badge = video ? <VideoBadge /> : null
@@ -66,6 +71,7 @@ export function SetMedia({
       <AutoPlayVideo
         className={className}
         src={src}
+        fallbackSrc={fallbackSrc}
         poster={poster || undefined}
         autoPlay={autoPlay}
         ariaLabel={label || 'Nail clip'}

@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/media-derivatives",
+      "schedule": "0 8 * * *"
+    }
+  ]
+}

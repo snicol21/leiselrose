@@ -16,6 +16,11 @@ export type PublicPhoto = {
   focalZoom?: number | null
   blurDataURL?: string | null
   dominantColor?: string | null
+  renditionUrl?: string | null
+  renditionFilename?: string | null
+  renditionFilesize?: number | null
+  renditionWidth?: number | null
+  renditionHeight?: number | null
 }
 
 export type PublicLookbookSet = {
@@ -83,6 +88,11 @@ export function mediaUrl(media: MediaLike | string | number | null | undefined):
     focalZoom: media.focalZoom ?? null,
     blurDataURL: media.blurDataURL ?? null,
     dominantColor: media.dominantColor ?? null,
+    renditionUrl: media.renditionUrl || (media.renditionFilename ? `/api/media/file/${media.renditionFilename}` : null),
+    renditionFilename: media.renditionFilename ?? null,
+    renditionFilesize: media.renditionFilesize ?? null,
+    renditionWidth: media.renditionWidth ?? null,
+    renditionHeight: media.renditionHeight ?? null,
   }
 }
 

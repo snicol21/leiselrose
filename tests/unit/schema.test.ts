@@ -22,6 +22,16 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "dominant_color" varchar')
   })
 
+  it('adds nullable media rendition columns safely on existing databases', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "rendition_url" varchar')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "rendition_filename" varchar')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "rendition_filesize" numeric')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "rendition_width" numeric')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "rendition_height" numeric')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "rendition_skipped" boolean DEFAULT false')
+  })
+
   it('creates the homepage settings global table safely on first boot', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."homepage_settings"')
