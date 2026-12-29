@@ -5,7 +5,7 @@ import { BlurUpFrame } from './BlurUpMedia'
 import {
   CLIP_PAUSE_ROOT_MARGIN,
   CLIP_PLAY_ROOT_MARGIN,
-  CLIP_PRELOAD_ROOT_MARGIN,
+  clipPreloadRootMargin,
   CLIP_STRICT_ROOT_MARGIN,
   afterPageIdle,
   enqueueClipDownload,
@@ -180,7 +180,7 @@ export function AutoPlayVideo({
         (entries) => {
           if (entries.some((entry) => entry.isIntersecting)) beginDownload('auto')
         },
-        { rootMargin: CLIP_PRELOAD_ROOT_MARGIN },
+        { rootMargin: clipPreloadRootMargin() },
       )
       const playObserver = new IntersectionObserver(
         (entries) => {

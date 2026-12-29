@@ -7,6 +7,7 @@ import {
 } from './media-placeholder'
 import { isVideoMedia, videoPosterUrl, type MediaLike } from './media'
 import { readMediaBytes } from './read-media-bytes'
+import { isRenditionFilename } from './video-rendition'
 import { attachPosterToVideoMedia } from './studio-media-upload'
 import { extractVideoPosterJpeg, posterFilenameForVideo } from './video-poster-server'
 import type { Media } from '@/payload-types'
@@ -156,6 +157,9 @@ export async function ensureMediaPlaceholder(
 }
 
 export function mediaNeedsPlaceholderWork(media: Media): boolean {
+  // Rendition files are derivatives of the original clip and are never shown on
+  // their own, so they do not need their own poster or placeholder.
+  if (isRenditionFilename(media.filename) || isRenditionFilename(media.url)) return false
   if (isVideoMedia(media as MediaLike) && !videoPosterUrl(media as MediaLike)) return true
   return !mediaHasPlaceholder(media)
 }
