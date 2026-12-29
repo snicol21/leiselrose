@@ -105,8 +105,10 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       style={{ backgroundColor: '#0B0A0C', colorScheme: 'dark' }}
       suppressHydrationWarning
     >
-      <body style={{ backgroundColor: '#0B0A0C' }}>
+      <head>
         <LogoPlayScript />
+      </head>
+      <body style={{ backgroundColor: '#0B0A0C' }}>
         <PwaStandaloneScript />
         <Suspense fallback={null}>
           <RouteProgress />

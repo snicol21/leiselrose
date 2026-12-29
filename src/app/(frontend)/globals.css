@@ -381,6 +381,7 @@ html.is-overlay-open body {
   width: 132px;
 }
 .lr-logo-replay {
+  position: relative;
   padding: 0;
   border: 0;
   background: transparent;
@@ -389,17 +390,33 @@ html.is-overlay-open body {
   appearance: none;
   border-radius: 0;
 }
-/* Keep the static wordmark visible until the canvas actually starts writing. */
-html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img {
+/* Hide the hero wordmark from first paint while calligraphy is about to write. */
+html[data-logo-play] .lr-logo-hero.lr-logo-replay .lr-logo-img {
   opacity: 0;
+}
+html[data-logo-play] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img {
+  animation: lr-logo-static-fallback 180ms ease 2.5s forwards;
+}
+html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img,
+html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img,
+.lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img,
+.lr-logo-hero.lr-logo-replay.is-settled .lr-logo-img {
+  opacity: 0;
+  animation: none;
+}
+@keyframes lr-logo-static-fallback {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .lr-logo-replay.is-pending {
   opacity: 1;
 }
 .lr-logo-stage {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   aspect-ratio: 825 / 320;
   overflow: visible;
 }
@@ -2848,6 +2865,7 @@ body.has-studio-nav .toast-stack,
   html { scroll-behavior: auto; }
   html[data-logo-play] .lr-logo-hero.lr-logo-replay .lr-logo-img {
     opacity: 1;
+    animation: none;
   }
   .page-enter,
   .lookbook-photos,
