@@ -2813,6 +2813,54 @@ body.has-studio-nav .toast-stack,
   }
 }
 
+.home-screen-tip {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(16px + var(--safe-area-bottom));
+  z-index: 72;
+  display: grid;
+  gap: 8px;
+  width: min(calc(100% - 32px), 420px);
+  margin: 0 auto;
+  padding: 16px 44px 16px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: rgb(20 20 24 / 0.96);
+  box-shadow: var(--shadow), var(--glow);
+}
+.home-screen-tip-title {
+  margin: 0;
+  font-weight: 650;
+}
+.home-screen-tip-body {
+  margin: 0;
+  color: var(--muted);
+}
+.home-screen-tip-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: transparent;
+  color: var(--ivory);
+}
+.home-screen-tip-got-it {
+  justify-self: start;
+}
+.site-shell:has(.studio-nav) .home-screen-tip {
+  bottom: calc(var(--studio-tabbar-height) + 12px);
+}
+@media (display-mode: standalone) {
+  .home-screen-tip { display: none; }
+}
+html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
+
 .offline-banner {
   position: sticky;
   top: 0;

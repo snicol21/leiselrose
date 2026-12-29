@@ -4,6 +4,7 @@ import { Suspense } from 'react'
 import { BackBreadcrumbPathMemory } from '@/components/BackBreadcrumbPathMemory'
 import { BackToTop } from '@/components/BackToTop'
 import { FloatingBack } from '@/components/FloatingBack'
+import { HomeScreenTipGate } from '@/components/HomeScreenTipGate'
 import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
@@ -142,6 +143,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             <BackToTop />
             <FloatingBack />
             <BackBreadcrumbPathMemory />
+            <HomeScreenTipGate />
           </div>
         </ToastProvider>
         <SafeAreaInsets />
