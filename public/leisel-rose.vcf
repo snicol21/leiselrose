@@ -1,8 +1,9 @@
 BEGIN:VCARD
 VERSION:3.0
-N:Rose;Leisel;;;
-FN:Leisel Rose
-ORG:Leisel Rose
+N:Leisel Rose Nails;;;;
+FN:Leisel Rose Nails
+ORG:Leisel Rose Nails
+X-ABShowAs:COMPANY
 TEL;TYPE=CELL:+18557746139
 URL:https://leiselrose.com
 NOTE:Nail art studio
