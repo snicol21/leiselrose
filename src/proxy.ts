@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { headersForDecodedProxyBody } from '@/lib/decoded-proxy-headers'
 import { applyPrivateNoStore, shouldApplyApiNoStore } from '@/lib/pwa-cache-headers'
 import { isRscRequest } from '@/lib/pwa-request-policy'
 import { isPreviewImagePath } from '@/lib/preview-path'
@@ -57,7 +58,7 @@ export async function proxy(request: NextRequest) {
       headers: passHeaders,
       redirect: 'manual',
     })
-    const headers = new Headers(upstream.headers)
+    const headers = headersForDecodedProxyBody(upstream.headers)
     applyPrivateNoStore(headers)
     return new NextResponse(upstream.body, {
       status: upstream.status,
