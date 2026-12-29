@@ -1,7 +1,7 @@
 import { STUDIO_NAME } from './constants'
 import { formatDateTime } from './analytics'
 import { appUrl } from './invites'
-import { clientGreeting, welcomeInviteMessage, type WelcomeInviteCopyOpts } from './invite-status'
+import { clientGreeting, type WelcomeInviteCopyOpts } from './invite-status'
 import type { NamedPerson } from './names'
 import { VENMO_HANDLE } from './venmo'
 
@@ -9,12 +9,17 @@ import { VENMO_HANDLE } from './venmo'
 // replies, so texts that carry a link say how to make it tappable.
 export const SMS_TAP_HINT = "Link not tappable? Reply OK."
 
-export function inviteSmsBody(inviteUrl: string, opts: WelcomeInviteCopyOpts = {}): string {
-  return welcomeInviteSmsBody({ ...opts, loginUrl: inviteUrl })
+export function inviteSmsBody(_inviteUrl?: string, opts: WelcomeInviteCopyOpts = {}): string {
+  return welcomeInviteSmsBody(opts)
 }
 
+// The first invite has no link. The client replies OK to receive the sign-in link.
 export function welcomeInviteSmsBody(opts: WelcomeInviteCopyOpts = {}): string {
-  return `${welcomeInviteMessage(opts)} ${SMS_TAP_HINT} Reply STOP to opt out.`
+  return `${clientGreeting(opts)} Leisel invited you to her website Leisel Rose, where you can see your nail sets, receipts, and friend invite link. Reply OK to get your sign-in link. Reply STOP to opt out.`
+}
+
+export function inviteLinkReplySmsBody(person: NamedPerson = {}): string {
+  return `${clientGreeting(person)} Here is your Leisel Rose sign-in link: ${appUrl('/login')} Sign in with this phone number. Tip: in Safari, tap Share and then Add to Home Screen.`
 }
 
 export function loginCodeSmsBody(code: string): string {

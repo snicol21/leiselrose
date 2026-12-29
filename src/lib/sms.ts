@@ -214,3 +214,17 @@ export async function optOutPhone(payload: Payload, fromPhone: string): Promise<
   }
   return updated
 }
+
+// Record a reply that Twilio sends directly from the webhook's TwiML response.
+// This does not send another message or change SMS consent.
+export async function logTwimlReply(
+  payload: Payload,
+  data: {
+    client: string | number
+    toPhone: string
+    kind: Extract<SmsKind, 'login' | 'receipt'>
+    body: string
+  },
+) {
+  return logSms(payload, { ...data, status: 'sent' })
+}
