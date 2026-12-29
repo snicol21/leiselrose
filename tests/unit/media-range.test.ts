@@ -82,3 +82,28 @@ describe('media filename safety', () => {
     )
   })
 })
+
+describe('media CDN cache headers', () => {
+  it('lets the CDN cache public files with an unguessable random prefix', () => {
+    const headers = mediaFileHeaders({
+      contentType: 'image/jpeg',
+      contentLength: 10,
+      fileSize: 10,
+      filename: '10YgJCLF7wYDozVKQ8sDW0pERmOv0DHNR__IMG_1436.jpg',
+    })
+    expect(headers.get('Vercel-CDN-Cache-Control')).toBe('public, max-age=31536000, immutable')
+    expect(headers.get('CDN-Cache-Control')).toBe('public, max-age=31536000, immutable')
+  })
+
+  it('does not add CDN caching for plain guessable filenames', () => {
+    const headers = mediaFileHeaders({
+      contentType: 'video/quicktime',
+      contentLength: 10,
+      fileSize: 10,
+      filename: 'IMG_0515.mov',
+    })
+    expect(headers.get('Vercel-CDN-Cache-Control')).toBeNull()
+    expect(headers.get('CDN-Cache-Control')).toBeNull()
+    expect(headers.get('Cache-Control')).toBe('public, max-age=31536000')
+  })
+})
