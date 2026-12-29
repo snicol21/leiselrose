@@ -88,6 +88,7 @@ function frameIndexAt(elapsedMs: number) {
 
 type WriteOnPlayer = {
   draw: (ctx: CanvasRenderingContext2D, index: number) => Promise<void>
+  drawLive?: (ctx: CanvasRenderingContext2D, elapsed: number, settled?: boolean) => void
   close: () => void
 }
 
@@ -99,8 +100,36 @@ async function createImageBitmapFromWordmark() {
   return createImageBitmap(image)
 }
 
+async function loadLivePlayer(): Promise<WriteOnPlayer> {
+  const { loadLiveWriteOn } = await import('@/lib/logo-live-player')
+  const live = await loadLiveWriteOn()
+  return {
+    draw: async (ctx, index) => {
+      const settled = index === FRAME_TIMESTAMPS_US.length - 1
+      live.drawLive(ctx, settled ? LOGO_ANIMATION_MS : FRAME_TIMESTAMPS_US[index] / 1000, settled)
+    },
+    drawLive: live.drawLive,
+    close: live.close,
+  }
+}
+
 async function loadWriteOn(): Promise<WriteOnPlayer> {
-  if (typeof ImageDecoder !== 'function') throw new Error('ImageDecoder unsupported')
+  if (typeof ImageDecoder !== 'function') return loadLivePlayer()
+  try {
+    if (
+      typeof ImageDecoder.isTypeSupported === 'function' &&
+      !(await ImageDecoder.isTypeSupported('image/avif'))
+    ) {
+      return loadLivePlayer()
+    }
+    return await loadRecordedWriteOn()
+  } catch {
+    // Keep the write-on if the recorded animation cannot load or decode.
+    return loadLivePlayer()
+  }
+}
+
+async function loadRecordedWriteOn(): Promise<WriteOnPlayer> {
   // The final frame is drawn from the original wordmark, which is lossless.
   const masterPromise = createImageBitmapFromWordmark()
   // Avoid an unhandled rejection if the animation itself fails to load.
@@ -168,6 +197,12 @@ async function loadWriteOn(): Promise<WriteOnPlayer> {
   }
 
   let drawChain = Promise.resolve()
+  try {
+    await decode(0)
+  } catch (error) {
+    decoder.close()
+    throw error
+  }
   return {
     draw: (ctx, index) => {
       const run = drawChain.then(() => paint(ctx, index))
@@ -282,12 +317,37 @@ export function BloomLogo() {
     let startedAt = 0
     let shown = -1
 
+    const settle = () => {
+      if (cancelled) return
+      document.documentElement.removeAttribute('data-logo-play')
+      modeRef.current = 'settled'
+      setMode('settled')
+    }
+
+    // Preserve the write-on if recorded frame decoding fails during playback.
+    const switchToLive = async () => {
+      const current = playerRef.current
+      const live = await loadLivePlayer()
+      if (cancelled) {
+        live.close()
+        return null
+      }
+      playerRef.current = live
+      current?.close()
+      return live
+    }
+
     const finish = () => {
-      void player.draw(ctx, FRAME_TIMESTAMPS_US.length - 1).then(() => {
+      const current = playerRef.current || player
+      void current.draw(ctx, FRAME_TIMESTAMPS_US.length - 1).then(settle).catch(() => {
         if (cancelled) return
-        document.documentElement.removeAttribute('data-logo-play')
-        modeRef.current = 'settled'
-        setMode('settled')
+        void switchToLive().then(async (live) => {
+          if (!live) return
+          await live.draw(ctx, FRAME_TIMESTAMPS_US.length - 1)
+          settle()
+        }).catch(() => {
+          if (!cancelled) failToStatic()
+        })
       })
     }
 
@@ -300,16 +360,31 @@ export function BloomLogo() {
         finish()
         return
       }
-      const index = frameIndexAt(elapsed)
-      if (!drawing && index !== shown) {
-        drawing = true
-        void player.draw(ctx, index).then(() => {
-          shown = index
-          drawing = false
-        }).catch(() => {
-          drawing = false
-          if (!cancelled) failToStatic()
-        })
+      const current = playerRef.current || player
+      if (current.drawLive) {
+        try {
+          current.drawLive(ctx, elapsed)
+        } catch {
+          failToStatic()
+          return
+        }
+      } else {
+        const index = frameIndexAt(elapsed)
+        if (!drawing && index !== shown) {
+          drawing = true
+          void current.draw(ctx, index).then(() => {
+            shown = index
+            drawing = false
+          }).catch(() => {
+            if (cancelled) return
+            void switchToLive().then(() => {
+              drawing = false
+            }).catch(() => {
+              drawing = false
+              if (!cancelled) failToStatic()
+            })
+          })
+        }
       }
       frame = requestAnimationFrame(tick)
     }
