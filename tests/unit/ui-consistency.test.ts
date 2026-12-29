@@ -213,4 +213,25 @@ describe('UI consistency rules', () => {
     expect(ACTIVITY).toContain('btn btn-ghost activity-load-more')
     expect(ACTIVITY).not.toContain('btn btn-primary activity-load-more')
   })
+
+  it('styles native checkboxes and radios from one shared globals rule', () => {
+    expect(GLOBALS).toContain("input[type='checkbox']")
+    expect(GLOBALS).toContain("input[type='radio']")
+    expect(GLOBALS).toContain('appearance: none')
+    expect(GLOBALS).toContain('-webkit-appearance: none')
+    expect(GLOBALS).toContain('width: 22px')
+    expect(GLOBALS).toContain('border-radius: 6px')
+    expect(GLOBALS).toContain('border: 1.5px solid rgba(255, 255, 255, 0.35)')
+    expect(GLOBALS).toContain('background-color: #0b0a0c')
+    expect(GLOBALS).toContain("input[type='checkbox']:checked")
+    expect(GLOBALS).toContain('background-color: #f4b2a1')
+    expect(GLOBALS).toContain("input[type='checkbox']:focus-visible")
+    expect(GLOBALS).toContain("input[type='checkbox']:disabled")
+    expect(GLOBALS).toContain("input[type='radio']:checked")
+    expect(GLOBALS).toContain('border-radius: 50%')
+    expect(GLOBALS.indexOf("input[type='checkbox'],")).toBeGreaterThan(
+      GLOBALS.indexOf('padding: 10px 14px'),
+    )
+    expect(GLOBALS).toContain('label { min-height: var(--tap); display: inline-flex; align-items: center; gap: 10px; }')
+  })
 })

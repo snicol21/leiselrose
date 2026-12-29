@@ -404,13 +404,6 @@ html[data-logo-play] .lr-logo-hero.lr-logo-replay.is-writing .lr-logo-img {
   overflow: visible;
 }
 label { min-height: var(--tap); display: inline-flex; align-items: center; gap: 10px; }
-input[type='checkbox'] {
-  width: 24px;
-  min-width: 24px;
-  height: 24px;
-  min-height: 24px;
-  accent-color: var(--peach);
-}
 .nav {
   display: flex;
   align-items: center;
@@ -1337,6 +1330,77 @@ form:has(.sticky-save) {
   padding: 10px 14px;
   box-sizing: border-box;
   font-size: 16px;
+}
+input[type='checkbox'],
+input[type='radio'],
+.field input[type='checkbox'],
+.field input[type='radio'] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 22px;
+  min-width: 22px;
+  max-width: 22px;
+  height: 22px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background-color: #0b0a0c;
+  background-image: none;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 14px 14px;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+input[type='checkbox'],
+.field input[type='checkbox'] {
+  border-radius: 6px;
+}
+input[type='radio'],
+.field input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']:checked,
+.field input[type='checkbox']:checked {
+  border-color: #f4b2a1;
+  background-color: #f4b2a1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%230b0a0c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='M3.4 8.4 6.6 11.4 12.6 4.6'/%3E%3C/svg%3E");
+}
+input[type='radio']:checked,
+.field input[type='radio']:checked {
+  border-color: #f4b2a1;
+  background-color: #f4b2a1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='3.25' fill='%230b0a0c'/%3E%3C/svg%3E");
+}
+input[type='checkbox']:focus-visible,
+input[type='radio']:focus-visible,
+.field input[type='checkbox']:focus-visible,
+.field input[type='radio']:focus-visible {
+  outline: 2px solid #f4b2a1;
+  outline-offset: 2px;
+}
+input[type='checkbox']:disabled,
+input[type='radio']:disabled,
+.field input[type='checkbox']:disabled,
+.field input[type='radio']:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  input[type='checkbox'],
+  input[type='radio'],
+  .field input[type='checkbox'],
+  .field input[type='radio'] {
+    transition: none;
+  }
 }
 .search-field .search-field-input {
   padding-left: 38px;
