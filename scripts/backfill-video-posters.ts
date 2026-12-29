@@ -5,22 +5,12 @@ import sharp from 'sharp'
 import config from '../src/payload.config'
 import { isVideoMedia, videoPosterUrl } from '../src/lib/media'
 import { attachPosterToVideoMedia } from '../src/lib/studio-media-upload'
+import { findMediaByFilename } from '../src/lib/ensure-media-placeholder'
 import type { Media } from '../src/payload-types'
 
 function posterFilenameFor(video: Media): string {
   const base = String(video.filename || `clip-${video.id}`).replace(/\.[^.]+$/, '')
   return `${base}-poster.jpg`
-}
-
-async function findExistingPoster(payload: Awaited<ReturnType<typeof getPayload>>, video: Media): Promise<Media | null> {
-  const filename = posterFilenameFor(video)
-  const result = await payload.find({
-    collection: 'media',
-    overrideAccess: true,
-    limit: 1,
-    where: { filename: { equals: filename } },
-  })
-  return (result.docs[0] as Media | undefined) || null
 }
 
 async function capturePosterJpeg(videoUrl: string): Promise<Buffer | null> {
@@ -124,7 +114,7 @@ async function main() {
       continue
     }
 
-    let poster = await findExistingPoster(payload, doc)
+    let poster = await findMediaByFilename(payload, posterFilenameFor(doc))
     if (!poster) {
       const sourceUrl = doc.url || (doc.filename ? `/api/media/file/${doc.filename}` : '')
       const absolute =

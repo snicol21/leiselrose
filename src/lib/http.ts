@@ -4,6 +4,16 @@ import { getCurrentUser } from './auth'
 import { getPayloadClient } from './payload'
 import { PWA_PRIVATE_CACHE_CONTROL } from './pwa-request-policy'
 
+export function studioPrivateJson(body: unknown, status = 200) {
+  return NextResponse.json(body, {
+    status,
+    headers: {
+      'Cache-Control': PWA_PRIVATE_CACHE_CONTROL,
+      Vary: 'Cookie',
+    },
+  })
+}
+
 export function jsonError(message: string, status = 400) {
   return NextResponse.json(
     { error: message },

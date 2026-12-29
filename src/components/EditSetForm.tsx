@@ -52,6 +52,8 @@ type EditorPhoto = {
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
+  blurDataURL?: string | null
+  dominantColor?: string | null
 }
 
 function detailsFromSet(set: StudioSetRecord): StudioSetDetailsDraft {
@@ -88,6 +90,8 @@ function photosFromSet(photos: StudioPhoto[]): EditorPhoto[] {
     focalX: photo.focalX,
     focalY: photo.focalY,
     focalZoom: photo.focalZoom,
+    blurDataURL: photo.blurDataURL,
+    dominantColor: photo.dominantColor,
   }))
 }
 

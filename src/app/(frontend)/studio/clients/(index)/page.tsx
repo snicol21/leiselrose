@@ -49,6 +49,8 @@ export default async function StudioClientsPage() {
         tipCents: record.tipCents,
         thumbnailUrl: poster || photo?.thumbUrl || photo?.cardUrl || photo?.url || null,
         thumbnailMimeType: poster ? null : photo?.mimeType || null,
+        thumbnailBlurDataURL: photo?.blurDataURL || null,
+        thumbnailDominantColor: photo?.dominantColor || null,
         clientId: record.clientId,
       }
     }),

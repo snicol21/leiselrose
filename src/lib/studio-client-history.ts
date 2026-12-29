@@ -11,12 +11,16 @@ export type ClientNailHistorySetInput = {
   tipCents?: number | null
   thumbnailUrl?: string | null
   thumbnailMimeType?: string | null
+  thumbnailBlurDataURL?: string | null
+  thumbnailDominantColor?: string | null
   photos?: Array<{
     url?: string | null
     thumbUrl?: string | null
     cardUrl?: string | null
     mimeType?: string | null
     filename?: string | null
+    blurDataURL?: string | null
+    dominantColor?: string | null
   } | null> | null
   clientId?: number | null
 }
@@ -26,6 +30,8 @@ type ClientRecentSetThumb = {
   title: string
   thumbnailUrl: string
   thumbnailMimeType?: string | null
+  thumbnailBlurDataURL?: string | null
+  thumbnailDominantColor?: string | null
 }
 
 export type ClientNailHistory = {
@@ -47,12 +53,29 @@ function setTimestamp(set: ClientNailHistorySetInput): number {
   return Number.isNaN(time) ? 0 : time
 }
 
-function thumbnailOf(set: ClientNailHistorySetInput): { url: string; mimeType?: string | null } | null {
-  if (set.thumbnailUrl) return { url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }
+function thumbnailOf(set: ClientNailHistorySetInput): {
+  url: string
+  mimeType?: string | null
+  blurDataURL?: string | null
+  dominantColor?: string | null
+} | null {
+  if (set.thumbnailUrl) {
+    return {
+      url: set.thumbnailUrl,
+      mimeType: set.thumbnailMimeType,
+      blurDataURL: set.thumbnailBlurDataURL,
+      dominantColor: set.thumbnailDominantColor,
+    }
+  }
   const photo = (set.photos || []).find((item) => item?.thumbUrl || item?.cardUrl || item?.url)
   const url = photo?.thumbUrl || photo?.cardUrl || photo?.url
   if (!url) return null
-  return { url, mimeType: photo?.mimeType }
+  return {
+    url,
+    mimeType: photo?.mimeType,
+    blurDataURL: photo?.blurDataURL,
+    dominantColor: photo?.dominantColor,
+  }
 }
 
 export function emptyClientNailHistory(): ClientNailHistory {
@@ -77,6 +100,8 @@ export function clientNailHistory(sets: ClientNailHistorySetInput[]): ClientNail
       title: set.title,
       thumbnailUrl: thumbnail.url,
       ...(thumbnail.mimeType ? { thumbnailMimeType: thumbnail.mimeType } : {}),
+      ...(thumbnail.blurDataURL ? { thumbnailBlurDataURL: thumbnail.blurDataURL } : {}),
+      ...(thumbnail.dominantColor ? { thumbnailDominantColor: thumbnail.dominantColor } : {}),
     })
   }
 

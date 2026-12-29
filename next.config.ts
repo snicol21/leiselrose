@@ -9,6 +9,13 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   skipProxyUrlNormalize: true,
+  serverExternalPackages: ['sharp', 'ffmpeg-static'],
+  outputFileTracingIncludes: {
+    '/api/studio/media/placeholders': ['./node_modules/ffmpeg-static/**/*'],
+    '/api/studio/sets': ['./node_modules/ffmpeg-static/**/*'],
+    '/api/studio/sets/[id]/photos': ['./node_modules/ffmpeg-static/**/*'],
+    '/admin/[[...segments]]': ['./node_modules/ffmpeg-static/**/*'],
+  },
   images: {
     localPatterns: [
       {

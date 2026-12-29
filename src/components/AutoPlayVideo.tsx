@@ -1,6 +1,7 @@
 'use client'
 
-import { useLayoutEffect, useRef, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { BlurUpFrame } from './BlurUpMedia'
 import { prefersReducedMotion } from '@/lib/surface-transition'
 
 function muteInline(video: HTMLVideoElement) {
@@ -16,6 +17,10 @@ export function AutoPlayVideo({
   ariaLabel,
   style,
   autoPlay,
+  compactBadge = false,
+  blurDataURL,
+  dominantColor,
+  badge,
 }: {
   src?: string
   poster?: string
@@ -23,18 +28,34 @@ export function AutoPlayVideo({
   ariaLabel?: string
   style?: CSSProperties
   autoPlay: boolean
+  compactBadge?: boolean
+  blurDataURL?: string | null
+  dominantColor?: string | null
+  badge?: ReactNode
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const [readySrc, setReadySrc] = useState<string | null>(null)
+  const ready = Boolean(src && readySrc === src)
 
   useLayoutEffect(() => {
     const video = videoRef.current
     if (!video) return
 
     muteInline(video)
+    if (src && video.readyState >= 2) setReadySrc(src)
+
+    const markReady = () => {
+      if (src) setReadySrc(src)
+    }
+    video.addEventListener('loadeddata', markReady)
+    video.addEventListener('canplay', markReady)
 
     if (!autoPlay || prefersReducedMotion()) {
       video.pause()
-      return
+      return () => {
+        video.removeEventListener('loadeddata', markReady)
+        video.removeEventListener('canplay', markReady)
+      }
     }
 
     const playMuted = () => {
@@ -44,7 +65,10 @@ export function AutoPlayVideo({
 
     if (typeof IntersectionObserver === 'undefined') {
       playMuted()
-      return
+      return () => {
+        video.removeEventListener('loadeddata', markReady)
+        video.removeEventListener('canplay', markReady)
+      }
     }
 
     const observer = new IntersectionObserver(
@@ -55,26 +79,39 @@ export function AutoPlayVideo({
       { rootMargin: '200px' },
     )
     observer.observe(video)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      video.removeEventListener('loadeddata', markReady)
+      video.removeEventListener('canplay', markReady)
+    }
   }, [autoPlay, src])
 
   return (
-    <video
-      ref={(node) => {
-        videoRef.current = node
-        if (node) muteInline(node)
-      }}
-      className={className}
-      src={src}
-      poster={poster}
-      muted
-      loop={autoPlay}
-      playsInline
-      autoPlay={autoPlay}
-      preload="metadata"
-      aria-label={ariaLabel}
-      draggable={false}
-      style={style}
-    />
+    <BlurUpFrame
+      compactBadge={compactBadge}
+      ready={ready}
+      blurDataURL={blurDataURL}
+      dominantColor={dominantColor}
+      framingStyle={style}
+      badge={badge}
+    >
+      <video
+        ref={(node) => {
+          videoRef.current = node
+          if (node) muteInline(node)
+        }}
+        className={className}
+        src={src}
+        poster={poster}
+        muted
+        loop={autoPlay}
+        playsInline
+        autoPlay={autoPlay}
+        preload="metadata"
+        aria-label={ariaLabel}
+        draggable={false}
+        style={style}
+      />
+    </BlurUpFrame>
   )
 }

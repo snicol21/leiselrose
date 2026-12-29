@@ -16,6 +16,12 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "focal_zoom" numeric')
   })
 
+  it('adds nullable media placeholder columns safely on existing databases', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "blur_data_u_r_l" varchar')
+    expect(joined).toContain('ALTER TABLE "media" ADD COLUMN IF NOT EXISTS "dominant_color" varchar')
+  })
+
   it('creates the homepage settings global table safely on first boot', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain('CREATE TABLE IF NOT EXISTS "public"."homepage_settings"')

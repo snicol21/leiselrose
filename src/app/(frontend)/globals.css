@@ -1097,9 +1097,47 @@ a.btn .btn-icon,
   isolation: isolate;
   border-radius: inherit;
 }
+.set-media-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #0B0A0C;
+  background-repeat: no-repeat;
+  transform-origin: center center;
+}
+.set-media-placeholder.is-shimmer,
+.photo-viewer-placeholder.is-shimmer {
+  background:
+    linear-gradient(110deg, transparent 18%, rgb(244 178 161 / 0.18) 46%, transparent 72%),
+    #0B0A0C;
+  background-size: 220% 100%, auto;
+  animation: set-media-shimmer 1.35s linear infinite;
+}
+@keyframes set-media-shimmer {
+  from { background-position: 120% 0, 0 0; }
+  to { background-position: -120% 0, 0 0; }
+}
 .set-media img,
 .set-media video {
-  transition: none;
+  position: relative;
+  z-index: 1;
+  opacity: 0;
+  background: transparent;
+  transition: opacity 280ms var(--ease);
+}
+.set-media.is-ready img,
+.set-media.is-ready video {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-media img,
+  .set-media video {
+    transition: none;
+  }
+  .set-media-placeholder.is-shimmer {
+    animation: none;
+  }
 }
 .set-media video,
 .photo-editor-thumb,
@@ -2145,9 +2183,43 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   opacity: 0;
   visibility: hidden;
 }
+.photo-viewer-stage img.is-active,
+.photo-viewer-stage video.is-active {
+  opacity: 0;
+  transition: opacity 280ms var(--ease);
+}
+.photo-viewer-stage.is-ready img.is-active,
+.photo-viewer-stage.is-ready video.is-active {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer-stage img.is-active,
+  .photo-viewer-stage video.is-active {
+    transition: none;
+  }
+}
 .photo-viewer-stage video {
-  background: #000;
+  background: #0B0A0C;
   pointer-events: auto;
+}
+.photo-viewer-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #0B0A0C;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center center;
+}
+.photo-viewer-stage img,
+.photo-viewer-stage video {
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-viewer-placeholder.is-shimmer {
+    animation: none;
+  }
 }
 .photo-viewer-stage.is-video {
   touch-action: auto;
