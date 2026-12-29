@@ -11,6 +11,7 @@ import { sendStudioSms } from './sms'
 import { welcomeInviteSmsBody } from './sms-templates'
 import { welcomeInviteMessage } from './invite-status'
 import { welcomeLoginUrl } from './otp'
+import { STUDIO_VCARD_MEDIA_URL } from './studio-vcard'
 
 export async function enableAndSendWelcomeInvite(opts: {
   payload: Payload
@@ -57,6 +58,7 @@ export async function enableAndSendWelcomeInvite(opts: {
       kind: 'invite',
       body: welcomeInviteSmsBody(welcomeCopy),
       skipStudioRateLimit: true,
+      mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })
     return {
       accountEnabled: true,

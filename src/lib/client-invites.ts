@@ -3,6 +3,7 @@ import type { User } from '@/payload-types'
 import { welcomeLoginUrl } from './otp'
 import { sendStudioSms } from './sms'
 import { inviteSmsBody } from './sms-templates'
+import { STUDIO_VCARD_MEDIA_URL } from './studio-vcard'
 
 export async function sendWelcomeText(opts: {
   payload: Payload
@@ -21,6 +22,7 @@ export async function sendWelcomeText(opts: {
         lastName: opts.client.lastName,
         displayName: opts.client.displayName,
       }),
+      mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })
     smsStatus = sms.status
   }

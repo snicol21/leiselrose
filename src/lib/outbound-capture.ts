@@ -11,6 +11,7 @@ export type OutboundCapture = {
   body: string
   subject?: string
   code?: string
+  mediaUrl?: string
   capturedAt: string
 }
 

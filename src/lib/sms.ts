@@ -15,6 +15,7 @@ export type SendStudioSmsInput = {
   kind: SmsKind
   body: string
   skipStudioRateLimit?: boolean
+  mediaUrl?: string
 }
 
 export function isSmsConfigured(): boolean {
@@ -61,12 +62,36 @@ async function recentCount(
   return result.totalDocs
 }
 
+function twilioClient() {
+  return twilio(process.env.TWILIO_ACCOUNT_SID!.trim(), process.env.TWILIO_AUTH_TOKEN!.trim())
+}
+
+async function createTwilioMessage(opts: {
+  body: string
+  toPhone: string
+  mediaUrl?: string
+}) {
+  const payload: {
+    body: string
+    from: string
+    to: string
+    mediaUrl?: string[]
+  } = {
+    body: opts.body,
+    from: process.env.TWILIO_FROM_NUMBER!.trim(),
+    to: opts.toPhone,
+  }
+  if (opts.mediaUrl) payload.mediaUrl = [opts.mediaUrl]
+  return twilioClient().messages.create(payload)
+}
+
 export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
   status: SmsStatus
   id?: string | number
   error?: string
 }> {
   const toPhone = normalizePhoneToE164(input.client.phone) || input.client.phone || 'unknown'
+  const mediaUrl = input.mediaUrl?.trim() || undefined
 
   if (!input.client.smsOptIn || input.client.smsOptedOutAt) {
     const logged = await logSms(input.payload, {
@@ -123,12 +148,13 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
   assertNoProductionTestMode('SMS send')
 
   if (isSmsDryRun()) {
-    console.info('[sms:dry-run]', { kind: input.kind, toPhone, body: input.body })
+    console.info('[sms:dry-run]', { kind: input.kind, toPhone, body: input.body, mediaUrl })
     captureOutbound({
       channel: 'sms',
       to: toPhone,
       kind: input.kind,
       body: input.body,
+      mediaUrl,
     })
     const logged = await logSms(input.payload, {
       client: input.client.id,
@@ -153,15 +179,27 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
   }
 
   try {
-    const client = twilio(
-      process.env.TWILIO_ACCOUNT_SID!.trim(),
-      process.env.TWILIO_AUTH_TOKEN!.trim(),
-    )
-    const response = await client.messages.create({
-      body: input.body,
-      from: process.env.TWILIO_FROM_NUMBER!.trim(),
-      to: toPhone,
-    })
+    let response
+    try {
+      response = await createTwilioMessage({
+        body: input.body,
+        toPhone,
+        mediaUrl,
+      })
+    } catch (error) {
+      if (!mediaUrl) throw error
+      const mmsError = error instanceof Error ? error.message : 'Unknown MMS error.'
+      console.error('[sms] MMS send failed, falling back to SMS', {
+        kind: input.kind,
+        toPhone,
+        mediaUrl,
+        error: mmsError,
+      })
+      response = await createTwilioMessage({
+        body: input.body,
+        toPhone,
+      })
+    }
     const logged = await logSms(input.payload, {
       client: input.client.id,
       toPhone,
