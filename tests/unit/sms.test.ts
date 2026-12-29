@@ -46,7 +46,7 @@ describe('sms templates and invite-only helpers', () => {
     expect(invite).toBe(
       'Hi Sarah! Leisel invited you to her website Leisel Rose, where you can see your nail sets, receipts, and friend invite link. Reply OK to get your sign-in link. Reply STOP to opt out.',
     )
-    expect(invite).not.toMatch(/https?:|www\.|leiselrose\.com|\/login|—/)
+    expect(invite).not.toMatch(/https?:|www\.|leiselrose\.com|\/login|\u2014/)
     expect(invite.length).toBeLessThanOrEqual(306)
     expect(reminderSmsBody(REMINDER_WHEN)).toContain('reminder')
     expect(receiptSmsBody('tok_123', 'Peach set')).toContain('/receipt/tok_123')
