@@ -206,6 +206,15 @@ export interface Media {
    * Crop zoom for Lookbook cards. 1 keeps the original framing.
    */
   focalZoom?: number | null;
+  /**
+   * Tiny blurred preview shown while the photo or clip loads.
+   */
+  blurDataURL?: string | null;
+  /**
+   * Fallback fill color sampled from the photo or clip poster.
+   */
+  dominantColor?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -535,6 +544,9 @@ export interface UsersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   focalZoom?: T;
+  blurDataURL?: T;
+  dominantColor?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

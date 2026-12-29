@@ -40,6 +40,8 @@ describe('public privacy sanitizers', () => {
     expect(publicSet.title).toBe('Peach Glass Almonds')
     expect(publicSet.photos[0]?.cardUrl).toBe('/api/media/file/demo-900x1200.png')
     expect(publicSet.photos[0]?.thumbUrl).toBe('/api/media/file/demo-480x640.png')
+    expect(publicSet.photos[0]?.blurDataURL).toBeNull()
+    expect(publicSet.photos[0]?.dominantColor).toBeNull()
     expect(findPiiLeaks(publicSet)).toEqual([])
     expect(JSON.stringify(publicSet)).not.toContain('avery@example.com')
     expect(JSON.stringify(publicSet)).not.toContain('+15555550101')

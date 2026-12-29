@@ -15,6 +15,8 @@ type Photo = {
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
+  blurDataURL?: string | null
+  dominantColor?: string | null
 }
 
 export function LookbookPhotos({

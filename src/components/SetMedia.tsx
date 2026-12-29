@@ -1,4 +1,5 @@
 import { AutoPlayVideo } from './AutoPlayVideo'
+import { BlurUpImage } from './BlurUpMedia'
 import {
   isVideoMedia,
   mediaDisplayUrl,
@@ -13,6 +14,15 @@ import { photoFramingStyle } from '@/lib/photo-framing'
 
 type SetMediaItem = MediaLike & {
   alt?: string | null
+}
+
+function VideoBadge() {
+  return (
+    <span className="video-badge" aria-hidden="true">
+      <span className="video-badge-icon" />
+      <span className="video-badge-label">Video</span>
+    </span>
+  )
 }
 
 export function SetMedia({
@@ -49,39 +59,41 @@ export function SetMedia({
     : poster || mediaDisplayUrl(media, display) || undefined
   const srcSet = renderVideo ? undefined : mediaSrcSet(media, display)
   const sizes = renderVideo ? undefined : mediaImageSizes(display)
+  const badge = video ? <VideoBadge /> : null
+
+  if (renderVideo) {
+    return (
+      <AutoPlayVideo
+        className={className}
+        src={src}
+        poster={poster || undefined}
+        autoPlay={autoPlay}
+        ariaLabel={label || 'Nail clip'}
+        style={framingStyle}
+        compactBadge={compactBadge}
+        blurDataURL={media.blurDataURL}
+        dominantColor={media.dominantColor}
+        badge={badge}
+      />
+    )
+  }
 
   return (
-    <span className={`set-media${compactBadge ? ' is-compact' : ''}`}>
-      {renderVideo ? (
-        <AutoPlayVideo
-          className={className}
-          src={src}
-          poster={poster || undefined}
-          autoPlay={autoPlay}
-          ariaLabel={label || 'Nail clip'}
-          style={framingStyle}
-        />
-      ) : (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          className={className}
-          src={src}
-          srcSet={srcSet}
-          sizes={sizes}
-          alt={label}
-          draggable={false}
-          loading={loading}
-          decoding="async"
-          fetchPriority={fetchPriority}
-          style={framingStyle}
-        />
-      )}
-      {video ? (
-        <span className="video-badge" aria-hidden="true">
-          <span className="video-badge-icon" />
-          <span className="video-badge-label">Video</span>
-        </span>
-      ) : null}
-    </span>
+    <BlurUpImage
+      className={className}
+      src={src}
+      srcSet={srcSet}
+      sizes={sizes}
+      alt={label}
+      draggable={false}
+      loading={loading}
+      decoding="async"
+      fetchPriority={fetchPriority}
+      framingStyle={framingStyle}
+      compactBadge={compactBadge}
+      blurDataURL={media.blurDataURL}
+      dominantColor={media.dominantColor}
+      badge={badge}
+    />
   )
 }

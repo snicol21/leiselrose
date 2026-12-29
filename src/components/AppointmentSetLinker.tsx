@@ -140,7 +140,12 @@ export function AppointmentSetLinker({
               >
                 {set.photoUrl ? (
                   <SetMedia
-                    media={{ url: set.photoUrl, alt: set.photoAlt || set.title }}
+                    media={{
+                      url: set.photoUrl,
+                      alt: set.photoAlt || set.title,
+                      blurDataURL: set.photoBlurDataURL,
+                      dominantColor: set.photoDominantColor,
+                    }}
                     className="set-picker-thumb"
                     alt={set.photoAlt || set.title}
                     compactBadge
@@ -178,7 +183,12 @@ export function AppointmentSetLinker({
         <div className="linked-set-row">
           {linkedSet.photoUrl ? (
             <SetMedia
-              media={{ url: linkedSet.photoUrl, alt: linkedSet.photoAlt || linkedSet.title }}
+              media={{
+                url: linkedSet.photoUrl,
+                alt: linkedSet.photoAlt || linkedSet.title,
+                blurDataURL: linkedSet.photoBlurDataURL,
+                dominantColor: linkedSet.photoDominantColor,
+              }}
               className="set-picker-thumb"
               alt={linkedSet.photoAlt || linkedSet.title}
               compactBadge

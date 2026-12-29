@@ -23,6 +23,7 @@ import {
 } from '@/lib/viewer-dismiss'
 import { useDialogFocus } from './useDialogFocus'
 import { useOverlayScrollLock } from './useOverlayScrollLock'
+import { mediaPlaceholderClass, mediaPlaceholderStyle } from './BlurUpMedia'
 import { isVideoMedia, shareImageUrl, videoPosterUrl, videoPreviewSrc } from '@/lib/media'
 
 export type ViewerPhoto = {
@@ -32,6 +33,8 @@ export type ViewerPhoto = {
   filename?: string | null
   cardUrl?: string | null
   thumbUrl?: string | null
+  blurDataURL?: string | null
+  dominantColor?: string | null
 }
 
 function muteInline(video: HTMLVideoElement) {
@@ -78,6 +81,8 @@ export function PhotoViewer({
 
   const photo = photos[index]
   const viewingVideo = isVideoMedia(photo)
+  const [readyUrl, setReadyUrl] = useState<string | null>(null)
+  const viewerReady = Boolean(photo?.url && readyUrl === photo.url)
   const activeVideoKey = viewingVideo && photo ? `${photo.url}-${index}` : ''
 
   const muteVideoNode = useCallback((node: HTMLVideoElement | null) => {
@@ -444,12 +449,19 @@ export function PhotoViewer({
 
       <div
         ref={stageRef}
-        className={`photo-viewer-stage${viewingVideo ? ' is-video' : ''}`}
+        className={`photo-viewer-stage${viewingVideo ? ' is-video' : ''}${viewerReady ? ' is-ready' : ''}`}
         onPointerDown={viewingVideo ? undefined : onPointerDown}
         onPointerMove={viewingVideo ? undefined : onPointerMove}
         onPointerUp={viewingVideo ? undefined : onPointerUp}
         onPointerCancel={viewingVideo ? undefined : onPointerUp}
       >
+        {photo ? (
+          <span
+            className={mediaPlaceholderClass(photo).replace('set-media-placeholder', 'photo-viewer-placeholder')}
+            style={mediaPlaceholderStyle(photo)}
+            aria-hidden="true"
+          />
+        ) : null}
         {photos.map((item, itemIndex) => {
           const active = itemIndex === index
           if (isVideoMedia(item)) {
@@ -468,6 +480,7 @@ export function PhotoViewer({
                 preload="metadata"
                 aria-hidden={!active}
                 aria-label={active ? item.alt : undefined}
+                onLoadedData={active ? () => setReadyUrl(item.url) : undefined}
               />
             )
           }
@@ -483,6 +496,7 @@ export function PhotoViewer({
               draggable={false}
               decoding="async"
               loading="eager"
+              onLoad={active ? () => setReadyUrl(item.url) : undefined}
               style={active ? { transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` } : undefined}
             />
           )

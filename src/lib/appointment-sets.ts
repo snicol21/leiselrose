@@ -37,6 +37,8 @@ export type LinkableSetOption = {
   linkedAppointmentLabel: string | null
   photoUrl: string | null
   photoAlt: string | null
+  photoBlurDataURL?: string | null
+  photoDominantColor?: string | null
 }
 
 export type LinkedSetSummary = {
@@ -45,6 +47,8 @@ export type LinkedSetSummary = {
   completedAt: string
   photoUrl: string | null
   photoAlt: string | null
+  photoBlurDataURL?: string | null
+  photoDominantColor?: string | null
 }
 
 export type StudioAppointmentRecord = {
@@ -89,6 +93,8 @@ function linkedSetSummary(set: NailSet | number | null | undefined): LinkedSetSu
     completedAt: set.completedAt,
     photoUrl: photo?.thumbUrl || photo?.cardUrl || photo?.url || null,
     photoAlt: photo?.alt || set.title,
+    photoBlurDataURL: photo?.blurDataURL || null,
+    photoDominantColor: photo?.dominantColor || null,
   }
 }
 
@@ -130,6 +136,8 @@ export function toLinkableSetOption(
     linkedAppointmentLabel: appointmentId != null ? appointmentLabels.get(appointmentId) || 'Another appointment' : null,
     photoUrl: photo?.thumbUrl || photo?.cardUrl || photo?.url || fallback?.thumbUrl || fallback?.cardUrl || fallback?.url || null,
     photoAlt: photo?.alt || set.title,
+    photoBlurDataURL: photo?.blurDataURL || fallback?.blurDataURL || null,
+    photoDominantColor: photo?.dominantColor || fallback?.dominantColor || null,
   }
 }
 

@@ -60,7 +60,7 @@ export function ScrollToTopOnRouteChange() {
     const saveBeforeNavigate = (event: Event) => {
       const node = event.target
       if (!(node instanceof Element)) return
-      if (!node.closest('a')) return
+      if (!node.closest('a') && !node.closest('.floating-back')) return
       if (isRouteScrollPending()) return
       const top = Math.max(getActiveScrollTop(), lastKnownTop.current)
       lastKnownTop.current = top
@@ -137,7 +137,7 @@ export function ScrollToTopOnRouteChange() {
       if (cancelled) return
       const target = forceNavTop ? 0 : readRouteScroll(destinationKey)
       const reachable = reachableScrollTop(target)
-      if (reachable > 0 && getActiveScrollTop() + 2 < reachable) {
+      if (target > 0 && (reachable + 2 < target || getActiveScrollTop() + 2 < reachable)) {
         applyingRef.current = true
         restoreRouteScroll(target, { nudge: false })
         applyingRef.current = false
@@ -153,7 +153,10 @@ export function ScrollToTopOnRouteChange() {
       if (cancelled || restored) return
       applyingRef.current = true
       if (isRouteScrollPending()) {
-        if (!pinnedTop) {
+        const pendingTarget = forceNavTop ? 0 : readRouteScroll(destinationKey)
+        if (pendingTarget > 0 && reachableScrollTop(pendingTarget) + 2 >= pendingTarget) {
+          restoreRouteScroll(pendingTarget, { nudge: false })
+        } else if (!pinnedTop) {
           resetScrollToTop({ nudge: false })
           pinnedTop = true
         }
@@ -167,6 +170,10 @@ export function ScrollToTopOnRouteChange() {
         restoreRouteScroll(target, { nudge })
       }
       const reachable = reachableScrollTop(target)
+      if (target > 0 && reachable + 2 < target) {
+        applyingRef.current = false
+        return
+      }
       if (reachable > 0 && getActiveScrollTop() + 2 < reachable) {
         applyingRef.current = false
         return

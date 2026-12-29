@@ -40,7 +40,7 @@ export type PrimaryNavClickLike = {
   preventDefault?: () => void
 }
 
-export type PrimaryNavClickResult = 'ignored' | 'tap-to-top' | 'navigate-top'
+export type PrimaryNavClickResult = 'ignored' | 'tap-to-top' | 'navigate'
 
 type NavLocationLike = {
   origin: string
@@ -188,36 +188,6 @@ export function scrollWindowToTop(behavior: ScrollBehavior = 'auto'): void {
   }
 }
 
-function applyPendingNavScrollToTop(destinationKey: string): boolean {
-  if (!consumeNavScrollToTop(destinationKey)) return false
-  rememberRouteScroll(destinationKey, 0)
-  resetScrollToTop()
-  return true
-}
-
-function scheduleSamePathNavScroll(startPathname: string, destinationKey: string): void {
-  if (typeof window === 'undefined') return
-  const started = Date.now()
-
-  const tick = () => {
-    if (typeof window === 'undefined') return
-    if (window.location.pathname !== startPathname) return
-    if (peekNavScrollToTopKey() !== destinationKey) return
-    const currentKey = routeScrollKey(window.location.pathname, window.location.search)
-    if (currentKey === destinationKey) {
-      applyPendingNavScrollToTop(destinationKey)
-      return
-    }
-    if (Date.now() - started < NAV_SCROLL_TOP_TIMEOUT_MS) {
-      window.requestAnimationFrame(tick)
-      return
-    }
-    if (peekNavScrollToTopKey() === destinationKey) clearNavScrollToTop()
-  }
-
-  window.requestAnimationFrame(tick)
-}
-
 export function handlePrimaryNavClick(
   event: PrimaryNavClickLike,
   href: string,
@@ -238,12 +208,7 @@ export function handlePrimaryNavClick(
     return 'tap-to-top'
   }
 
-  const destinationKey = routeScrollKey(next.pathname, next.search)
-  requestNavScrollToTop(destinationKey)
-  if (next.pathname === location.pathname) {
-    scheduleSamePathNavScroll(location.pathname, destinationKey)
-  }
-  return 'navigate-top'
+  return 'navigate'
 }
 
 export function clearRouteScrollMemory(): void {

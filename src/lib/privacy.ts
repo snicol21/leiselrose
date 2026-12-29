@@ -14,6 +14,8 @@ export type PublicPhoto = {
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
+  blurDataURL?: string | null
+  dominantColor?: string | null
 }
 
 export type PublicLookbookSet = {
@@ -79,6 +81,8 @@ export function mediaUrl(media: MediaLike | string | number | null | undefined):
     focalX: media.focalX ?? null,
     focalY: media.focalY ?? null,
     focalZoom: media.focalZoom ?? null,
+    blurDataURL: media.blurDataURL ?? null,
+    dominantColor: media.dominantColor ?? null,
   }
 }
 

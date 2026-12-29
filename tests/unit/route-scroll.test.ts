@@ -311,7 +311,7 @@ describe('route scroll restoration', () => {
   })
 })
 
-describe('primary nav scroll-to-top signaling', () => {
+describe('primary nav scroll restoration', () => {
   afterEach(() => {
     clearRouteScrollMemory()
     vi.unstubAllGlobals()
@@ -377,16 +377,14 @@ describe('primary nav scroll-to-top signaling', () => {
     }
   }
 
-  it('signals a destination top reset for a top-nav or Studio-nav click', () => {
+  it('keeps a saved destination offset for a top-nav or Studio-nav click', () => {
     stubNavWindow({ pathname: '/' })
     rememberRouteScroll('/lookbook', 860)
     const event = clickEvent()
 
-    expect(handlePrimaryNavClick(event, '/lookbook')).toBe('navigate-top')
-    expect(peekNavScrollToTopKey()).toBe('/lookbook')
-    expect(readRouteScroll('/lookbook')).toBe(860)
-    expect(consumeNavScrollToTop('/lookbook')).toBe(true)
+    expect(handlePrimaryNavClick(event, '/lookbook')).toBe('navigate')
     expect(peekNavScrollToTopKey()).toBeNull()
+    expect(readRouteScroll('/lookbook')).toBe(860)
     expect(consumeNavScrollToTop('/lookbook')).toBe(false)
   })
 

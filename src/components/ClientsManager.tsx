@@ -336,7 +336,12 @@ export function ClientsManager({
                     aria-label={`Open ${set.title}`}
                   >
                     <SetMedia
-                      media={{ url: set.thumbnailUrl, mimeType: set.thumbnailMimeType }}
+                      media={{
+                        url: set.thumbnailUrl,
+                        mimeType: set.thumbnailMimeType,
+                        blurDataURL: set.thumbnailBlurDataURL,
+                        dominantColor: set.thumbnailDominantColor,
+                      }}
                       alt=""
                       compactBadge
                       display="thumb"

@@ -1,0 +1,136 @@
+'use client'
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ImgHTMLAttributes,
+  type ReactNode,
+} from 'react'
+import { isBlurDataURL, isDominantColor } from '@/lib/media-placeholder-shared'
+
+export function mediaPlaceholderStyle(input: {
+  blurDataURL?: string | null
+  dominantColor?: string | null
+}): CSSProperties {
+  if (isBlurDataURL(input.blurDataURL)) {
+    return {
+      backgroundImage: `url("${input.blurDataURL}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+      backgroundColor: isDominantColor(input.dominantColor) ? input.dominantColor! : '#0B0A0C',
+    }
+  }
+  if (isDominantColor(input.dominantColor)) {
+    return { backgroundColor: input.dominantColor! }
+  }
+  return {}
+}
+
+export function mediaPlaceholderClass(input: {
+  blurDataURL?: string | null
+  dominantColor?: string | null
+}): string {
+  if (isBlurDataURL(input.blurDataURL) || isDominantColor(input.dominantColor)) {
+    return 'set-media-placeholder'
+  }
+  return 'set-media-placeholder is-shimmer'
+}
+
+export function BlurUpFrame({
+  className,
+  compactBadge = false,
+  ready,
+  blurDataURL,
+  dominantColor,
+  framingStyle,
+  badge,
+  children,
+}: {
+  className?: string
+  compactBadge?: boolean
+  ready: boolean
+  blurDataURL?: string | null
+  dominantColor?: string | null
+  framingStyle?: CSSProperties
+  badge?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <span className={`set-media${compactBadge ? ' is-compact' : ''}${ready ? ' is-ready' : ''}${className ? ` ${className}` : ''}`}>
+      <span
+        className={mediaPlaceholderClass({ blurDataURL, dominantColor })}
+        style={{ ...mediaPlaceholderStyle({ blurDataURL, dominantColor }), ...framingStyle }}
+        aria-hidden="true"
+      />
+      {children}
+      {badge}
+    </span>
+  )
+}
+
+export function BlurUpImage({
+  blurDataURL,
+  dominantColor,
+  framingStyle,
+  compactBadge,
+  badge,
+  className,
+  onLoad,
+  ...imgProps
+}: ImgHTMLAttributes<HTMLImageElement> & {
+  blurDataURL?: string | null
+  dominantColor?: string | null
+  framingStyle?: CSSProperties
+  compactBadge?: boolean
+  badge?: ReactNode
+}) {
+  const imageRef = useRef<HTMLImageElement | null>(null)
+  const [readySrc, setReadySrc] = useState<string | null>(null)
+  const src = typeof imgProps.src === 'string' ? imgProps.src : ''
+  const ready = Boolean(src && readySrc === src)
+
+  useEffect(() => {
+    const image = imageRef.current
+    if (!image || !src || !image.complete || image.naturalWidth <= 0) return
+    const markReady = () => setReadySrc(src)
+    if (typeof image.decode === 'function') {
+      void image.decode().then(markReady).catch(markReady)
+      return
+    }
+    markReady()
+  }, [src])
+
+  return (
+    <BlurUpFrame
+      compactBadge={compactBadge}
+      ready={ready}
+      blurDataURL={blurDataURL}
+      dominantColor={dominantColor}
+      framingStyle={framingStyle}
+      badge={badge}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        {...imgProps}
+        alt={imgProps.alt ?? ''}
+        ref={imageRef}
+        className={className}
+        style={{ ...framingStyle, ...imgProps.style }}
+        onLoad={(event) => {
+          const image = event.currentTarget
+          const markReady = () => {
+            if (src) setReadySrc(src)
+          }
+          if (typeof image.decode === 'function') {
+            void image.decode().then(markReady).catch(markReady)
+          } else {
+            markReady()
+          }
+          onLoad?.(event)
+        }}
+      />
+    </BlurUpFrame>
+  )
+}

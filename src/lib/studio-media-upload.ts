@@ -1,5 +1,5 @@
 import { del } from '@vercel/blob'
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 import { isVideoMedia, mimeTypeFromUpload, validateStudioMediaFile, videoPosterUrl, type MediaLike } from './media'
 import {
   isTrustedStudioBlobUrl,
@@ -48,13 +48,19 @@ function videoPosterSizesFromImage(poster: Media) {
   }
 }
 
-export async function attachPosterToVideoMedia(payload: Payload, video: Media, poster: Media): Promise<Media> {
+export async function attachPosterToVideoMedia(
+  payload: Payload,
+  video: Media,
+  poster: Media,
+  req?: PayloadRequest,
+): Promise<Media> {
   const sizes = videoPosterSizesFromImage(poster)
   if (!sizes) return video
   return (await payload.update({
     collection: 'media',
     id: video.id,
     overrideAccess: true,
+    req,
     data: { sizes },
   })) as Media
 }

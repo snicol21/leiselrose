@@ -130,6 +130,7 @@ describe('SetMedia video playback', () => {
     expect(SET_MEDIA).toContain('videoPreviewSrc(media.url)')
     expect(SET_MEDIA).toContain("playback === 'auto' || display !== 'thumb'")
     expect(SET_MEDIA).toContain('poster={poster || undefined}')
+    expect(SET_MEDIA).toContain('blurDataURL={media.blurDataURL}')
     expect(SET_MEDIA).not.toContain('preload="none"')
     expect(SET_MEDIA).not.toContain("preload={preview ? 'none' : 'metadata'}")
   })

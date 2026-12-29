@@ -68,6 +68,8 @@ export type MediaLike = {
   focalX?: number | null
   focalY?: number | null
   focalZoom?: number | null
+  blurDataURL?: string | null
+  dominantColor?: string | null
 }
 
 export const CARD_IMAGE_SIZES = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw'
@@ -191,6 +193,8 @@ export function attachVideoPosters<T extends MediaLike>(photos: T[]): T[] {
       ...photo,
       cardUrl: photo.cardUrl || cardUrl,
       thumbUrl: photo.thumbUrl || thumbUrl,
+      blurDataURL: photo.blurDataURL || still.blurDataURL || null,
+      dominantColor: photo.dominantColor || still.dominantColor || null,
     }
   })
 }
