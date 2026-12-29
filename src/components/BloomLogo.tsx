@@ -8,15 +8,12 @@ import {
   calligraphyPhaseAt,
   shouldPlayCalligraphy,
 } from '@/lib/logo-calligraphy'
-import { loadLogoArtwork } from '@/lib/logo-layers'
-import {
-  createPaintSurfaces,
-  paintLogoFrame,
-  prepareLogoPaint,
-  releaseLogoPaint,
-  type LogoPaintAssets,
-} from '@/lib/logo-paint'
 import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from './logoWritePaths'
+
+const LOGO_WRITE_ON_SRC = '/brand/logo-write-on.webp'
+// Presentation time of each recorded frame, in microseconds. Duplicate frames
+// were dropped by the encoder, so a frame stays until the next timestamp.
+const FRAME_TIMESTAMPS_US = [0, 16000, 33000, 50000, 66000, 83000, 100000, 116000, 133000, 150000, 166000, 183000, 200000, 216000, 233000, 250000, 266000, 283000, 300000, 316000, 333000, 350000, 366000, 383000, 400000, 416000, 433000, 450000, 466000, 483000, 500000, 516000, 533000, 550000, 566000, 583000, 600000, 616000, 633000, 650000, 666000, 683000, 700000, 716000, 733000, 750000, 766000, 783000, 800000, 816000, 833000, 850000, 866000, 883000, 900000, 916000, 933000, 950000, 966000, 983000, 1000000, 1016000, 1033000, 1050000, 1066000, 1083000, 1100000, 1116000, 1133000, 1150000, 1166000, 1183000, 1200000, 1216000, 1233000, 1250000, 1266000, 1283000, 1300000, 1316000, 1333000, 1350000, 1366000, 1383000, 1400000, 1416000, 1433000, 1450000, 1466000, 1483000, 1500000, 1516000, 1533000, 1550000, 1566000, 1583000, 1600000, 1616000, 1633000, 1650000, 1666000, 1683000, 1700000, 1716000, 1733000, 1750000, 1766000, 1783000, 1800000, 1816000, 1833000, 1850000, 1866000, 1883000, 1900000, 1916000, 1933000, 1950000, 1966000, 1983000, 2000000, 2016000, 2033000, 2050000, 2066000, 2083000, 2100000, 2116000, 2133000, 2150000, 2166000, 2183000, 2200000, 2366000, 2383000, 2400000, 2416000, 2433000, 2450000, 2466000, 2483000, 2500000, 2516000, 2533000, 2550000, 2566000, 2583000, 2600000]
 
 let playDecision: boolean | null = null
 
@@ -73,37 +70,65 @@ function sizeCanvas(canvas: HTMLCanvasElement) {
   canvas.height = Math.round(LOGO_HEIGHT * dpr)
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
   return ctx
 }
 
-// Paint each animation frame on an offscreen canvas and copy it to the visible
-// canvas once. Drawing the layers straight onto the on-page canvas made every
-// layer flush to the page, which was the main main-thread cost on phones.
-// The offscreen canvas uses the same size and transform, so pixels match.
-function createFramePainter(canvas: HTMLCanvasElement) {
-  const visible = sizeCanvas(canvas)
-  if (!visible) return null
-  const buffer = document.createElement('canvas')
-  buffer.width = canvas.width
-  buffer.height = canvas.height
-  const ctx = buffer.getContext('2d')
-  if (!ctx) {
-    return {
-      ctx: visible,
-      present: () => {},
-    }
+function frameIndexAt(elapsedMs: number) {
+  const us = elapsedMs * 1000
+  let index = 0
+  for (let i = 0; i < FRAME_TIMESTAMPS_US.length; i += 1) {
+    if (FRAME_TIMESTAMPS_US[i] <= us + 600) index = i
+    else break
   }
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  return index
+}
+
+type WriteOnPlayer = {
+  draw: (ctx: CanvasRenderingContext2D, index: number) => Promise<void>
+  close: () => void
+}
+
+async function loadWriteOn(): Promise<WriteOnPlayer> {
+  if (typeof ImageDecoder !== 'function') throw new Error('ImageDecoder unsupported')
+  const response = await fetch(LOGO_WRITE_ON_SRC)
+  if (!response.ok) throw new Error('Write-on animation failed to load')
+  const data = await response.arrayBuffer()
+  const decoder = new ImageDecoder({ data, type: 'image/webp' })
+  await decoder.tracks.ready
+  const cache = new Map<number, VideoFrame>()
+  let chain = Promise.resolve()
+  const decode = (index: number) => {
+    const run = chain.then(async () => {
+      const hit = cache.get(index)
+      if (hit) return hit
+      const result = await decoder.decode({ frameIndex: index })
+      cache.set(index, result.image)
+      if (cache.size > 3) {
+        const oldest = cache.keys().next().value
+        if (oldest !== undefined && oldest !== index) {
+          cache.get(oldest)?.close()
+          cache.delete(oldest)
+        }
+      }
+      return result.image
+    })
+    chain = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }
   return {
-    ctx,
-    present: () => {
-      visible.save()
-      visible.setTransform(1, 0, 0, 1, 0, 0)
-      visible.clearRect(0, 0, canvas.width, canvas.height)
-      visible.drawImage(buffer, 0, 0)
-      visible.restore()
+    draw: async (ctx, index) => {
+      const frame = await decode(index)
+      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+      ctx.drawImage(frame, 0, 0, ctx.canvas.width, ctx.canvas.height)
+    },
+    close: () => {
+      for (const frame of cache.values()) frame.close()
+      cache.clear()
+      decoder.close()
     },
   }
 }
@@ -121,7 +146,7 @@ export function BloomLogo() {
   const play = shouldPlay || forcePlay
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
-  const assetsRef = useRef<LogoPaintAssets | null>(null)
+  const playerRef = useRef<WriteOnPlayer | null>(null)
   const modeRef = useRef(mode)
   const elapsedRef = useRef(0)
 
@@ -130,6 +155,12 @@ export function BloomLogo() {
     modeRef.current = 'animate'
     setRunId((value) => value + 1)
     setMode('animate')
+  }, [])
+
+  const failToStatic = useCallback(() => {
+    document.documentElement.removeAttribute('data-logo-play')
+    modeRef.current = 'static'
+    setMode('static')
   }, [])
 
   useLayoutEffect(() => {
@@ -149,93 +180,116 @@ export function BloomLogo() {
     }
     document.documentElement.setAttribute('data-logo-play', '1')
     let cancelled = false
-    loadLogoArtwork()
-      .then(({ layers, master }) => {
-        if (cancelled) return
-        assetsRef.current = prepareLogoPaint(layers, master)
+    loadWriteOn()
+      .then((player) => {
+        if (cancelled) {
+          player.close()
+          return
+        }
+        playerRef.current = player
         setReady(true)
         startAnimation()
       })
       .catch(() => {
-        if (!cancelled) {
-          document.documentElement.removeAttribute('data-logo-play')
-          modeRef.current = 'static'
-          setMode('static')
-        }
+        if (!cancelled) failToStatic()
       })
     return () => {
       cancelled = true
     }
-  }, [startAnimation])
+  }, [failToStatic, startAnimation])
 
   useEffect(() => {
     return () => {
-      releaseLogoPaint(assetsRef.current)
-      assetsRef.current = null
+      playerRef.current?.close()
+      playerRef.current = null
     }
   }, [])
 
   useEffect(() => {
     if (mode === 'settled') {
       const canvas = canvasRef.current
-      const assets = assetsRef.current
-      if (!canvas || !assets) return
-      const painter = createFramePainter(canvas)
-      if (!painter) return
-      painter.ctx.clearRect(0, 0, LOGO_WIDTH, LOGO_HEIGHT)
-      painter.ctx.drawImage(assets.master, 0, 0, LOGO_WIDTH, LOGO_HEIGHT)
-      painter.present()
+      const player = playerRef.current
+      if (!canvas || !player) return
+      const ctx = sizeCanvas(canvas)
+      if (!ctx) return
+      void player.draw(ctx, FRAME_TIMESTAMPS_US.length - 1)
       return
     }
     if (mode !== 'animate') return
     const canvas = canvasRef.current
     const button = buttonRef.current
-    const assets = assetsRef.current
-    if (!canvas || !assets) return
-    const painter = createFramePainter(canvas)
-    if (!painter) return
-    const ctx = painter.ctx
-    const surfaces = createPaintSurfaces()
+    const player = playerRef.current
+    if (!canvas || !player) return
+    const ctx = sizeCanvas(canvas)
+    if (!ctx) return
 
-    paintLogoFrame(ctx, assets, surfaces, 0)
-    painter.present()
-    const startedAt = performance.now()
+    let cancelled = false
     let frame = 0
-    const tick = (now: number) => {
-      const elapsed = now - startedAt
-      elapsedRef.current = elapsed
-      paintLogoFrame(ctx, assets, surfaces, elapsed)
-      painter.present()
-      if (button) button.dataset.logoPhase = calligraphyPhaseAt(elapsed)
-      if (elapsed < LOGO_ANIMATION_MS) frame = requestAnimationFrame(tick)
-      else {
-        paintLogoFrame(ctx, assets, surfaces, LOGO_ANIMATION_MS)
-        painter.present()
+    let drawing = false
+    let startedAt = 0
+    let shown = -1
+
+    const finish = () => {
+      void player.draw(ctx, FRAME_TIMESTAMPS_US.length - 1).then(() => {
+        if (cancelled) return
         document.documentElement.removeAttribute('data-logo-play')
         modeRef.current = 'settled'
         setMode('settled')
-      }
+      })
     }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [mode, runId])
+
+    const tick = (now: number) => {
+      if (cancelled) return
+      const elapsed = now - startedAt
+      elapsedRef.current = elapsed
+      if (button) button.dataset.logoPhase = calligraphyPhaseAt(elapsed)
+      if (elapsed >= LOGO_ANIMATION_MS) {
+        finish()
+        return
+      }
+      const index = frameIndexAt(elapsed)
+      if (!drawing && index !== shown) {
+        drawing = true
+        void player.draw(ctx, index).then(() => {
+          shown = index
+          drawing = false
+        }).catch(() => {
+          drawing = false
+          if (!cancelled) failToStatic()
+        })
+      }
+      frame = requestAnimationFrame(tick)
+    }
+
+    void player.draw(ctx, 0).then(() => {
+      if (cancelled) return
+      shown = 0
+      startedAt = performance.now()
+      frame = requestAnimationFrame(tick)
+    }).catch(() => {
+      if (!cancelled) failToStatic()
+    })
+
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+    }
+  }, [failToStatic, mode, runId])
 
   const replay = () => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (modeRef.current === 'animate' && elapsedRef.current < LOGO_SETTLE_MS) return
     setForcePlay(true)
     document.documentElement.setAttribute('data-logo-play', '1')
-    if (!assetsRef.current) {
-      loadLogoArtwork()
-        .then(({ layers, master }) => {
-          assetsRef.current = prepareLogoPaint(layers, master)
+    if (!playerRef.current) {
+      loadWriteOn()
+        .then((player) => {
+          playerRef.current = player
           setReady(true)
           startAnimation()
         })
         .catch(() => {
-          document.documentElement.removeAttribute('data-logo-play')
-          modeRef.current = 'static'
-          setMode('static')
+          failToStatic()
         })
       return
     }
