@@ -19,13 +19,3 @@
 .totalValue {
   font-size: 1.45rem;
 }
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chips .chip {
-  flex: 1 1 auto;
-}

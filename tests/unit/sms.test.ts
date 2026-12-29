@@ -64,6 +64,7 @@ describe('sms templates and invite-only helpers', () => {
     expect(named).not.toContain('Gel Polish')
     expect(named).not.toContain('Gel-X')
     expect(named).not.toContain('planned')
+    expect(named).not.toContain('Venmo')
   })
 
   it('falls back to a blank greeting on reminders when first name is missing', () => {
@@ -79,7 +80,7 @@ describe('sms templates and invite-only helpers', () => {
   it('personalizes finished set receipts with a first name and set title', () => {
     withProductionAppUrl(() => {
       expect(receiptSmsBody('tok_123', 'Peach set', { firstName: 'Sarah' })).toBe(
-        'Hi Sarah! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi Sarah! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
       )
     })
   })
@@ -87,10 +88,10 @@ describe('sms templates and invite-only helpers', () => {
   it('uses new set copy on receipts when the title is missing', () => {
     withProductionAppUrl(() => {
       expect(receiptSmsBody('tok_123', '  ', { firstName: 'Sarah' })).toBe(
-        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
       )
       expect(receiptSmsBody('tok_123', null, { firstName: 'Sarah' })).toBe(
-        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi Sarah! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
       )
     })
   })
@@ -98,10 +99,10 @@ describe('sms templates and invite-only helpers', () => {
   it('falls back to a blank greeting on receipts when first name is missing', () => {
     withProductionAppUrl(() => {
       expect(receiptSmsBody('tok_123', 'Peach set')).toBe(
-        'Hi! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi! Your "Peach set" set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
       )
       expect(receiptSmsBody('tok_123', null, { firstName: '   ', displayName: '' })).toBe(
-        'Hi! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
+        'Hi! Your new set from Leisel Rose is ready. View your photos and receipt here: https://leiselrose.com/receipt/tok_123 To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol. Love your nails? Share your friend invite link anytime from your page. Reply STOP to opt out.',
       )
     })
   })
