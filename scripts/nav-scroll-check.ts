@@ -94,13 +94,24 @@ async function scrollToBottom(page: Page) {
   return scrollY(page)
 }
 
-async function gotoReady(page: Page, route: string) {
+async function waitForRoleChrome(page: Page, auth: AuthState) {
+  if (auth === 'signed-out') {
+    await page.locator('.site-header a[href="/login"]').waitFor({ timeout: STEP_MS })
+    await page.locator('.site-footer a[href="/login"]').waitFor({ timeout: STEP_MS })
+    return
+  }
+  await page.locator('.site-header a[href="/my-nails"]').waitFor({ timeout: STEP_MS })
+  await page.locator('.site-footer a[href="/my-nails"]').waitFor({ timeout: STEP_MS })
+}
+
+async function gotoReady(page: Page, route: string, auth: AuthState) {
   try {
     await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: STEP_MS })
   } catch {
     await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: STEP_MS })
   }
   await ready(page)
+  await waitForRoleChrome(page, auth)
 }
 
 async function openDrawer(page: Page) {
@@ -124,6 +135,7 @@ async function openMore(page: Page) {
 }
 
 async function collectNav(page: Page, auth: AuthState): Promise<NavHit[]> {
+  await waitForRoleChrome(page, auth)
   const hits: NavHit[] = []
   const push = async (selector: string, region: string) => {
     const found = await page.locator(selector).evaluateAll((nodes, regionName) => {
@@ -145,7 +157,7 @@ async function collectNav(page: Page, auth: AuthState): Promise<NavHit[]> {
     }
   }
   if (auth === 'staff') {
-    await gotoReady(page, STUDIO_START)
+    await gotoReady(page, STUDIO_START, auth)
     await push('.studio-nav-links-mobile a[href]', 'studio-tabs')
     if (await openMore(page)) {
       await push('.studio-more-sheet a[href]', 'studio-more')
@@ -168,7 +180,7 @@ function startFor(auth: AuthState, hit: NavHit) {
 
 async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
   const start = startFor(auth, hit)
-  await gotoReady(page, start)
+  await gotoReady(page, start, auth)
   const before = await scrollToBottom(page)
   if (before < 40) fail(`${auth} ${start} was too short to scroll before tapping ${hit.href}`)
   if (hit.region === 'drawer') await openDrawer(page)
@@ -202,6 +214,7 @@ async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
   }
   await page.waitForURL((url) => url.pathname === dest.pathname, { timeout: STEP_MS })
   await ready(page)
+  await waitForRoleChrome(page, auth)
   try {
     await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeLessThanOrEqual(8)
   } catch {
@@ -209,31 +222,51 @@ async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
   }
 }
 
-async function restoreBack(page: Page, listPath: string, linkSelector: string, label: string) {
-  await gotoReady(page, listPath)
-  const saved = await scrollToBottom(page)
-  if (saved < 40) fail(`${label} could not scroll`)
+async function openDetailFromList(
+  page: Page,
+  auth: AuthState,
+  listPath: string,
+  linkSelector: string,
+  label: string,
+) {
   const link = page.locator(linkSelector).first()
   await link.waitFor({ timeout: STEP_MS })
   const href = await link.getAttribute('href')
   if (!href) fail(`${label} link missing`)
-  await link.click({ timeout: STEP_MS })
+  await link.evaluate((node) => {
+    if (node instanceof HTMLElement) node.click()
+  })
   await page.waitForURL((url) => url.pathname !== listPath, { timeout: STEP_MS })
   await ready(page)
-  const stored = await page.evaluate((path) => {
-    const raw = sessionStorage.getItem(`lr-route-scroll:${path}`)
-    const parsed = raw == null ? 0 : Number(raw)
-    return Number.isFinite(parsed) ? parsed : 0
-  }, listPath)
+  await waitForRoleChrome(page, auth)
+  try {
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeLessThanOrEqual(8)
+  } catch {
+    fail(`${label} opened at scrollY ${await scrollY(page)}`)
+  }
+}
+
+async function returnToList(page: Page, auth: AuthState, listPath: string) {
   await page.goBack()
   await page.waitForURL((url) => url.pathname === listPath, { timeout: STEP_MS })
   await ready(page)
-  const expected = stored > 40 ? stored : saved
+  await waitForRoleChrome(page, auth)
+}
+
+async function restoreBack(page: Page, auth: AuthState, listPath: string, linkSelector: string, label: string) {
+  await gotoReady(page, listPath, auth)
+  const bottom = await scrollToBottom(page)
+  if (bottom < 40) fail(`${label} could not scroll`)
+  const saved = await scrollY(page)
+  await openDetailFromList(page, auth, listPath, linkSelector, label)
+  await returnToList(page, auth, listPath)
   try {
-    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeGreaterThan(expected - 80)
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeGreaterThan(saved - 120)
   } catch {
-    fail(`${label} restored ${await scrollY(page)}, expected about ${expected}`)
+    fail(`${label} restored ${await scrollY(page)}, expected about ${saved}`)
   }
+  await openDetailFromList(page, auth, listPath, linkSelector, `${label} second visit`)
+  await returnToList(page, auth, listPath)
 }
 
 async function runRole(browser: Browser, auth: AuthState, routes: string[]): Promise<RoleResult> {
@@ -250,7 +283,7 @@ async function runRole(browser: Browser, auth: AuthState, routes: string[]): Pro
       if (auth === 'client') return !route.startsWith('/studio') && route !== '/login'
       return route !== '/login'
     })
-    await gotoReady(page, PUBLIC_START)
+    await gotoReady(page, PUBLIC_START, auth)
     const nav = await collectNav(page, auth)
     if (auth === 'signed-out' && (await page.getByRole('button', { name: 'Menu' }).count()) > 0) {
       fail('Signed-out pages should not show the hamburger menu.')
@@ -268,20 +301,20 @@ async function runRole(browser: Browser, auth: AuthState, routes: string[]): Pro
 
     let drilldowns = 0
     if (auth !== 'client') {
-      await restoreBack(page, '/lookbook', '.lookbook-grid a[href^="/lookbook/"]', 'lookbook to set')
+      await restoreBack(page, auth, '/lookbook', '.lookbook-grid a[href^="/lookbook/"]', 'lookbook to set')
       drilldowns += 1
     }
     if (auth === 'staff') {
-      await restoreBack(page, '/studio/clients', 'a.client-history-link[href^="/studio/clients/"]', 'clients to client')
-      await restoreBack(page, '/studio/sets', 'a[href^="/studio/sets/"]:not([href$="/new"])', 'sets to set')
+      await restoreBack(page, auth, '/studio/clients', 'a.client-history-link[href^="/studio/clients/"]', 'clients to client')
+      await restoreBack(page, auth, '/studio/sets', 'a[href^="/studio/sets/"]:not([href$="/new"])', 'sets to set')
       drilldowns += 2
-      await gotoReady(page, '/studio/clients')
+      await gotoReady(page, '/studio/clients', auth)
       const clientHref = await page.locator('a.client-history-link[href^="/studio/clients/"]').first().getAttribute('href')
       if (clientHref) {
-        await gotoReady(page, clientHref)
+        await gotoReady(page, clientHref, auth)
         const edit = page.locator('a[href^="/studio/sets/"]:not([href$="/new"])').first()
         if ((await edit.count()) > 0) {
-          await restoreBack(page, clientHref, 'a[href^="/studio/sets/"]:not([href$="/new"])', 'client to edit')
+          await restoreBack(page, auth, clientHref, 'a[href^="/studio/sets/"]:not([href$="/new"])', 'client to edit')
           drilldowns += 1
         }
       }

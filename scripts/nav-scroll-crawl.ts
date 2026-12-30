@@ -342,7 +342,7 @@ async function assertBackRestore(page: Page, fromPath: string, href: string, mod
   }
   await painted(page)
   const saved = await page.evaluate((path) => {
-    const raw = sessionStorage.getItem(`lr-route-scroll:${path}`)
+    const raw = sessionStorage.getItem(`lr-entry-scroll:${path}`)
     const parsed = raw == null ? 0 : Number(raw)
     return Number.isFinite(parsed) ? parsed : 0
   }, routeKey(fromPath))

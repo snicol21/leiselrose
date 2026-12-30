@@ -87,8 +87,9 @@ Drive this once per live pass, then reuse the same auth states on mapped routes.
 - Studio `Go back` sits above `.studio-nav`. Direct `/studio` falls back to `/`. Direct Studio tabs fall back to `/studio`.
 - Visible `.back-breadcrumb-bar` is gone. `BackBreadcrumbPathMemory` stays mounted.
 - Phone and PWA scroll the document. Pass: `html` overflow-y is auto, `.site-scroll` overflow-y is visible, `window.scrollY` moves, `.site-scroll.scrollTop` stays 0. Fail: expecting `.site-scroll` to be the inner scroller.
-- Explicit nav through the header, hamburger drawer, Studio tabs, More sheet, and footer starts the new route at `window.scrollY` 0, even when that route has a saved offset. Tapping the already-active item smooth-scrolls to the top.
-- Back, Forward, iOS swipe back, floating Back, and returns from a detail or edit page restore the saved `window.scrollY`.
+- Explicit nav through the header, hamburger drawer, Studio tabs, More sheet, and footer starts the new route at `window.scrollY` 0. Tapping the already-active item smooth-scrolls to the top.
+- Any forward link, including a set card, client, or list item, pushes a new history entry and starts at the top. Two visits to `/lookbook` keep separate scroll offsets.
+- Back, Forward, iOS swipe back, floating Back, and returns from a detail or edit page restore the `window.scrollY` saved for that history entry after content height settles.
 - Verify live checks against `next build` and `next start`, never the dev server. Each `pnpm verify` check stays targeted and under 2 minutes.
 - `pnpm verify:nav-scroll` is the whole-site nav crawl: discover routes, collect each role's nav once, tap each unique href once from a page scrolled to the bottom, and restore one drill-down per list type. It must finish in under 3 minutes.
 - `.back-to-top` appears after scrolling past 400px. Wait until opacity is 1 before comparing it with floating back.
