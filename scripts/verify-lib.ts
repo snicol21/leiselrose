@@ -35,7 +35,7 @@ export function fail(message: string): never {
 
 export function runOrExit(command: string, args: string[], env: NodeJS.ProcessEnv = process.env) {
   const result = spawnSync(command, args, { stdio: 'inherit', env, shell: false })
-  if (result.status !== 0) process.exit(result.status ?? 1)
+  if (result.status !== 0) fail(`${command} ${args.join(' ')} exited ${result.status ?? 1}`)
 }
 
 export function applyVerifyEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {

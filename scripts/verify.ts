@@ -6,6 +6,9 @@ async function main() {
   const env = applyVerifyEnv()
   Object.assign(process.env, env)
   runOrExit('pnpm', ['verify:setup'], env)
+  runOrExit('pnpm', ['check:hygiene'], env)
+  runOrExit('pnpm', ['lint'], env)
+  runOrExit('pnpm', ['typecheck'], env)
 
   let server = null as ReturnType<typeof startDevServer> | null
   const alreadyReady = await appIsReady()
@@ -21,9 +24,6 @@ async function main() {
   try {
     await waitForAppReady()
     runOrExit('pnpm', ['verify:login'], env)
-    runOrExit('pnpm', ['check:hygiene'], env)
-    runOrExit('pnpm', ['lint'], env)
-    runOrExit('pnpm', ['typecheck'], env)
     runOrExit('pnpm', ['test'], env)
     runOrExit('pnpm', ['verify:shots'], env)
     runOrExit('pnpm', ['verify:launch'], env)
