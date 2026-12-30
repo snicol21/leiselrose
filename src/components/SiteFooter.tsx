@@ -1,11 +1,17 @@
+'use client'
+
 import { SiteFooterClient } from '@/components/SiteFooterClient'
 import { isStaff } from '@/lib/access'
-import { getCurrentUser } from '@/lib/auth'
+import { useClientSession } from '@/components/useClientSession'
 
-export async function SiteFooter() {
-  const user = await getCurrentUser()
-  const staff = isStaff(user)
-  const client = user?.role === 'client'
-
-  return <SiteFooterClient client={client} staff={staff} signedIn={Boolean(user)} />
+export function SiteFooter() {
+  const session = useClientSession()
+  const user = session.role ? { role: session.role } : null
+  return (
+    <SiteFooterClient
+      client={session.role === 'client'}
+      staff={isStaff(user)}
+      signedIn={Boolean(session.role)}
+    />
+  )
 }

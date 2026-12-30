@@ -81,7 +81,6 @@ export const metadata: Metadata = {
   },
   other: {
     'apple-mobile-web-app-capable': 'yes',
-    'apple-mobile-web-app-status-bar-style': 'black-translucent',
   },
   icons: {
     icon: [
@@ -99,7 +98,6 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: '#0B0A0C',
-  colorScheme: 'dark',
 }
 
 export default function FrontendLayout({ children }: { children: React.ReactNode }) {

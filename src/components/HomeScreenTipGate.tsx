@@ -1,8 +1,10 @@
-import { getCurrentUser } from '@/lib/auth'
-import { HomeScreenTip } from './HomeScreenTip'
+'use client'
 
-export async function HomeScreenTipGate() {
-  const user = await getCurrentUser()
-  if (!user || user.role !== 'client' || user.homeScreenTipDismissedAt) return null
+import { HomeScreenTip } from './HomeScreenTip'
+import { useClientSession } from './useClientSession'
+
+export function HomeScreenTipGate() {
+  const session = useClientSession()
+  if (!session.homeScreenTip) return null
   return <HomeScreenTip />
 }

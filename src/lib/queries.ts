@@ -65,9 +65,14 @@ const loadPublicLookbookSets = cache(async (): Promise<PublicLookbookSet[]> => {
 
 export const getPublicLookbook = cache(async (
   filters: LookbookFilters = EMPTY_LOOKBOOK_FILTERS,
+  options?: { personalized?: boolean },
 ): Promise<PublicLookbookSet[]> => {
   const sets = await loadPublicLookbookSets()
-  return attachLookbookReactions(filterLookbookSets(sets, filters))
+  const filtered = filterLookbookSets(sets, filters)
+  if (options?.personalized === false) {
+    return attachLookbookReactions(filtered, { userId: null, visitorId: null })
+  }
+  return attachLookbookReactions(filtered)
 })
 
 export const getPublicShareSet = cache(async (
@@ -114,8 +119,10 @@ export const getPublicLookbookSet = cache(async (id: string): Promise<PublicLook
   }
 })
 
-export async function getLeiselsPicks(): Promise<PublicLookbookSet[]> {
-  const sets = await getPublicLookbook()
+export async function getLeiselsPicks(
+  options?: { personalized?: boolean },
+): Promise<PublicLookbookSet[]> {
+  const sets = await getPublicLookbook(EMPTY_LOOKBOOK_FILTERS, options)
   const picks = sets.filter((set) => set.leiselsPick)
   return (picks.length ? picks : sets).slice(0, 8)
 }
@@ -129,7 +136,9 @@ export async function getHomepageSpotlightSettings(): Promise<HomepageSpotlightS
   }
 }
 
-export async function getHomepageSpotlight(): Promise<{
+export async function getHomepageSpotlight(
+  options?: { personalized?: boolean },
+): Promise<{
   settings: HomepageSpotlightSettings
   sets: PublicLookbookSet[]
   seeAllHref: string
@@ -138,7 +147,10 @@ export async function getHomepageSpotlight(): Promise<{
   if (!settings.spotlightEnabled) {
     return { settings, sets: [], seeAllHref: homepageSpotlightSeeAllHref(settings.spotlightTag) }
   }
-  const sets = matchSpotlightSets(await getPublicLookbook(), settings.spotlightTag).slice(0, 8)
+  const sets = matchSpotlightSets(
+    await getPublicLookbook(EMPTY_LOOKBOOK_FILTERS, options),
+    settings.spotlightTag,
+  ).slice(0, 8)
   return {
     settings,
     sets,

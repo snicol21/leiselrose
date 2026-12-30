@@ -1,32 +1,26 @@
 import Link from 'next/link'
 import { BloomLogo } from '@/components/BloomLogo'
 import { EmptyState } from '@/components/EmptyState'
+import { HomeSecondaryCta } from '@/components/HomeSecondaryCta'
+import { HomeSetCard } from '@/components/HomeSetCard'
 import { PickStrip } from '@/components/PickStrip'
 import { SectionHeading } from '@/components/SectionHeading'
-import { SetCard } from '@/components/SetCard'
-import { isStaff } from '@/lib/access'
-import { getCurrentUser } from '@/lib/auth'
 import { leiselsPicksSeeAllHref } from '@/lib/lookbook-filters'
 import { getHomepageSpotlight, getLeiselsPicks, getPublicLookbook } from '@/lib/queries'
 import { getMostLovedSets } from '@/lib/set-reactions'
 import '@/components/section-head.css'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
+
+const PUBLIC_HOME = { personalized: false } as const
 
 export default async function HomePage() {
-  const [picks, lookbook, spotlight, user] = await Promise.all([
-    getLeiselsPicks(),
-    getPublicLookbook(),
-    getHomepageSpotlight(),
-    getCurrentUser(),
+  const [picks, lookbook, spotlight] = await Promise.all([
+    getLeiselsPicks(PUBLIC_HOME),
+    getPublicLookbook({}, PUBLIC_HOME),
+    getHomepageSpotlight(PUBLIC_HOME),
   ])
-  const canEdit = isStaff(user)
   const mostLoved = getMostLovedSets(lookbook)
-  const secondaryCta = !user
-    ? { href: '/login', label: 'Client sign in' }
-    : canEdit
-      ? { href: '/studio', label: 'Open studio' }
-      : { href: '/my-nails', label: 'My nails' }
 
   return (
     <>
@@ -43,9 +37,7 @@ export default async function HomePage() {
             <Link className="btn btn-primary" href="/lookbook">
               Explore the lookbook
             </Link>
-            <Link className="btn btn-ghost" href={secondaryCta.href}>
-              {secondaryCta.label}
-            </Link>
+            <HomeSecondaryCta />
           </div>
         </div>
         <div className="panel hero-emblem">
@@ -68,14 +60,7 @@ export default async function HomePage() {
           />
           <PickStrip>
             {spotlight.sets.map((set, index) => (
-              <SetCard
-                key={set.id}
-                set={set}
-                href={`/lookbook/${set.id}`}
-                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
-                sharePath={`/sets/${set.id}`}
-                eager={index < 2}
-              />
+              <HomeSetCard key={set.id} set={set} eager={index < 2} />
             ))}
           </PickStrip>
         </section>
@@ -93,14 +78,7 @@ export default async function HomePage() {
         {picks.length ? (
           <PickStrip>
             {picks.map((set, index) => (
-              <SetCard
-                key={set.id}
-                set={set}
-                href={`/lookbook/${set.id}`}
-                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
-                sharePath={`/sets/${set.id}`}
-                eager={index < 2}
-              />
+              <HomeSetCard key={set.id} set={set} eager={index < 2} />
             ))}
           </PickStrip>
         ) : (
@@ -123,14 +101,7 @@ export default async function HomePage() {
           />
           <PickStrip>
             {mostLoved.map((set, index) => (
-              <SetCard
-                key={set.id}
-                set={set}
-                href={`/lookbook/${set.id}`}
-                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
-                sharePath={`/sets/${set.id}`}
-                eager={index < 2}
-              />
+              <HomeSetCard key={set.id} set={set} eager={index < 2} />
             ))}
           </PickStrip>
         </section>
@@ -141,14 +112,7 @@ export default async function HomePage() {
         {lookbook.length ? (
           <div className="card-grid">
             {lookbook.slice(0, 6).map((set, index) => (
-              <SetCard
-                key={set.id}
-                set={set}
-                href={`/lookbook/${set.id}`}
-                editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
-                sharePath={`/sets/${set.id}`}
-                eager={index < 6}
-              />
+              <HomeSetCard key={set.id} set={set} eager={index < 6} />
             ))}
           </div>
         ) : (

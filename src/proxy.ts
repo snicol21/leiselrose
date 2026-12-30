@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { headersForDecodedProxyBody } from '@/lib/decoded-proxy-headers'
+import { promoteLaunchHead } from '@/lib/launch-head-order'
 import { applyPrivateNoStore, shouldApplyApiNoStore } from '@/lib/pwa-cache-headers'
 import { isRscRequest } from '@/lib/pwa-request-policy'
 import { isPreviewImagePath } from '@/lib/preview-path'
@@ -15,6 +16,7 @@ function needsAuth(pathname: string) {
 }
 
 const LOGIN_HEADER_PASS = 'x-leisel-final-headers'
+const LAUNCH_HEADER_PASS = 'x-leisel-launch-head'
 
 function isLoginFlightRequest(request: NextRequest) {
   if (
@@ -43,6 +45,36 @@ export async function proxy(request: NextRequest) {
       applyPrivateNoStore(redirect.headers)
       return redirect
     }
+  }
+
+  if (
+    pathname === '/' &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    request.headers.get(LAUNCH_HEADER_PASS) !== '1' &&
+    !isLoginFlightRequest(request)
+  ) {
+    const passHeaders = new Headers(request.headers)
+    passHeaders.set(LAUNCH_HEADER_PASS, '1')
+    const upstream = await fetch(request.nextUrl, {
+      method: request.method,
+      headers: passHeaders,
+      redirect: 'manual',
+    })
+    const headers = headersForDecodedProxyBody(upstream.headers)
+    const contentType = headers.get('content-type') || ''
+    if (request.method === 'HEAD' || !contentType.includes('text/html')) {
+      return new NextResponse(upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers,
+      })
+    }
+    const html = promoteLaunchHead(await upstream.text())
+    return new NextResponse(html, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers,
+    })
   }
 
   if (
@@ -86,6 +118,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
     '/studio/:path*',
     '/my-nails/:path*',
     '/studio',
