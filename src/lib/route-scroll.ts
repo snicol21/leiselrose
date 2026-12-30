@@ -24,8 +24,13 @@ type QueryNode = {
 }
 
 const routeScrollMemory = new Map<string, number>()
-const ROUTE_SCROLL_STORAGE_PREFIX = 'lr-route-scroll:'
+const ROUTE_SCROLL_STORAGE_PREFIX = 'lr-entry-scroll:'
 const NAV_SCROLL_TOP_TIMEOUT_MS = 8000
+const SCROLL_ENTRY_STATE_KEY = 'lrScrollEntry'
+
+let historyScrollPatched = false
+let activeScrollEntryKey: string | null = null
+let pendingHistoryTraversal = false
 
 let pendingNavScrollToTopKey: string | null = null
 let pendingNavScrollToTopTimer = 0
@@ -74,6 +79,79 @@ export function routeScrollKey(pathname: string, search = ''): string {
   return query ? `${pathname}?${query}` : pathname
 }
 
+function readHistoryScrollEntryKey(state: unknown): string | null {
+  if (!state || typeof state !== 'object') return null
+  const value = (state as Record<string, unknown>)[SCROLL_ENTRY_STATE_KEY]
+  return typeof value === 'string' && value ? value : null
+}
+
+function newScrollEntryKey() {
+  return `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`
+}
+
+function stateWithScrollEntryKey(state: unknown, key: string) {
+  if (state && typeof state === 'object') {
+    return { ...(state as Record<string, unknown>), [SCROLL_ENTRY_STATE_KEY]: key }
+  }
+  return { [SCROLL_ENTRY_STATE_KEY]: key }
+}
+
+export function currentScrollEntryKey(): string {
+  if (typeof window === 'undefined') return activeScrollEntryKey || ''
+  const fromHistory = readHistoryScrollEntryKey(window.history.state)
+  if (fromHistory) {
+    activeScrollEntryKey = fromHistory
+    return fromHistory
+  }
+  if (activeScrollEntryKey) {
+    const replace = window.history.replaceState.bind(window.history)
+    replace(stateWithScrollEntryKey(window.history.state, activeScrollEntryKey), '', window.location.href)
+    return activeScrollEntryKey
+  }
+  return ''
+}
+
+export function markHistoryTraversal() {
+  pendingHistoryTraversal = true
+}
+
+export function consumeHistoryTraversal(): boolean {
+  const pending = pendingHistoryTraversal
+  pendingHistoryTraversal = false
+  return pending
+}
+
+export function installHistoryScrollEntries() {
+  if (typeof window === 'undefined' || historyScrollPatched) {
+    currentScrollEntryKey()
+    return
+  }
+  historyScrollPatched = true
+  const push = window.history.pushState.bind(window.history)
+  const replace = window.history.replaceState.bind(window.history)
+  window.history.pushState = (state, unused, url) => {
+    const key = newScrollEntryKey()
+    activeScrollEntryKey = key
+    push(stateWithScrollEntryKey(state, key), unused, url)
+  }
+  window.history.replaceState = (state, unused, url) => {
+    const key =
+      readHistoryScrollEntryKey(state) ||
+      readHistoryScrollEntryKey(window.history.state) ||
+      activeScrollEntryKey ||
+      newScrollEntryKey()
+    activeScrollEntryKey = key
+    replace(stateWithScrollEntryKey(state, key), unused, url)
+  }
+  const existing = readHistoryScrollEntryKey(window.history.state)
+  if (existing) {
+    activeScrollEntryKey = existing
+    return
+  }
+  activeScrollEntryKey = newScrollEntryKey()
+  replace(stateWithScrollEntryKey(window.history.state, activeScrollEntryKey), '', window.location.href)
+}
+
 export function rememberRouteScroll(key: string, top: number): void {
   if (!key) return
   const next = Math.max(0, top)
@@ -98,7 +176,7 @@ export function readRouteScroll(key: string): number {
   return 0
 }
 
-export function clearNavScrollToTop(): void {
+function clearNavScrollToTop(): void {
   pendingNavScrollToTopKey = null
   if (pendingNavScrollToTopTimer && typeof window !== 'undefined') {
     window.clearTimeout(pendingNavScrollToTopTimer)
@@ -232,7 +310,7 @@ export function handlePrimaryNavClick(
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     scrollWindowToTop(navTapToTopBehavior({ matches: reduceMotion }))
-    rememberRouteScroll(routeScrollKey(location.pathname, location.search), 0)
+    rememberRouteScroll(currentScrollEntryKey(), 0)
     return 'tap-to-top'
   }
 
@@ -248,6 +326,7 @@ export function handlePrimaryNavClick(
 
 export function clearRouteScrollMemory(): void {
   clearNavScrollToTop()
+  pendingHistoryTraversal = false
   routeScrollMemory.clear()
   try {
     const keys: string[] = []

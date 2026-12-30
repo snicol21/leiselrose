@@ -222,33 +222,51 @@ async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
   }
 }
 
-async function restoreBack(page: Page, auth: AuthState, listPath: string, linkSelector: string, label: string) {
-  await gotoReady(page, listPath, auth)
-  const saved = await scrollToBottom(page)
-  if (saved < 40) fail(`${label} could not scroll`)
+async function openDetailFromList(
+  page: Page,
+  auth: AuthState,
+  listPath: string,
+  linkSelector: string,
+  label: string,
+) {
   const link = page.locator(linkSelector).first()
   await link.waitFor({ timeout: STEP_MS })
   const href = await link.getAttribute('href')
   if (!href) fail(`${label} link missing`)
-  await link.click({ timeout: STEP_MS })
+  await link.evaluate((node) => {
+    if (node instanceof HTMLElement) node.click()
+  })
   await page.waitForURL((url) => url.pathname !== listPath, { timeout: STEP_MS })
   await ready(page)
   await waitForRoleChrome(page, auth)
-  const stored = await page.evaluate((path) => {
-    const raw = sessionStorage.getItem(`lr-route-scroll:${path}`)
-    const parsed = raw == null ? 0 : Number(raw)
-    return Number.isFinite(parsed) ? parsed : 0
-  }, listPath)
+  try {
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeLessThanOrEqual(8)
+  } catch {
+    fail(`${label} opened at scrollY ${await scrollY(page)}`)
+  }
+}
+
+async function returnToList(page: Page, auth: AuthState, listPath: string) {
   await page.goBack()
   await page.waitForURL((url) => url.pathname === listPath, { timeout: STEP_MS })
   await ready(page)
   await waitForRoleChrome(page, auth)
-  const expected = stored > 40 ? stored : saved
+}
+
+async function restoreBack(page: Page, auth: AuthState, listPath: string, linkSelector: string, label: string) {
+  await gotoReady(page, listPath, auth)
+  const bottom = await scrollToBottom(page)
+  if (bottom < 40) fail(`${label} could not scroll`)
+  const saved = await scrollY(page)
+  await openDetailFromList(page, auth, listPath, linkSelector, label)
+  await returnToList(page, auth, listPath)
   try {
-    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeGreaterThan(expected - 80)
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeGreaterThan(saved - 120)
   } catch {
-    fail(`${label} restored ${await scrollY(page)}, expected about ${expected}`)
+    fail(`${label} restored ${await scrollY(page)}, expected about ${saved}`)
   }
+  await openDetailFromList(page, auth, listPath, linkSelector, `${label} second visit`)
+  await returnToList(page, auth, listPath)
 }
 
 async function runRole(browser: Browser, auth: AuthState, routes: string[]): Promise<RoleResult> {

@@ -52,7 +52,7 @@ Pass means:
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: sticky header, document scroll, footer, and a fixed Studio tab bar when signed in as staff.
 3. On `/legal`, tapping Privacy, SMS policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
 4. Home (`/`) hides `.floating-back`. On every other frontend route the button is mounted, but CSS shows `Go back` only in standalone PWA (`display-mode: standalone` or `html[data-pwa-standalone="true"]`). In a normal browser the computed display is `none`. When visible, public pages sit the button about 16px above the viewport bottom. Studio routes sit it above `.studio-nav`. There is no visible `.back-breadcrumb-bar`.
-5. Header, drawer, Studio tabs, More sheet, and footer nav start the destination at `scrollY` 0. Going back from a lookbook set restores the grid `window.scrollY`. Console, page, and unhandled errors stay empty, including `Illegal invocation`.
+5. Header, drawer, Studio tabs, More sheet, and footer nav start the destination at `scrollY` 0. Any forward link, including a set card, starts the new history entry at the top. Going back from a lookbook set restores that history entry's `window.scrollY`. Console, page, and unhandled errors stay empty, including `Illegal invocation`.
 
 `pnpm verify:pwa` is the on-demand harness for that live pass. It is not part of default CI. One command runs desktop Chromium at 1440x900, mobile WebKit at 390x844, and standalone PWA emulation together. Linux Playwright WebKit catches layout, shell, and before-scroll bugs with real screenshots. iOS CoreAnimation hardware `<video>` compositing still warrants one real-iPhone check when a PR touches `<video>` or the shared shell.
 
@@ -119,7 +119,7 @@ Prefer existing harnesses:
 - CLS: `pnpm verify:cls` fails when a mapped public route exceeds 0.05 at 390 or 1280
 - Dividers: `pnpm verify:dividers` checks vine, swash, vine order
 - Standalone chrome: `pnpm verify:chrome` checks edge-pinned header, floating back, and Studio tab bar
-- Nav scroll intent: `pnpm verify:nav-scroll` is the whole-site crawl. It uses one WebKit browser at 390x844 standalone against `next start`, discovers routes from the Next.js manifest plus seeded ids, collects nav links once per role, taps each unique href once from a page scrolled to the bottom, and checks one Back restore per list type. Roles run in parallel. It must finish in under 3 minutes and prints timing.
+- Nav scroll intent: `pnpm verify:nav-scroll` is the whole-site crawl. It uses one WebKit browser at 390x844 standalone against `next start`, discovers routes from the Next.js manifest plus seeded ids, collects nav links once per role, taps each unique href once from a page scrolled to the bottom, and checks one drill-down per list type. Each drill-down asserts the new page starts at `scrollY` 0 and Back restores the saved offset for that history entry. A second visit to the same detail starts at the top again. Roles run in parallel. It must finish in under 3 minutes and prints timing.
 - Live UI, when in scope: Playwright config at `playwright.config.ts`, base URL `http://localhost:3000`, viewports 375x812 and 1280x800. Phone PWA proof stays 390x844 via `pnpm verify:pwa`.
 - PWA visual harness, whenever a PR touches UI, shared shell, or PWA layout: `pnpm verify:pwa`
 - HTTP: `GET` the route, then follow redirects

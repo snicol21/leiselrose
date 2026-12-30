@@ -301,8 +301,12 @@ describe('route scroll restoration', () => {
     expect(routeChange).toContain("window.history.scrollRestoration = 'manual'")
     expect(routeChange).toContain('saveBeforeNavigate')
     expect(routeChange).toContain('consumeNavScrollToTop')
-    expect(routeChange).toContain('clearNavScrollToTop')
+    expect(routeChange).toContain('installHistoryScrollEntries')
+    expect(routeChange).toContain('currentScrollEntryKey')
     expect(routeChange).toContain("window.addEventListener('popstate'")
+    expect(source).toContain('lrScrollEntry')
+    expect(source).toContain('lr-entry-scroll:')
+    expect(source).not.toContain('lr-route-scroll:')
     expect(routeChange).not.toContain('setTimeout(apply, 50)')
     expect(routeChange).not.toContain('setTimeout(apply, 120)')
     expect(routeChange).not.toContain('setTimeout(apply, 240)')
@@ -333,6 +337,12 @@ describe('primary nav scroll restoration', () => {
         origin: 'http://localhost:3000',
         pathname: options?.pathname ?? '/lookbook',
         search: options?.search ?? '',
+        href: `http://localhost:3000${options?.pathname ?? '/lookbook'}`,
+      },
+      history: {
+        state: { lrScrollEntry: 'entry-lookbook' },
+        pushState: () => undefined,
+        replaceState: () => undefined,
       },
       matchMedia: (query: string) => ({
         matches: Boolean(options?.reduceMotion) && query.includes('prefers-reduced-motion'),
@@ -417,13 +427,13 @@ describe('primary nav scroll restoration', () => {
 
   it('smooth-scrolls to the top when the active nav item is tapped', () => {
     const { windowScrollTo } = stubNavWindow({ pathname: '/lookbook', scrollY: 720 })
-    rememberRouteScroll('/lookbook', 720)
+    rememberRouteScroll('entry-lookbook', 720)
     const event = clickEvent()
 
     expect(handlePrimaryNavClick(event, '/lookbook')).toBe('tap-to-top')
     expect(event.preventDefault).toHaveBeenCalled()
     expect(windowScrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'smooth' })
-    expect(readRouteScroll('/lookbook')).toBe(0)
+    expect(readRouteScroll('entry-lookbook')).toBe(0)
     expect(peekNavScrollToTopKey()).toBeNull()
   })
 
