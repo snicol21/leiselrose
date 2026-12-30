@@ -125,7 +125,7 @@ describe('reliable back activation', () => {
   it('does not hide the tapped page during the click that starts navigation', () => {
     expect(NAV_SKELETON).toContain('NAVIGATION_SKELETON_SHOW_DELAY_MS')
     expect(NAV_SKELETON).toContain('schedulePending')
-    expect(NAV_SKELETON).toContain('shouldRevealNavigationSkeleton')
+    expect(NAV_SKELETON).toContain('destinationReady(nextPath)')
     expect(NAV_SKELETON).not.toMatch(
       /nextHost\?\.classList\.add\('is-route-pending'\)\s*\n\s*setHost\(nextHost\)\s*\n\s*setPendingPath\(next\.pathname\)/,
     )

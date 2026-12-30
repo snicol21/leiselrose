@@ -18,8 +18,9 @@ describe('notFound HTTP status', () => {
     expect(existsSync(path.join(FRONTEND, 'studio/sets/loading.tsx'))).toBe(false)
     expect(existsSync(path.join(FRONTEND, 'studio/clients/loading.tsx'))).toBe(false)
     expect(existsSync(path.join(FRONTEND, 'studio/clients/[id]/loading.tsx'))).toBe(false)
-    expect(existsSync(path.join(FRONTEND, '(home)/loading.tsx'))).toBe(true)
-    expect(existsSync(path.join(FRONTEND, 'lookbook/(index)/loading.tsx'))).toBe(true)
+    expect(existsSync(path.join(FRONTEND, '(home)/loading.tsx'))).toBe(false)
+    expect(existsSync(path.join(FRONTEND, 'lookbook/(index)/loading.tsx'))).toBe(false)
+    expect(existsSync(path.join(FRONTEND, 'studio/(index)/loading.tsx'))).toBe(false)
   })
 
   it('checks missing resources in layouts that sit outside each route loading boundary', () => {

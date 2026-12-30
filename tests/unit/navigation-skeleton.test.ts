@@ -5,7 +5,6 @@ import {
   NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
   shouldClearCommittedNavigationSkeleton,
-  shouldRevealNavigationSkeleton,
 } from '../../src/lib/navigation-skeleton'
 
 const NAV_SKELETON = readFileSync(
@@ -19,25 +18,16 @@ describe('navigation skeleton click safety', () => {
     expect(NAVIGATION_SKELETON_RECOVER_MS).toBeGreaterThan(NAVIGATION_SKELETON_SHOW_DELAY_MS)
   })
 
-  it('reveals the skeleton only when the tap did not already leave the page', () => {
-    expect(
-      shouldRevealNavigationSkeleton({
-        startHref: 'https://leiselrose.com/lookbook/12',
-        currentHref: 'https://leiselrose.com/lookbook/12',
-      }),
-    ).toBe(true)
-    expect(
-      shouldRevealNavigationSkeleton({
-        startHref: 'https://leiselrose.com/lookbook/12',
-        currentHref: 'https://leiselrose.com/lookbook',
-      }),
-    ).toBe(false)
-    expect(
-      shouldRevealNavigationSkeleton({
-        startHref: 'https://leiselrose.com/studio/sets',
-        currentHref: 'https://leiselrose.com/studio/sets/9',
-      }),
-    ).toBe(false)
+  it('chooses the skeleton from the destination path and keeps one owner', () => {
+    expect(NAV_SKELETON).toContain('skeletonKindForPath(pendingPath)')
+    expect(NAV_SKELETON).toContain('destinationReady(nextPath)')
+    expect(NAV_SKELETON).toContain("document.querySelector('.site-main')")
+    expect(NAV_SKELETON).not.toContain('pendingHost(nextPath)')
+    const hold = readFileSync(
+      path.join(path.resolve(__dirname, '../..'), 'src/components/LoadingHold.tsx'),
+      'utf8',
+    )
+    expect(hold).not.toContain('.route-pending-skeleton')
   })
 
   it('ignores same-page hash pops so legal jump links cannot stick the overlay', () => {

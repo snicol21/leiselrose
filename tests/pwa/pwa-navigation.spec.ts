@@ -135,6 +135,7 @@ test.describe('PWA public route toggling', () => {
       })
       if (restoredFrom > 200) {
         await card.click()
+        await expect(page).toHaveURL(/\/lookbook\/[^/?#]+/)
         await waitForHydratedShell(page)
         await page.goBack()
         await assertPaintedRoute(page, 'Finished sets', standalone)

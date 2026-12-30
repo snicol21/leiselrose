@@ -5,6 +5,7 @@ export type RouteSkeletonKind =
   | 'receipt'
   | 'my-nails'
   | 'login'
+  | 'invite'
   | 'about'
   | 'refer'
   | 'legal'
@@ -17,6 +18,8 @@ export type RouteSkeletonKind =
   | 'studio-appointments'
   | 'studio-admins'
   | 'studio-sms'
+  | 'studio-sms-test'
+  | 'studio-earnings'
   | 'generic'
 
 export function skeletonKindForPath(pathname: string): RouteSkeletonKind {
@@ -27,7 +30,8 @@ export function skeletonKindForPath(pathname: string): RouteSkeletonKind {
   if (path.startsWith('/sets/')) return 'detail'
   if (path.startsWith('/receipt/')) return 'receipt'
   if (path === '/my-nails') return 'my-nails'
-  if (path === '/login' || path.startsWith('/invite/')) return 'login'
+  if (path === '/login') return 'login'
+  if (path.startsWith('/invite/')) return 'invite'
   if (path === '/about') return 'about'
   if (path.startsWith('/refer/')) return 'refer'
   if (path === '/legal') return 'legal'
@@ -40,6 +44,8 @@ export function skeletonKindForPath(pathname: string): RouteSkeletonKind {
   if (path === '/studio/activity') return 'studio-activity'
   if (path === '/studio/appointments') return 'studio-appointments'
   if (path === '/studio/admins') return 'studio-admins'
+  if (path === '/studio/earnings') return 'studio-earnings'
+  if (path === '/studio/sms/test') return 'studio-sms-test'
   if (path === '/studio/sms') return 'studio-sms'
   return 'generic'
 }
