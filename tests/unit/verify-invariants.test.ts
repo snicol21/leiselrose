@@ -86,8 +86,6 @@ describe('shared scroll shell invariants', () => {
     expect(css).toContain('.site-scroll {')
     expect(css).toContain('.page-enter {')
     expect(read('src/lib/scroll-root.ts')).toContain("[data-scroll-root]")
-    // PR #103 owns the iOS PWA clip fix in globals.css. Do not fail main if
-    // .site-scroll still declares -webkit-overflow-scrolling: touch there.
   })
 })
 

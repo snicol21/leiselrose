@@ -1,6 +1,5 @@
-// Client-safe reaction helpers. Keep this file free of server-only imports:
-// src/lib/set-reactions.ts imports node:crypto, and importing it from a client
-// component pulled the browser crypto polyfill (about 400 KB) into public pages.
+
+
 export type HeartedSetSortable = {
   heartCount?: number | null
   completedAt?: string | null

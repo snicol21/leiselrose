@@ -111,7 +111,6 @@ export async function emulateStandalonePwa(page: Page) {
         get: () => true,
       })
     } catch {
-      // WebKit may already expose navigator.standalone as a readonly getter.
     }
 
     const applySafeAreaFloor = () => {
@@ -119,8 +118,7 @@ export async function emulateStandalonePwa(page: Page) {
       if (!root || document.getElementById('verify-pwa-standalone-safe-area')) return
       const style = document.createElement('style')
       style.id = 'verify-pwa-standalone-safe-area'
-      // Linux Playwright WebKit does not flip the CSS display-mode feature.
-      // Apply the same 390x844 standalone safe-area floor that globals.css uses.
+
       style.textContent =
         ':root { --safe-area-top: max(env(safe-area-inset-top, 0px), 47px); }'
       root.appendChild(style)
@@ -265,7 +263,7 @@ export async function scrollInnerRoot(page: Page) {
     return { before, after: window.scrollY, locked: 0 }
   })
   if (scrolled.after === scrolled.before) {
-    // Short pages such as a sparse legal view may not overflow. Document scroll still holds.
+
     return scrolled
   }
   expect(scrolled.after).toBeGreaterThan(scrolled.before)

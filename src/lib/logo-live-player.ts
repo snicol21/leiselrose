@@ -4,8 +4,6 @@ import { LOGO_ANIMATION_MS } from './logo-calligraphy'
 import { loadLogoArtwork } from './logo-layers'
 import { createPaintSurfaces, paintLogoFrame, prepareLogoPaint, releaseLogoPaint } from './logo-paint'
 
-// Original live canvas animation for browsers without a working ImageDecoder,
-// including iOS Safari and the iPhone home screen app.
 export async function loadLiveWriteOn() {
   const { layers, master } = await loadLogoArtwork()
   const assets = prepareLogoPaint(layers, master)

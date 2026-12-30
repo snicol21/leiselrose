@@ -23,7 +23,7 @@ export function isWordmarkPixelVisible(r: number, g: number, b: number, a: numbe
 }
 
 export function isPeachPixel(r: number, g: number, b: number, a: number) {
-  // Warm letter anti-aliasing sits near r-b≈26; true vine/rose pigment is much warmer.
+
   return isWordmarkPixelVisible(r, g, b, a) && r - b >= 36 && r > 70
 }
 
@@ -41,7 +41,7 @@ export function isVineArtworkPixel(
 ) {
   if (!isWordmarkPixelVisible(r, g, b, a)) return false
   if (isPeachPixel(r, g, b, a)) return true
-  // Cream flourish under the L, plus white leaf/vine/rosebud highlights.
+
   if (y >= 266 && x <= 200) return true
   if (y >= 200) {
     const lLoop = (y <= 224 && x <= 180) || (y >= 210 && y <= 265 && x >= 150 && x <= 280)
@@ -101,7 +101,7 @@ export function cubicBezier(t: number, x1: number, y1: number, x2: number, y2: n
 }
 
 export function easeStroke(t: number) {
-  // Keep handwriting speed nearly constant so consecutive strokes do not stall.
+
   return cubicBezier(t, 0.22, 0.18, 0.78, 0.82)
 }
 
@@ -121,7 +121,10 @@ export function penOpacityAt(progress: number, fadeOut = true) {
 export function polylineLength(points: ReadonlyArray<readonly [number, number]>) {
   let length = 0
   for (let i = 1; i < points.length; i += 1) {
-    length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])
+    const current = points[i]
+    const previous = points[i - 1]
+    if (!current || !previous) continue
+    length += Math.hypot(current[0] - previous[0], current[1] - previous[1])
   }
   return length
 }

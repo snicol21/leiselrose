@@ -41,7 +41,6 @@ export function HomeScreenTip() {
         body: JSON.stringify({ dismissed: true }),
       })
     } catch {
-      // Keep the card hidden for this visit even if the preference save fails.
     }
   }
 

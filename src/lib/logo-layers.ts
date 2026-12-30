@@ -75,7 +75,6 @@ async function splitWordmarkLayers() {
     try {
       await image.decode()
     } catch {
-      // Continue with the loaded pixels if decode is unavailable.
     }
   }
   const canvas = document.createElement('canvas')
@@ -99,10 +98,10 @@ async function splitWordmarkLayers() {
   const letterMask = new Uint8Array(LOGO_WIDTH * LOGO_HEIGHT)
   for (let i = 0; i < LOGO_WIDTH * LOGO_HEIGHT; i += 1) {
     const offset = i * 4
-    const r = data[offset]
-    const g = data[offset + 1]
-    const b = data[offset + 2]
-    const alpha = data[offset + 3]
+    const r = data[offset] ?? 0
+    const g = data[offset + 1] ?? 0
+    const b = data[offset + 2] ?? 0
+    const alpha = data[offset + 3] ?? 0
     if (!isWordmarkPixelVisible(r, g, b, alpha)) continue
     if (isPeachPixel(r, g, b, alpha)) {
       buckets.vine.data[offset] = r
@@ -121,10 +120,10 @@ async function splitWordmarkLayers() {
     const target = (touchesLetterBand ? buckets[key] : buckets.vine).data
     for (const pixel of pixels) {
       const p = pixel * 4
-      target[p] = data[p]
-      target[p + 1] = data[p + 1]
-      target[p + 2] = data[p + 2]
-      target[p + 3] = data[p + 3]
+      target[p] = data[p] ?? 0
+      target[p + 1] = data[p + 1] ?? 0
+      target[p + 2] = data[p + 2] ?? 0
+      target[p + 3] = data[p + 3] ?? 0
     }
   }
 

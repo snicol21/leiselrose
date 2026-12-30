@@ -49,7 +49,6 @@ export type ReactionStore = {
   countReactions(setId: number): Promise<number>
 }
 
-
 export function isVisitorId(value: string | null | undefined): value is string {
   return Boolean(value && VISITOR_ID_PATTERN.test(value))
 }

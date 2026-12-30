@@ -31,9 +31,9 @@ export function useDialogFocus(
         null
       if (!root) return
       const nodes = focusableNodes(root)
-      if (!nodes.length) return
       const first = nodes[0]
       const last = nodes[nodes.length - 1]
+      if (!first || !last) return
       const current = document.activeElement
       if (event.shiftKey && (current === first || !root.contains(current))) {
         event.preventDefault()

@@ -14,7 +14,7 @@ const LOGO_WRITE_ON_SRC = '/brand/logo-write-on.avif'
 const WRITE_ON_CROP = { x: 24, y: 20, width: 1612, height: 596 }
 const WRITE_ON_WIDTH = 1650
 const WRITE_ON_HEIGHT = 640
-// Presentation time of each recorded frame, in microseconds. Repeated frames are stored once.
+
 const FRAME_TIMESTAMPS_US = [0, 16000, 33000, 50000, 66000, 83000, 100000, 116000, 133000, 150000, 166000, 183000, 200000, 216000, 233000, 250000, 266000, 283000, 300000, 316000, 333000, 350000, 366000, 383000, 400000, 416000, 433000, 450000, 466000, 483000, 500000, 516000, 533000, 550000, 566000, 583000, 600000, 616000, 633000, 650000, 666000, 683000, 700000, 716000, 733000, 750000, 766000, 783000, 800000, 816000, 833000, 850000, 866000, 883000, 900000, 916000, 933000, 950000, 966000, 983000, 1000000, 1016000, 1033000, 1050000, 1066000, 1083000, 1100000, 1116000, 1133000, 1150000, 1166000, 1183000, 1200000, 1216000, 1233000, 1250000, 1266000, 1283000, 1300000, 1316000, 1333000, 1350000, 1366000, 1383000, 1400000, 1416000, 1433000, 1450000, 1466000, 1483000, 1500000, 1516000, 1533000, 1550000, 1566000, 1583000, 1600000, 1616000, 1633000, 1650000, 1666000, 1683000, 1700000, 1716000, 1733000, 1750000, 1766000, 1783000, 1800000, 1816000, 1833000, 1850000, 1866000, 1883000, 1900000, 1916000, 1933000, 1950000, 1966000, 1983000, 2000000, 2016000, 2033000, 2050000, 2066000, 2083000, 2100000, 2116000, 2133000, 2150000, 2166000, 2183000, 2200000, 2366000, 2383000, 2400000, 2416000, 2433000, 2450000, 2466000, 2483000, 2500000, 2516000, 2533000, 2550000, 2566000, 2583000, 2600000]
 
 let playDecision: boolean | null = null
@@ -25,8 +25,6 @@ declare global {
   }
 }
 
-// Runs as soon as this client module loads. Cancels the head script's long
-// safety timer so the static wordmark can never appear before the write-on.
 function markLogoScriptLoaded() {
   if (typeof window === 'undefined') return
   try {
@@ -38,7 +36,6 @@ function markLogoScriptLoaded() {
     }
     root.removeAttribute('data-logo-fallback')
   } catch {
-    // Ignore storage or DOM access failures.
   }
 }
 
@@ -55,7 +52,7 @@ function decidePlay() {
 
 function StaticWordmark() {
   return (
-    // eslint-disable-next-line @next/next/no-img-element
+
     <img
       src={LOGO_WORDMARK_SRC}
       alt="Leisel Rose"
@@ -80,7 +77,8 @@ function frameIndexAt(elapsedMs: number) {
   const us = elapsedMs * 1000
   let index = 0
   for (let i = 0; i < FRAME_TIMESTAMPS_US.length; i += 1) {
-    if (FRAME_TIMESTAMPS_US[i] <= us + 600) index = i
+    const stamp = FRAME_TIMESTAMPS_US[i]
+    if (stamp !== undefined && stamp <= us + 600) index = i
     else break
   }
   return index
@@ -106,7 +104,11 @@ async function loadLivePlayer(): Promise<WriteOnPlayer> {
   return {
     draw: async (ctx, index) => {
       const settled = index === FRAME_TIMESTAMPS_US.length - 1
-      live.drawLive(ctx, settled ? LOGO_ANIMATION_MS : FRAME_TIMESTAMPS_US[index] / 1000, settled)
+      live.drawLive(
+        ctx,
+        settled ? LOGO_ANIMATION_MS : (FRAME_TIMESTAMPS_US[index] ?? 0) / 1000,
+        settled,
+      )
     },
     drawLive: live.drawLive,
     close: live.close,
@@ -124,15 +126,15 @@ async function loadWriteOn(): Promise<WriteOnPlayer> {
     }
     return await loadRecordedWriteOn()
   } catch {
-    // Keep the write-on if the recorded animation cannot load or decode.
+
     return loadLivePlayer()
   }
 }
 
 async function loadRecordedWriteOn(): Promise<WriteOnPlayer> {
-  // The final frame is drawn from the original wordmark, which is lossless.
+
   const masterPromise = createImageBitmapFromWordmark()
-  // Avoid an unhandled rejection if the animation itself fails to load.
+
   void masterPromise.catch(() => undefined)
   const response = await fetch(LOGO_WRITE_ON_SRC)
   if (!response.ok) throw new Error('Write-on animation failed to load')
@@ -252,8 +254,7 @@ export function BloomLogo() {
   }, [])
 
   useLayoutEffect(() => {
-    // Read the live client decision. Hydration still reports the server snapshot
-    // as false, and clearing data-logo-play here would flash the static wordmark.
+
     if (!decidePlay()) {
       document.documentElement.removeAttribute('data-logo-play')
       return
@@ -324,7 +325,6 @@ export function BloomLogo() {
       setMode('settled')
     }
 
-    // Preserve the write-on if recorded frame decoding fails during playback.
     const switchToLive = async () => {
       const current = playerRef.current
       const live = await loadLivePlayer()

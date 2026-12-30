@@ -23,11 +23,11 @@ export function mediaPlaceholderStyle(input: {
       backgroundImage: `url("${input.blurDataURL}")`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
-      backgroundColor: isDominantColor(input.dominantColor) ? input.dominantColor! : '#0B0A0C',
+      backgroundColor: isDominantColor(input.dominantColor) ? input.dominantColor ?? '#0B0A0C' : '#0B0A0C',
     }
   }
   if (isDominantColor(input.dominantColor)) {
-    return { backgroundColor: input.dominantColor! }
+    return { backgroundColor: input.dominantColor ?? '#0B0A0C' }
   }
   return {}
 }
@@ -135,7 +135,7 @@ export function BlurUpImage({
       framingStyle={framingStyle}
       badge={badge}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+
       <img
         {...imgProps}
         alt={imgProps.alt ?? ''}

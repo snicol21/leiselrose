@@ -191,13 +191,15 @@ async function main() {
       },
     })
 
+    const client = clients[index % clients.length]
+    if (!client) throw new Error('Demo seed needs at least one client')
     const completedAt = new Date(Date.now() - demo.daysAgo * 24 * 60 * 60 * 1000).toISOString()
     await payload.create({
       collection: 'nail-sets',
       overrideAccess: true,
       data: {
         title: demo.title,
-        client: clients[index % clients.length].id,
+        client: client.id,
         photos: [media.id],
         completedAt,
         priceCents: demo.priceCents,
@@ -215,11 +217,13 @@ async function main() {
     })
   }
 
+  const firstClient = clients[0]
+  if (!firstClient) throw new Error('Demo seed needs at least one client')
   await payload.create({
     collection: 'appointments',
     overrideAccess: true,
     data: {
-      client: clients[0].id,
+      client: firstClient.id,
       scheduledFor: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
       plannedStyle: 'Peachy Gel-X refresh',
       estimatedMinutes: 90,

@@ -19,7 +19,6 @@ export async function resolveFfmpegBinary(): Promise<string | null> {
     const staticPath = typeof imported.default === 'string' ? imported.default : null
     if (staticPath && (await fileExists(staticPath))) return staticPath
   } catch {
-    // Fall through to a system ffmpeg when the static binary is unavailable.
   }
 
   return 'ffmpeg'

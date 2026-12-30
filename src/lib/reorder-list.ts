@@ -10,6 +10,7 @@ export function moveItem<T>(items: T[], fromIndex: number, toIndex: number): T[]
   }
   const next = items.slice()
   const [item] = next.splice(fromIndex, 1)
+  if (item === undefined) return items
   next.splice(toIndex, 0, item)
   return next
 }
@@ -33,6 +34,7 @@ export function slotIndexAtPoint(
   let best = Number.POSITIVE_INFINITY
   for (let index = 0; index < slots.length; index += 1) {
     const slot = slots[index]
+    if (!slot) continue
     const cx = (slot.left + slot.right) / 2
     const cy = (slot.top + slot.bottom) / 2
     const distance = (cx - x) ** 2 + (cy - y) ** 2

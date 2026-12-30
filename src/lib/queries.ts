@@ -31,6 +31,7 @@ const EMPTY_LOOKBOOK_FILTERS: LookbookFilters = {}
 function lookbookCardPhotos(set: PublicLookbookSet): PublicLookbookSet {
   if (set.photos.length <= 1) return set
   const cover = set.photos[0]
+  if (!cover) return set
   const still = set.photos.find((photo) => !isVideoMedia(photo))
   const photos = still && still !== cover ? [cover, still] : [cover]
   return { ...set, photos }

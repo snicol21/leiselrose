@@ -38,7 +38,6 @@ export function bindChunkLoadRecovery(
     try {
       target.sessionStorage.setItem(CHUNK_RELOAD_KEY, '1')
     } catch {
-      // Reload anyway so a stale chunk cannot leave a blank screen.
     }
     target.location.reload()
   }
@@ -60,7 +59,6 @@ export function bindChunkLoadRecovery(
     try {
       target.sessionStorage.removeItem(CHUNK_RELOAD_KEY)
     } catch {
-      // Ignore storage access errors in private mode.
     }
   }, 10_000)
 

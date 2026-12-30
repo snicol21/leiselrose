@@ -72,7 +72,9 @@ describe('lookbook filters', () => {
 
   it('surfaces seasonal sets and hides the shelf when none are tagged', () => {
     expect(seasonalLookbookSets(sets).map((set) => set.id)).toEqual(['1'])
-    expect(seasonalLookbookSets([sets[1]])).toEqual([])
+    const second = sets[1]
+    if (!second) throw new Error('Expected a second lookbook set')
+    expect(seasonalLookbookSets([second])).toEqual([])
   })
 
   it('only offers filter options that still match the other active filters', () => {
@@ -228,8 +230,11 @@ describe('lookbook filters', () => {
 
   it('sends homepage See all to the pick filter only when a set is marked Leisel\'s Pick', () => {
     expect(leiselsPicksSeeAllHref(sets)).toBe('/lookbook?pick=1')
-    expect(leiselsPicksSeeAllHref([sets[0]])).toBe('/lookbook?pick=1')
-    expect(leiselsPicksSeeAllHref([sets[1]])).toBe('/lookbook')
+    const first = sets[0]
+    const secondPick = sets[1]
+    if (!first || !secondPick) throw new Error('Expected lookbook sets')
+    expect(leiselsPicksSeeAllHref([first])).toBe('/lookbook?pick=1')
+    expect(leiselsPicksSeeAllHref([secondPick])).toBe('/lookbook')
     expect(leiselsPicksSeeAllHref([])).toBe('/lookbook')
   })
 

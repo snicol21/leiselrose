@@ -91,7 +91,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "nail_sets" ALTER COLUMN "shape" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "length" DROP NOT NULL`,
   `ALTER TABLE "nail_sets" ALTER COLUMN "technique" DROP NOT NULL`,
-  // Production keeps enum_nail_sets_technique, including unused Acrylic. Clear leftover Acrylic rows so reads stay valid after the option is removed. Fresh databases may not have that enum label.
+
   `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'enum_nail_sets_technique' AND e.enumlabel = 'Acrylic') THEN UPDATE "nail_sets" SET "technique" = NULL WHERE "technique"::text = 'Acrylic'; END IF; END $$;`,
   `ALTER TABLE "appointments" ADD COLUMN IF NOT EXISTS "nail_set_id" integer`,
   `ALTER TABLE "nail_sets" ADD COLUMN IF NOT EXISTS "appointment_id" integer`,

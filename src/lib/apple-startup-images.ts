@@ -63,6 +63,7 @@ export function appleStartupFileForScreen(
   const sameRatio = APPLE_STARTUP_SCREENS.filter((screen) => screen.pixelRatio === pixelRatio)
   const pool = sameRatio.length ? sameRatio : APPLE_STARTUP_SCREENS
   let best = pool[0]
+  if (!best) throw new Error('No Apple startup image candidates')
   let bestScore = Number.POSITIVE_INFINITY
   for (const screen of pool) {
     const score =

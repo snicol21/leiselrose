@@ -22,6 +22,7 @@ function isTitleCaseSegment(segment: string): boolean {
   const letters = lettersOf(segment)
   if (!letters.length) return true
   const [first, ...rest] = letters
+  if (!first) return true
   return first === first.toUpperCase() && rest.every((char) => char === char.toLowerCase())
 }
 

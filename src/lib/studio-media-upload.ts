@@ -96,7 +96,6 @@ async function deleteStudioBlob(url: string) {
   try {
     await del(url, { token })
   } catch {
-    // Temporary client uploads are cleaned up on a best-effort basis.
   }
 }
 

@@ -77,10 +77,12 @@ describe('set tag selection helpers', () => {
     })
     expect(items.map((item) => item.label)).toEqual(['Peachy', 'Glossy', 'Bridal'])
     expect(items[0]?.swatch).toBe('#f4b2a1')
+    const firstTag = items[0]
+    if (!firstTag) throw new Error('Expected an active tag item')
     expect(
       removeActiveTag(
         { tags: ['bridal'], colorTags: ['peachy'], vibeTags: ['glossy'] },
-        items[0]!,
+        firstTag,
       ),
     ).toEqual({ tags: ['bridal'], colorTags: [], vibeTags: ['glossy'] })
     expect(

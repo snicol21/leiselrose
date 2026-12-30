@@ -63,7 +63,6 @@ export function writeSessionFlag(key: string, storage?: Pick<Storage, 'setItem'>
   try {
     storage?.setItem(key, '1')
   } catch {
-    // Private mode can block sessionStorage. The stroke still plays for this view.
   }
 }
 

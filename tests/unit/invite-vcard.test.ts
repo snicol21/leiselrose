@@ -56,8 +56,12 @@ describe('welcome invite MMS attachment', () => {
         mediaUrl: STUDIO_VCARD_MEDIA_URL,
       }),
     )
-    const body = sendStudioSmsMock.mock.calls[0][0].body as string
-    const fallbackBody = sendStudioSmsMock.mock.calls[0][0].fallbackBody as string
+    const inviteCall = sendStudioSmsMock.mock.calls[0]?.[0] as
+      | { body: string; fallbackBody: string }
+      | undefined
+    if (!inviteCall) throw new Error('Expected a welcome SMS call')
+    const body = inviteCall.body
+    const fallbackBody = inviteCall.fallbackBody
     expect(body.endsWith('https://leiselrose.com/login')).toBe(true)
     expect(body).toContain('Tip: Tap the contact card to save this number.')
     expect(fallbackBody.endsWith('https://leiselrose.com/login')).toBe(true)
@@ -73,8 +77,12 @@ describe('welcome invite MMS attachment', () => {
         mediaUrl: STUDIO_VCARD_MEDIA_URL,
       }),
     )
-    const body = sendStudioSmsMock.mock.calls[0][0].body as string
-    const fallbackBody = sendStudioSmsMock.mock.calls[0][0].fallbackBody as string
+    const inviteCall = sendStudioSmsMock.mock.calls[0]?.[0] as
+      | { body: string; fallbackBody: string }
+      | undefined
+    if (!inviteCall) throw new Error('Expected a welcome SMS call')
+    const body = inviteCall.body
+    const fallbackBody = inviteCall.fallbackBody
     expect(body.endsWith('https://leiselrose.com/login')).toBe(true)
     expect(body).toContain('Tip: Tap the contact card to save this number.')
     expect(fallbackBody.endsWith('https://leiselrose.com/login')).toBe(true)

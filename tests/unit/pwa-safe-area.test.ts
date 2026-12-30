@@ -123,12 +123,13 @@ describe('PWA first paint chrome', () => {
           entry.pixelRatio === pixelRatio,
       )
       expect(screen).toBeTruthy()
-      expect(screen?.pixelWidth).toBe(pixelWidth)
-      expect(screen?.pixelHeight).toBe(pixelHeight)
-      expect(appleStartupImageMedia(screen!)).toBe(
+      if (!screen) throw new Error('Expected a matching startup screen')
+      expect(screen.pixelWidth).toBe(pixelWidth)
+      expect(screen.pixelHeight).toBe(pixelHeight)
+      expect(appleStartupImageMedia(screen)).toBe(
         `(device-width: ${cssWidth}px) and (device-height: ${cssHeight}px) and (-webkit-device-pixel-ratio: ${pixelRatio}) and (orientation: portrait)`,
       )
-      expect(appleStartupImageMedia(screen!, 'landscape')).toBe(
+      expect(appleStartupImageMedia(screen, 'landscape')).toBe(
         `(device-width: ${cssWidth}px) and (device-height: ${cssHeight}px) and (-webkit-device-pixel-ratio: ${pixelRatio}) and (orientation: landscape)`,
       )
     }
@@ -143,8 +144,9 @@ describe('PWA first paint chrome', () => {
       const pixelHeight = png.readUInt32BE(20)
       const match = image.url.match(/apple-splash-(\d+)x(\d+)\.png/)
       expect(match).toBeTruthy()
-      expect(pixelWidth).toBe(Number(match![1]))
-      expect(pixelHeight).toBe(Number(match![2]))
+      if (!match?.[1] || !match[2]) throw new Error('Expected splash dimensions in the filename')
+      expect(pixelWidth).toBe(Number(match[1]))
+      expect(pixelHeight).toBe(Number(match[2]))
       expect(image.media.includes('orientation: portrait') || image.media.includes('orientation: landscape')).toBe(
         true,
       )

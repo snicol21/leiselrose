@@ -121,7 +121,7 @@ export function AboutPortrait() {
           strokeLinecap="round"
         />
       </svg>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+
       <img
         className="about-hero-still"
         src={ABOUT_PORTRAIT_SRC}

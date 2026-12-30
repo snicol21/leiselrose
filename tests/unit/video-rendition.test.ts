@@ -89,10 +89,11 @@ describe('ffmpeg rendition transcode', () => {
   it('writes a muted 1080 long-edge mp4 from a larger source clip', async () => {
     const binary = await resolveFfmpegBinary()
     expect(binary).toBeTruthy()
+    if (!binary) throw new Error('Expected an ffmpeg binary')
     const workDir = await mkdtemp(path.join(tmpdir(), 'lr-rendition-test-'))
     const sourcePath = path.join(workDir, 'source.mp4')
     try {
-      await runFfmpeg(binary!, [
+      await runFfmpeg(binary, [
         '-hide_banner',
         '-loglevel',
         'error',
@@ -117,7 +118,8 @@ describe('ffmpeg rendition transcode', () => {
       expect(rendition?.width).toBe(1080)
       expect(rendition?.height).toBe(608)
       expect(rendition?.filesize).toBeGreaterThan(0)
-      expect(rendition!.filesize).toBeLessThan(source.byteLength)
+      if (!rendition) throw new Error('Expected a transcoded rendition')
+      expect(rendition.filesize).toBeLessThan(source.byteLength)
     } finally {
       await rm(workDir, { recursive: true, force: true }).catch(() => undefined)
     }

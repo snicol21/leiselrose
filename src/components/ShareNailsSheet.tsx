@@ -188,7 +188,7 @@ export function ShareNailsSheet({
 
         {preview ? (
           <figure className="share-sheet-preview">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+
             <img src={preview.url} alt={`${payload.title} ${preview.kind} card`} />
             <figcaption className="meta">
               {preview.kind === 'story'

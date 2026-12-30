@@ -63,8 +63,14 @@ async function recentCount(
   return result.totalDocs
 }
 
+function requiredTwilioEnv(name: 'TWILIO_ACCOUNT_SID' | 'TWILIO_AUTH_TOKEN' | 'TWILIO_FROM_NUMBER') {
+  const value = process.env[name]?.trim()
+  if (!value) throw new Error(`${name} is required to send SMS.`)
+  return value
+}
+
 function twilioClient() {
-  return twilio(process.env.TWILIO_ACCOUNT_SID!.trim(), process.env.TWILIO_AUTH_TOKEN!.trim())
+  return twilio(requiredTwilioEnv('TWILIO_ACCOUNT_SID'), requiredTwilioEnv('TWILIO_AUTH_TOKEN'))
 }
 
 async function createTwilioMessage(opts: {
@@ -79,7 +85,7 @@ async function createTwilioMessage(opts: {
     mediaUrl?: string[]
   } = {
     body: opts.body,
-    from: process.env.TWILIO_FROM_NUMBER!.trim(),
+    from: requiredTwilioEnv('TWILIO_FROM_NUMBER'),
     to: opts.toPhone,
   }
   if (opts.mediaUrl) payload.mediaUrl = [opts.mediaUrl]
@@ -272,8 +278,6 @@ export async function optInPhone(payload: Payload, fromPhone: string): Promise<n
   })
 }
 
-// Record a reply that Twilio sends directly from the webhook's TwiML response.
-// This does not send another message or change SMS consent.
 export async function logTwimlReply(
   payload: Payload,
   data: {

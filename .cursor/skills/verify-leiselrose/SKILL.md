@@ -79,7 +79,7 @@ Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-s
 
 Read-only checks, in order:
 
-1. `pnpm check:hygiene` exits 0 (knip, jscpd, zero U+2014).
+1. `pnpm check:hygiene` exits 0 (knip, jscpd, zero U+2014, structure invariants).
 2. `pnpm test` exits 0. Live Studio card checks in that suite need a warm `http://localhost:3000`. If they fail on a cold start, launch the app, wait until `/studio/sets` compiles, and re-run.
 3. If a live instance is in scope: `curl -sf http://localhost:3000` returns HTML that includes `site-shell` and `data-scroll-root`.
 4. `public/brand/leisel-rose-wordmark.png` and `public/icons/icon-512.png` exist and are non-empty.
@@ -189,7 +189,7 @@ PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 node scripts/check-copy.mjs
 ```
 
-`scripts/check-copy.mjs` fails when any scanned text file contains U+2014. `pnpm check:hygiene` runs knip, jscpd, and that copy scan.
+`scripts/check-copy.mjs` fails when any scanned text file contains U+2014. `pnpm check:hygiene` runs knip, jscpd, that copy scan, and `pnpm check:structure`.
 
 ## Automated invariants
 
@@ -210,6 +210,8 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Rule | Enforced by |
 | --- | --- |
 | Zero U+2014 | `scripts/check-copy.mjs` via `pnpm check:hygiene` |
+| No source comments, sentence case, brand hashes, SMS greeting, skip-link, sticky legal headings | `scripts/check-structure.mjs` via `pnpm check:structure` |
+| Strict lint with zero warnings | `pnpm lint` (`eslint . --max-warnings 0`) |
 | Shared `.site-shell` / `.site-scroll` / `.page-enter` | `tests/unit/verify-invariants.test.ts` |
 | Pages do not add `100vh`, `content-visibility`, or page-level `-webkit-overflow-scrolling: touch` | `tests/unit/verify-invariants.test.ts` |
 | Same-page hash links skip route progress and navigation skeleton | `tests/unit/route-progress.test.ts`, `tests/unit/navigation-skeleton.test.ts`, `tests/unit/verify-invariants.test.ts` |

@@ -260,7 +260,9 @@ export function groupColorTags(tags: string[], options?: { includeEmpty?: boolea
     for (const option of group.options) {
       const index = remaining.findIndex((tag) => tagKey(tag) === option)
       if (index === -1) continue
-      matched.push(remaining[index]!)
+      const matchedTag = remaining[index]
+      if (!matchedTag) continue
+      matched.push(matchedTag)
       remaining.splice(index, 1)
     }
     if (matched.length || options?.includeEmpty) {

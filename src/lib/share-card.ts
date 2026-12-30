@@ -90,11 +90,10 @@ function wrapTitle(ctx: CanvasRenderingContext2D, title: string, maxWidth: numbe
 
 export async function renderShareCard(input: ShareCardInput): Promise<Blob> {
   const { width, height } = cardSize(input.kind)
-  if (document.fonts?.ready) {
+  if (document.fonts) {
     try {
       await document.fonts.ready
     } catch {
-      // Continue with fallback fonts if the webfont loader is unavailable.
     }
   }
 

@@ -90,8 +90,9 @@ describe.skipIf(!hasDb)('studio activity pagination and seen tracking', () => {
     const unreadBeforeItem = firstPage.unreadCount
     const unreadItem = firstPage.items.find((row) => row.unread)
     expect(unreadItem).toBeTruthy()
-    const itemSeen = await markStudioActivityItemSeen(payload, admin.id, unreadItem!.id)
-    expect(itemSeen.seenActivityIds).toContain(unreadItem!.id)
+    if (!unreadItem) throw new Error('Expected an unread activity item')
+    const itemSeen = await markStudioActivityItemSeen(payload, admin.id, unreadItem.id)
+    expect(itemSeen.seenActivityIds).toContain(unreadItem.id)
     expect(itemSeen.unreadCount).toBe(unreadBeforeItem - 1)
 
     const afterItem = await getStudioActivityPage({
@@ -101,7 +102,7 @@ describe.skipIf(!hasDb)('studio activity pagination and seen tracking', () => {
       page: 1,
       limit: 20,
     })
-    expect(afterItem.items.find((row) => row.id === unreadItem!.id)?.unread).toBe(false)
+    expect(afterItem.items.find((row) => row.id === unreadItem.id)?.unread).toBe(false)
     expect(afterItem.unreadCount).toBe(unreadBeforeItem - 1)
     expect(afterItem.items.some((row) => row.unread)).toBe(unreadBeforeItem > 1)
 

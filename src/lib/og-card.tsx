@@ -72,8 +72,10 @@ export async function renderBrandOgImage(input: BrandCardInput = {}) {
                 border: `1px solid ${OG_PEACH}`,
               }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={photo!} alt="" width={430} height={568} style={{ objectFit: 'cover' }} />
+
+              {photo ? (
+                <img src={photo} alt="" width={430} height={568} style={{ objectFit: 'cover' }} />
+              ) : null}
             </div>
           ) : null}
           <div
@@ -87,7 +89,7 @@ export async function renderBrandOgImage(input: BrandCardInput = {}) {
               paddingBottom: 4,
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+
             <img src={wordmark} alt="" width={hasPhoto ? 360 : 520} height={hasPhoto ? 140 : 202} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div
@@ -221,7 +223,7 @@ function PhotoPane({ photo, wide }: { photo: string; wide?: boolean }) {
         border: `1px solid ${OG_PEACH}`,
       }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
+
       <img src={photo} alt="" width={width} height={546} style={{ objectFit: 'cover' }} />
     </div>
   )
@@ -281,7 +283,7 @@ export async function renderOgCard(input: OgCardInput) {
                 : 'linear-gradient(180deg, rgba(244,178,161,0.08), rgba(11,10,12,0.2))',
           }}
         >
-          {hasPhoto ? <PhotoPane photo={photo!} wide={widePhoto} /> : null}
+          {photo ? <PhotoPane photo={photo} wide={widePhoto} /> : null}
           <div
             style={{
               display: 'flex',
@@ -291,7 +293,7 @@ export async function renderOgCard(input: OgCardInput) {
               minWidth: 0,
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+
             <img
               src={wordmark}
               alt=""

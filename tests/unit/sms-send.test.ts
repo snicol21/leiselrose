@@ -12,6 +12,12 @@ vi.mock('twilio', () => ({
 
 import { sendStudioSms } from '../../src/lib/sms'
 
+function firstCreateArg() {
+  const call = create.mock.calls[0]?.[0]
+  if (!call) throw new Error('Expected a Twilio create call')
+  return call as { body: string; from: string; to: string; mediaUrl?: string[] }
+}
+
 const ORIGINAL_ENV = {
   sid: process.env.TWILIO_ACCOUNT_SID,
   token: process.env.TWILIO_AUTH_TOKEN,
@@ -77,12 +83,12 @@ describe('studio SMS send helper', () => {
       body: 'Reminder from Leisel Rose',
     })
     expect(create).toHaveBeenCalledTimes(1)
-    expect(create.mock.calls[0][0]).toEqual({
+    expect(firstCreateArg()).toEqual({
       body: 'Reminder from Leisel Rose',
       from: '+18557746139',
       to: '+18015551234',
     })
-    expect(create.mock.calls[0][0].mediaUrl).toBeUndefined()
+    expect(firstCreateArg().mediaUrl).toBeUndefined()
 
     create.mockClear()
     create.mockResolvedValue({ sid: 'SMreceipt' })
@@ -92,7 +98,7 @@ describe('studio SMS send helper', () => {
       kind: 'receipt',
       body: 'Receipt from Leisel Rose',
     })
-    expect(create.mock.calls[0][0].mediaUrl).toBeUndefined()
+    expect(firstCreateArg().mediaUrl).toBeUndefined()
 
     create.mockClear()
     create.mockResolvedValue({ sid: 'SMlogin' })
@@ -102,7 +108,7 @@ describe('studio SMS send helper', () => {
       kind: 'login',
       body: 'Your sign-in code is 123456.',
     })
-    expect(create.mock.calls[0][0].mediaUrl).toBeUndefined()
+    expect(firstCreateArg().mediaUrl).toBeUndefined()
 
     create.mockClear()
     create.mockResolvedValue({ sid: 'SMreferral' })
@@ -112,7 +118,7 @@ describe('studio SMS send helper', () => {
       kind: 'referral',
       body: 'A client referred a friend.',
     })
-    expect(create.mock.calls[0][0].mediaUrl).toBeUndefined()
+    expect(firstCreateArg().mediaUrl).toBeUndefined()
 
     create.mockClear()
     create.mockResolvedValue({ sid: 'SMmms' })
@@ -124,7 +130,7 @@ describe('studio SMS send helper', () => {
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })
     expect(create).toHaveBeenCalledTimes(1)
-    expect(create.mock.calls[0][0]).toEqual({
+    expect(firstCreateArg()).toEqual({
       body: 'Invite with card',
       from: '+18557746139',
       to: '+18015551234',
@@ -149,9 +155,11 @@ describe('studio SMS send helper', () => {
 
     expect(result.status).toBe('sent')
     expect(create).toHaveBeenCalledTimes(2)
-    expect(create.mock.calls[0][0].mediaUrl).toEqual([STUDIO_VCARD_MEDIA_URL])
-    expect(create.mock.calls[0][0].body).toContain('Tip: Tap the contact card to save this number.')
-    expect(create.mock.calls[1][0]).toEqual({
+    expect(firstCreateArg().mediaUrl).toEqual([STUDIO_VCARD_MEDIA_URL])
+    expect(firstCreateArg().body).toContain('Tip: Tap the contact card to save this number.')
+    const fallbackCall = create.mock.calls[1]?.[0]
+    if (!fallbackCall) throw new Error('Expected a fallback SMS call')
+    expect(fallbackCall).toEqual({
       body: 'Invite with card',
       from: '+18557746139',
       to: '+18015551234',

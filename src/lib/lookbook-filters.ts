@@ -11,7 +11,6 @@ import {
 import type { PublicLookbookSet } from './privacy'
 import { catalogWithSelected, hasFreeformTag, isCatalogColorTag, tagKey } from './set-tags'
 
-
 type LookbookSort = 'newest' | 'loved'
 
 export type LookbookFilters = {
@@ -157,7 +156,8 @@ export function filterLookbookSets(
         set.vibeTags.some((item) => item.toLowerCase() === tag),
     )
   }
-  if (filters.q?.trim()) next = next.filter((set) => matchesKeyword(set, filters.q!.trim()))
+  const keyword = filters.q?.trim()
+  if (keyword) next = next.filter((set) => matchesKeyword(set, keyword))
   return next
 }
 
@@ -334,7 +334,6 @@ export function readLookbookQuery(
       const stored = normalizeLookbookQuery(storage.getItem(LOOKBOOK_QUERY_STORAGE_KEY))
       if (stored) return stored
     } catch {
-      // Fall through to the cookie when session storage is unavailable.
     }
   }
   if (typeof document === 'undefined') return ''
