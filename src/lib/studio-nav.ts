@@ -24,6 +24,7 @@ export const STUDIO_MOBILE_MORE_LINKS: StudioNavLink[] = [
   { href: '/studio/activity', label: 'Activity' },
   { href: '/studio/admins', label: 'Admins' },
   { href: '/studio/sms', label: 'SMS' },
+  { href: '/studio/earnings', label: 'Earnings' },
 ]
 
 export const STUDIO_MOBILE_ACCOUNT_LINKS: StudioNavLink[] = [

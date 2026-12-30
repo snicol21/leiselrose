@@ -469,6 +469,7 @@ Month-by-month received totals that match the Studio home money tiles.
 ## How to get to it (user POV)
 
 - Studio home `By month` or any of the four money tiles
+- Phone Studio More menu `Earnings`
 - Open `/studio/earnings`
 
 ## Driving it with verify-leiselrose
