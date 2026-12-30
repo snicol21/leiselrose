@@ -12,5 +12,7 @@ export const ABOUT_INVITE_NOTE =
 export const ABOUT_PAGE_TITLE = 'About | Leisel Rose'
 export const ABOUT_PAGE_DESCRIPTION =
   'Meet Leisel, the artist behind Leisel Rose. Hand-painted sets, made with care, one client at a time.'
-export const ABOUT_PORTRAIT_SRC = '/about/leisel-portrait.png'
+export const ABOUT_PORTRAIT_SRC = '/about/leisel-portrait-poster.png'
+export const ABOUT_PORTRAIT_DRAW_MP4 = '/about/leisel-portrait-draw.mp4'
+export const ABOUT_PORTRAIT_DRAW_WEBM = '/about/leisel-portrait-draw.webm'
 export const ABOUT_PORTRAIT_ALT = 'Fine-line rose portrait illustration of Leisel'

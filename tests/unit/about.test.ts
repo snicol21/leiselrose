@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -21,6 +21,7 @@ const PAGE = read('src/app/(frontend)/about/page.tsx')
 const CSS = read('src/app/(frontend)/about/about.css')
 const COPY = read('src/lib/about-copy.ts')
 const INVITE = read('src/components/AboutInviteNote.tsx')
+const PORTRAIT = read('src/components/AboutPortrait.tsx')
 const FOOTER = read('src/components/SiteFooterClient.tsx')
 const HEADER = read('src/components/SiteHeaderClient.tsx')
 const STUDIO_NAV = read('src/components/StudioNav.tsx')
@@ -41,8 +42,34 @@ describe('public about page', () => {
     expect(PAGE).toContain('ABOUT_FAVORITE_STYLES')
     expect(PAGE).toContain('href="/lookbook"')
     expect(PAGE).toContain('ABOUT_PAGE_TITLE')
-    expect(PAGE).toContain('fetchPriority="high"')
-    expect(PAGE).toContain('loading="eager"')
+    expect(PAGE).toContain('<AboutPortrait />')
+    expect(PAGE).toContain('rel="preload" as="video"')
+    expect(PORTRAIT).toContain('fetchPriority="high"')
+    expect(PORTRAIT).toContain('loading="eager"')
+  })
+
+  it('plays the portrait draw-on once in view and keeps a reserved still for reduced motion', () => {
+    expect(COPY).toContain("/about/leisel-portrait-poster.png")
+    expect(COPY).toContain("/about/leisel-portrait-draw.mp4")
+    expect(COPY).toContain("/about/leisel-portrait-draw.webm")
+    expect(existsSync(path.join(ROOT, 'public/about/leisel-portrait-poster.png'))).toBe(true)
+    expect(statSync(path.join(ROOT, 'public/about/leisel-portrait-draw.mp4')).size).toBeGreaterThan(20_000)
+    expect(statSync(path.join(ROOT, 'public/about/leisel-portrait-draw.mp4')).size).toBeLessThan(900_000)
+    expect(PORTRAIT).toContain('playsInline')
+    expect(PORTRAIT).toContain('muted')
+    expect(PORTRAIT).toContain('controls={false}')
+    expect(PORTRAIT).toContain('IntersectionObserver')
+    expect(PORTRAIT).toContain('prefersReducedMotion')
+    expect(PORTRAIT).toContain('video.loop = false')
+    expect(PAGE).toContain("data-about-portrait-play")
+    expect(CSS).toContain('aspect-ratio: 864 / 1152')
+    expect(CSS).toContain('html[data-about-portrait-play] .about-hero-still')
+    expect(CSS).toContain('.about-hero .about-hero-video')
+    expect(CSS).toContain('position: absolute')
+    expect(CSS).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(PORTRAIT).not.toContain('CrossingRoses')
+    expect(PORTRAIT).not.toContain('WelcomeBackStroke')
+    expect(PAGE).not.toContain('PhotoCornerFlourishes')
   })
 
   it('adds About to the footer without changing header pills or Studio nav', () => {
@@ -69,7 +96,7 @@ describe('public about page', () => {
   })
 
   it('keeps private details off the public about copy', () => {
-    const sources = [PAGE, COPY, INVITE, CSS].join('\n').toLowerCase()
+    const sources = [PAGE, COPY, INVITE, CSS, PORTRAIT].join('\n').toLowerCase()
     expect(sources).not.toContain('13-year')
     expect(sources).not.toContain('years old')
     expect(sources).not.toContain('school')
