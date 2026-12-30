@@ -4,12 +4,15 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  AboutPageSkeleton,
   DetailRouteSkeleton,
   HomePageSkeleton,
+  LegalPageSkeleton,
   LoginPageSkeleton,
   LookbookPageSkeleton,
   MyNailsPageSkeleton,
   ReceiptRouteSkeleton,
+  ReferPageSkeleton,
   StudioActivityPageSkeleton,
   StudioAdminsPageSkeleton,
   StudioAppointmentsPageSkeleton,
@@ -21,6 +24,9 @@ import {
   StudioSmsPageSkeleton,
 } from '@/components/RouteSkeletons'
 import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
+import '@/app/(frontend)/about/about.css'
+import '@/app/(frontend)/legal/legal.css'
+import '@/components/public-ux.css'
 import {
   NAVIGATION_SKELETON_MIN_VISIBLE_MS,
   NAVIGATION_SKELETON_RECOVER_MS,
@@ -47,6 +53,12 @@ function SkeletonForKind({ kind }: { kind: RouteSkeletonKind }) {
       return <MyNailsPageSkeleton />
     case 'login':
       return <LoginPageSkeleton />
+    case 'about':
+      return <AboutPageSkeleton />
+    case 'refer':
+      return <ReferPageSkeleton />
+    case 'legal':
+      return <LegalPageSkeleton />
     case 'studio-home':
       return <StudioHomeSkeleton />
     case 'studio-sets':

@@ -50,7 +50,11 @@ export function DelayedLoading({
   }, [active, delayMs, minVisibleMs, visible])
 
   if (!visible) {
-    return <div className="delayed-loading" aria-hidden="true" />
+    return (
+      <div className="delayed-loading" aria-hidden="true">
+        <div className="delayed-loading-reserve">{children}</div>
+      </div>
+    )
   }
 
   return (

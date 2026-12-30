@@ -115,9 +115,26 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       </head>
       <body style={{ backgroundColor: '#0B0A0C' }}>
         <PwaStandaloneScript />
-        <div className="app-launch-loader app-launch-loader-boot">
-          <RoseLoader label="Opening Leisel Rose" />
+        <div className="app-launch-loader app-launch-loader-boot" aria-hidden="true">
+          <img
+            className="app-launch-splash"
+            src="/splash/apple-splash-1170x2532.png"
+            alt=""
+            width={1170}
+            height={2532}
+            decoding="sync"
+            fetchPriority="high"
+          />
+          <div className="app-launch-rose">
+            <RoseLoader label="Opening Leisel Rose" />
+          </div>
         </div>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var splash=getComputedStyle(document.documentElement).getPropertyValue('--app-launch-splash').trim();var img=document.querySelector('.app-launch-splash');if(img&&splash.indexOf('url(')===0){img.src=splash.slice(4,-1).replace(/^[\"']|[\"']$/g,'')}}catch(e){}",
+          }}
+        />
         <AppLaunchLoader />
         <LoadingHold />
         <Suspense fallback={null}>

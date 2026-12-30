@@ -740,7 +740,8 @@ a.btn .btn-icon,
   font-size: 0.82rem;
   line-height: 1.5;
 }
-.legal-notice a {
+.legal-notice a,
+.legal-notice .skeleton-legal-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3281,6 +3282,9 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
   min-width: 0;
   max-width: 100%;
 }
+.skeleton-screen.about-page > .about-hero {
+  max-width: none;
+}
 .skeleton-block {
   display: block;
   background: #161419;
@@ -3347,6 +3351,52 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
 .skeleton-hero-emblem { min-height: 240px; border-radius: var(--radius); }
 .skeleton-detail-photo { width: 100%; aspect-ratio: 3 / 4; border-radius: 18px; }
 .skeleton-logo { width: 148px; height: 36px; border-radius: 10px; }
+.skeleton-copy {
+  position: relative;
+  color: transparent !important;
+  user-select: none;
+}
+.skeleton-copy::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.14em;
+  bottom: 0.14em;
+  border-radius: 8px;
+  background: #161419;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  animation: skeleton-pulse 1.35s ease-in-out infinite;
+  pointer-events: none;
+}
+.skeleton-btn-mirror {
+  color: transparent !important;
+  background: #161419 !important;
+  border-color: rgb(255 255 255 / 0.08) !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  animation: skeleton-pulse 1.35s ease-in-out infinite;
+}
+.skeleton-hero-logo {
+  display: block;
+  width: min(100%, 320px);
+  aspect-ratio: 825 / 320;
+  border-radius: 12px;
+}
+.skeleton-auth-logo {
+  display: block;
+  width: min(100%, 320px);
+  aspect-ratio: 825 / 320;
+  margin: 0 auto 16px;
+  border-radius: 12px;
+}
+@media (max-width: 420px) {
+  .skeleton-auth-logo { margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-copy::after,
+  .skeleton-btn-mirror { animation: none; }
+}
 .fetch-error { border-color: rgb(255 138 138 / 0.35); }
 .site-main.is-route-pending > :not(.route-pending-skeleton),
 .studio-shell.is-route-pending > :not(.route-pending-skeleton):not(.studio-kicker) {
