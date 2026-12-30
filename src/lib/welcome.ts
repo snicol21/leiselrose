@@ -8,6 +8,7 @@ import {
   WELCOME_INVITE_CONTACT_HINT,
 } from './phone'
 import { sendStudioSms } from './sms'
+import { persistSmsOptInAfterSuccessfulSend } from './sms-opt-in'
 import { welcomeInviteFallbackSmsBody, welcomeInviteSmsBody } from './sms-templates'
 import { welcomeInviteMessage } from './invite-status'
 import { welcomeLoginUrl } from './otp'
@@ -61,6 +62,7 @@ export async function enableAndSendWelcomeInvite(opts: {
       skipStudioRateLimit: true,
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })
+    await persistSmsOptInAfterSuccessfulSend(opts.payload, opts.client, sms.status)
     return {
       accountEnabled: true,
       welcomeSentAt,

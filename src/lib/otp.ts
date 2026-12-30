@@ -14,6 +14,7 @@ import { isPlaceholderEmail, normalizePhoneToE164 } from './phone'
 import { canClientSignIn } from './invite-status'
 import { recordSuccessfulLogin } from './login-activity'
 import { sendStudioSms } from './sms'
+import { persistClientSmsOptInUnlessStopped } from './sms-opt-in'
 import { loginCodeSmsBody } from './sms-templates'
 import { isEmailDryRun, isSmsDryRun } from './test-mode'
 
@@ -223,7 +224,11 @@ export async function verifyLoginCode(payload: Payload, rawPhone: string, rawCod
     return { ok: false as const, error: 'Could not sign in.' }
   }
 
-  return verifyStoredLoginCode(payload, client, 'phone', phone, rawCode)
+  const verified = await verifyStoredLoginCode(payload, client, 'phone', phone, rawCode)
+  if (!verified.ok) return verified
+  await persistClientSmsOptInUnlessStopped(payload, verified.user)
+  if (verified.user.smsOptedOutAt || verified.user.smsOptIn) return verified
+  return { ok: true as const, user: { ...verified.user, smsOptIn: true } }
 }
 
 export async function requestEmailLoginCode(payload: Payload, rawEmail: string) {

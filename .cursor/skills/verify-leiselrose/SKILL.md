@@ -184,6 +184,7 @@ pnpm test
 pnpm verify:pwa
 pnpm verify:integration
 pnpm backfill:media-placeholders
+pnpm backfill:sms-opt-in
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 node scripts/check-copy.mjs
 ```

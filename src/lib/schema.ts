@@ -1,4 +1,5 @@
 import { NAIL_SET_TAGS } from './constants'
+import { CLIENT_SMS_OPT_IN_BACKFILL_SQL } from './sms-opt-in'
 
 const TAG_ENUM_VALUES = NAIL_SET_TAGS.map((tag) => `'${tag}'`).join(', ')
 
@@ -114,6 +115,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "also_client" boolean DEFAULT false`,
   `UPDATE "users" SET "also_client" = false WHERE "also_client" IS NULL`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "welcome_sent_at" timestamp(3) with time zone`,
+  CLIENT_SMS_OPT_IN_BACKFILL_SQL,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "first_signed_in_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_login_at" timestamp(3) with time zone`,
   `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "last_activity_seen_at" timestamp(3) with time zone`,

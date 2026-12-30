@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import type { User } from '@/payload-types'
 import { welcomeLoginUrl } from './otp'
 import { sendStudioSms } from './sms'
+import { persistSmsOptInAfterSuccessfulSend } from './sms-opt-in'
 import { inviteSmsBody, welcomeInviteFallbackSmsBody } from './sms-templates'
 import { STUDIO_VCARD_MEDIA_URL } from './studio-vcard'
 
@@ -15,7 +16,10 @@ export async function sendWelcomeText(opts: {
   if (opts.sendSms) {
     const sms = await sendStudioSms({
       payload: opts.payload,
-      client: opts.client,
+      client: {
+        ...opts.client,
+        smsOptIn: opts.client.smsOptedOutAt ? false : true,
+      },
       kind: 'invite',
       body: inviteSmsBody(inviteUrl, {
         firstName: opts.client.firstName,
@@ -31,6 +35,7 @@ export async function sendWelcomeText(opts: {
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
     })
     smsStatus = sms.status
+    await persistSmsOptInAfterSuccessfulSend(opts.payload, opts.client, sms.status)
   }
   return { inviteUrl, smsStatus }
 }

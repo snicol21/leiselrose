@@ -544,6 +544,7 @@ Edit set metadata, photos, lookbook flags, and client link.
 - `sets-edit-colors`: `Colors` opens the grouped swatch sheet
 - `sets-edit-upload`: new photos follow the same Blob or local fallback as create
 - `sets-edit-venmo`: priced sets show `Venmo QR`
+- `sets-edit-receipt`: `Send receipt` texts the saved set receipt, or `Resend receipt` after a prior send
 - `sets-edit-case`: save uses the same silent sentence-case rules as create
 
 ## How to get to it (user POV)
@@ -560,6 +561,7 @@ Preconditions: staff session and a real set id.
 - Unchanged form. Pass: `Save changes` disabled. Fail: save enabled with no edits.
 - Assigned client. Pass: `Client history` to `/studio/clients/{id}`. Fail: missing link.
 - Priced set. Pass: `Venmo QR` opens a sheet with `Ask the client to scan this code in Venmo.` and `Open Venmo`. Fail: missing QR on a priced set.
+- Assigned opted-in client. Pass: secondary `Send receipt` asks `Text the receipt to {First name}?` and then shows `Receipt sent to` plus the formatted phone. A blocked client shows the receipt SMS reason instead of the button. After a send, the control reads `Resend receipt`. Fail: missing control, primary styling, or a send with no confirm.
 
 ## Gotchas
 
