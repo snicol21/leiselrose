@@ -85,8 +85,9 @@
   display: grid;
   place-items: center;
   width: 100%;
-  height: 100dvh;
-  min-height: 100vh;
+  height: 100%;
+  height: 100lvh;
+  min-height: 100%;
   min-height: 100lvh;
   min-height: -webkit-fill-available;
   padding: 0;
@@ -128,8 +129,11 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
 }
 
 .launch-bloom {
+  position: relative;
   display: grid;
   place-items: center;
+  width: 72px;
+  height: 84px;
   pointer-events: none;
 }
 
@@ -142,7 +146,6 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
 .launch-bloom path {
   fill: none;
   stroke: #f4b2a1;
-  stroke-width: 1.45;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -163,7 +166,6 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
 
 .launch-bloom .launch-stem-glow {
   stroke: #ffffff;
-  stroke-width: 1.7;
   stroke-dasharray: 4 21.02;
   stroke-dashoffset: 25.02;
   opacity: 0;
@@ -171,12 +173,26 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
 }
 
 .launch-bloom .launch-petal {
+  stroke: #f4b2a1;
   stroke-width: 1.2;
+  fill: none;
 }
 
 .launch-petal-wrap {
+  position: absolute;
+  left: 44.4px;
+  top: 28.8px;
+  width: 14.4px;
+  height: 12px;
   opacity: 0;
   visibility: hidden;
+  transform-origin: 4.8px 6px;
+}
+
+.launch-petal-wrap svg {
+  width: 14.4px;
+  height: 12px;
+  overflow: visible;
 }
 
 html[data-app-launch]:not([data-app-launch='done']) .launch-stem-glow {
@@ -203,8 +219,8 @@ html[data-app-launch]:not([data-app-launch='done']) .launch-open-rose {
   animation: launch-rose-open 700ms ease-in-out 1050ms forwards;
 }
 
-html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap {
-  animation: launch-petal-fall 1000ms ease-in-out 1500ms forwards;
+html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap.is-falling {
+  animation: launch-petal-fall 1000ms ease-in-out forwards;
 }
 
 @keyframes launch-stem-glow {
@@ -279,29 +295,34 @@ html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap {
 
 @keyframes launch-petal-fall {
   0% {
-    opacity: 1;
+    opacity: 0;
     visibility: visible;
     transform: translate(0, 0) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(2px, 6px) rotate(24deg);
   }
   35% {
     opacity: 1;
     visibility: visible;
-    transform: translate(5px, 24px) rotate(90deg);
+    transform: translate(6px, 29px) rotate(90deg);
   }
   70% {
     opacity: 1;
     visibility: visible;
-    transform: translate(-4px, 50px) rotate(180deg);
+    transform: translate(-5px, 60px) rotate(180deg);
   }
   75% {
     opacity: 1;
     visibility: visible;
-    transform: translate(1px, 58px) rotate(210deg);
+    transform: translate(1px, 70px) rotate(210deg);
   }
   100% {
     opacity: 0;
     visibility: visible;
-    transform: translate(-1px, 70px) rotate(260deg);
+    transform: translate(-1px, 84px) rotate(260deg);
   }
 }
 
