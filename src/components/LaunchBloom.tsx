@@ -18,18 +18,39 @@ export function LaunchBloom({ label = 'Opening Leisel Rose' }: { label?: string 
         aria-hidden="true"
         focusable="false"
       >
-        <path className="launch-stem" d={LOADER_STEM_PATH} pathLength={1} />
-        <path className="launch-leaf" d={LOADER_LEAF_PATH} pathLength={1} />
-        <g className="launch-bud">
-          <path className="launch-bud-l" d={budL?.d} pathLength={1} />
-          <path className="launch-bud-r" d={budR?.d} pathLength={1} />
-          <path className="launch-bud-in" d={budIn?.d} pathLength={1} />
-          <path className="launch-bud-in" d={budIn2?.d} pathLength={1} />
+        <path className="launch-stem" d={LOADER_STEM_PATH} />
+        <path className="launch-leaf" d={LOADER_LEAF_PATH} />
+        <g transform="translate(30 41)">
+          <g className="launch-bud-l">
+            <path d={budL?.d} transform="translate(-30 -41)" />
+          </g>
         </g>
-        <path className="launch-open-rose" d={SPIRAL_ROSE_PATH} pathLength={1} />
-        <path className="launch-stem-glow" d={launchRose.stemGlow} pathLength={1} />
-        <g className="launch-petal-wrap">
-          <path className="launch-petal" d={launchRose.petal} pathLength={1} />
+        <g transform="translate(30 41)">
+          <g className="launch-bud-r">
+            <path d={budR?.d} transform="translate(-30 -41)" />
+          </g>
+        </g>
+        <path className="launch-bud-in" d={budIn?.d} />
+        <path className="launch-bud-in" d={budIn2?.d} />
+        <g transform="translate(30 30)">
+          <g className="launch-open-rose">
+            <path d={SPIRAL_ROSE_PATH} transform="translate(-30 -30)" />
+          </g>
+        </g>
+        <path
+          className="launch-stem-glow"
+          d={launchRose.stemGlow}
+          strokeDasharray={`${launchRose.glowDash} ${launchRose.stemGlowLength - launchRose.glowDash}`}
+          strokeDashoffset={launchRose.stemGlowLength}
+        />
+        <g transform={`translate(${launchRose.petalOriginX} ${launchRose.petalOriginY})`}>
+          <g className="launch-petal-wrap">
+            <path
+              className="launch-petal"
+              d={launchRose.petal}
+              strokeWidth={launchRose.petalStrokeWidth}
+            />
+          </g>
         </g>
       </svg>
     </div>

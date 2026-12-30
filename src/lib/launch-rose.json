@@ -6,6 +6,10 @@
   "background": "#0B0A0C",
   "strokeWidth": 1.45,
   "petalStrokeWidth": 1.2,
+  "stemGlowLength": 25.02,
+  "glowDash": 4,
+  "petalOriginX": 37,
+  "petalOriginY": 24,
   "firstFrame": [
     { "id": "stem", "d": "M30 41 C 30 50, 29 58, 30 66" },
     { "id": "leaf", "d": "M30 54 q-9 -2 -12 -9 q9 0 12 9z" },
