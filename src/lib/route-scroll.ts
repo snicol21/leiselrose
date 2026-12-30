@@ -387,6 +387,8 @@ export function isRouteScrollPending(
   if (!scope || typeof scope.querySelector !== 'function') return false
   if (scope.querySelector('.is-route-pending')) return true
   if (scope.querySelector('.route-pending-skeleton')) return true
+  if (scope.querySelector('.loading-hold')) return true
+  if (scope.querySelector('.delayed-loading.is-visible')) return true
 
   const studio = scope.querySelector('.studio-shell')
   if (studio?.querySelector?.(':scope > .skeleton-screen')) return true
