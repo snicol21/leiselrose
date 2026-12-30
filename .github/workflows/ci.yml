@@ -67,3 +67,7 @@ jobs:
           echo "Server did not start"
           exit 1
       - run: pnpm test:e2e
+      - name: Test login stays closed without flags
+        run: |
+          code=$(curl -s -o /tmp/test-login.json -w '%{http_code}' -X POST http://localhost:3000/api/test/login -H 'content-type: application/json' -d '{"as":"staff"}')
+          test "$code" = "404"

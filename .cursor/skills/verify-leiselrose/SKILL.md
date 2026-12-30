@@ -13,7 +13,9 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 
 - Zero em dashes (U+2014) anywhere in copy, UI strings, metadata, comments, tests, or PR descriptions. Use a comma, colon, period, or parentheses.
 - Follow [ui-consistency.md](./ui-consistency.md) for primary create CTAs, button hierarchy, search fields, and sentence case.
+- Strict lint from PR #203: `pnpm lint` fails on warnings, source comments, explicit `any`, and non-null assertions. Put behavior in names, types, tests, or lint rules.
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
+- Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, and `pnpm verify:pwa`.
 - Do not edit `src/app/(frontend)/globals.css` in a verification-only change. PR #103 owns the iOS PWA CSS clip fix on that file.
 
 ## Blast radius
@@ -52,7 +54,16 @@ If a live browser pass is out of scope, run the automated invariants in `pnpm ch
 
 ## Launch
 
-From the repo root:
+Fastest path from a fresh clone, using local Postgres or a Neon test branch:
+
+```bash
+pnpm verify:setup
+pnpm verify
+```
+
+`pnpm verify:setup` writes `.env` when it is missing, starts local Postgres when needed, seeds admins, demo sets, integration clients, a lookbook heart, priced earnings rows, and a booking, then installs Playwright Chromium and WebKit. `pnpm verify` starts `pnpm dev` with `TEST_LOGIN=true`, `INTEGRATION_TEST_MODE=true`, `SMS_DRY_RUN=true`, and `EMAIL_DRY_RUN=true`, then runs the live checks.
+
+Manual fallback:
 
 ```bash
 cp .env.example .env
@@ -60,12 +71,15 @@ cp .env.example .env
 pnpm install
 pnpm seed:admins
 SEED_DEMO=true pnpm seed:demo
+ALLOW_TEST_SEED=true pnpm seed:integration
 pnpm dev
 ```
 
 Ready when `http://localhost:3000` serves the home hero (`Hand-painted nails, made just for you.`) and `/brand/leisel-rose-wordmark.png` returns 200. A TCP listen on port 3000 is not ready.
 
 Required env: `DATABASE_URL`, `PAYLOAD_SECRET`, `NEXT_PUBLIC_APP_URL=http://localhost:3000`. Seeded staff come from `SEED_ADMIN_*` and `SEED_COADMIN_*`. Demo lookbook data is fictional and needs `SEED_DEMO=true`.
+
+Test login: `POST /api/test/login` with `{ "as": "staff" }` or `{ "as": "client" }` skips SMS for the seeded integration users. It returns 404 unless `TEST_LOGIN=true` and `INTEGRATION_TEST_MODE=true`, and it hard-refuses when `VERCEL_ENV=production` or `DATABASE_URL` looks like production. `pnpm verify:login` writes `.integration-test/staff-storage.json` and `.integration-test/client-storage.json`.
 
 Teardown: stop only the process this run started. Do not kill by process name.
 
@@ -91,7 +105,13 @@ If doctor fails, stop and report the first failing check.
 
 Prefer existing harnesses:
 
-- Fast CI: `pnpm check:hygiene` then `pnpm test`
+- Fast CI: `pnpm lint`, `pnpm check:hygiene`, then `pnpm test`. CI also asserts `POST /api/test/login` stays 404 without test flags.
+- One-command live proof: `pnpm verify`
+- Screenshots: `pnpm verify:shots` writes 390x844 and 1280x800 PNGs for `/`, `/lookbook`, `/login`, `/legal`, `/about`, `/my-nails`, `/studio`, `/studio/sets`, and `/studio/earnings`
+- Launch frames: `pnpm verify:launch` captures a standalone WebKit strip and diffs the first overlay against `public/splash/apple-splash-1170x2532.png`
+- CLS: `pnpm verify:cls` fails when a mapped public route exceeds 0.05 at 390 or 1280
+- Dividers: `pnpm verify:dividers` checks vine, swash, vine order
+- Standalone chrome: `pnpm verify:chrome` checks edge-pinned header, floating back, and Studio tab bar
 - Live UI, when in scope: Playwright config at `playwright.config.ts`, base URL `http://localhost:3000`, viewports 375x812 and 1280x800. Phone PWA proof stays 390x844 via `pnpm verify:pwa`.
 - PWA visual harness, whenever a PR touches UI, shared shell, or PWA layout: `pnpm verify:pwa`
 - HTTP: `GET` the route, then follow redirects
@@ -179,6 +199,14 @@ Stop the Next.js process this run started, if any. Leave Postgres and seed data 
 ## Helpers
 
 ```bash
+pnpm verify:setup
+pnpm verify
+pnpm verify:login
+pnpm verify:shots
+pnpm verify:launch
+pnpm verify:cls
+pnpm verify:dividers
+pnpm verify:chrome
 pnpm check:hygiene
 pnpm test
 pnpm verify:pwa
@@ -212,6 +240,10 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Zero U+2014 | `scripts/check-copy.mjs` via `pnpm check:hygiene` |
 | No source comments, sentence case, brand hashes, SMS greeting, skip-link, sticky legal headings | `scripts/check-structure.mjs` via `pnpm check:structure` |
 | Strict lint with zero warnings | `pnpm lint` (`eslint . --max-warnings 0`) |
+| Test login stays closed in production and without flags | `src/lib/test-mode.ts`, `src/app/(frontend)/api/test/login/route.ts`, `tests/unit/test-mode.test.ts`, CI curl |
+| Heading dividers alternate vine then swash | `pnpm verify:dividers`, `tests/e2e/heading-divider.spec.ts` |
+| Standalone launch stays dark and matches the splash | `pnpm verify:launch` |
+| Public CLS stays under 0.05 at 390 and 1280 | `pnpm verify:cls` |
 | Shared `.site-shell` / `.site-scroll` / `.page-enter` | `tests/unit/verify-invariants.test.ts` |
 | Pages do not add `100vh`, `content-visibility`, or page-level `-webkit-overflow-scrolling: touch` | `tests/unit/verify-invariants.test.ts` |
 | Same-page hash links skip route progress and navigation skeleton | `tests/unit/route-progress.test.ts`, `tests/unit/navigation-skeleton.test.ts`, `tests/unit/verify-invariants.test.ts` |

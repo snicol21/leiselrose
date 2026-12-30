@@ -18,7 +18,8 @@ function dryRunFlagsRequested(): boolean {
     envFlag('SMS_DRY_RUN') ||
     envFlag('EMAIL_DRY_RUN') ||
     envFlag('INTEGRATION_TEST_MODE') ||
-    envFlag('ALLOW_TEST_SEED')
+    envFlag('ALLOW_TEST_SEED') ||
+    envFlag('TEST_LOGIN')
   )
 }
 
@@ -56,6 +57,13 @@ export function canCaptureOutbound(): boolean {
 export function canUseTestHelpers(): boolean {
   if (isProductionRuntime()) return false
   return envFlag('INTEGRATION_TEST_MODE')
+}
+
+export function canUseTestLogin(): boolean {
+  if (isProductionRuntime()) return false
+  if (!envFlag('TEST_LOGIN') || !envFlag('INTEGRATION_TEST_MODE')) return false
+  if (looksLikeProductionDatabase()) return false
+  return true
 }
 
 function databaseUrl(): string {

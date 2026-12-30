@@ -5,6 +5,7 @@ import {
   isEmailDryRun,
   isSmsDryRun,
   looksLikeProductionDatabase,
+  canUseTestLogin,
 } from '../../src/lib/test-mode'
 
 const ORIGINAL = {
@@ -13,6 +14,7 @@ const ORIGINAL = {
   EMAIL_DRY_RUN: process.env.EMAIL_DRY_RUN,
   INTEGRATION_TEST_MODE: process.env.INTEGRATION_TEST_MODE,
   ALLOW_TEST_SEED: process.env.ALLOW_TEST_SEED,
+  TEST_LOGIN: process.env.TEST_LOGIN,
   TEST_DATABASE: process.env.TEST_DATABASE,
   DATABASE_URL: process.env.DATABASE_URL,
   TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
@@ -74,5 +76,30 @@ describe('test mode safety', () => {
     process.env.ALLOW_TEST_SEED = 'true'
     process.env.DATABASE_URL = 'postgresql://leiselrose:leiselrose_test@127.0.0.1:5432/leiselrose_integration'
     expect(() => assertSafeTestDatabase()).not.toThrow()
+  })
+
+  it('never opens test login in production even when flags are set', () => {
+    process.env.VERCEL_ENV = 'production'
+    process.env.TEST_LOGIN = 'true'
+    process.env.INTEGRATION_TEST_MODE = 'true'
+    process.env.DATABASE_URL = 'postgresql://leiselrose:leiselrose_test@127.0.0.1:5432/leiselrose_integration'
+    expect(canUseTestLogin()).toBe(false)
+    expect(() => assertNoProductionTestMode()).toThrow(/production/)
+  })
+
+  it('opens test login only with both flags on a non-production database', () => {
+    delete process.env.VERCEL_ENV
+    process.env.TEST_LOGIN = 'true'
+    process.env.INTEGRATION_TEST_MODE = 'true'
+    process.env.DATABASE_URL = 'postgresql://leiselrose:leiselrose_test@127.0.0.1:5432/leiselrose_integration'
+    expect(canUseTestLogin()).toBe(true)
+
+    process.env.TEST_LOGIN = 'false'
+    expect(canUseTestLogin()).toBe(false)
+
+    process.env.TEST_LOGIN = 'true'
+    process.env.DATABASE_URL =
+      'postgresql://user:pass@ep-odd-glade-bldvgmsl.c-17.us-east-1.aws.neon.tech/neondb'
+    expect(canUseTestLogin()).toBe(false)
   })
 })

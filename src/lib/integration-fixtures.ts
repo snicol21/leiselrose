@@ -26,4 +26,5 @@ export const INTEGRATION_APPOINTMENT_NOTE = 'ITEST booking fixture'
 
 export const INTEGRATION_ARTIFACT_DIR = '.integration-test'
 export const INTEGRATION_STAFF_STORAGE_FILE = '.integration-test/staff-storage.json'
+export const INTEGRATION_CLIENT_STORAGE_FILE = '.integration-test/client-storage.json'
 export const INTEGRATION_CREDENTIALS_FILE = '.integration-test/credentials.json'
