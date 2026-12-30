@@ -6,7 +6,6 @@ import sharp from 'sharp'
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const publicDir = path.resolve(dirname, '../public')
 const splashDir = path.join(publicDir, 'splash')
-const wordmarkPath = path.join(publicDir, 'brand/leisel-rose-wordmark.png')
 const BG = { r: 11, g: 10, b: 12, alpha: 1 }
 
 const SCREENS = [
@@ -23,32 +22,9 @@ const SCREENS = [
   { pixelWidth: 750, pixelHeight: 1334, file: 'apple-splash-750x1334.png' },
 ]
 
-function wordmarkBox(pixelWidth, pixelHeight) {
-  const maxWidth = Math.round(pixelWidth * 0.62)
-  const maxHeight = Math.round(pixelHeight * 0.22)
-  const scale = Math.min(maxWidth / 825, maxHeight / 320)
-  const width = Math.max(1, Math.round(825 * scale))
-  const height = Math.max(1, Math.round(320 * scale))
-  return {
-    width,
-    height,
-    left: Math.round((pixelWidth - width) / 2),
-    top: Math.round((pixelHeight - height) / 2),
-  }
-}
-
 await mkdir(splashDir, { recursive: true })
 
 for (const screen of SCREENS) {
-  const box = wordmarkBox(screen.pixelWidth, screen.pixelHeight)
-  const wordmark = await sharp(wordmarkPath)
-    .resize(box.width, box.height, {
-      fit: 'fill',
-      kernel: sharp.kernel.lanczos3,
-    })
-    .png()
-    .toBuffer()
-
   const png = await sharp({
     create: {
       width: screen.pixelWidth,
@@ -57,10 +33,9 @@ for (const screen of SCREENS) {
       background: BG,
     },
   })
-    .composite([{ input: wordmark, left: box.left, top: box.top }])
     .png({
       palette: true,
-      colours: 64,
+      colours: 2,
       dither: 0,
       compressionLevel: 9,
       effort: 10,

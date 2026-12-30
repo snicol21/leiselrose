@@ -86,11 +86,18 @@
   z-index: 80;
   display: grid;
   place-items: center;
-  background-color: #0b0a0c;
-  background-image: var(--app-launch-splash, url(/splash/apple-splash-1170x2532.png));
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100lvh;
+  min-height: -webkit-fill-available;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+  background: #0b0a0c;
   pointer-events: none;
   opacity: 1;
   transition: opacity 250ms ease;
@@ -102,16 +109,7 @@
 
 html[data-app-launch] .app-launch-loader-boot,
 html[data-app-launch='fade'] .app-launch-loader-boot {
-  display: block;
-}
-
-.app-launch-splash {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  background: #0b0a0c;
+  display: grid;
 }
 
 html[data-app-launch='fade'] .app-launch-loader-boot {
@@ -119,16 +117,8 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
 }
 
 .app-launch-rose {
-  display: none;
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: calc(50% + min(12vw, 58px));
-  transform: translateX(-50%);
-}
-
-html[data-app-launch-wait] .app-launch-rose {
   display: grid;
+  place-items: center;
 }
 
 .app-launch-loader .rose-loader {
@@ -137,9 +127,8 @@ html[data-app-launch-wait] .app-launch-rose {
 }
 
 .app-launch-loader .rose-loader svg {
-  width: 34px;
-  height: 40px;
-  opacity: 0.82;
+  width: 72px;
+  height: 84px;
 }
 
 .app-launch-loader .rose-loader .rose-draw-path {
@@ -147,8 +136,9 @@ html[data-app-launch-wait] .app-launch-rose {
   stroke-dashoffset: 1;
 }
 
-html[data-app-launch-wait] .app-launch-loader .rose-loader .rose-draw-path {
-  animation: rose-loader-cycle 1.8s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
+html[data-app-launch] .app-launch-loader .rose-loader .rose-draw-path,
+html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
+  animation: rose-draw-stroke 800ms cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -156,44 +146,11 @@ html[data-app-launch-wait] .app-launch-loader .rose-loader .rose-draw-path {
     transition: opacity 250ms ease;
   }
 
-  html[data-app-launch-wait] .app-launch-loader .rose-loader .rose-draw-path {
+  html[data-app-launch] .app-launch-loader .rose-loader .rose-draw-path,
+  html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
     animation: none;
     stroke-dashoffset: 0;
   }
-}
-
-@media (device-width: 440px) and (device-height: 956px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1320x2868.png); }
-}
-@media (device-width: 430px) and (device-height: 932px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1290x2796.png); }
-}
-@media (device-width: 428px) and (device-height: 926px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1284x2778.png); }
-}
-@media (device-width: 420px) and (device-height: 912px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1260x2736.png); }
-}
-@media (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1242x2688.png); }
-}
-@media (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) {
-  :root { --app-launch-splash: url(/splash/apple-splash-828x1792.png); }
-}
-@media (device-width: 402px) and (device-height: 874px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1206x2622.png); }
-}
-@media (device-width: 393px) and (device-height: 852px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1179x2556.png); }
-}
-@media (device-width: 390px) and (device-height: 844px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1170x2532.png); }
-}
-@media (device-width: 375px) and (device-height: 812px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-1125x2436.png); }
-}
-@media (device-width: 375px) and (device-height: 667px) {
-  :root { --app-launch-splash: url(/splash/apple-splash-750x1334.png); }
 }
 
 .loading-hold {
