@@ -2,50 +2,11 @@ import Link from 'next/link'
 import { EmptyState } from '@/components/EmptyState'
 import { StudioEarningsBoard } from '@/components/StudioEarningsBoard'
 import styles from '@/components/StudioEarnings.module.css'
-import {
-  computeStudioAnalytics,
-  formatDisplayMoney,
-  groupStudioEarningsByMonth,
-} from '@/lib/analytics'
-import { getFirstName } from '@/lib/names'
-import { getPayloadClient } from '@/lib/payload'
-import type { NailSet, User } from '@/payload-types'
-
-function clientFirstNameOf(set: NailSet): string {
-  if (set.client && typeof set.client === 'object') {
-    return getFirstName(set.client as User) || 'Unassigned'
-  }
-  return 'Unassigned'
-}
+import { formatDisplayMoney } from '@/lib/analytics'
+import { getStudioEarningsPageData } from '@/lib/studio-earnings-query'
 
 export default async function StudioEarningsPage() {
-  const payload = await getPayloadClient()
-  const sets = await payload.find({
-    collection: 'nail-sets',
-    overrideAccess: true,
-    limit: 1000,
-    depth: 1,
-    sort: '-completedAt',
-  })
-  const studioSets = sets.docs.map((doc) => doc as NailSet)
-  const analytics = computeStudioAnalytics(
-    studioSets.map((set) => ({
-      clientId: set.client == null ? '' : String(typeof set.client === 'object' ? set.client.id : set.client),
-      completedAt: set.completedAt,
-      priceCents: set.priceCents || 0,
-      tipCents: set.tipCents || 0,
-    })),
-  )
-  const earnings = groupStudioEarningsByMonth(
-    studioSets.map((set) => ({
-      id: set.id,
-      title: set.title,
-      completedAt: set.completedAt,
-      priceCents: set.priceCents || 0,
-      tipCents: set.tipCents || 0,
-      clientFirstName: clientFirstNameOf(set),
-    })),
-  )
+  const { analytics, earnings } = await getStudioEarningsPageData()
 
   return (
     <>
@@ -70,7 +31,12 @@ export default async function StudioEarningsPage() {
         </div>
       </div>
       {earnings.months.length ? (
-        <StudioEarningsBoard months={earnings.months} currentMonthKey={earnings.currentMonthKey} />
+        <StudioEarningsBoard
+          initialMonths={earnings.months}
+          currentMonthKey={earnings.currentMonthKey}
+          initialNextOffset={earnings.nextOffset}
+          initialHasMore={earnings.hasMore}
+        />
       ) : (
         <EmptyState
           title="No sets yet"

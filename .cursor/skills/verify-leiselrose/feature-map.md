@@ -478,9 +478,13 @@ Preconditions: staff session.
 - Logged out, open `/studio/earnings`. Pass: `/login?next=/studio`. Fail: earnings HTML.
 - Staff session. Pass: `Earnings`, `Tap a set to open it.`, four money tiles, and month cards when sets exist. Fail: missing heading or tiles.
 - Current month card. Pass: expanded with set rows. Fail: current month starts collapsed.
-- Older month card. Pass: collapsed until tapped. Fail: every month starts open.
+- Older month card. Pass: collapsed until tapped, then height and opacity ease open. Fail: every month starts open, or the list jumps with no animation.
+- Month header and set row tap. Pass: no peach overlay flash. Fail: a rose highlight covers the control.
+- More than 12 months with sets. Pass: 12 newest months, then `Show older months` reveals the next 12. Fail: every month loads at once, or the button stays after the last page.
+- All-time tiles. Pass: totals still match every set, including months not yet revealed. Fail: tiles drop older months.
 - Tap a set row. Pass: `/studio/sets/{id}`. Fail: row does not navigate.
 - Empty studio. Pass: empty state. Fail: blank month list with no empty copy.
+- Non-staff `GET /api/studio/earnings`. Pass: 401. Fail: 200.
 
 ## Gotchas
 

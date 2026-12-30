@@ -88,7 +88,7 @@ export default async function StudioHomePage() {
       <section className="section">
         <div className="section-head">
           <h2>Earnings</h2>
-          <Link className="section-head-link" href="/studio/earnings">
+          <Link className={`section-head-link ${earningsStyles.monthLink}`} href="/studio/earnings">
             By month <span aria-hidden="true">›</span>
           </Link>
         </div>
