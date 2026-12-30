@@ -775,6 +775,29 @@ a.btn .btn-icon,
   margin-top: 20px;
   margin-bottom: 18px;
 }
+.studio-set-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  margin-bottom: 28px;
+}
+.studio-set-receipt,
+.studio-set-actions .btn,
+.studio-set-actions-row .btn {
+  width: 100%;
+}
+.studio-set-receipt {
+  display: grid;
+  gap: 8px;
+}
+.studio-set-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.studio-set-actions-row:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
 .hero-actions,
 .receipt-actions,
 .chip-row,
@@ -823,7 +846,6 @@ a.btn .btn-icon,
 }
 .pick-strip,
 .history-thumbs,
-.favorited-sets-strip,
 .client-set-thumbs {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
@@ -841,9 +863,7 @@ a.btn .btn-icon,
   max-width: 100%;
 }
 @media (max-width: 639px) {
-  /* Favorites on My nails bleed edge to edge like the home carousels. */
-  .pick-strip,
-  .favorited-sets-strip {
+  .pick-strip {
     width: calc(100% + (var(--gutter) * 2));
     max-width: none;
     margin-inline: calc(var(--gutter) * -1);
@@ -2742,8 +2762,7 @@ body.has-studio-nav .toast-stack,
   }
   .panel.set-row,
   .timeline-card,
-  .panel.client-card,
-  .favorited-set-card {
+  .panel.client-card {
     transform: translate3d(0, 0, 0);
     backface-visibility: hidden;
   }
@@ -3417,41 +3436,6 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
 }
 .studio-heart-summary h2 {
   margin: 4px 0 8px;
-}
-.favorited-sets-strip {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(132px, 42%);
-  gap: 10px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 6px;
-}
-.favorited-set-card {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-.favorited-set-media {
-  position: relative;
-}
-.favorited-set-link {
-  display: grid;
-  gap: 8px;
-  color: inherit;
-  text-decoration: none;
-}
-.favorited-set-card .card-photo-actions {
-  top: 8px;
-  right: 8px;
-}
-.favorited-set-photo,
-.favorited-set-photo img,
-.favorited-set-photo video {
-  width: 100%;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  border-radius: 16px;
 }
 @keyframes heart-pop {
   0% { transform: scale(1); }

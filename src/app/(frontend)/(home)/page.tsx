@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { BloomLogo } from '@/components/BloomLogo'
 import { EmptyState } from '@/components/EmptyState'
+import { PickStrip } from '@/components/PickStrip'
 import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
@@ -62,7 +63,7 @@ export default async function HomePage() {
               See all <span aria-hidden="true">›</span>
             </Link>
           </div>
-          <div className="pick-strip">
+          <PickStrip>
             {spotlight.sets.map((set, index) => (
               <SetCard
                 key={set.id}
@@ -73,7 +74,7 @@ export default async function HomePage() {
                 eager={index < 2}
               />
             ))}
-          </div>
+          </PickStrip>
         </section>
       ) : null}
 
@@ -85,7 +86,7 @@ export default async function HomePage() {
           </Link>
         </div>
         {picks.length ? (
-          <div className="pick-strip">
+          <PickStrip>
             {picks.map((set, index) => (
               <SetCard
                 key={set.id}
@@ -96,7 +97,7 @@ export default async function HomePage() {
                 eager={index < 2}
               />
             ))}
-          </div>
+          </PickStrip>
         ) : (
           <EmptyState
             title="Picks coming soon"
@@ -113,7 +114,7 @@ export default async function HomePage() {
               See all <span aria-hidden="true">›</span>
             </Link>
           </div>
-          <div className="pick-strip">
+          <PickStrip>
             {mostLoved.map((set, index) => (
               <SetCard
                 key={set.id}
@@ -124,7 +125,7 @@ export default async function HomePage() {
                 eager={index < 2}
               />
             ))}
-          </div>
+          </PickStrip>
         </section>
       ) : null}
 

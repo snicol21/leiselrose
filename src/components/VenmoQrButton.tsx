@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ActionIcon } from './ActionIcon'
 import { VenmoQrSheet } from './VenmoQrSheet'
 
 export function VenmoQrButton({
@@ -17,6 +18,7 @@ export function VenmoQrButton({
   return (
     <>
       <button className="btn btn-ghost" type="button" onClick={() => setOpen(true)}>
+        <ActionIcon name="qr" />
         Venmo QR
       </button>
       {open ? (

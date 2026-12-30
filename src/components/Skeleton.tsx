@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { PickStrip } from './PickStrip'
 
 export function Skeleton({
   className = '',
@@ -73,11 +74,11 @@ export function SetCardGridSkeleton({ count = 6 }: { count?: number }) {
 
 export function PickStripSkeleton({ count = 3 }: { count?: number }) {
   return (
-    <div className="pick-strip">
+    <PickStrip>
       {Array.from({ length: count }, (_, index) => (
         <SetCardSkeleton key={index} />
       ))}
-    </div>
+    </PickStrip>
   )
 }
 

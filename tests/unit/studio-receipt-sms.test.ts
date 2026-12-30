@@ -163,7 +163,13 @@ describe('Studio set receipt SMS', () => {
   it('keeps the set page control secondary, staff-only, and confirm-gated', () => {
     expect(EDIT_PAGE).toContain('SendReceiptButton')
     expect(EDIT_PAGE).toContain('loadStudioReceiptSmsState')
+    expect(EDIT_PAGE).toContain('className="studio-set-actions"')
+    expect(EDIT_PAGE).toContain('className="studio-set-actions-row"')
+    expect(EDIT_PAGE.indexOf('<SendReceiptButton')).toBeLessThan(EDIT_PAGE.indexOf('Client history'))
+    expect(EDIT_PAGE.indexOf('Client history')).toBeLessThan(EDIT_PAGE.indexOf('<VenmoQrButton'))
+    expect(EDIT_PAGE).not.toContain('className="hero-actions"')
     expect(BUTTON).toContain('btn btn-ghost')
+    expect(BUTTON).toContain('ActionIcon name="send"')
     expect(BUTTON).not.toContain('btn-primary')
     expect(BUTTON).toContain('window.confirm(receiptSmsConfirmMessage(state.firstName))')
     expect(BUTTON).toContain('state.blockReason')
@@ -181,6 +187,7 @@ describe('Studio set receipt SMS', () => {
       }),
     )
     expect(html).toContain('Send receipt')
+    expect(html).toContain('btn-icon')
     const blocked = renderToStaticMarkup(
       createElement(SendReceiptButton, {
         setId: 22,

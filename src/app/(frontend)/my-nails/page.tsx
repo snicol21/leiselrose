@@ -11,6 +11,7 @@ import { greetingFirstName } from '@/lib/names'
 import { ensureUserReferralCode } from '@/lib/referral-code'
 import { getFavoritedSetsForUser } from '@/lib/set-reaction-store'
 import type { NailSet } from '@/payload-types'
+import '@/components/section-head.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,7 +65,7 @@ export default async function MyNailsPage() {
         }
         loaded
       />
-      <FavoritedSetsStrip sets={favoritedSets} />
+      <FavoritedSetsStrip sets={favoritedSets} canEdit={isStaff(user)} />
     </>
   )
 }
