@@ -78,7 +78,7 @@ See `.env.example`.
 - `pnpm test:e2e`
 - `pnpm verify:pwa` (on-demand desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA; not part of CI)
 - `pnpm verify:setup` seeds local Postgres or a Neon test branch, writes fixture storage, and installs Playwright browsers
-- `pnpm verify` runs setup, test login, hygiene, lint, typecheck, unit tests, 390/1280 screenshots, launch frames, CLS, dividers, standalone chrome, and `verify:pwa`
+- `pnpm verify` runs setup, test login, hygiene, lint, typecheck, unit tests, 390/1280 screenshots, launch frames, CLS, dividers, and standalone chrome
 - `pnpm seed:integration`
 - `pnpm verify:integration` (on-demand end-to-end suite against a test database; not part of CI)
 - `pnpm backfill:sms-opt-in` (idempotent client SMS opt-in backfill; skips admins and STOP rows)

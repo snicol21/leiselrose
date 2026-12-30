@@ -79,13 +79,17 @@ export function startDevServer(env: NodeJS.ProcessEnv): ChildProcess {
   return spawn('pnpm', ['dev'], {
     stdio: 'inherit',
     env,
-    detached: false,
+    detached: true,
   })
 }
 
 export function stopProcess(child: ChildProcess | null) {
-  if (!child || child.killed || child.exitCode !== null) return
-  child.kill('SIGTERM')
+  if (!child || child.killed || child.exitCode !== null || child.pid == null) return
+  try {
+    process.kill(-child.pid, 'SIGTERM')
+  } catch {
+    child.kill('SIGTERM')
+  }
 }
 
 export async function launchChromium() {

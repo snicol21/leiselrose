@@ -15,7 +15,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 - Follow [ui-consistency.md](./ui-consistency.md) for primary create CTAs, button hierarchy, search fields, and sentence case.
 - Strict lint from PR #203: `pnpm lint` fails on warnings, source comments, explicit `any`, and non-null assertions. Put behavior in names, types, tests, or lint rules.
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
-- Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, and `pnpm verify:pwa`.
+- Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, opens test login, and runs shots, launch frames, CLS, dividers, and standalone chrome. Run `pnpm verify:pwa` separately when a PR touches the shared shell or PWA layout.
 - Do not edit `src/app/(frontend)/globals.css` in a verification-only change. PR #103 owns the iOS PWA CSS clip fix on that file.
 
 ## Blast radius
@@ -62,7 +62,7 @@ pnpm verify
 
 From a fresh clone, `pnpm verify` installs dependencies when `node_modules` is missing, then seeds and drives the app.
 
-`pnpm verify:setup` writes `.env` when it is missing, starts local Postgres when needed, seeds admins, demo sets, integration clients, a lookbook heart, priced earnings rows, and a booking, then installs Playwright Chromium and WebKit. `pnpm verify` starts `pnpm dev` with `TEST_LOGIN=true`, `INTEGRATION_TEST_MODE=true`, `SMS_DRY_RUN=true`, and `EMAIL_DRY_RUN=true`, then runs the live checks.
+`pnpm verify:setup` writes `.env` when it is missing, starts local Postgres when needed, seeds admins, demo sets, integration clients, a lookbook heart, priced earnings rows, and a booking, then installs Playwright Chromium and WebKit. `pnpm verify` starts `pnpm dev` with `TEST_LOGIN=true`, `INTEGRATION_TEST_MODE=true`, `SMS_DRY_RUN=true`, and `EMAIL_DRY_RUN=true`, then runs the live checks. `pnpm verify:pwa` stays a separate on-demand pass because service worker proof needs `pnpm build` then `pnpm start`.
 
 Manual fallback:
 

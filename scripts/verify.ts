@@ -30,7 +30,6 @@ async function main() {
     runOrExit('pnpm', ['verify:cls'], env)
     runOrExit('pnpm', ['verify:dividers'], env)
     runOrExit('pnpm', ['verify:chrome'], env)
-    runOrExit('pnpm', ['verify:pwa'], env)
   } finally {
     stopProcess(server)
   }
