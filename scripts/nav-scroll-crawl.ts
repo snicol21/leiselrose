@@ -80,6 +80,15 @@ function sourcePathFor(auth: AuthState, href: string, region: string): string {
   return '/'
 }
 
+function hideDevOverlay() {
+  document.querySelectorAll('nextjs-portal').forEach((node) => {
+    if (node instanceof HTMLElement) {
+      node.style.setProperty('display', 'none', 'important')
+      node.style.setProperty('pointer-events', 'none', 'important')
+    }
+  })
+}
+
 async function painted(page: Page) {
   await page.locator('.site-shell').waitFor({ timeout: 15_000 })
   await page.locator('.site-header a[data-nav-link]').first().waitFor({ timeout: 10_000 })
@@ -87,14 +96,7 @@ async function painted(page: Page) {
     const pending = document.querySelector('.route-pending-skeleton, .site-main.is-route-pending')
     return !pending
   }, { timeout: 5_000 })
-  await page.evaluate(() => {
-    document.querySelectorAll('nextjs-portal').forEach((node) => {
-      if (node instanceof HTMLElement) {
-        node.style.setProperty('display', 'none', 'important')
-        node.style.setProperty('pointer-events', 'none', 'important')
-      }
-    })
-  })
+  await page.evaluate(hideDevOverlay)
 }
 
 async function scrollPage(page: Page): Promise<number> {
@@ -448,18 +450,7 @@ export async function runNavScrollCrawl(browser: Browser, baseURL = VERIFY_BASE_
     const context = await newPhoneContext(browser, { standalone: true, storageState })
     await emulateStandalone(context)
     const page = await context.newPage()
-    await page.addInitScript(() => {
-      const hideDevOverlay = () => {
-        document.querySelectorAll('nextjs-portal').forEach((node) => {
-          if (node instanceof HTMLElement) {
-            node.style.setProperty('display', 'none', 'important')
-            node.style.setProperty('pointer-events', 'none', 'important')
-          }
-        })
-      }
-      hideDevOverlay()
-      document.addEventListener('DOMContentLoaded', hideDevOverlay)
-    })
+    await page.addInitScript(hideDevOverlay)
     try {
       const counts = await crawlAuth(page, auth, baseURL)
       totals.routes += counts.routes
