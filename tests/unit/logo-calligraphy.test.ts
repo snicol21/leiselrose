@@ -102,17 +102,25 @@ describe('hero calligraphy animation', () => {
     )
     expect(letterCues.length).toBeGreaterThan(8)
     for (let i = 1; i < letterCues.length; i += 1) {
-      expect(letterCues[i].start).toBeLessThanOrEqual(letterCues[i - 1].end)
+      const current = letterCues[i]
+      const previous = letterCues[i - 1]
+      if (!current || !previous) throw new Error('Expected letter stroke cues')
+      expect(current.start).toBeLessThanOrEqual(previous.end)
     }
     const rCues = letterCues.filter((cue) => cue.group === 'R')
     const oseStart = letterCues.find((cue) => cue.group === 'ose')
     const rEnd = Math.max(...rCues.map((cue) => cue.end))
     expect(rCues.length).toBe(2)
-    expect(polylineLength(LOGO_STROKES.R[0].points)).toBeLessThan(1000)
+    const rStroke = LOGO_STROKES.R[0]
+    if (!rStroke) throw new Error('Expected an R stroke')
+    expect(polylineLength(rStroke.points)).toBeLessThan(1000)
     expect(oseStart).toBeDefined()
-    expect(oseStart!.start).toBeLessThan(rEnd)
-    expect(rEnd - oseStart!.start).toBeGreaterThan(24)
-    expect(letterCues[letterCues.length - 1].end).toBeLessThan(LOGO_WRITE_END_MS)
+    if (!oseStart) throw new Error('Expected an ose stroke cue')
+    expect(oseStart.start).toBeLessThan(rEnd)
+    expect(rEnd - oseStart.start).toBeGreaterThan(24)
+    const lastCue = letterCues[letterCues.length - 1]
+    if (!lastCue) throw new Error('Expected a final letter cue')
+    expect(lastCue.end).toBeLessThan(LOGO_WRITE_END_MS)
   })
 
   it('hides the hero wordmark from first paint until calligraphy writing starts', () => {
@@ -141,7 +149,8 @@ describe('hero calligraphy animation', () => {
     expect(PLAY_SCRIPT).toContain("prefers-reduced-motion: reduce")
     const delay = PLAY_SCRIPT.match(/data-logo-fallback','1'\)\}\},(\d+)\)/)
     expect(delay).not.toBeNull()
-    expect(Number(delay![1])).toBeGreaterThanOrEqual(8000)
+    if (!delay?.[1]) throw new Error('Expected a logo fallback delay')
+    expect(Number(delay[1])).toBeGreaterThanOrEqual(8000)
     expect(PLAY_SCRIPT).toContain("getAttribute('data-logo-script')!=='1'")
     expect(BLOOM_LOGO).toContain("setAttribute('data-logo-script', '1')")
     expect(BLOOM_LOGO).toContain('window.clearTimeout(window.__lrLogoFallbackTimer)')

@@ -12,7 +12,6 @@ function restoreWindowScroll(top: number, left: number): void {
     try {
       window.scrollTo(left, top)
     } catch {
-      // Keep the captured coordinates. Never fall back to scrolling to the top.
     }
   }
 }

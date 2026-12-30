@@ -1,7 +1,4 @@
-/* Leisel Rose PWA service worker.
-   Network-only for documents, RSC, API, auth, and media.
-   Cache-first only for hashed /_next/static assets and a tiny offline shell.
-   Range requests are never intercepted so iOS video can receive 206 responses. */
+
 
 const CACHE_VERSION = 'leiselrose-pwa-v2'
 const SHELL_CACHE = CACHE_VERSION + '-shell'

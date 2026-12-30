@@ -10,7 +10,6 @@ import {
 } from '../../src/lib/integration-fixtures'
 import { clientOtpLogin, loadCredentials, staffLogin, tinyMp4, tinyPng } from './helpers'
 
-
 test('login OTP formats a US phone, signs in, opens my-nails, and logout revokes the session', async ({
   page,
   playwright,
@@ -30,7 +29,7 @@ test('login OTP formats a US phone, signs in, opens my-nails, and logout revokes
 
   const isolated = await playwright.request.newContext({ baseURL })
   const reused = await isolated.get('/my-nails', {
-    headers: { Cookie: `payload-token=${session!.value}` },
+    headers: { Cookie: `payload-token=${session?.value ?? ''}` },
   })
   const reusedHtml = await reused.text()
   expect(reusedHtml).not.toContain(`Hi ${INTEGRATION_CLIENT_FIRST_NAME}`)
@@ -95,7 +94,8 @@ test('staff can create, upload, edit, range-serve, and delete a set', async ({ r
   const mediaUrl = set.set.photos.find((photo) => photo.url)?.url
   expect(mediaUrl).toBeTruthy()
 
-  const ranged = await request.get(mediaUrl!, {
+  if (!mediaUrl) throw new Error('Expected a media URL on the created set')
+  const ranged = await request.get(mediaUrl, {
     headers: { Range: 'bytes=0-1023' },
   })
   expect(ranged.status()).toBe(206)
@@ -194,6 +194,7 @@ test('receipt share token works and strips PII', async ({ request }) => {
   }
   const set = payload.docs[0]
   expect(set?.receiptShareToken).toBeTruthy()
+  if (!set?.receiptShareToken) throw new Error('Expected a receipt share token')
 
   const receipt = await request.get(`/api/public/receipt/${set.receiptShareToken}`)
   expect(receipt.ok()).toBeTruthy()

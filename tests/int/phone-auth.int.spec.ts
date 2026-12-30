@@ -115,9 +115,11 @@ describe.skipIf(!hasDb)('passwordless client auth', () => {
       sort: '-createdAt',
       where: { phone: { equals: phone } },
     })
+    const latestCode = latest.docs[0]
+    if (!latestCode) throw new Error('Expected a login code row')
     await payload.update({
       collection: 'login-codes',
-      id: latest.docs[0].id,
+      id: latestCode.id,
       overrideAccess: true,
       data: { expiresAt: new Date(Date.now() - 1000).toISOString() },
     })

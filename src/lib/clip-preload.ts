@@ -1,7 +1,6 @@
 export const CLIP_DOWNLOAD_CONCURRENCY = 4
 export const CLIP_PRELOAD_ROOT_MARGIN = '100% 0px 200% 0px'
-// Home stacks several rows and horizontal strips, so it looks ahead about one
-// viewport below (roughly the next one to two rows) instead of two.
+
 const HOME_CLIP_PRELOAD_ROOT_MARGIN = '100% 0px 100% 0px'
 const HOME_CLIP_IDLE_SCREENS = 2
 export const CLIP_PLAY_ROOT_MARGIN = '0px'
@@ -79,7 +78,7 @@ export function isInIdlePreloadRange(
 ): boolean {
   if (!viewportHeight) return false
   const rect = element.getBoundingClientRect()
-  // Cards scrolled out of a horizontal strip are not ahead of the vertical scroll.
+
   if (viewportWidth && (rect.right <= 0 || rect.left >= viewportWidth)) return false
   return rect.bottom > -viewportHeight && rect.top < viewportHeight * screens
 }

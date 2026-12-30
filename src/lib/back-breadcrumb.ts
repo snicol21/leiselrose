@@ -101,7 +101,6 @@ function writeStoredPath(
   try {
     storage.setItem(key, normalizePathname(path))
   } catch {
-    // Ignore quota or private-mode storage failures.
   }
 }
 

@@ -45,7 +45,8 @@ describe('studio contact card', () => {
 
     const photo = unfolded.match(/PHOTO;ENCODING=b;TYPE=JPEG:([A-Za-z0-9+/=]+)/)?.[1]
     expect(photo).toBeTruthy()
-    const jpeg = Buffer.from(photo!, 'base64')
+    if (!photo) throw new Error('Expected a vCard photo payload')
+    const jpeg = Buffer.from(photo, 'base64')
     expect(jpeg.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true)
   })
 

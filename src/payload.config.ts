@@ -46,7 +46,7 @@ export default buildConfig({
     },
   }),
   onInit: async (payload) => {
-    // Production does not push schema. Keep Lookbook media reads and optional set imports working.
+
     const statements = STARTUP_SCHEMA_STATEMENTS.filter(
       (statement) => blobToken || !statement.includes('"_objectkey"'),
     )

@@ -1,6 +1,6 @@
 'use client'
 
-import type { MouseEvent, PointerEvent } from 'react'
+import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react'
 import { CardEditLink } from './CardEditLink'
 import { HeartButton } from './HeartButton'
 import { ShareButton } from './ShareButton'
@@ -26,14 +26,18 @@ export function CardPhotoActions({
 }) {
   if (!sharePath && !editHref && setId == null) return null
 
-  function stopCardGestures(event: MouseEvent<HTMLDivElement> | PointerEvent<HTMLDivElement>) {
+  function stopCardGestures(
+    event: MouseEvent<HTMLDivElement> | PointerEvent<HTMLDivElement> | KeyboardEvent<HTMLDivElement>,
+  ) {
     event.stopPropagation()
   }
 
   return (
     <div
       className="card-photo-actions"
+      role="presentation"
       onClick={stopCardGestures}
+      onKeyDown={stopCardGestures}
       onPointerDown={stopCardGestures}
     >
       {setId != null ? (

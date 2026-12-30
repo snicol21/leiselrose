@@ -33,19 +33,13 @@
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-right: env(safe-area-inset-right, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
-  /* Client JS republishes a pixel inset so overlay locks cannot collapse it. */
+
   --safe-area-left: env(safe-area-inset-left, 0px);
   --header-logo-width: 168px;
   --header-logo-height: calc(var(--header-logo-width) * 320 / 825);
   --header-row-height: calc(24px + max(var(--tap), var(--header-logo-height)));
 }
 
-/*
-  iOS standalone can publish safe-area-inset-top as 0 on the first paint,
-  then replace it with the real inset. These portrait floors keep the header
-  at its final offset from frame 1. env() still wins when it is already live.
-  Floors match each device's real inset so WebKit never jumps by 3px to 15px.
-*/
 @media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 47px);
@@ -390,12 +384,11 @@ html.is-overlay-open body {
   appearance: none;
   border-radius: 0;
 }
-/* Hide the hero wordmark from first paint while calligraphy is about to write. */
+
 html[data-logo-play] .lr-logo-hero.lr-logo-replay .lr-logo-img {
   opacity: 0;
 }
-/* Static fallback only when the logo script never loads or fails. Set by a long
-   safety timer in the head script, which the logo script cancels once it runs. */
+
 html[data-logo-fallback] .lr-logo-hero.lr-logo-replay:not(.is-writing):not(.is-settled) .lr-logo-img {
   opacity: 1;
 }

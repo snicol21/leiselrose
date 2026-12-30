@@ -1,4 +1,4 @@
-/** Stroke masks traced from public/brand/leisel-rose-wordmark.png (viewBox 0 0 825 320). */
+
 export const LOGO_WORDMARK_SRC = '/brand/leisel-rose-wordmark.png'
 export const LOGO_VIEWBOX = '0 0 825 320'
 export const LOGO_WIDTH = 825

@@ -69,7 +69,6 @@ async function launchBrowser(): Promise<Browser> {
         args: ['--no-sandbox', '--disable-gpu'],
       })
     } catch {
-      // Try the next installed browser before falling back to Playwright Chromium.
     }
   }
 

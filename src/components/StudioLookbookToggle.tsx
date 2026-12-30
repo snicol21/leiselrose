@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, type MouseEvent, type PointerEvent } from 'react'
+import { useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import styles from './StudioLookbookToggle.module.css'
 import { readStudioResponse, studioNetworkErrorMessage } from '@/lib/studio-http'
 import {
@@ -54,7 +54,9 @@ export function StudioLookbookToggle({
   const showHint = lookbookToggleShowsPhotoHint({ featuredInLookbook: featured, photoCount })
   const label = lookbookToggleLabel(featured)
 
-  function stopCardGestures(event: MouseEvent<HTMLElement> | PointerEvent<HTMLElement>) {
+  function stopCardGestures(
+    event: MouseEvent<HTMLElement> | PointerEvent<HTMLElement> | KeyboardEvent<HTMLElement>,
+  ) {
     event.stopPropagation()
   }
 
@@ -96,7 +98,9 @@ export function StudioLookbookToggle({
   return (
     <div
       className={styles.wrap}
+      role="presentation"
       onClick={stopCardGestures}
+      onKeyDown={stopCardGestures}
       onPointerDown={stopCardGestures}
     >
       <button

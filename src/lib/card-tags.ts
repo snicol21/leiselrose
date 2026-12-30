@@ -37,7 +37,7 @@ export function fitCardTagCount(
     const hidden = total - count
     let used = 0
     for (let index = 0; index < count; index += 1) {
-      used += widths[index] + (index > 0 ? gap : 0)
+      used += (widths[index] ?? 0) + (index > 0 ? gap : 0)
     }
     if (hidden > 0) used += gap + overflowWidth
     if (used <= available + 0.5) return count

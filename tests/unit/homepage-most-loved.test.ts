@@ -54,7 +54,9 @@ describe('homepage most loved sets', () => {
       makeSet('plain', 0, '2026-12-20T00:00:00.000Z'),
       makeSet('missing', 0, '2026-12-18T00:00:00.000Z'),
     ]
-    delete sets[2].heartCount
+    const missing = sets[2]
+    if (!missing) throw new Error('Expected a third set')
+    delete missing.heartCount
 
     expect(getMostLovedSets(sets).map((set) => set.id)).toEqual(['loved'])
   })

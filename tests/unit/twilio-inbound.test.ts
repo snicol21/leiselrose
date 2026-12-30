@@ -1,10 +1,17 @@
 import twilio from 'twilio'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+type TestDoc = Record<string, unknown>
+type TestWhere = {
+  and?: TestWhere[]
+  or?: TestWhere[]
+  [key: string]: unknown
+}
+
 const db = vi.hoisted(() => ({
-  users: [] as Record<string, any>[],
-  messages: [] as Record<string, any>[],
-  sets: [] as Record<string, any>[],
+  users: [] as TestDoc[],
+  messages: [] as TestDoc[],
+  sets: [] as TestDoc[],
   find: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
@@ -19,14 +26,16 @@ import { POST } from '../../src/app/(frontend)/api/twilio/inbound/route'
 const URL = 'https://leiselrose.com/api/twilio/inbound'
 const TOKEN = 'test-twilio-token'
 
-function matches(doc: Record<string, any>, where: any): boolean {
+function matches(doc: TestDoc, where: TestWhere | undefined): boolean {
   if (!where) return true
-  if (where.and) return where.and.every((w: any) => matches(doc, w))
-  if (where.or) return where.or.some((w: any) => matches(doc, w))
-  return Object.entries(where).every(([key, condition]: [string, any]) => {
-    if ('in' in condition) return condition.in.includes(doc[key])
-    if ('equals' in condition) return doc[key] === condition.equals
-    if ('exists' in condition) return (doc[key] != null) === condition.exists
+  if (where.and) return where.and.every((clause) => matches(doc, clause))
+  if (where.or) return where.or.some((clause) => matches(doc, clause))
+  return Object.entries(where).every(([key, condition]) => {
+    if (!condition || typeof condition !== 'object') return false
+    const clause = condition as { in?: unknown[]; equals?: unknown; exists?: boolean }
+    if ('in' in clause) return Array.isArray(clause.in) && clause.in.includes(doc[key])
+    if ('equals' in clause) return doc[key] === clause.equals
+    if ('exists' in clause) return (doc[key] != null) === clause.exists
     throw new Error('Unsupported query for ' + key)
   })
 }
@@ -46,7 +55,7 @@ async function post(body: string, from = '+18015551234', signed = true) {
   )
 }
 
-function addClient(extra: Record<string, any> = {}) {
+function addClient(extra: TestDoc = {}) {
   db.users.push({
     id: 1,
     firstName: 'Sarah',
@@ -69,7 +78,12 @@ describe('Twilio inbound replies', () => {
     db.find.mockReset()
     db.create.mockReset()
     db.update.mockReset()
-    db.find.mockImplementation(async ({ collection, where, sort, limit }: any) => {
+    db.find.mockImplementation(async ({ collection, where, sort, limit }: {
+      collection: string
+      where?: TestWhere
+      sort?: string
+      limit?: number
+    }) => {
       const source =
         collection === 'users' ? db.users : collection === 'sms-messages' ? db.messages : db.sets
       let docs = source.filter((doc) => matches(doc, where))
@@ -79,11 +93,11 @@ describe('Twilio inbound replies', () => {
       }
       return { docs: docs.slice(0, limit || docs.length) }
     })
-    db.create.mockImplementation(async ({ collection, data }: any) => {
+    db.create.mockImplementation(async ({ collection, data }: { collection: string; data: TestDoc }) => {
       if (collection === 'sms-messages') db.messages.push(data)
       return { id: 99, ...data }
     })
-    db.update.mockImplementation(async ({ data }: any) => data)
+    db.update.mockImplementation(async ({ data }: { data: TestDoc }) => data)
   })
 
   afterEach(() => {

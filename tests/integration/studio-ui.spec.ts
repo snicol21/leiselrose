@@ -28,7 +28,8 @@ test('studio sets shows the two-row search header', async ({ page }) => {
   const searchBox = await page.locator('#set-search').boundingBox()
   const sortBox = await page.getByRole('group', { name: 'Sort sets' }).boundingBox()
   expect(searchBox && sortBox).toBeTruthy()
-  expect(sortBox!.y).toBeGreaterThan(searchBox!.y)
+  if (!searchBox || !sortBox) throw new Error('Expected search and sort boxes')
+  expect(sortBox.y).toBeGreaterThan(searchBox.y)
 })
 
 test('studio clients lists the seeded test client', async ({ page }) => {

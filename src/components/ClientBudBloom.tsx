@@ -25,7 +25,6 @@ export function ClientBudBloom({ clientId, createdAt }: { clientId: number; crea
         }
         window.localStorage.setItem(key, '1')
       } catch {
-        // Storage can be blocked. Still bloom once for this view.
       }
       setPhase('playing')
     })

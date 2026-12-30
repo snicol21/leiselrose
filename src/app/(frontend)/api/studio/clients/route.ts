@@ -57,7 +57,7 @@ export async function POST(request: Request) {
         firstName: parsedName.firstName,
         lastName: parsedName.lastName,
         displayName: parsedName.displayName,
-        email: email || placeholderEmailForPhone(phone!),
+        email: email || placeholderEmailForPhone(phone || ''),
         password: randomBytes(18).toString('base64url'),
         role: 'client',
         phone: phone || undefined,

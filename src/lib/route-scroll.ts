@@ -81,7 +81,6 @@ export function rememberRouteScroll(key: string, top: number): void {
   try {
     sessionStorage.setItem(storageKey(key), String(next))
   } catch {
-    // Ignore quota or private-mode storage failures.
   }
 }
 
@@ -95,7 +94,6 @@ export function readRouteScroll(key: string): number {
       return parsed
     }
   } catch {
-    // Fall through to the default top offset.
   }
   return 0
 }
@@ -174,7 +172,6 @@ export function scrollWindowToTop(behavior: ScrollBehavior = 'auto'): void {
     try {
       scrollTo(0, 0)
     } catch {
-      // Offset assignment below still forces the viewport when motion is instant.
     }
   }
   if (behavior !== 'auto' || typeof document === 'undefined') return
@@ -222,7 +219,6 @@ export function clearRouteScrollMemory(): void {
     }
     for (const key of keys) sessionStorage.removeItem(key)
   } catch {
-    // Ignore storage access failures.
   }
 }
 
@@ -243,7 +239,6 @@ function scrollWithInstantFallback(scrollTo: ScrollToFn | undefined, top: number
     try {
       scrollTo(0, top)
     } catch {
-      // Offset assignment below still forces the viewport to the target.
     }
   }
 }

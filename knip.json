@@ -4,6 +4,7 @@
     "src/collections/*.{ts,tsx}",
     "src/globals/*.{ts,tsx}",
     "scripts/**/*.{ts,mjs,js}",
+    "eslint-rules/**/*.mjs",
     "tests/**/*.{ts,tsx}"
   ],
   "project": [

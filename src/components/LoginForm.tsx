@@ -357,7 +357,6 @@ export function LoginForm() {
                 maxLength={6}
                 enterKeyHint="done"
                 required
-                autoFocus
                 value={code}
                 disabled={pending}
                 onChange={(event) => updateCode(event.target.value)}

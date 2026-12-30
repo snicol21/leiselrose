@@ -1,18 +1,10 @@
 #!/usr/bin/env node
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
+import { walkRepo } from './walk-repo.mjs'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const EM_DASH = '\u2014'
-const SKIP_DIRS = new Set([
-  '.git',
-  '.next',
-  'coverage',
-  'media',
-  'node_modules',
-  'playwright-report',
-  'test-results',
-])
 const SKIP_FILES = new Set([
   'pnpm-lock.yaml',
   'payload-types.ts',
@@ -35,26 +27,17 @@ const TEXT_EXT = new Set([
   '.yaml',
 ])
 
-function walk(dir, files = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name)) continue
-      if (entry.name.startsWith('.') && entry.name !== '.cursor' && entry.name !== '.github') continue
-      walk(full, files)
-      continue
-    }
-    if (!entry.isFile()) continue
-    if (SKIP_FILES.has(entry.name)) continue
-    const ext = path.extname(entry.name)
-    if (!TEXT_EXT.has(ext) && entry.name !== 'AGENTS.md' && entry.name !== 'README.md') continue
-    files.push(full)
-  }
-  return files
+function textFiles() {
+  return walkRepo(ROOT).filter((file) => {
+    const name = path.basename(file)
+    if (SKIP_FILES.has(name)) return false
+    const ext = path.extname(name)
+    return TEXT_EXT.has(ext) || name === 'AGENTS.md' || name === 'README.md'
+  })
 }
 
 const hits = []
-for (const file of walk(ROOT)) {
+for (const file of textFiles()) {
   let text
   try {
     if (statSync(file).size > 2_000_000) continue

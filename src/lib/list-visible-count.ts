@@ -70,7 +70,6 @@ function rememberStoredPositiveInt(
     if (!Number.isFinite(value) || value <= fallback) storage.removeItem(key)
     else storage.setItem(key, String(Math.floor(value)))
   } catch {
-    // Private browsing or quota: keep the in-memory count only.
   }
 }
 

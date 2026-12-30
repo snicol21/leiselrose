@@ -275,7 +275,7 @@ function compositeLayer(
 function activeStroke(assets: LogoPaintAssets, elapsed: number) {
   for (let i = assets.strokes.length - 1; i >= 0; i -= 1) {
     const stroke = assets.strokes[i]
-    if (elapsed >= stroke.start && elapsed <= stroke.end) return stroke
+    if (stroke && elapsed >= stroke.start && elapsed <= stroke.end) return stroke
   }
   return null
 }

@@ -46,7 +46,7 @@ export async function createStudioAdmin(
     }
   }
 
-  const email = emailInput || placeholderEmailForPhone(phone!)
+  const email = emailInput || placeholderEmailForPhone(phone || '')
   return payload.create({
     collection: 'users',
     overrideAccess: true,

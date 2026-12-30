@@ -156,8 +156,10 @@ describe('appointment set linking helpers', () => {
     expect(grouped.unassigned.map((set) => set.id)).toEqual([2])
     expect(grouped.thisClient.map((set) => set.id)).toEqual([1])
     expect(grouped.otherClients.map((set) => set.id)).toEqual([3])
-    expect(setMatchesQuery(sets[1], 'holiday')).toBe(true)
-    expect(setMatchesQuery(sets[1], 'Dec 4')).toBe(true)
+    const lookbookSet = sets[1]
+    if (!lookbookSet) throw new Error('Expected a lookbook set option')
+    expect(setMatchesQuery(lookbookSet, 'holiday')).toBe(true)
+    expect(setMatchesQuery(lookbookSet, 'Dec 4')).toBe(true)
     expect(groupLinkableSets(sets, 3, 'riley').otherClients.map((set) => set.id)).toEqual([3])
   })
 

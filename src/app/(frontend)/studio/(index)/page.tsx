@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { EmptyState } from '@/components/EmptyState'
 import { HomepageSpotlightCard } from '@/components/HomepageSpotlightCard'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
@@ -22,8 +23,9 @@ import '@/components/section-head.css'
 export default async function StudioHomePage() {
   const payload = await getPayloadClient()
   const user = await getCurrentUser()
+  if (!user) redirect('/login?next=/studio')
   const activity = await getStudioActivityPage({
-    userId: user!.id,
+    userId: user.id,
     filter: 'all',
     page: 1,
     limit: STUDIO_ACTIVITY_DASHBOARD_LIMIT,

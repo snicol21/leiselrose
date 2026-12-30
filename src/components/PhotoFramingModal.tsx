@@ -133,10 +133,12 @@ export function PhotoFramingModal({
 
   function beginPinch() {
     const points = [...pointersRef.current.values()]
-    if (points.length < 2) return
+    const first = points[0]
+    const second = points[1]
+    if (!first || !second) return
     dragRef.current = null
     pinchRef.current = {
-      startDistance: Math.max(1, pointerDistance(points[0], points[1])),
+      startDistance: Math.max(1, pointerDistance(first, second)),
       startZoom: framingRef.current.focalZoom,
     }
     setDragging(true)
@@ -180,7 +182,10 @@ export function PhotoFramingModal({
     const pinch = pinchRef.current
     if (pinch && pointersRef.current.size >= 2) {
       const points = [...pointersRef.current.values()]
-      const nextZoom = clampFocalZoom(pinch.startZoom * (pointerDistance(points[0], points[1]) / pinch.startDistance))
+      const first = points[0]
+      const second = points[1]
+      if (!first || !second) return
+      const nextZoom = clampFocalZoom(pinch.startZoom * (pointerDistance(first, second) / pinch.startDistance))
       commitFraming({ ...framingRef.current, focalZoom: nextZoom })
       return
     }
@@ -229,15 +234,21 @@ export function PhotoFramingModal({
   return createPortal(
     <div
       className={`${styles.modalBackdrop}${closing ? ` ${styles.modalBackdropLeaving}` : ''}`}
-      onClick={requestClose}
+      role="presentation"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) requestClose()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') requestClose()
+      }}
     >
       <div
         ref={dialogRef}
         className={`${styles.modal}${closing ? ` ${styles.modalLeaving}` : ''}`}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-labelledby="reposition-photo-title"
-        onClick={(event) => event.stopPropagation()}
       >
         <div className={styles.modalHead}>
           <div>

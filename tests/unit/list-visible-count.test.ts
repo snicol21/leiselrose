@@ -33,7 +33,7 @@ function memoryStorage(initial: Record<string, string> = {}): SessionStorageLike
   return {
     data,
     getItem(key) {
-      return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null
+      return Object.prototype.hasOwnProperty.call(data, key) ? (data[key] ?? null) : null
     },
     setItem(key, value) {
       data[key] = value

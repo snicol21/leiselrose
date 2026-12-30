@@ -54,12 +54,12 @@ function blocksForSelector(css: string, selector: string) {
   const pattern = /([^{}]+)\{([^{}]*)\}/g
   let match: RegExpExecArray | null
   while ((match = pattern.exec(source))) {
-    const selectors = match[1]
+    const selectors = (match[1] ?? '')
       .split(',')
       .map((part) => part.trim())
       .filter(Boolean)
     if (selectors.some((part) => selectorMatches(part, selector))) {
-      blocks.push(match[2])
+      blocks.push(match[2] ?? '')
     }
   }
   return blocks
@@ -82,7 +82,6 @@ async function launchBrowser(): Promise<Browser> {
         args: ['--no-sandbox', '--disable-gpu'],
       })
     } catch {
-      // Try the next installed browser before falling back to Playwright Chromium.
     }
   }
 

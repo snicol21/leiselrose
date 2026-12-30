@@ -63,7 +63,6 @@ function scrollSurfaceTo(surface: ScrollSurface, top: number, left: number): voi
       try {
         surface.scrollTo(left, top)
       } catch {
-        // Offset assignment below still moves the scroller.
       }
     }
   }

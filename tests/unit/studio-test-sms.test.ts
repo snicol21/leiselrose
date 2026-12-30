@@ -163,9 +163,13 @@ describe('studio test SMS', () => {
     expect(response.status).toBe(200)
     expect(body.message).toBe('Sent to (801) 554-3307')
     expect(sendStudioSmsMock).toHaveBeenCalledTimes(1)
-    expect(sendStudioSmsMock.mock.calls[0][0].client.phone).toBe('+18015543307')
-    expect(sendStudioSmsMock.mock.calls[0][0].client.id).toBe(admin.id)
-    expect(sendStudioSmsMock.mock.calls[0][0].client.phone).not.toBe(otherAdmin.phone)
+    const sent = sendStudioSmsMock.mock.calls[0]?.[0] as
+      | { client: { phone: string; id: number } }
+      | undefined
+    if (!sent) throw new Error('Expected a studio SMS send')
+    expect(sent.client.phone).toBe('+18015543307')
+    expect(sent.client.id).toBe(admin.id)
+    expect(sent.client.phone).not.toBe(otherAdmin.phone)
     expect(payload.update).not.toHaveBeenCalled()
     expect(payload.create).not.toHaveBeenCalled()
   })
@@ -207,13 +211,15 @@ describe('studio test SMS', () => {
     })
 
     await sendStudioTestSms({ payload, admin, template: 'invite' })
-    expect(sendStudioSmsMock.mock.calls[0][0]).toMatchObject({
+    const inviteSend = sendStudioSmsMock.mock.calls[0]?.[0] as { body: string } | undefined
+    if (!inviteSend) throw new Error('Expected a studio invite send')
+    expect(inviteSend).toMatchObject({
       kind: 'invite',
       body: welcomeInviteSmsBody({ ...person, loginUrl: welcomeLoginUrl() }),
       mediaUrl: STUDIO_VCARD_MEDIA_URL,
       skipStudioRateLimit: true,
     })
-    expect(sendStudioSmsMock.mock.calls[0][0].body).toContain('Hi Spencer!')
+    expect(inviteSend.body).toContain('Hi Spencer!')
   })
 
   it('falls back to the newest studio receipt when the admin has none', async () => {

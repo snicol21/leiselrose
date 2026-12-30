@@ -244,11 +244,13 @@ export function PhotoViewer({
     interacting.current = true
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     const points = pointerList()
-    if (points.length === 2) {
+    const pinchFirst = points[0]
+    const pinchSecond = points[1]
+    if (pinchFirst && pinchSecond) {
       pinchStart.current = {
         distance: pinchDistance(
-          { clientX: points[0].x, clientY: points[0].y },
-          { clientX: points[1].x, clientY: points[1].y },
+          { clientX: pinchFirst.x, clientY: pinchFirst.y },
+          { clientX: pinchSecond.x, clientY: pinchSecond.y },
         ),
         scale: scaleRef.current,
       }
@@ -278,14 +280,16 @@ export function PhotoViewer({
     if (!pointers.current.has(event.pointerId)) return
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     const points = pointerList()
-    if (points.length === 2 && pinchStart.current) {
+    const moveFirst = points[0]
+    const moveSecond = points[1]
+    if (moveFirst && moveSecond && pinchStart.current) {
       const distance = pinchDistance(
-        { clientX: points[0].x, clientY: points[0].y },
-        { clientX: points[1].x, clientY: points[1].y },
+        { clientX: moveFirst.x, clientY: moveFirst.y },
+        { clientX: moveSecond.x, clientY: moveSecond.y },
       )
       const nextScale = clampZoom(pinchStart.current.scale * (distance / pinchStart.current.distance))
-      const midX = (points[0].x + points[1].x) / 2
-      const midY = (points[0].y + points[1].y) / 2
+      const midX = (moveFirst.x + moveSecond.x) / 2
+      const midY = (moveFirst.y + moveSecond.y) / 2
       zoomAt(nextScale, midX, midY)
       return
     }
@@ -485,7 +489,7 @@ export function PhotoViewer({
             )
           }
           return (
-            // eslint-disable-next-line @next/next/no-img-element
+
             <img
               key={`${item.url}-${itemIndex}`}
               ref={active ? imgRef : undefined}

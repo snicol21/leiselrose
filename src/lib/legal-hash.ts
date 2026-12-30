@@ -30,8 +30,7 @@ export function scrollToLegalSection(id: string): boolean {
   if (!isLegalSectionId(id)) return false
   const target = document.getElementById(id)
   if (!target) return false
-  // Instant jump so the heading lands on its scroll-margin below the sticky header.
-  // A smooth scroll can still be under the header when the jump is checked.
+
   target.scrollIntoView({
     block: 'start',
     behavior: 'auto',

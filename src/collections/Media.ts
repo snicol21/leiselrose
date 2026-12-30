@@ -29,9 +29,7 @@ export const Media: CollectionConfig = {
   },
   admin: {
     group: 'Studio',
-    // Rendition clips and the posters generated from them are stored as their own
-    // media rows, but they belong to the original clip. Keep them out of the
-    // Media library list and upload pickers.
+
     baseFilter: () => ({
       and: [
         { filename: { not_like: '-rendition.mp4' } },

@@ -60,8 +60,7 @@ export function VenmoQrSheet({
         {charged ? <p className={styles.amount}>{charged}</p> : null}
         <div className={styles.qrFrame}>
           {qrSrc ? (
-            // Client-generated data URL, not a remote image.
-            // eslint-disable-next-line @next/next/no-img-element
+
             <img src={qrSrc} alt={`Venmo QR for ${title}`} />
           ) : (
             <p className="meta">{error || 'Making QR code...'}</p>

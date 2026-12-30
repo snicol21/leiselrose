@@ -54,10 +54,6 @@ export function partialContentLength(range: ByteRange): number {
 const MEDIA_FILE_CACHE_CONTROL = 'public, max-age=31536000'
 const MEDIA_FILE_CDN_CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
-// Studio blob uploads get a random suffix, stored as <random>__<name>.
-// Those names are unguessable and change when a photo is replaced, so the CDN
-// can keep them. Plain names such as IMG_0515.mov can be guessed and are left
-// uncached at the CDN.
 const RANDOM_SUFFIX_FILENAME = /^[A-Za-z0-9_-]{20,}__/
 
 function mediaFilenameIsUnguessable(filename?: string | null): boolean {
