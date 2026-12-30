@@ -57,6 +57,11 @@ jobs:
       - name: Unit and integration tests
         run: pnpm test
       - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Stop any leftover Next server
+        run: |
+          pkill -f "next start" || true
+          pkill -f "next-server" || true
+          sleep 1
       - run: pnpm start &
       - run: |
           for i in $(seq 1 60); do
@@ -74,7 +79,15 @@ jobs:
       - name: Restart with test login for the nav scroll check
         run: |
           pkill -f "next start" || true
-          sleep 2
+          pkill -f "next-server" || true
+          for i in $(seq 1 20); do
+            if ! curl -sf http://localhost:3000 >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Previous server did not stop"
+          exit 1
       - run: pnpm start &
         env:
           TEST_LOGIN: "true"

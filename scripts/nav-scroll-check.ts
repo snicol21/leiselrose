@@ -61,8 +61,17 @@ async function ready(page: Page) {
   await page.locator('.site-shell').waitFor({ timeout: STEP_MS })
   await page.locator('.site-main').waitFor({ timeout: STEP_MS })
   await page.waitForFunction(() => {
+    const loading = document.querySelector(
+      '.delayed-loading.is-visible, .route-pending-skeleton, .site-main.is-route-pending',
+    )
+    if (loading) return false
+    const enter = document.querySelector('.page-enter')
+    if (!(enter instanceof HTMLElement) || getComputedStyle(enter).opacity !== '1') return false
     const main = document.querySelector('.site-main')
-    return Boolean(main && (main.textContent || '').trim().length > 20)
+    if (!main || (main.textContent || '').trim().length <= 20) return false
+    const link = document.querySelector('a[data-nav-link]')
+    if (!link) return false
+    return Object.keys(link).some((key) => key.startsWith('__reactFiber') || key.startsWith('__reactProps'))
   }, { timeout: STEP_MS })
 }
 
@@ -175,6 +184,14 @@ async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
             ? `.site-footer a[href="${hit.href}"]`
             : `.site-header a[href="${hit.href}"]`
   const link = page.locator(selector).first()
+  try {
+    await link.waitFor({ state: 'attached', timeout: STEP_MS })
+  } catch {
+    const found = await page.locator('a[data-nav-link][href]').evaluateAll((nodes) =>
+      nodes.map((node) => (node instanceof HTMLAnchorElement ? node.getAttribute('href') || '' : '')),
+    )
+    fail(`${auth} ${hit.region} ${hit.href} was missing on ${page.url()}: ${found.join(', ')}`)
+  }
   await link.evaluate((node) => {
     if (node instanceof HTMLElement) node.click()
   })
@@ -185,10 +202,10 @@ async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
   }
   await page.waitForURL((url) => url.pathname === dest.pathname, { timeout: STEP_MS })
   await ready(page)
-  const y = await scrollY(page)
-  const same = new URL(page.url()).pathname === new URL(`${VERIFY_BASE_URL}${start}`).pathname && dest.pathname === new URL(`${VERIFY_BASE_URL}${start}`).pathname
-  if (same || dest.pathname !== new URL(`${VERIFY_BASE_URL}${start}`).pathname) {
-    if (y > 8) fail(`${auth} ${hit.region} ${hit.href} landed at scrollY ${y}`)
+  try {
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeLessThanOrEqual(8)
+  } catch {
+    fail(`${auth} ${hit.region} ${hit.href} landed at scrollY ${await scrollY(page)}`)
   }
 }
 
