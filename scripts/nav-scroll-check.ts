@@ -1,0 +1,321 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import {
+  VERIFY_BASE_URL,
+  clientStoragePath,
+  fail,
+  newPhoneContext,
+  staffStoragePath,
+} from './verify-lib'
+
+type AuthState = 'signed-out' | 'client' | 'staff'
+
+type NavHit = {
+  region: string
+  href: string
+}
+
+type RoleResult = {
+  auth: AuthState
+  routes: number
+  links: number
+  drilldowns: number
+  ms: number
+}
+
+const STEP_MS = 8_000
+const PUBLIC_START = '/lookbook'
+const STUDIO_START = '/studio/sets'
+
+function readManifestRoutes(): string[] {
+  const file = path.resolve(process.cwd(), '.next/app-path-routes-manifest.json')
+  const manifest = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>
+  return Object.values(manifest).filter((route) => {
+    if (!route.startsWith('/')) return false
+    if (route.startsWith('/api')) return false
+    if (route.includes('opengraph-image') || route.includes('twitter-image')) return false
+    if (route.includes('[')) return false
+    return true
+  })
+}
+
+async function fixtureIds() {
+  const lookbook = (await fetch(`${VERIFY_BASE_URL}/api/public/lookbook`).then((res) => res.json())) as {
+    sets?: Array<{ id?: number }>
+  }
+  const setId = lookbook.sets?.[0]?.id
+  if (!setId) fail('Lookbook fixture id was missing.')
+  return { setId }
+}
+
+async function blockMedia(context: BrowserContext) {
+  await context.route('**/*', (route) => {
+    const type = route.request().resourceType()
+    if (type === 'media') return route.abort()
+    return route.continue()
+  })
+}
+
+async function ready(page: Page) {
+  await page.locator('.site-shell').waitFor({ timeout: STEP_MS })
+  await page.locator('.site-main').waitFor({ timeout: STEP_MS })
+  await page.waitForFunction(() => {
+    const loading = document.querySelector(
+      '.delayed-loading.is-visible, .route-pending-skeleton, .site-main.is-route-pending',
+    )
+    if (loading) return false
+    const enter = document.querySelector('.page-enter')
+    if (!(enter instanceof HTMLElement) || getComputedStyle(enter).opacity !== '1') return false
+    const main = document.querySelector('.site-main')
+    if (!main || (main.textContent || '').trim().length <= 20) return false
+    const link = document.querySelector('a[data-nav-link]')
+    if (!link) return false
+    return Object.keys(link).some((key) => key.startsWith('__reactFiber') || key.startsWith('__reactProps'))
+  }, { timeout: STEP_MS })
+}
+
+async function scrollY(page: Page) {
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve())
+  }))
+  return page.evaluate(() => window.scrollY)
+}
+
+async function scrollToBottom(page: Page) {
+  await page.evaluate(() => {
+    const max = Math.max(
+      0,
+      Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight,
+    )
+    window.scrollTo(0, max)
+    window.dispatchEvent(new Event('scroll'))
+  })
+  return scrollY(page)
+}
+
+async function gotoReady(page: Page, route: string) {
+  try {
+    await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: STEP_MS })
+  } catch {
+    await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: STEP_MS })
+  }
+  await ready(page)
+}
+
+async function openDrawer(page: Page) {
+  const menu = page.getByRole('button', { name: 'Menu' })
+  if ((await menu.count()) === 0 || !(await menu.first().isVisible())) return false
+  await menu.first().evaluate((node) => {
+    if (node instanceof HTMLElement) node.click()
+  })
+  await page.locator('#site-menu.is-open').waitFor({ state: 'attached', timeout: STEP_MS })
+  return true
+}
+
+async function openMore(page: Page) {
+  const more = page.locator('.studio-nav').getByRole('button', { name: 'More' })
+  if ((await more.count()) === 0 || !(await more.first().isVisible())) return false
+  await more.first().evaluate((node) => {
+    if (node instanceof HTMLElement) node.click()
+  })
+  await page.locator('.studio-more-sheet').waitFor({ timeout: STEP_MS })
+  return true
+}
+
+async function collectNav(page: Page, auth: AuthState): Promise<NavHit[]> {
+  const hits: NavHit[] = []
+  const push = async (selector: string, region: string) => {
+    const found = await page.locator(selector).evaluateAll((nodes, regionName) => {
+      return nodes.flatMap((node) => {
+        if (!(node instanceof HTMLAnchorElement)) return []
+        const href = node.getAttribute('href') || ''
+        if (!href.startsWith('/')) return []
+        return [{ region: regionName, href }]
+      })
+    }, region)
+    hits.push(...found)
+  }
+  await push('.site-header a[href]', 'header')
+  await push('.site-footer a[href]', 'footer')
+  if (auth !== 'signed-out') {
+    if (await openDrawer(page)) {
+      await push('#site-menu a[href]', 'drawer')
+      await page.keyboard.press('Escape')
+    }
+  }
+  if (auth === 'staff') {
+    await gotoReady(page, STUDIO_START)
+    await push('.studio-nav-links-mobile a[href]', 'studio-tabs')
+    if (await openMore(page)) {
+      await push('.studio-more-sheet a[href]', 'studio-more')
+      await page.keyboard.press('Escape')
+    }
+  }
+  const unique = new Map<string, NavHit>()
+  for (const hit of hits) {
+    const key = hit.region === 'drawer' || hit.region === 'studio-more' ? `${hit.region}:${hit.href}` : hit.href
+    if (!unique.has(key)) unique.set(key, hit)
+  }
+  return [...unique.values()]
+}
+
+function startFor(auth: AuthState, hit: NavHit) {
+  if (hit.region === 'studio-tabs' || hit.region === 'studio-more') return STUDIO_START
+  if (hit.region === 'drawer') return PUBLIC_START
+  return auth === 'staff' ? STUDIO_START : PUBLIC_START
+}
+
+async function tapHit(page: Page, auth: AuthState, hit: NavHit) {
+  const start = startFor(auth, hit)
+  await gotoReady(page, start)
+  const before = await scrollToBottom(page)
+  if (before < 40) fail(`${auth} ${start} was too short to scroll before tapping ${hit.href}`)
+  if (hit.region === 'drawer') await openDrawer(page)
+  if (hit.region === 'studio-more') await openMore(page)
+  const selector =
+    hit.region === 'drawer'
+      ? `#site-menu a[href="${hit.href}"]`
+      : hit.region === 'studio-more'
+        ? `.studio-more-sheet a[href="${hit.href}"]`
+        : hit.region === 'studio-tabs'
+          ? `.studio-nav-links-mobile a[href="${hit.href}"]`
+          : hit.region === 'footer'
+            ? `.site-footer a[href="${hit.href}"]`
+            : `.site-header a[href="${hit.href}"]`
+  const link = page.locator(selector).first()
+  try {
+    await link.waitFor({ state: 'attached', timeout: STEP_MS })
+  } catch {
+    const found = await page.locator('a[data-nav-link][href]').evaluateAll((nodes) =>
+      nodes.map((node) => (node instanceof HTMLAnchorElement ? node.getAttribute('href') || '' : '')),
+    )
+    fail(`${auth} ${hit.region} ${hit.href} was missing on ${page.url()}: ${found.join(', ')}`)
+  }
+  await link.evaluate((node) => {
+    if (node instanceof HTMLElement) node.click()
+  })
+  const dest = new URL(hit.href, VERIFY_BASE_URL)
+  if (dest.hash) {
+    await page.waitForFunction((hash) => window.location.hash === hash, dest.hash, { timeout: STEP_MS })
+    return
+  }
+  await page.waitForURL((url) => url.pathname === dest.pathname, { timeout: STEP_MS })
+  await ready(page)
+  try {
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeLessThanOrEqual(8)
+  } catch {
+    fail(`${auth} ${hit.region} ${hit.href} landed at scrollY ${await scrollY(page)}`)
+  }
+}
+
+async function restoreBack(page: Page, listPath: string, linkSelector: string, label: string) {
+  await gotoReady(page, listPath)
+  const saved = await scrollToBottom(page)
+  if (saved < 40) fail(`${label} could not scroll`)
+  const link = page.locator(linkSelector).first()
+  await link.waitFor({ timeout: STEP_MS })
+  const href = await link.getAttribute('href')
+  if (!href) fail(`${label} link missing`)
+  await link.click({ timeout: STEP_MS })
+  await page.waitForURL((url) => url.pathname !== listPath, { timeout: STEP_MS })
+  await ready(page)
+  const stored = await page.evaluate((path) => {
+    const raw = sessionStorage.getItem(`lr-route-scroll:${path}`)
+    const parsed = raw == null ? 0 : Number(raw)
+    return Number.isFinite(parsed) ? parsed : 0
+  }, listPath)
+  await page.goBack()
+  await page.waitForURL((url) => url.pathname === listPath, { timeout: STEP_MS })
+  await ready(page)
+  const expected = stored > 40 ? stored : saved
+  try {
+    await expect.poll(() => scrollY(page), { timeout: STEP_MS }).toBeGreaterThan(expected - 80)
+  } catch {
+    fail(`${label} restored ${await scrollY(page)}, expected about ${expected}`)
+  }
+}
+
+async function runRole(browser: Browser, auth: AuthState, routes: string[]): Promise<RoleResult> {
+  const started = Date.now()
+  const storageState =
+    auth === 'staff' ? staffStoragePath() : auth === 'client' ? clientStoragePath() : undefined
+  const context = await newPhoneContext(browser, { standalone: true, storageState })
+  await blockMedia(context)
+  const page = await context.newPage()
+  page.setDefaultTimeout(STEP_MS)
+  try {
+    const visibleRoutes = routes.filter((route) => {
+      if (auth === 'signed-out') return !route.startsWith('/studio') && route !== '/my-nails'
+      if (auth === 'client') return !route.startsWith('/studio') && route !== '/login'
+      return route !== '/login'
+    })
+    await gotoReady(page, PUBLIC_START)
+    const nav = await collectNav(page, auth)
+    if (auth === 'signed-out' && (await page.getByRole('button', { name: 'Menu' }).count()) > 0) {
+      fail('Signed-out pages should not show the hamburger menu.')
+    }
+    if (auth === 'client' && !nav.some((hit) => hit.region === 'header')) {
+      fail('Client nav collection found no header links.')
+    }
+    if (auth === 'staff' && !nav.some((hit) => hit.region === 'drawer' && hit.href === '/studio')) {
+      fail('Staff hamburger did not expose Studio.')
+    }
+    if (auth === 'staff' && !nav.some((hit) => hit.region === 'studio-more')) {
+      fail('Staff More sheet exposed no links.')
+    }
+    for (const hit of nav) await tapHit(page, auth, hit)
+
+    let drilldowns = 0
+    if (auth !== 'client') {
+      await restoreBack(page, '/lookbook', '.lookbook-grid a[href^="/lookbook/"]', 'lookbook to set')
+      drilldowns += 1
+    }
+    if (auth === 'staff') {
+      await restoreBack(page, '/studio/clients', 'a.client-history-link[href^="/studio/clients/"]', 'clients to client')
+      await restoreBack(page, '/studio/sets', 'a[href^="/studio/sets/"]:not([href$="/new"])', 'sets to set')
+      drilldowns += 2
+      await gotoReady(page, '/studio/clients')
+      const clientHref = await page.locator('a.client-history-link[href^="/studio/clients/"]').first().getAttribute('href')
+      if (clientHref) {
+        await gotoReady(page, clientHref)
+        const edit = page.locator('a[href^="/studio/sets/"]:not([href$="/new"])').first()
+        if ((await edit.count()) > 0) {
+          await restoreBack(page, clientHref, 'a[href^="/studio/sets/"]:not([href$="/new"])', 'client to edit')
+          drilldowns += 1
+        }
+      }
+    }
+    return { auth, routes: visibleRoutes.length, links: nav.length, drilldowns, ms: Date.now() - started }
+  } finally {
+    await context.close()
+  }
+}
+
+export async function runNavScrollCheck(browser: Browser) {
+  const started = Date.now()
+  const { setId } = await fixtureIds()
+  const staticRoutes = readManifestRoutes()
+  const routes = [
+    ...staticRoutes,
+    `/lookbook/${setId}`,
+    `/sets/${setId}`,
+    `/studio/sets/${setId}`,
+  ]
+  const results = await Promise.all(
+    (['signed-out', 'client', 'staff'] as AuthState[]).map((auth) => runRole(browser, auth, routes)),
+  )
+  const ms = Date.now() - started
+  for (const result of results) {
+    console.log(
+      `nav-scroll ${result.auth}: ${result.routes} routes, ${result.links} links, ${result.drilldowns} drill-downs, ${result.ms}ms`,
+    )
+  }
+  console.log(`nav-scroll total ${ms}ms`)
+  return {
+    routes: results.reduce((sum, result) => sum + result.routes, 0),
+    links: results.reduce((sum, result) => sum + result.links, 0),
+    drilldowns: results.reduce((sum, result) => sum + result.drilldowns, 0),
+    ms,
+  }
+}

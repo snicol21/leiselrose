@@ -83,7 +83,7 @@ test.describe('PWA public route toggling', () => {
     await assertNoPageErrors(errors)
   })
 
-  test('lookbook to home paints immediately and lookbook restores saved scroll', async ({
+  test('lookbook to home paints immediately and header Lookbook starts at the top', async ({
     page,
   }, testInfo) => {
     const errors = attachPageErrorCollector(page)
@@ -120,7 +120,29 @@ test.describe('PWA public route toggling', () => {
     await assertPaintedRoute(page, 'Finished sets', standalone)
     await expect
       .poll(async () => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(saved - 80)
+      .toBeLessThan(40)
+
+    const card = page.locator('.lookbook-grid a[href^="/lookbook/"]').first()
+    if ((await card.count()) > 0) {
+      const restoredFrom = await page.evaluate(() => {
+        const max = Math.max(
+          0,
+          Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight,
+        )
+        const top = Math.min(max, Math.max(480, Math.floor(window.innerHeight * 1.2)))
+        window.scrollTo(0, top)
+        return window.scrollY
+      })
+      if (restoredFrom > 200) {
+        await card.click()
+        await waitForHydratedShell(page)
+        await page.goBack()
+        await assertPaintedRoute(page, 'Finished sets', standalone)
+        await expect
+          .poll(async () => page.evaluate(() => window.scrollY))
+          .toBeGreaterThan(restoredFrom - 80)
+      }
+    }
 
     await assertNoPageErrors(errors)
   })

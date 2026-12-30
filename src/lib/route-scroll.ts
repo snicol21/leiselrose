@@ -25,7 +25,7 @@ type QueryNode = {
 
 const routeScrollMemory = new Map<string, number>()
 const ROUTE_SCROLL_STORAGE_PREFIX = 'lr-route-scroll:'
-const NAV_SCROLL_TOP_TIMEOUT_MS = 1200
+const NAV_SCROLL_TOP_TIMEOUT_MS = 8000
 
 let pendingNavScrollToTopKey: string | null = null
 let pendingNavScrollToTopTimer = 0
@@ -40,7 +40,7 @@ export type PrimaryNavClickLike = {
   preventDefault?: () => void
 }
 
-export type PrimaryNavClickResult = 'ignored' | 'tap-to-top' | 'navigate'
+export type PrimaryNavClickResult = 'ignored' | 'tap-to-top' | 'navigate-top'
 
 type NavLocationLike = {
   origin: string
@@ -154,6 +154,7 @@ function currentNavLocation(): NavLocationLike | null {
 function isPrimaryNavTapToTop(href: string, location: NavLocationLike): boolean {
   const next = parseNavHref(href, location.origin)
   if (!next || next.origin !== location.origin) return false
+  if (normalizeRouteHash(next.hash)) return false
   return next.pathname === location.pathname && next.search === (location.search || '')
 }
 
@@ -185,6 +186,36 @@ export function scrollWindowToTop(behavior: ScrollBehavior = 'auto'): void {
   }
 }
 
+function applyPendingNavScrollToTop(destinationKey: string): boolean {
+  if (!consumeNavScrollToTop(destinationKey)) return false
+  rememberRouteScroll(destinationKey, 0)
+  resetScrollToTop()
+  return true
+}
+
+function scheduleSamePathNavScroll(startPathname: string, destinationKey: string): void {
+  if (typeof window === 'undefined') return
+  const started = Date.now()
+
+  const tick = () => {
+    if (typeof window === 'undefined') return
+    if (window.location.pathname !== startPathname) return
+    if (peekNavScrollToTopKey() !== destinationKey) return
+    const currentKey = routeScrollKey(window.location.pathname, window.location.search)
+    if (currentKey === destinationKey) {
+      applyPendingNavScrollToTop(destinationKey)
+      return
+    }
+    if (Date.now() - started < NAV_SCROLL_TOP_TIMEOUT_MS) {
+      window.requestAnimationFrame(tick)
+      return
+    }
+    if (peekNavScrollToTopKey() === destinationKey) clearNavScrollToTop()
+  }
+
+  window.requestAnimationFrame(tick)
+}
+
 export function handlePrimaryNavClick(
   event: PrimaryNavClickLike,
   href: string,
@@ -205,7 +236,14 @@ export function handlePrimaryNavClick(
     return 'tap-to-top'
   }
 
-  return 'navigate'
+  if (normalizeRouteHash(next.hash)) return 'navigate-top'
+
+  const destinationKey = routeScrollKey(next.pathname, next.search)
+  requestNavScrollToTop(destinationKey)
+  if (next.pathname === location.pathname) {
+    scheduleSamePathNavScroll(location.pathname, destinationKey)
+  }
+  return 'navigate-top'
 }
 
 export function clearRouteScrollMemory(): void {

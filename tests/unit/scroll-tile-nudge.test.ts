@@ -132,6 +132,16 @@ describe('scroll tile nudge', () => {
     expect(harness.fakeWindow.scrollTo).not.toHaveBeenCalled()
   })
 
+  it('does not restore the old offset after navigation already moved scroll', () => {
+    const harness = createHarness({ scrollTop: 420 })
+    const handle = startScrollTileNudge()
+    expect(harness.fakeWindow.scrollY).toBe(419)
+    harness.fakeWindow.scrollY = 0
+    harness.html.scrollTop = 0
+    handle.cancel()
+    expect(harness.fakeWindow.scrollY).toBe(0)
+  })
+
   it('replaces an in-flight nudge so restore retries cannot stack offsets', () => {
     const harness = createHarness({ scrollTop: 420 })
     scheduleScrollTileNudge()

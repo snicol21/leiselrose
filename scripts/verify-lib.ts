@@ -110,7 +110,7 @@ export async function newPhoneContext(
     isMobile: true,
     hasTouch: true,
     colorScheme: 'dark',
-    storageState: opts.storageState,
+    storageState: opts.storageState && opts.storageState.length > 0 ? opts.storageState : undefined,
   })
   if (opts.standalone) await emulateStandalone(context)
   return context

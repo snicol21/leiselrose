@@ -295,6 +295,7 @@ describe.skipIf(!ADMIN_PASSWORD)('Studio set card live app hit targets at 390x84
         cwd: ROOT,
         env: process.env,
         stdio: 'ignore',
+        detached: true,
       })
       await waitForApp(`${APP_URL}/login`)
     }
@@ -304,7 +305,11 @@ describe.skipIf(!ADMIN_PASSWORD)('Studio set card live app hit targets at 390x84
   afterAll(async () => {
     await browser?.close()
     if (server?.pid) {
-      server.kill('SIGTERM')
+      try {
+        process.kill(-server.pid, 'SIGTERM')
+      } catch {
+        server.kill('SIGTERM')
+      }
     }
   })
 

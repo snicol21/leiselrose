@@ -63,11 +63,46 @@ const noDefaultExport = {
   },
 }
 
+const NAV_REGION_FILE =
+  /(^|\/)src\/components\/(SiteHeaderClient|StudioNav|SiteFooterClient)\.(t|j)sx$/
+
+const navRegionLinks = {
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Require NavLink in header, drawer, Studio nav, More sheet, and footer nav.',
+    },
+    schema: [],
+    messages: {
+      useNavLink:
+        'Use NavLink from @/components/NavLink in this nav region so the shared nav scroll intent runs. Do not use next/link or a raw <a>.',
+    },
+  },
+  create(context) {
+    const filename = filenameOf(context)
+    if (!NAV_REGION_FILE.test(filename)) return {}
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value === 'next/link') {
+          context.report({ node, messageId: 'useNavLink' })
+        }
+      },
+      JSXOpeningElement(node) {
+        const name = node.name
+        if (name.type === 'JSXIdentifier' && (name.name === 'Link' || name.name === 'a')) {
+          context.report({ node, messageId: 'useNavLink' })
+        }
+      },
+    }
+  },
+}
+
 const plugin = {
   meta: { name: 'leiselrose', version: '1.0.0' },
   rules: {
     'no-comments': noComments,
     'no-default-export': noDefaultExport,
+    'nav-region-links': navRegionLinks,
   },
 }
 

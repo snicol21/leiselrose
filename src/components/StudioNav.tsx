@@ -1,12 +1,11 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
+import { NavLink } from '@/components/NavLink'
 import { useDialogFocus } from '@/components/useDialogFocus'
 import { usePresence } from '@/components/usePresence'
 import { overlayPathAfterNavigation } from '@/lib/menu'
-import { handlePrimaryNavClick } from '@/lib/route-scroll'
 import { presenceClassName, SURFACE_TRANSITION_MS } from '@/lib/surface-transition'
 import { STUDIO_ACTIVITY_SEEN_EVENT } from '@/lib/studio-activity-events'
 import {
@@ -36,12 +35,11 @@ function StudioNavItem({
   const active = isStudioNavLinkActive(pathname, link.href)
   const showBadge = link.href === '/studio/activity' && unreadCount > 0
   return (
-    <Link
+    <NavLink
       href={link.href}
       className={`studio-nav-link${active ? ' is-active' : ''}`}
       aria-current={active ? 'page' : undefined}
-      onClick={(event) => {
-        handlePrimaryNavClick(event, link.href)
+      onClick={() => {
         onNavigate?.()
       }}
     >
@@ -51,7 +49,7 @@ function StudioNavItem({
           <span className="studio-nav-dot" aria-label={`${unreadCount} unread activity items`} />
         ) : null}
       </span>
-    </Link>
+    </NavLink>
   )
 }
 
@@ -166,36 +164,30 @@ export function StudioNav() {
                 const active = isStudioNavLinkActive(pathname, link.href)
                 const showBadge = link.href === '/studio/activity' && unreadCount > 0
                 return (
-                  <Link
+                  <NavLink
                     key={link.href}
                     ref={index === 0 ? firstMoreLinkRef : undefined}
                     href={link.href}
                     className={`studio-more-link${active ? ' is-active' : ''}`}
                     aria-current={active ? 'page' : undefined}
-                    onClick={(event) => {
-                      handlePrimaryNavClick(event, link.href)
-                      closeMore()
-                    }}
+                    onClick={closeMore}
                   >
                     <span>{link.label}</span>
                     {showBadge ? (
                       <span className="studio-nav-dot" aria-label={`${unreadCount} unread activity items`} />
                     ) : null}
-                  </Link>
+                  </NavLink>
                 )
               })}
               {STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => (
-                <Link
+                <NavLink
                   key={link.href}
                   href={link.href}
                   className="studio-more-link"
-                  onClick={(event) => {
-                    handlePrimaryNavClick(event, link.href)
-                    closeMore()
-                  }}
+                  onClick={closeMore}
                 >
                   <span>{link.label}</span>
-                </Link>
+                </NavLink>
               ))}
               <form action="/api/auth/logout" method="post">
                 <button className="studio-more-link studio-more-signout" type="submit" onClick={closeMore}>

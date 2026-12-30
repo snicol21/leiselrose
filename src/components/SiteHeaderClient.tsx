@@ -1,15 +1,14 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { overlayPathAfterNavigation, shouldCloseMenuOnScroll } from '@/lib/menu'
-import { handlePrimaryNavClick } from '@/lib/route-scroll'
 import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
 import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { isStudioPath } from '@/lib/studio-nav'
 import { ActionIcon } from './ActionIcon'
 import { LeiselRoseLogo } from './Logo'
+import { NavLink } from './NavLink'
 
 type HeaderUser = {
   role: 'admin' | 'co_admin' | 'client'
@@ -72,53 +71,48 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
     setOpenForPath(null)
   }
 
-  function onPrimaryNavClick(event: MouseEvent<HTMLAnchorElement>, href: string) {
-    closeMenu()
-    handlePrimaryNavClick(event, href)
-  }
-
   return (
     <header
       ref={headerRef}
       className={`site-header${scrolled ? ' is-scrolled' : ''}${studioActive ? ' is-studio' : ''}`}
     >
       <div className="site-header-inner">
-        <Link
+        <NavLink
           className="site-header-logo"
           href="/"
           aria-label="Leisel Rose home"
-          onClick={(event) => onPrimaryNavClick(event, '/')}
+          onClick={closeMenu}
         >
           <LeiselRoseLogo size="nav" />
-        </Link>
+        </NavLink>
         <nav className="nav" aria-label="Primary">
-          <Link
+          <NavLink
             className={`nav-link nav-lookbook${lookbookActive ? ' is-active' : ''}`}
             href="/lookbook"
             aria-current={lookbookActive ? 'page' : undefined}
-            onClick={(event) => onPrimaryNavClick(event, '/lookbook')}
+            onClick={closeMenu}
           >
             Lookbook
-          </Link>
+          </NavLink>
           {user ? (
-            <Link
+            <NavLink
               className={`nav-link nav-my-nails${nailsActive ? ' is-active' : ''}`}
               href="/my-nails"
               aria-current={nailsActive ? 'page' : undefined}
-              onClick={(event) => onPrimaryNavClick(event, '/my-nails')}
+              onClick={closeMenu}
             >
               My nails
-            </Link>
+            </NavLink>
           ) : null}
           {staff ? (
-            <Link
+            <NavLink
               className={`nav-link nav-secondary${studioActive ? ' is-active' : ''}`}
               href="/studio"
               aria-current={studioActive ? 'page' : undefined}
-              onClick={(event) => onPrimaryNavClick(event, '/studio')}
+              onClick={closeMenu}
             >
               Studio
-            </Link>
+            </NavLink>
           ) : null}
           {user ? (
             <>
@@ -141,14 +135,14 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
               ) : null}
             </>
           ) : (
-            <Link
+            <NavLink
               className={`nav-link${pathname === '/login' ? ' is-active' : ''}`}
               href="/login"
               aria-current={pathname === '/login' ? 'page' : undefined}
-              onClick={(event) => onPrimaryNavClick(event, '/login')}
+              onClick={closeMenu}
             >
               Sign in
-            </Link>
+            </NavLink>
           )}
         </nav>
       </div>
@@ -161,15 +155,15 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
         >
           <div className="nav-drawer-inner">
             {staff ? (
-              <Link
+              <NavLink
                 className={`nav-link nav-studio${studioActive ? ' is-active' : ''}`}
                 href="/studio"
                 aria-current={studioActive ? 'page' : undefined}
-                onClick={(event) => onPrimaryNavClick(event, '/studio')}
+                onClick={closeMenu}
               >
                 <span className="nav-studio-dot" aria-hidden="true" />
                 Studio
-              </Link>
+              </NavLink>
             ) : null}
             <form action="/api/auth/logout" method="post">
               <button className="nav-link" type="submit" onClick={closeMenu}>
