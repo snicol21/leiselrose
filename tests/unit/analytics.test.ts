@@ -9,7 +9,10 @@ import {
   formatStudioSetMoney,
   formatStudioVisitDay,
   groupStudioEarningsByMonth,
+  pageStudioEarningsMonthKeys,
+  studioEarningsMonthKeys,
   studioMonthKey,
+  studioMonthUtcRange,
   totalReceivedCents,
 } from '../../src/lib/analytics'
 
@@ -149,5 +152,29 @@ describe('studio analytics', () => {
     )
     expect(formatStudioMonthLabel('2026-11')).toBe('November 2026')
     expect(formatStudioVisitDay('2026-12-02T12:00:00.000Z')).toEqual({ day: '2', weekday: 'Wed' })
+  })
+
+  it('pages earnings months newest first without dropping all-time keys', () => {
+    const keys = studioEarningsMonthKeys([
+      { completedAt: '2026-12-02T12:00:00.000Z' },
+      { completedAt: '2026-11-10T12:00:00.000Z' },
+      { completedAt: '2025-01-04T12:00:00.000Z' },
+      { completedAt: '2026-12-20T12:00:00.000Z' },
+    ])
+    expect(keys).toEqual(['2026-12', '2026-11', '2025-01'])
+    expect(pageStudioEarningsMonthKeys(keys, 0, 2)).toEqual({
+      keys: ['2026-12', '2026-11'],
+      nextOffset: 2,
+      hasMore: true,
+    })
+    expect(pageStudioEarningsMonthKeys(keys, 2, 2)).toEqual({
+      keys: ['2025-01'],
+      nextOffset: 3,
+      hasMore: false,
+    })
+    expect(studioMonthUtcRange('2026-12')).toEqual({
+      start: '2026-12-01T00:00:00.000Z',
+      end: '2027-01-01T00:00:00.000Z',
+    })
   })
 })

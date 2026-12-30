@@ -209,6 +209,45 @@ function tipCentsOf(tipCents?: number | null): number {
   return Math.max(0, tipCents || 0)
 }
 
+export const STUDIO_EARNINGS_MONTH_PAGE_SIZE = 12
+
+export function studioEarningsMonthKeys(sets: Array<{ completedAt: string }>): string[] {
+  const keys = new Set<string>()
+  for (const set of sets) {
+    const key = studioMonthKey(set.completedAt)
+    if (key) keys.add(key)
+  }
+  return [...keys].sort((left, right) => right.localeCompare(left))
+}
+
+export function pageStudioEarningsMonthKeys(
+  keys: string[],
+  offset = 0,
+  limit = STUDIO_EARNINGS_MONTH_PAGE_SIZE,
+): { keys: string[]; nextOffset: number; hasMore: boolean } {
+  const start = Math.max(0, Math.floor(offset) || 0)
+  const size = Math.max(1, Math.floor(limit) || STUDIO_EARNINGS_MONTH_PAGE_SIZE)
+  const page = keys.slice(start, start + size)
+  const nextOffset = start + page.length
+  return {
+    keys: page,
+    nextOffset,
+    hasMore: nextOffset < keys.length,
+  }
+}
+
+export function studioMonthUtcRange(monthKeyValue: string): { start: string; end: string } | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKeyValue)
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return null
+  return {
+    start: new Date(Date.UTC(year, month - 1, 1)).toISOString(),
+    end: new Date(Date.UTC(year, month, 1)).toISOString(),
+  }
+}
+
 export function groupStudioEarningsByMonth(
   sets: StudioEarningsSetInput[],
   now: Date = new Date(),
