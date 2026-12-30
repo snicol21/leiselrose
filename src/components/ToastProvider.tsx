@@ -1,13 +1,16 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { SavedCheckSprout } from '@/components/SavedCheckSprout'
 import { formatDateTime } from '@/lib/analytics'
+import { isSuccessToastMessage } from '@/lib/rose-draw'
 
 type ToastItem = {
   id: number
   message: string
   at: string
   leaving?: boolean
+  success?: boolean
 }
 
 type ToastContextValue = {
@@ -39,7 +42,7 @@ function readPersistedToast(): ToastItem[] {
   try {
     const parsed = JSON.parse(raw) as { message?: string; at?: string }
     if (!parsed.message) return []
-    return [{ id: Date.now(), message: parsed.message, at: parsed.at || new Date().toISOString() }]
+    return [{ id: Date.now(), message: parsed.message, at: parsed.at || new Date().toISOString(), success: isSuccessToastMessage(parsed.message) }]
   } catch {
     return []
   }
@@ -64,7 +67,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const showToast = useCallback((message: string) => {
-    const item = { id: Date.now() + Math.random(), message, at: new Date().toISOString() }
+    const item = { id: Date.now() + Math.random(), message, at: new Date().toISOString(), success: isSuccessToastMessage(message) }
     setToasts((current) => [...current.slice(-2), item])
     window.setTimeout(() => dismissToast(item.id), TOAST_MS)
   }, [dismissToast])
@@ -92,8 +95,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div className="toast-stack" aria-live="polite" aria-relevant="additions">
         {toasts.map((toast) => (
           <div className={`toast${toast.leaving ? ' is-leaving' : ''}`} role="status" key={toast.id}>
-            <p>{toast.message}</p>
-            <p className="meta">{formatDateTime(toast.at)}</p>
+            {toast.success ? <SavedCheckSprout /> : null}
+            <div>
+              <p>{toast.message}</p>
+              <p className="meta">{formatDateTime(toast.at)}</p>
+            </div>
           </div>
         ))}
       </div>

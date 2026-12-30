@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { CrossingRoses } from '@/components/CrossingRoses'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { ReferralRequestForm } from '@/components/ReferralRequestForm'
 import { getFirstName } from '@/lib/names'
@@ -45,6 +46,7 @@ export default async function ReferPage({ params }: { params: Promise<{ code: st
     <div className="referral-invite-stage">
       <div className="auth-card panel referral-invite-panel">
         <LeiselRoseLogo size="hero" />
+        <CrossingRoses />
         <p className="kicker referral-invite-kicker">{referralInviteEyebrow(referrerFirstName)}</p>
         <h1>{referrerFirstName} invited you to request a spot at Leisel Rose</h1>
         <p className="lede">Share your name and phone number. Leisel will review the request and text you if she can take you on.</p>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { BloomLogo } from '@/components/BloomLogo'
 import { EmptyState } from '@/components/EmptyState'
 import { PickStrip } from '@/components/PickStrip'
+import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
@@ -63,6 +64,7 @@ export default async function HomePage() {
               See all <span aria-hidden="true">›</span>
             </Link>
           </div>
+          <RoseVineDivider />
           <PickStrip>
             {spotlight.sets.map((set, index) => (
               <SetCard
@@ -85,6 +87,7 @@ export default async function HomePage() {
             See all <span aria-hidden="true">›</span>
           </Link>
         </div>
+        <RoseVineDivider />
         {picks.length ? (
           <PickStrip>
             {picks.map((set, index) => (
@@ -114,6 +117,7 @@ export default async function HomePage() {
               See all <span aria-hidden="true">›</span>
             </Link>
           </div>
+          <RoseVineDivider />
           <PickStrip>
             {mostLoved.map((set, index) => (
               <SetCard
@@ -133,6 +137,7 @@ export default async function HomePage() {
         <div className="section-head">
           <h2>Fresh from the studio</h2>
         </div>
+        <RoseVineDivider />
         {lookbook.length ? (
           <div className="card-grid">
             {lookbook.slice(0, 6).map((set, index) => (

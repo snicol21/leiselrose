@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AboutInviteNote } from '@/components/AboutInviteNote'
+import { RoseVineDivider } from '@/components/RoseVineDivider'
 import {
   ABOUT_EYEBROW,
   ABOUT_FAVORITE_STYLES,
@@ -54,10 +55,12 @@ export default function AboutPage() {
       <div className="about-copy">
         <p className="kicker about-eyebrow">{ABOUT_EYEBROW}</p>
         <h1>{ABOUT_TITLE}</h1>
+        <RoseVineDivider />
         <p className="about-script">{ABOUT_SUBTITLE}</p>
         <p className="about-intro">{ABOUT_INTRO}</p>
         <p className="about-story">{ABOUT_STORY_PLACEHOLDER}</p>
         <h2>{ABOUT_STYLES_HEADING}</h2>
+        <RoseVineDivider />
         <ul className="about-styles">
           {ABOUT_FAVORITE_STYLES.map((style) => (
             <li key={style}>{style}</li>

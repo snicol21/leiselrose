@@ -1,5 +1,5 @@
-import { StudioClientHistorySkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioClientHistorySkeleton />
+  return <RoseLoader label="Loading client history" />
 }

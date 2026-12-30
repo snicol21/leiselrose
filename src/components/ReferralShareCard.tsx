@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { CrossingRoses } from './CrossingRoses'
 import { useToast } from './ToastProvider'
 import { copyTextToClipboard } from '@/lib/studio-client-search'
 import { REFERRAL_SHARE_TEXT, referralShareUrl } from '@/lib/referral-share'
@@ -43,6 +44,7 @@ export function ReferralShareCard({ code }: { code: string }) {
   return (
     <section className="panel stack referral-share-card">
       <p className="kicker">Share the love</p>
+      <CrossingRoses />
       <h2>Refer a friend</h2>
       <p className="lede">Love your nails? Share your personal link so a friend can request an invite from Leisel.</p>
       <button className="btn btn-primary referral-share-btn" type="button" onClick={() => void shareReferral()} disabled={busy}>

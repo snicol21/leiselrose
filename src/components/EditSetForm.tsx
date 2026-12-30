@@ -6,6 +6,7 @@ import { DisclosureChevron } from './DisclosureChevron'
 import { SetPhotoGrid } from './SetPhotoGrid'
 import { SetTagsField } from './SetTagsField'
 import { StickySaveBar } from './StickySaveBar'
+import { UploadProgressMeter } from './UploadProgressMeter'
 import { StudioSetVisibilityFields } from './StudioSetVisibilityFields'
 import { useToast } from './ToastProvider'
 import { useUnsavedChanges } from './useUnsavedChanges'
@@ -149,6 +150,8 @@ export function EditSetForm({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [progress, setProgress] = useState('')
+  const [progressRatio, setProgressRatio] = useState(0)
+  const [uploadDone, setUploadDone] = useState(false)
   const [pending, setPending] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [savedDetails, setSavedDetails] = useState(initialDetails)
@@ -217,6 +220,8 @@ export function EditSetForm({
   }
 
   async function persistPhotos(): Promise<StudioPhoto[] | null> {
+    setUploadDone(false)
+    setProgressRatio(0)
     let workingPhotos = photos
     let baseline = savedPhotos
     const remainingIds = workingPhotos
@@ -253,7 +258,12 @@ export function EditSetForm({
       }
       let response: Response
       if (await studioDirectUploadAvailable()) {
-        const media = await uploadStudioMediaDirect(files, setProgress)
+        const media = await uploadStudioMediaDirect(files, (message, ratio) => {
+          setProgress(message)
+          if (typeof ratio === 'number') setProgressRatio(ratio)
+        })
+        setProgressRatio(1)
+        setUploadDone(true)
         setProgress('Saving set...')
         response = await fetch(`/api/studio/sets/${set.id}/photos`, {
           method: 'POST',
@@ -643,10 +653,8 @@ export function EditSetForm({
             </div>
           </div>
         </details>
-        {progress ? (
-          <p className="meta" role="status" aria-live="polite">
-            {progress}
-          </p>
+        {progress || uploadDone ? (
+          <UploadProgressMeter message={progress} ratio={progressRatio} done={uploadDone && !pending} />
         ) : null}
         {error ? (
           <p className="error" role="alert">

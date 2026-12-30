@@ -1,5 +1,5 @@
-import { StudioClientsPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioClientsPageSkeleton />
+  return <RoseLoader label="Loading clients" />
 }

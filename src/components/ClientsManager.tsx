@@ -8,7 +8,9 @@ import { PhoneInput } from './PhoneInput'
 import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { SearchField } from './SearchField'
-import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
+import { FetchErrorState } from './Skeleton'
+import { ClientBudBloom } from './ClientBudBloom'
+import { RoseLoader } from './RoseLoader'
 import { SetMedia } from './SetMedia'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
@@ -46,6 +48,7 @@ export type ClientRow = {
   firstSignedInAt?: string | null
   lastLoginAt?: string | null
   updatedAt?: string | null
+  createdAt?: string | null
   isStudioAdmin?: boolean | null
   referredByName?: string | null
   referredCount?: number | null
@@ -286,9 +289,7 @@ export function ClientsManager({
       ) : null}
 
       {view === 'loading' ? (
-        <SkeletonScreen label="Loading clients">
-          <ClientListSkeleton />
-        </SkeletonScreen>
+        <RoseLoader label="Loading clients" />
       ) : null}
       {view === 'error' ? (
         <FetchErrorState
@@ -318,6 +319,7 @@ export function ClientsManager({
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
                 {clientName}
               </Link>
+              <ClientBudBloom clientId={client.id} createdAt={client.createdAt} />
               {client.isStudioAdmin ? <span className="status-badge admin-client-badge">Admin</span> : null}
             </h2>
             <div className="client-contact">

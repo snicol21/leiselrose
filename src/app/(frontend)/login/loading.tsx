@@ -1,5 +1,5 @@
-import { LoginPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <LoginPageSkeleton />
+  return <RoseLoader label="Loading sign in" />
 }

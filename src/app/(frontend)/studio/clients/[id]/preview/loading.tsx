@@ -1,5 +1,5 @@
-import { MyNailsPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <MyNailsPageSkeleton />
+  return <RoseLoader label="Loading your sets" />
 }

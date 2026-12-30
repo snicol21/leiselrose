@@ -5,6 +5,7 @@ import { ActionIcon } from '@/components/ActionIcon'
 import { HeartButton } from '@/components/HeartButton'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
 import { ShareButton } from '@/components/ShareButton'
+import { TagSparkle } from '@/components/TagSparkle'
 import { formatDate } from '@/lib/analytics'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { nailTechniqueLabel } from '@/lib/constants'
@@ -67,6 +68,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
         />
       </div>
       <LookbookPhotos
+        flourishMain
         photos={set.photos}
         share={{
           title: set.title,
@@ -79,6 +81,7 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
         {lookbookSetTagLabels(set).map((tag, index) => (
           <span className="tag" key={`${tag}-${index}`}>
             {tag}
+            <TagSparkle label={tag} />
           </span>
         ))}
       </div>

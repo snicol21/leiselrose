@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { OtpRoseTrace, OtpSendVine } from '@/components/OtpRoseTrace'
 import { PhoneInput } from '@/components/PhoneInput'
 import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
 import { defaultPostLoginPath, safeInternalPath } from '@/lib/safe-path'
@@ -49,6 +50,7 @@ export function LoginForm() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
+  const [otpPlay, setOtpPlay] = useState(0)
   const [resendIn, setResendIn] = useState(0)
   const verifyLock = useRef(false)
   const otpFlight = useRef<OtpFlight | null>(null)
@@ -59,6 +61,8 @@ export function LoginForm() {
     if (!codeSent || pending) return
     const input = document.getElementById('code')
     input?.focus()
+    const frame = window.requestAnimationFrame(() => setOtpPlay((current) => current + 1))
+    return () => window.cancelAnimationFrame(frame)
   }, [codeSent, pending, error])
 
   useEffect(() => {
@@ -328,6 +332,7 @@ export function LoginForm() {
           <button className="btn btn-primary" type="submit" disabled={pending}>
             {pending ? 'Sending...' : channel === 'email' ? 'Email me a code' : 'Text me a code'}
           </button>
+          <OtpSendVine active={pending} />
         </form>
       ) : null}
 
@@ -356,6 +361,7 @@ export function LoginForm() {
                 value={code}
                 disabled={pending}
                 onChange={(event) => updateCode(event.target.value)}
+                onFocus={() => setOtpPlay((current) => current + 1)}
                 onPaste={(event) => {
                   const pasted = event.clipboardData.getData('text')
                   const next = pasted.replace(/\D/g, '').slice(0, 6)
@@ -371,6 +377,7 @@ export function LoginForm() {
                     className={`otp-cell${code[index] ? ' is-filled' : ''}${code.length === index ? ' is-active' : ''}`}
                   >
                     {code[index] || ''}
+                    <OtpRoseTrace playId={otpPlay} delay={index * 120} />
                   </span>
                 ))}
               </div>

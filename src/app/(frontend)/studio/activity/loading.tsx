@@ -1,5 +1,5 @@
-import { StudioActivityPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioActivityPageSkeleton />
+  return <RoseLoader label="Loading studio activity" />
 }

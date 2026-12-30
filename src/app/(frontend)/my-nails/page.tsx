@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { FavoritedSetsStrip } from '@/components/FavoritedSetsStrip'
 import { ReferralShareCard } from '@/components/ReferralShareCard'
+import { WelcomeBackStroke } from '@/components/WelcomeBackStroke'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
@@ -44,6 +45,7 @@ export default async function MyNailsPage() {
     <>
       <p className="kicker">Your Leisel Rose sets</p>
       <h1 className="page-title">Hi {greeting}</h1>
+      <WelcomeBackStroke />
       <p className="lede">
         {isStaff(user)
           ? 'Your own finished sets live here, even while you are signed in as studio staff. Share a set, or browse the lookbook for the next idea.'

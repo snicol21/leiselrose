@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type MouseEvent, type PointerEvent } from 'react'
+import { FavoriteRoseBloom } from './FavoriteRoseBloom'
 import { publicHeartCountLabel } from '@/lib/set-reaction-sort'
 
 type HeartButtonProps = {
@@ -40,6 +41,7 @@ export function HeartButton({
   const [heartCount, setHeartCount] = useState(count)
   const [busy, setBusy] = useState(false)
   const [pop, setPop] = useState(false)
+  const [bloomId, setBloomId] = useState(0)
   const countLabel = showZeroCount ? String(heartCount) : publicHeartCountLabel(heartCount)
 
   function stopCardNavigation(event: MouseEvent<HTMLButtonElement> | PointerEvent<HTMLButtonElement>) {
@@ -57,6 +59,7 @@ export function HeartButton({
     setLiked(nextLiked)
     setHeartCount(nextCount)
     setPop(true)
+    if (nextLiked) setBloomId((current) => current + 1)
     setBusy(true)
     onChange?.({ hearted: nextLiked, count: nextCount })
 
@@ -96,6 +99,7 @@ export function HeartButton({
       onClick={(event) => void toggle(event)}
       onPointerDown={stopCardNavigation}
     >
+      <FavoriteRoseBloom playId={bloomId} />
       <HeartIcon filled={liked} />
       {countLabel ? <span className="heart-count">{countLabel}</span> : null}
     </button>

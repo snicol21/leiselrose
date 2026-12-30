@@ -2,7 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { FooterSignOff } from '@/components/FooterSignOff'
 import { LeiselRoseLogo } from '@/components/Logo'
+import { isStudioPath } from '@/lib/rose-draw'
 
 export function SiteFooterClient({
   client,
@@ -23,6 +25,7 @@ export function SiteFooterClient({
             <LeiselRoseLogo size="nav" className="lr-logo-footer" />
           </Link>
           <p className="site-footer-tagline">Custom hand-painted nail sets by Leisel Rose.</p>
+          {isStudioPath(pathname) ? null : <FooterSignOff />}
         </div>
         <nav className="site-footer-nav" aria-label="Footer">
           <Link href="/" aria-current={pathname === '/' ? 'page' : undefined}>
@@ -34,14 +37,14 @@ export function SiteFooterClient({
           >
             Lookbook
           </Link>
-          <Link href="/about" aria-current={pathname === '/about' ? 'page' : undefined}>
-            About
-          </Link>
           {client || staff ? (
             <Link href="/my-nails" aria-current={pathname === '/my-nails' ? 'page' : undefined}>
               My nails
             </Link>
           ) : null}
+          <Link href="/about" aria-current={pathname === '/about' ? 'page' : undefined}>
+            About
+          </Link>
           {staff ? (
             <>
               <Link href="/studio" aria-current={pathname === '/studio' ? 'page' : undefined}>

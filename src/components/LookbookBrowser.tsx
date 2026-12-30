@@ -6,8 +6,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ColorPickerSheet } from './ColorPickerSheet'
 import { ColorSwatch } from './ColorSwatch'
 import { DisclosureChevron } from './DisclosureChevron'
+import { ChipSwoosh } from './ChipSwoosh'
 import { EmptyState } from './EmptyState'
-import { FetchErrorState, LookbookFiltersSkeleton, SetCardGridSkeleton, SkeletonScreen } from './Skeleton'
+import { FetchErrorState } from './Skeleton'
+import { RoseLoader } from './RoseLoader'
 import { SearchField } from './SearchField'
 import { SetCard } from './SetCard'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
@@ -149,10 +151,7 @@ export function LookbookBrowser({
 
   if (view === 'loading') {
     return (
-      <SkeletonScreen label="Loading lookbook sets">
-        <LookbookFiltersSkeleton />
-        <SetCardGridSkeleton />
-      </SkeletonScreen>
+      <RoseLoader label="Loading lookbook sets" />
     )
   }
 
@@ -233,6 +232,7 @@ export function LookbookBrowser({
               onClick={() => update({ ...viewFilters, sort: undefined })}
             >
               Newest
+              <ChipSwoosh active={!mostLoved} redrawKey={`newest-${mostLoved ? 'off' : 'on'}`} />
             </button>
             <button
               className={`chip${mostLoved ? ' is-active' : ''}`}
@@ -241,6 +241,7 @@ export function LookbookBrowser({
               onClick={() => update({ ...viewFilters, sort: 'loved' })}
             >
               Most loved
+              <ChipSwoosh active={mostLoved} redrawKey={`loved-${mostLoved ? 'on' : 'off'}`} />
             </button>
           </div>
         </div>
@@ -319,6 +320,7 @@ export function LookbookBrowser({
                   onClick={() => update({ ...viewFilters, tag: selected ? undefined : tag })}
                 >
                   {nailSetTagLabel(tag)}
+                  <ChipSwoosh active={selected} redrawKey={`${tag}-${selected ? 'on' : 'off'}`} />
                 </button>
               )
             })}
@@ -332,6 +334,7 @@ export function LookbookBrowser({
             onClick={() => update({ ...viewFilters, pick: pickActive ? undefined : '1' })}
           >
             Leisel&apos;s pick
+            <ChipSwoosh active={pickActive} redrawKey={`pick-${pickActive ? 'on' : 'off'}`} />
           </button>
         </div>
         <div className="filter-row lookbook-filter-selects">

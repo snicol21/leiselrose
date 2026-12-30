@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { LookbookBrowser } from '@/components/LookbookBrowser'
-import { LookbookBrowserSkeleton } from '@/components/RouteSkeletons'
+import { RoseVineDivider } from '@/components/RoseVineDivider'
+import { RoseLoader } from '@/components/RoseLoader'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPublicLookbook, lookbookColorTags } from '@/lib/queries'
@@ -35,8 +36,9 @@ export default async function LookbookPage() {
     <div className="lookbook-page">
       <p className="kicker">Public lookbook</p>
       <h1 className="page-title">Finished sets</h1>
+      <RoseVineDivider />
       <p className="lede">Search by shape, length, technique, color, or vibe. Client names stay private.</p>
-      <Suspense fallback={<LookbookBrowserSkeleton />}>
+      <Suspense fallback={<RoseLoader label="Loading lookbook sets" />}>
         <LookbookBrowser sets={sets} colorTags={tags} canEdit={isStaff(user)} loaded />
       </Suspense>
     </div>
