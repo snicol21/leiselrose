@@ -13,6 +13,7 @@ export function CardPhotoActions({
   setId,
   hearted,
   heartCount,
+  onHeartChange,
 }: {
   title: string
   sharePath?: string
@@ -21,6 +22,7 @@ export function CardPhotoActions({
   setId?: string | number
   hearted?: boolean
   heartCount?: number
+  onHeartChange?: (next: { hearted: boolean; count: number }) => void
 }) {
   if (!sharePath && !editHref && setId == null) return null
 
@@ -41,6 +43,7 @@ export function CardPhotoActions({
           title={title}
           hearted={Boolean(hearted)}
           count={heartCount || 0}
+          onChange={onHeartChange}
         />
       ) : null}
       {sharePath ? (

@@ -28,7 +28,7 @@ describe('iOS PWA video tile paint', () => {
   it('promotes list cards that can hold video thumbs onto their own tiles', () => {
     const block = phonePwaBlock(css)
     expect(block).toContain(
-      '.panel.set-row,\n  .timeline-card,\n  .panel.client-card,\n  .favorited-set-card {\n    transform: translate3d(0, 0, 0);\n    backface-visibility: hidden;\n  }',
+      '.panel.set-row,\n  .timeline-card,\n  .panel.client-card {\n    transform: translate3d(0, 0, 0);\n    backface-visibility: hidden;\n  }',
     )
     expect(block).toContain('.studio-nav {\n    position: fixed;')
     expect(block).toContain('transform: none;')

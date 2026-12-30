@@ -6,6 +6,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 const ROOT = path.resolve(__dirname, '../..')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 const HOME_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/(home)/page.tsx'), 'utf8')
+const FAVORITES = readFileSync(path.join(ROOT, 'src/components/FavoritedSetsStrip.tsx'), 'utf8')
+const PICK_STRIP = readFileSync(path.join(ROOT, 'src/components/PickStrip.tsx'), 'utf8')
+const MY_NAILS = readFileSync(path.join(ROOT, 'src/app/(frontend)/my-nails/page.tsx'), 'utf8')
 const VIEWPORT = { width: 390, height: 844 } as const
 
 async function launchBrowser(): Promise<Browser> {
@@ -35,7 +38,7 @@ async function launchBrowser(): Promise<Browser> {
 function railCards(prefix: string) {
   return Array.from({ length: 4 }, (_, index) => {
     const n = index + 1
-    return `<article class="card" data-card="${prefix}-${n}"><div class="card-body"><h3>${prefix} ${n}</h3></div></article>`
+    return `<article class="card" data-card="${prefix}-${n}"><div class="card-media"><a class="photo-open" href="#"><span class="card-photo" data-photo="${prefix}-${n}"></span></a></div><div class="card-body"><h3>${prefix} ${n}</h3></div></article>`
   }).join('')
 }
 
@@ -63,6 +66,12 @@ function railHtml() {
             </div>
             <div class="pick-strip" id="picks-rail">${railCards('picks')}</div>
           </section>
+          <section class="section">
+            <div class="section-head">
+              <h2 id="favorites-heading">Favorited sets</h2>
+            </div>
+            <div class="pick-strip" id="favorites-rail">${railCards('favorites')}</div>
+          </section>
         </main>
       </div>
     </div>
@@ -72,20 +81,40 @@ function railHtml() {
 
 describe('homepage pick-strip full bleed', () => {
   it('extends mobile rails to the viewport with matching gutter padding and free momentum scroll', () => {
-    expect(HOME_PAGE.match(/className="pick-strip"/g)?.length).toBe(3)
+    expect(HOME_PAGE.match(/<PickStrip>/g)?.length).toBe(3)
+    expect(PICK_STRIP).toContain('className="pick-strip"')
+    expect(FAVORITES).toContain("from './PickStrip'")
+    expect(FAVORITES).toContain("from './SetCard'")
+    expect(FAVORITES).toContain('<PickStrip>')
+    expect(FAVORITES).toContain('<SetCard')
+    expect(FAVORITES).toContain('href={`/lookbook/${set.id}`}')
+    expect(FAVORITES).toContain('sharePath={`/sets/${set.id}`}')
+    expect(FAVORITES).toContain('eager={index < 2}')
+    expect(FAVORITES).toContain('if (!favorites.length) return null')
+    expect(FAVORITES).not.toContain('favorited-sets-strip')
+    expect(FAVORITES).not.toContain('favorited-set-card')
+    expect(FAVORITES).not.toContain('favorited-set-photo')
+    expect(MY_NAILS).toContain('<FavoritedSetsStrip sets={favoritedSets} canEdit={isStaff(user)} />')
+    expect(MY_NAILS).toContain("import '@/components/section-head.css'")
     expect(GLOBALS).not.toContain('scroll-snap-type: x mandatory;')
     expect(GLOBALS).not.toContain('scroll-snap-stop: always')
     expect(GLOBALS).toContain('-webkit-overflow-scrolling: touch;')
     expect(GLOBALS).toContain('overscroll-behavior-x: contain;')
     expect(GLOBALS).toContain('touch-action: pan-x pan-y;')
-    expect(GLOBALS).toContain('  .pick-strip,\n  .favorited-sets-strip {')
+    expect(GLOBALS).toContain('@media (max-width: 639px) {\n  .pick-strip {')
+    expect(GLOBALS).not.toContain('.favorited-sets-strip')
+    expect(GLOBALS).not.toContain('.favorited-set-card')
+    expect(GLOBALS).not.toContain('.favorited-set-photo')
     expect(GLOBALS).toContain('width: calc(100% + (var(--gutter) * 2));')
     expect(GLOBALS).toContain('margin-inline: calc(var(--gutter) * -1);')
     expect(GLOBALS).toContain('padding-inline: var(--gutter);')
     expect(GLOBALS).toContain('scroll-padding-inline-start: var(--gutter);')
     expect(GLOBALS).toContain('scroll-padding-inline-end: var(--gutter);')
+    expect(GLOBALS).toContain('border-radius: var(--radius) var(--radius) 0 0;')
     expect(GLOBALS.includes('\u2014')).toBe(false)
     expect(HOME_PAGE.includes('\u2014')).toBe(false)
+    expect(FAVORITES.includes('\u2014')).toBe(false)
+    expect(PICK_STRIP.includes('\u2014')).toBe(false)
   })
 })
 
@@ -152,7 +181,11 @@ describe('homepage pick-strip mobile layout', () => {
       return {
         viewportWidth: window.innerWidth,
         documentScrollWidth: document.documentElement.scrollWidth,
-        rails: [measure('spotlight-rail', 'spotlight-heading'), measure('picks-rail', 'picks-heading')],
+        rails: [
+          measure('spotlight-rail', 'spotlight-heading'),
+          measure('picks-rail', 'picks-heading'),
+          measure('favorites-rail', 'favorites-heading'),
+        ],
       }
     })
 
@@ -180,6 +213,54 @@ describe('homepage pick-strip mobile layout', () => {
     await page.close()
   })
 
+  it('rounds every card photo on the first card and later cards', async () => {
+    const page = await browser.newPage({ viewport: VIEWPORT })
+    await page.setContent(railHtml(), { waitUntil: 'load' })
+
+    const report = await page.evaluate(() => {
+      const radius = getComputedStyle(document.documentElement).getPropertyValue('--radius').trim()
+      return ['spotlight-rail', 'picks-rail', 'favorites-rail'].map((railId) => {
+        const rail = document.getElementById(railId)
+        if (!rail) throw new Error(`Missing ${railId}`)
+        const cards = [...rail.querySelectorAll<HTMLElement>('[data-card]')]
+        return {
+          railId,
+          radius,
+          cards: cards.map((card) => {
+            const photo = card.querySelector<HTMLElement>('.photo-open')
+            const media = card.querySelector<HTMLElement>('.card-photo')
+            if (!photo || !media) throw new Error(`Missing photo on ${railId}`)
+            const photoStyle = getComputedStyle(photo)
+            const mediaStyle = getComputedStyle(media)
+            const cardStyle = getComputedStyle(card)
+            return {
+              cardRadius: cardStyle.borderRadius,
+              cardOverflow: cardStyle.overflow,
+              photoTopLeft: photoStyle.borderTopLeftRadius,
+              photoTopRight: photoStyle.borderTopRightRadius,
+              mediaTopLeft: mediaStyle.borderTopLeftRadius,
+              mediaTopRight: mediaStyle.borderTopRightRadius,
+            }
+          }),
+        }
+      })
+    })
+
+    for (const rail of report) {
+      expect(rail.cards.length, `${rail.railId} card count`).toBe(4)
+      for (const [index, card] of rail.cards.entries()) {
+        expect(card.cardOverflow, `${rail.railId} card ${index + 1} overflow`).toBe('hidden')
+        expect(card.cardRadius, `${rail.railId} card ${index + 1} radius`).toBe(rail.radius)
+        expect(card.photoTopLeft, `${rail.railId} card ${index + 1} photo top left`).toBe(rail.radius)
+        expect(card.photoTopRight, `${rail.railId} card ${index + 1} photo top right`).toBe(rail.radius)
+        expect(card.mediaTopLeft, `${rail.railId} card ${index + 1} media top left`).toBe(rail.radius)
+        expect(card.mediaTopRight, `${rail.railId} card ${index + 1} media top right`).toBe(rail.radius)
+      }
+    }
+
+    await page.close()
+  })
+
   it('lets a mid-rail flick rest freely and keeps the last card inside the right gutter', async () => {
     const page = await browser.newPage({ viewport: VIEWPORT })
     await page.setContent(railHtml(), { waitUntil: 'load' })
@@ -187,6 +268,7 @@ describe('homepage pick-strip mobile layout', () => {
     const rails = [
       { railId: 'spotlight-rail', headingId: 'spotlight-heading', midCard: 'spotlight-2' },
       { railId: 'picks-rail', headingId: 'picks-heading', midCard: 'picks-3' },
+      { railId: 'favorites-rail', headingId: 'favorites-heading', midCard: 'favorites-2' },
     ] as const
 
     for (const rail of rails) {

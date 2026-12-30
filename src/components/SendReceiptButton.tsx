@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { ActionIcon } from './ActionIcon'
 import { useToast } from './ToastProvider'
 import { readStudioJson, studioHttpErrorMessage, studioNetworkErrorMessage } from '@/lib/studio-http'
 import {
@@ -23,7 +24,11 @@ export function SendReceiptButton({
   const [error, setError] = useState('')
 
   if (state.blockReason) {
-    return <p className="meta">{state.blockReason}</p>
+    return (
+      <div className="studio-set-receipt">
+        <p className="meta">{state.blockReason}</p>
+      </div>
+    )
   }
 
   async function sendReceipt() {
@@ -56,8 +61,9 @@ export function SendReceiptButton({
   }
 
   return (
-    <>
+    <div className="studio-set-receipt">
       <button className="btn btn-ghost" type="button" disabled={pending} onClick={() => void sendReceipt()}>
+        <ActionIcon name="send" />
         {pending ? 'Sending...' : receiptSmsButtonLabel(previouslySent)}
       </button>
       {message ? (
@@ -70,6 +76,6 @@ export function SendReceiptButton({
           {error}
         </p>
       ) : null}
-    </>
+    </div>
   )
 }

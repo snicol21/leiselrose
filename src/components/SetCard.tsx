@@ -18,6 +18,7 @@ export function SetCard({
   sharePath,
   headingLevel = 3,
   eager = false,
+  onHeartChange,
 }: {
   set: PublicLookbookSet
   href?: string
@@ -25,6 +26,7 @@ export function SetCard({
   sharePath?: string
   headingLevel?: 2 | 3
   eager?: boolean
+  onHeartChange?: (next: { hearted: boolean; count: number }) => void
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const photo = set.photos[0]
@@ -78,6 +80,7 @@ export function SetCard({
           setId={set.id}
           hearted={Boolean(set.hearted)}
           heartCount={set.heartCount || 0}
+          onHeartChange={onHeartChange}
         />
       </div>
       <div className="card-body">

@@ -206,6 +206,7 @@ describe('Studio Venmo QR', () => {
     expect(setDetail).toContain('VenmoQrButton')
     expect(clientHistory).toContain('VenmoQrButton')
     expect(qrButton).toContain('Venmo QR')
+    expect(qrButton).toContain('ActionIcon name="qr"')
     expect(qrSheet).toContain('venmoSetPayUrl')
     expect(qrSheet).toContain("import('qrcode')")
     expect(qrSheet).not.toContain('chart.googleapis.com')

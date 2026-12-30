@@ -1,7 +1,7 @@
 export function ActionIcon({
   name,
 }: {
-  name: 'edit' | 'share' | 'preview' | 'back' | 'history' | 'log' | 'menu' | 'close'
+  name: 'edit' | 'share' | 'preview' | 'back' | 'history' | 'log' | 'menu' | 'close' | 'send' | 'qr'
 }) {
   const path =
     name === 'edit'
@@ -18,7 +18,11 @@ export function ActionIcon({
                 ? 'M5 7h14M5 12h14M5 17h14'
                 : name === 'close'
                   ? 'M6 6l12 12M18 6 6 18'
-                  : 'M12 5v14M5 12h14'
+                  : name === 'send'
+                    ? 'M4 12 20 4l-3.2 16-5.3-6.2L4 12Zm7.5 1.8L20 4'
+                    : name === 'qr'
+                      ? 'M5 5h6v6H5V5Zm8 0h6v6h-6V5ZM5 13h6v6H5v-6Zm9 1h2v2h-2v-2Zm3 0h2v5h-2v-5Zm-3 3h2v2h-2v-2Z'
+                      : 'M12 5v14M5 12h14'
 
   const size = name === 'menu' || name === 'close' ? 20 : 16
 

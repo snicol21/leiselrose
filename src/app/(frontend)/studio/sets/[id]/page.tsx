@@ -48,15 +48,19 @@ export default async function EditSetPage({ params }: { params: Promise<{ id: st
     <>
       <h1 className="page-title">Edit {record.title}</h1>
       <p className="lede">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
-      <div className="hero-actions">
-        {record.clientId ? (
-          <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
-            <ActionIcon name="history" />
-            Client history
-          </Link>
-        ) : null}
-        <VenmoQrButton title={record.title} amountCents={record.priceCents} />
+      <div className="studio-set-actions">
         <SendReceiptButton setId={record.id} state={receiptSms} />
+        {record.clientId || record.priceCents > 0 ? (
+          <div className="studio-set-actions-row">
+            {record.clientId ? (
+              <Link className="btn btn-ghost" href={`/studio/clients/${record.clientId}`}>
+                <ActionIcon name="history" />
+                Client history
+              </Link>
+            ) : null}
+            <VenmoQrButton title={record.title} amountCents={record.priceCents} />
+          </div>
+        ) : null}
       </div>
       <EditSetForm key={editorKey} set={record} clients={clients} />
       <StudioHeartSummary summary={heartSummary} />

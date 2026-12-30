@@ -14,12 +14,13 @@ const PUBLIC_UX = read('src/components/public-ux.css')
 const PHOTO_VIEWER = read('src/components/PhotoViewer.tsx')
 const HOME = read('src/app/(frontend)/(home)/page.tsx')
 const FAVORITES = read('src/components/FavoritedSetsStrip.tsx')
+const PICK_STRIP = read('src/components/PickStrip.tsx')
 const LOOKBOOK_PHOTOS = read('src/components/LookbookPhotos.tsx')
 const CLIENTS = read('src/components/ClientsManager.tsx')
 
 describe('horizontal set rail momentum', () => {
   it('lets multi-card set rails glide with native touch scrolling', () => {
-    expect(GLOBALS).toContain('.pick-strip,\n.history-thumbs,\n.favorited-sets-strip,\n.client-set-thumbs {')
+    expect(GLOBALS).toContain('.pick-strip,\n.history-thumbs,\n.client-set-thumbs {')
     expect(GLOBALS).toContain('-webkit-overflow-scrolling: touch;')
     expect(GLOBALS).toContain('overscroll-behavior-x: contain;')
     expect(GLOBALS).toContain('touch-action: pan-x pan-y;')
@@ -35,8 +36,12 @@ describe('horizontal set rail momentum', () => {
   })
 
   it('keeps the audited set rails on native overflow instead of custom drag handlers', () => {
-    expect(HOME.match(/className="pick-strip"/g)?.length).toBe(3)
-    expect(FAVORITES).toContain('className="favorited-sets-strip"')
+    expect(HOME.match(/<PickStrip>/g)?.length).toBe(3)
+    expect(PICK_STRIP).toContain('className="pick-strip"')
+    expect(FAVORITES).toContain('<PickStrip>')
+    expect(FAVORITES).toContain('<SetCard')
+    expect(FAVORITES).not.toContain('favorited-sets-strip')
+    expect(FAVORITES).not.toContain('favorited-set-card')
     expect(LOOKBOOK_PHOTOS).toContain("'history-thumbs card-media'")
     expect(CLIENTS).toContain('className="client-set-thumbs"')
     expect(HOME).not.toContain('onTouchMove')

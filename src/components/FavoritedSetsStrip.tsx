@@ -1,59 +1,42 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
-import { HeartButton } from './HeartButton'
-import { SetMedia } from './SetMedia'
+import { PickStrip } from './PickStrip'
+import { SetCard } from './SetCard'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
-export function FavoritedSetsStrip({ sets }: { sets: PublicLookbookSet[] }) {
+export function FavoritedSetsStrip({
+  sets,
+  canEdit = false,
+}: {
+  sets: PublicLookbookSet[]
+  canEdit?: boolean
+}) {
   const [favorites, setFavorites] = useState(sets)
   if (!favorites.length) return null
 
   return (
-    <section className="section favorited-sets">
+    <section className="section">
       <div className="section-head">
         <h2>Favorited sets</h2>
       </div>
-      <div className="favorited-sets-strip">
-        {favorites.map((set) => (
-          <article className="favorited-set-card" key={set.id}>
-            <div className="favorited-set-media">
-              <Link className="favorited-set-link" href={`/lookbook/${set.id}`}>
-                {set.photos[0] ? (
-                  <SetMedia
-                    media={set.photos[0]}
-                    className="favorited-set-photo"
-                    alt={set.photos[0].alt}
-                    display="thumb"
-                    playback="auto"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="favorited-set-photo" />
-                )}
-              </Link>
-              <div className="card-photo-actions">
-                <HeartButton
-                  className="card-action"
-                  setId={set.id}
-                  title={set.title}
-                  hearted
-                  count={set.heartCount || 1}
-                  onChange={(next) => {
-                    if (!next.hearted) {
-                      setFavorites((current) => current.filter((item) => item.id !== set.id))
-                    }
-                  }}
-                />
-              </div>
-            </div>
-            <Link className="favorited-set-link" href={`/lookbook/${set.id}`}>
-              <span>{set.title}</span>
-            </Link>
-          </article>
+      <PickStrip>
+        {favorites.map((set, index) => (
+          <SetCard
+            key={set.id}
+            set={set}
+            href={`/lookbook/${set.id}`}
+            editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
+            sharePath={`/sets/${set.id}`}
+            eager={index < 2}
+            onHeartChange={(next) => {
+              if (!next.hearted) {
+                setFavorites((current) => current.filter((item) => item.id !== set.id))
+              }
+            }}
+          />
         ))}
-      </div>
+      </PickStrip>
     </section>
   )
 }
