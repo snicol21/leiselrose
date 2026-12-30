@@ -164,7 +164,7 @@ function MyNailsTimelineCardSkeleton({
 
 export function MyNailsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading your sets" className="skeleton-page my-nails-page-skeleton">
+    <SkeletonScreen label="Loading your sets" className="skeleton-page">
       <div>
         <header className="page-heading">
           <p className="kicker skeleton-copy">Your Leisel Rose sets</p>
