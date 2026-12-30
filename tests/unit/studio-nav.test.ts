@@ -30,7 +30,13 @@ describe('studio nav links', () => {
       'Clients',
       'Appts',
     ])
-    expect(STUDIO_MOBILE_MORE_LINKS.map((link) => link.label)).toEqual(['Activity', 'Admins', 'SMS'])
+    expect(STUDIO_MOBILE_MORE_LINKS.map((link) => link.label)).toEqual([
+      'Activity',
+      'Admins',
+      'SMS',
+      'Earnings',
+    ])
+    expect(STUDIO_MOBILE_MORE_LINKS.find((link) => link.label === 'Earnings')?.href).toBe('/studio/earnings')
     expect(STUDIO_MOBILE_ACCOUNT_LINKS.map((link) => link.label)).toEqual(['My nails'])
   })
 
@@ -53,10 +59,11 @@ describe('studio nav active routes', () => {
     expect(isStudioNavLinkActive('/studio/clients/4', '/studio/clients')).toBe(true)
   })
 
-  it('treats Activity, Admins, and SMS as More destinations', () => {
+  it('treats Activity, Admins, SMS, and Earnings as More destinations', () => {
     expect(isStudioMorePath('/studio/activity')).toBe(true)
     expect(isStudioMorePath('/studio/admins')).toBe(true)
     expect(isStudioMorePath('/studio/sms')).toBe(true)
+    expect(isStudioMorePath('/studio/earnings')).toBe(true)
     expect(isStudioMorePath('/studio')).toBe(false)
     expect(isStudioMorePath('/studio/sets')).toBe(false)
     expect(isStudioMorePath('/studio/clients')).toBe(false)
