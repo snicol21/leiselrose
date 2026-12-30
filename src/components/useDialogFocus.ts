@@ -47,7 +47,7 @@ export function useDialogFocus(
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      previous?.focus()
+      previous?.focus({ preventScroll: true })
     }
   }, [active, containerRef, focusRef])
 }

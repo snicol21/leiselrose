@@ -32,7 +32,7 @@ describe('overlay scroll lock', () => {
       },
     }
     const scrollTo = vi.fn()
-    vi.stubGlobal('window', { scrollY: 240, scrollTo })
+    vi.stubGlobal('window', { scrollY: 240, scrollTo, location: { pathname: '/lookbook' } })
     vi.stubGlobal('document', {
       documentElement: html,
       body,
@@ -51,4 +51,44 @@ describe('overlay scroll lock', () => {
     expect(body.style.position).toBe('')
     expect(scrollTo).toHaveBeenCalledWith(0, 240)
   })
+
+  it('does not restore the locked offset after navigation', () => {
+    const classes = new Set<string>()
+    const html = {
+      classList: {
+        add: (name: string) => classes.add(name),
+        remove: (name: string) => classes.delete(name),
+        contains: (name: string) => classes.has(name),
+      },
+      style: {
+        overflow: '',
+        setProperty: () => undefined,
+      },
+      scrollTop: 240,
+    }
+    const body = {
+      style: {
+        overflow: '',
+        position: '',
+        top: '',
+        left: '',
+        right: '',
+        width: '',
+      },
+    }
+    const scrollTo = vi.fn()
+    const location = { pathname: '/lookbook' }
+    vi.stubGlobal('window', { scrollY: 240, scrollTo, location })
+    vi.stubGlobal('document', {
+      documentElement: html,
+      body,
+    })
+
+    const unlock = lockOverlayScroll()
+    location.pathname = '/studio'
+    unlock()
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 240)
+  })
 })
+

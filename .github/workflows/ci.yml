@@ -50,12 +50,13 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm seed:admins
       - run: pnpm seed:demo
+      - run: ALLOW_TEST_SEED=true pnpm seed:integration
       - run: pnpm build
       - name: Bundle size budget
         run: pnpm check:bundle
       - name: Unit and integration tests
         run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm start &
       - run: |
           for i in $(seq 1 60); do
@@ -66,8 +67,38 @@ jobs:
           done
           echo "Server did not start"
           exit 1
-      - run: pnpm test:e2e
       - name: Test login stays closed without flags
         run: |
           code=$(curl -s -o /tmp/test-login.json -w '%{http_code}' -X POST http://localhost:3000/api/test/login -H 'content-type: application/json' -d '{"as":"staff"}')
           test "$code" = "404"
+      - name: Restart with test login for the nav scroll check
+        run: |
+          pkill -f "next start" || true
+          sleep 2
+      - run: pnpm start &
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+          SMS_DRY_RUN: "true"
+          EMAIL_DRY_RUN: "true"
+      - run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server did not start"
+          exit 1
+      - run: pnpm verify:login
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+      - run: pnpm test:e2e
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+      - run: pnpm verify:nav-scroll
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"

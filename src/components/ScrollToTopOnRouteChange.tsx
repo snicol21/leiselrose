@@ -52,7 +52,7 @@ export function ScrollToTopOnRouteChange() {
       const key = currentRouteKey()
       if (committedKey.current && key !== committedKey.current) return
       const top = getActiveScrollTop()
-      if (navigatingRef.current && top === 0 && readRouteScroll(key) > 0) return
+      if (top === 0 && lastKnownTop.current > 40 && readRouteScroll(key) > 0) return
       lastKnownTop.current = top
       rememberRouteScroll(key, top)
     }
@@ -137,7 +137,11 @@ export function ScrollToTopOnRouteChange() {
       if (cancelled) return
       const target = forceNavTop ? 0 : readRouteScroll(destinationKey)
       const reachable = reachableScrollTop(target)
-      if (target > 0 && (reachable + 2 < target || getActiveScrollTop() + 2 < reachable)) {
+      if ((forceNavTop || target <= 0) && getActiveScrollTop() > 2) {
+        applyingRef.current = true
+        resetScrollToTop({ nudge: false })
+        applyingRef.current = false
+      } else if (target > 0 && (reachable + 2 < target || getActiveScrollTop() + 2 < reachable)) {
         applyingRef.current = true
         restoreRouteScroll(target, { nudge: false })
         applyingRef.current = false

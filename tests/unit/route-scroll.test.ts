@@ -377,15 +377,33 @@ describe('primary nav scroll restoration', () => {
     }
   }
 
-  it('keeps a saved destination offset for a top-nav or Studio-nav click', () => {
+  it('starts a top-nav or Studio-nav destination at the top even when a saved offset exists', () => {
     stubNavWindow({ pathname: '/' })
     rememberRouteScroll('/lookbook', 860)
     const event = clickEvent()
 
-    expect(handlePrimaryNavClick(event, '/lookbook')).toBe('navigate')
+    expect(handlePrimaryNavClick(event, '/lookbook')).toBe('navigate-top')
+    expect(peekNavScrollToTopKey()).toBe('/lookbook')
+    expect(consumeNavScrollToTop('/lookbook')).toBe(true)
+  })
+
+  it('starts a hamburger drawer destination at the top', () => {
+    stubNavWindow({ pathname: '/lookbook' })
+    rememberRouteScroll('/studio', 540)
+    const event = clickEvent()
+
+    expect(handlePrimaryNavClick(event, '/studio')).toBe('navigate-top')
+    expect(peekNavScrollToTopKey()).toBe('/studio')
+    expect(consumeNavScrollToTop('/studio')).toBe(true)
+  })
+
+  it('does not treat a hash nav link as tap-to-top on the same path', () => {
+    stubNavWindow({ pathname: '/legal', scrollY: 420 })
+    const event = clickEvent()
+
+    expect(handlePrimaryNavClick(event, '/legal#privacy')).toBe('navigate-top')
+    expect(event.preventDefault).not.toHaveBeenCalled()
     expect(peekNavScrollToTopKey()).toBeNull()
-    expect(readRouteScroll('/lookbook')).toBe(860)
-    expect(consumeNavScrollToTop('/lookbook')).toBe(false)
   })
 
   it('keeps Back and Forward restoration when no nav click signaled a top reset', () => {
@@ -466,14 +484,20 @@ describe('primary nav scroll restoration', () => {
   it('wires top-nav and Studio-nav links to the shared nav scroll handler', () => {
     const header = readFileSync(path.join(ROOT, 'src/components/SiteHeaderClient.tsx'), 'utf8')
     const studioNav = readFileSync(path.join(ROOT, 'src/components/StudioNav.tsx'), 'utf8')
-    expect(header).toContain('handlePrimaryNavClick')
-    expect(header).toContain("onPrimaryNavClick(event, '/')")
-    expect(header).toContain("onPrimaryNavClick(event, '/lookbook')")
-    expect(header).toContain("onPrimaryNavClick(event, '/my-nails')")
-    expect(header).toContain("onPrimaryNavClick(event, '/studio')")
-    expect(studioNav).toContain('handlePrimaryNavClick(event, link.href)')
+    const footer = readFileSync(path.join(ROOT, 'src/components/SiteFooterClient.tsx'), 'utf8')
+    const navLink = readFileSync(path.join(ROOT, 'src/components/NavLink.tsx'), 'utf8')
+    expect(navLink).toContain('handlePrimaryNavClick')
+    expect(header).toContain("from './NavLink'")
+    expect(header).toContain('href="/studio"')
+    expect(header).toContain('id="site-menu"')
+    expect(header).not.toContain("from 'next/link'")
+    expect(studioNav).toContain("from '@/components/NavLink'")
     expect(studioNav).toContain('STUDIO_NAV_LINKS')
     expect(studioNav).toContain('STUDIO_MOBILE_PRIMARY_LINKS')
+    expect(studioNav).toContain('STUDIO_MOBILE_MORE_LINKS')
+    expect(studioNav).not.toContain("from 'next/link'")
+    expect(footer).toContain("from '@/components/NavLink'")
+    expect(footer).not.toContain("from 'next/link'")
   })
 
   it('does not treat a later Back visit as a pending nav top reset', () => {

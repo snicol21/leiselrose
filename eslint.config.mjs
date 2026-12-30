@@ -16,6 +16,7 @@ const eslintConfig = [
     rules: {
       'leiselrose/no-comments': 'error',
       'leiselrose/no-default-export': 'error',
+      'leiselrose/nav-region-links': 'error',
       '@typescript-eslint/ban-ts-comment': [
         'error',
         {

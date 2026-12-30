@@ -93,6 +93,7 @@ export function startScrollTileNudge(): ScrollTileNudgeHandle {
   const restoreOrigin = () => {
     if (restored) return
     restored = true
+    if (Math.abs(surface.scrollTop - nudgedTop) > 1) return
     scrollSurfaceTo(surface, originTop, originLeft)
   }
 

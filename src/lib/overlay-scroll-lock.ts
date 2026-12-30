@@ -1,3 +1,4 @@
+import { peekNavScrollToTopKey } from '@/lib/route-scroll'
 import { freezeSafeAreaInsetBottom, publishSafeAreaInsetBottom } from '@/lib/safe-area-insets'
 
 const LOCK_CLASS = 'is-overlay-open'
@@ -11,6 +12,7 @@ type SavedLock = {
   bodyRight: string
   bodyWidth: string
   scrollY: number
+  pathname: string
 }
 
 let lockCount = 0
@@ -33,6 +35,7 @@ export function lockOverlayScroll(): () => void {
       bodyRight: body.style.right,
       bodyWidth: body.style.width,
       scrollY,
+      pathname: window.location?.pathname || '',
     }
 
     freezeSafeAreaInsetBottom()
@@ -59,8 +62,13 @@ export function lockOverlayScroll(): () => void {
     body.style.right = saved.bodyRight
     body.style.width = saved.bodyWidth
     const restoreY = saved.scrollY
+    const lockedPathname = saved.pathname
     saved = null
-    window.scrollTo(0, restoreY)
+    if ((window.location?.pathname || '') !== lockedPathname || peekNavScrollToTopKey()) {
+      window.scrollTo(0, 0)
+    } else {
+      window.scrollTo(0, restoreY)
+    }
 
     publishSafeAreaInsetBottom()
     if (typeof window.requestAnimationFrame === 'function') {
