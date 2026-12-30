@@ -142,7 +142,7 @@ test.describe('PWA route toggling and cache rules', () => {
     expect(sw.headers()['content-type'] || '').toMatch(/javascript/)
     expect(sw.headers()['cache-control'] || '').toMatch(/no-store|no-cache/)
     const swBody = await sw.text()
-    expect(swBody).toContain('leiselrose-pwa-v1')
+    expect(swBody).toContain('leiselrose-pwa-v2')
     expect(swBody).toContain('if (isRangeRequest(request)) return')
 
     const lookbookApi = await request.get('/api/public/lookbook')

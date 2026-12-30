@@ -1,49 +1,79 @@
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
-const publicDir = path.resolve(dirname, '../public')
+const rootDir = path.resolve(dirname, '..')
+const publicDir = path.join(rootDir, 'public')
 const splashDir = path.join(publicDir, 'splash')
+const launchMark = JSON.parse(await readFile(path.join(rootDir, 'src/lib/launch-rose.json'), 'utf8'))
 const BG = { r: 11, g: 10, b: 12, alpha: 1 }
 
 const SCREENS = [
-  { pixelWidth: 1320, pixelHeight: 2868, file: 'apple-splash-1320x2868.png' },
-  { pixelWidth: 1290, pixelHeight: 2796, file: 'apple-splash-1290x2796.png' },
-  { pixelWidth: 1284, pixelHeight: 2778, file: 'apple-splash-1284x2778.png' },
-  { pixelWidth: 1260, pixelHeight: 2736, file: 'apple-splash-1260x2736.png' },
-  { pixelWidth: 1242, pixelHeight: 2688, file: 'apple-splash-1242x2688.png' },
-  { pixelWidth: 828, pixelHeight: 1792, file: 'apple-splash-828x1792.png' },
-  { pixelWidth: 1206, pixelHeight: 2622, file: 'apple-splash-1206x2622.png' },
-  { pixelWidth: 1179, pixelHeight: 2556, file: 'apple-splash-1179x2556.png' },
-  { pixelWidth: 1170, pixelHeight: 2532, file: 'apple-splash-1170x2532.png' },
-  { pixelWidth: 1125, pixelHeight: 2436, file: 'apple-splash-1125x2436.png' },
-  { pixelWidth: 750, pixelHeight: 1334, file: 'apple-splash-750x1334.png' },
+  { cssWidth: 440, cssHeight: 956, pixelRatio: 3, pixelWidth: 1320, pixelHeight: 2868 },
+  { cssWidth: 430, cssHeight: 932, pixelRatio: 3, pixelWidth: 1290, pixelHeight: 2796 },
+  { cssWidth: 428, cssHeight: 926, pixelRatio: 3, pixelWidth: 1284, pixelHeight: 2778 },
+  { cssWidth: 420, cssHeight: 912, pixelRatio: 3, pixelWidth: 1260, pixelHeight: 2736 },
+  { cssWidth: 414, cssHeight: 896, pixelRatio: 3, pixelWidth: 1242, pixelHeight: 2688 },
+  { cssWidth: 414, cssHeight: 896, pixelRatio: 2, pixelWidth: 828, pixelHeight: 1792 },
+  { cssWidth: 414, cssHeight: 736, pixelRatio: 3, pixelWidth: 1242, pixelHeight: 2208 },
+  { cssWidth: 402, cssHeight: 874, pixelRatio: 3, pixelWidth: 1206, pixelHeight: 2622 },
+  { cssWidth: 393, cssHeight: 852, pixelRatio: 3, pixelWidth: 1179, pixelHeight: 2556 },
+  { cssWidth: 390, cssHeight: 844, pixelRatio: 3, pixelWidth: 1170, pixelHeight: 2532 },
+  { cssWidth: 375, cssHeight: 812, pixelRatio: 3, pixelWidth: 1125, pixelHeight: 2436 },
+  { cssWidth: 375, cssHeight: 667, pixelRatio: 2, pixelWidth: 750, pixelHeight: 1334 },
+  { cssWidth: 360, cssHeight: 780, pixelRatio: 3, pixelWidth: 1080, pixelHeight: 2340 },
 ]
+
+function launchMarkSvg(pixelWidth, pixelHeight) {
+  const paths = launchMark.firstFrame
+    .map(
+      (entry) =>
+        `<path d="${entry.d}" fill="none" stroke="${launchMark.stroke}" stroke-width="${launchMark.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    )
+    .join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelWidth}" height="${pixelHeight}" viewBox="${launchMark.viewBox}">${paths}</svg>`
+}
 
 await mkdir(splashDir, { recursive: true })
 
-for (const screen of SCREENS) {
+async function writeSplash(pixelWidth, pixelHeight, pixelRatio) {
+  const file = `apple-splash-${pixelWidth}x${pixelHeight}.png`
+  const markWidth = Math.round(launchMark.cssWidth * pixelRatio)
+  const markHeight = Math.round(launchMark.cssHeight * pixelRatio)
+  const mark = await sharp(Buffer.from(launchMarkSvg(markWidth, markHeight)))
+    .resize(markWidth, markHeight)
+    .png()
+    .toBuffer()
   const png = await sharp({
     create: {
-      width: screen.pixelWidth,
-      height: screen.pixelHeight,
+      width: pixelWidth,
+      height: pixelHeight,
       channels: 4,
       background: BG,
     },
   })
+    .composite([
+      {
+        input: mark,
+        left: Math.round((pixelWidth - markWidth) / 2),
+        top: Math.round((pixelHeight - markHeight) / 2),
+      },
+    ])
     .png({
-      palette: true,
-      colours: 2,
-      dither: 0,
       compressionLevel: 9,
       effort: 10,
     })
     .toBuffer()
 
-  const outPath = path.join(splashDir, screen.file)
+  const outPath = path.join(splashDir, file)
   await writeFile(outPath, png)
   const meta = await sharp(png).metadata()
-  console.log(`${screen.file} ${meta.width}x${meta.height} ${png.length} bytes`)
+  console.log(`${file} ${meta.width}x${meta.height} ${png.length} bytes`)
+}
+
+for (const screen of SCREENS) {
+  await writeSplash(screen.pixelWidth, screen.pixelHeight, screen.pixelRatio)
+  await writeSplash(screen.pixelHeight, screen.pixelWidth, screen.pixelRatio)
 }

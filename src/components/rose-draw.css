@@ -1,6 +1,7 @@
 .rose-draw,
 .rose-draw-path,
 .rose-loader,
+.launch-bloom,
 .favorite-rose-bloom,
 .footer-signoff,
 .receipt-thank-you,
@@ -88,25 +89,33 @@
   min-height: 100vh;
   min-height: 100lvh;
   min-height: -webkit-fill-available;
-  padding:
-    env(safe-area-inset-top, 0px)
-    env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px)
-    env(safe-area-inset-left, 0px);
+  padding: 0;
   box-sizing: border-box;
   background: #0b0a0c;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 250ms ease;
+  transition: opacity 300ms ease;
 }
 
 .app-launch-loader-boot {
   display: none;
 }
 
+@media (display-mode: standalone) {
+  html:not([data-app-launch-skip]) .app-launch-loader-boot {
+    display: grid;
+  }
+}
+
 html[data-app-launch] .app-launch-loader-boot,
-html[data-app-launch='fade'] .app-launch-loader-boot {
+html[data-app-launch='fade'] .app-launch-loader-boot,
+html[data-pwa-standalone='true']:not([data-app-launch-skip]) .app-launch-loader-boot {
   display: grid;
+}
+
+html[data-app-launch-skip] .app-launch-loader-boot,
+html[data-app-launch='done'] .app-launch-loader-boot {
+  display: none !important;
 }
 
 html[data-app-launch='fade'] .app-launch-loader-boot {
@@ -118,35 +127,227 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
   place-items: center;
 }
 
-.app-launch-loader .rose-loader {
-  min-height: 0;
-  padding: 0;
+.launch-bloom {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
 }
 
-.app-launch-loader .rose-loader svg {
+.launch-bloom svg {
   width: 72px;
   height: 84px;
+  overflow: visible;
 }
 
-.app-launch-loader .rose-loader .rose-draw-path {
-  animation: none;
+.launch-bloom path {
+  fill: none;
+  stroke: #f4b2a1;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.launch-bud-l,
+.launch-bud-r,
+.launch-bud-in,
+.launch-open-rose,
+.launch-petal-wrap {
+  transform-box: view-box;
+}
+
+.launch-bud-l,
+.launch-bud-r {
+  transform-origin: 30px 41px;
+}
+
+.launch-open-rose {
+  opacity: 0;
+  transform: scale(0.55);
+  transform-origin: 30px 30px;
+}
+
+.launch-bloom .launch-stem-glow {
+  stroke: #ffffff;
+  stroke-width: 1.7;
+  stroke-dasharray: 0.16 0.84;
   stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.85));
 }
 
-html[data-app-launch] .app-launch-loader .rose-loader .rose-draw-path,
-html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
-  animation: rose-draw-stroke 800ms cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+.launch-bloom .launch-petal {
+  stroke-width: 1.2;
+}
+
+.launch-petal-wrap {
+  opacity: 0;
+  transform: translate(37px, 24px);
+  transform-origin: 4px 0;
+}
+
+html[data-app-launch] .launch-stem-glow,
+html[data-app-launch='fade'] .launch-stem-glow {
+  animation: launch-stem-glow 750ms ease-in-out 300ms both;
+}
+
+html[data-app-launch] .launch-bloom,
+html[data-app-launch='fade'] .launch-bloom {
+  animation: launch-peach-flare 700ms ease-in-out 950ms both;
+}
+
+html[data-app-launch] .launch-bud-l,
+html[data-app-launch='fade'] .launch-bud-l {
+  animation: launch-bud-l-open 700ms ease-in-out 1050ms both;
+}
+
+html[data-app-launch] .launch-bud-r,
+html[data-app-launch='fade'] .launch-bud-r {
+  animation: launch-bud-r-open 700ms ease-in-out 1050ms both;
+}
+
+html[data-app-launch] .launch-bud-in,
+html[data-app-launch='fade'] .launch-bud-in {
+  animation: launch-bud-in-open 700ms ease-in-out 1050ms both;
+}
+
+html[data-app-launch] .launch-open-rose,
+html[data-app-launch='fade'] .launch-open-rose {
+  animation: launch-rose-open 700ms ease-in-out 1050ms both;
+}
+
+html[data-app-launch] .launch-petal-wrap,
+html[data-app-launch='fade'] .launch-petal-wrap {
+  animation: launch-petal-fall 1000ms ease-in-out 1500ms both;
+}
+
+@keyframes launch-stem-glow {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes launch-peach-flare {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 rgb(244 178 161 / 0));
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgb(244 178 161 / 0.7));
+  }
+}
+
+@keyframes launch-bud-l-open {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-40deg);
+  }
+}
+
+@keyframes launch-bud-r-open {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(40deg);
+  }
+}
+
+@keyframes launch-bud-in-open {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes launch-rose-open {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes launch-petal-fall {
+  0% {
+    opacity: 1;
+    transform: translate(37px, 24px) rotate(0deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(42px, 48px) rotate(90deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(33px, 74px) rotate(180deg);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(38px, 82px) rotate(210deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(36px, 94px) rotate(260deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .app-launch-loader {
-    transition: opacity 250ms ease;
+    transition: opacity 300ms ease;
   }
 
-  html[data-app-launch] .app-launch-loader .rose-loader .rose-draw-path,
-  html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
+  html[data-app-launch] .launch-stem-glow,
+  html[data-app-launch='fade'] .launch-stem-glow,
+  html[data-app-launch] .launch-petal-wrap,
+  html[data-app-launch='fade'] .launch-petal-wrap,
+  html[data-app-launch] .launch-bloom,
+  html[data-app-launch='fade'] .launch-bloom {
     animation: none;
-    stroke-dashoffset: 0;
+    filter: none;
+  }
+
+  html[data-app-launch] .launch-stem-glow,
+  html[data-app-launch='fade'] .launch-stem-glow,
+  html[data-app-launch] .launch-petal-wrap,
+  html[data-app-launch='fade'] .launch-petal-wrap {
+    opacity: 0;
+  }
+
+  html[data-app-launch] .launch-bud-l,
+  html[data-app-launch='fade'] .launch-bud-l,
+  html[data-app-launch] .launch-bud-r,
+  html[data-app-launch='fade'] .launch-bud-r,
+  html[data-app-launch] .launch-bud-in,
+  html[data-app-launch='fade'] .launch-bud-in {
+    animation: launch-bud-in-open 300ms ease 300ms both;
+    transform: none;
+  }
+
+  html[data-app-launch] .launch-open-rose,
+  html[data-app-launch='fade'] .launch-open-rose {
+    animation: launch-rose-open 300ms ease 300ms both;
   }
 }
 

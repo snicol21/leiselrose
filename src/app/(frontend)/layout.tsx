@@ -8,8 +8,9 @@ import { HomeScreenTipGate } from '@/components/HomeScreenTipGate'
 import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
-import { AppLaunchLoader, AppLaunchScript } from '@/components/AppLaunchLoader'
-import { RoseLoader } from '@/components/RoseLoader'
+import { AppLaunchLoader } from '@/components/AppLaunchLoader'
+import { CriticalLaunchHead } from '@/components/CriticalLaunchHead'
+import { LaunchBloom } from '@/components/LaunchBloom'
 import { LoadingHold } from '@/components/LoadingHold'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
@@ -110,14 +111,20 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       suppressHydrationWarning
     >
       <head>
+        <CriticalLaunchHead />
         <LogoPlayScript />
-        <AppLaunchScript />
       </head>
-      <body style={{ backgroundColor: '#0B0A0C' }}>
+      <body style={{ backgroundColor: '#0B0A0C', colorScheme: 'dark' }}>
         <PwaStandaloneScript />
-        <div className="app-launch-loader app-launch-loader-boot" aria-hidden="true">
+        <div
+          className="app-launch-loader app-launch-loader-boot"
+          aria-hidden="true"
+          style={{
+            backgroundColor: '#0B0A0C',
+          }}
+        >
           <div className="app-launch-rose">
-            <RoseLoader label="Opening Leisel Rose" />
+            <LaunchBloom label="Opening Leisel Rose" />
           </div>
         </div>
         <AppLaunchLoader />
