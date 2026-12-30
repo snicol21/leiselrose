@@ -34,7 +34,13 @@ export function LaunchBloom({ label = 'Opening Leisel Rose' }: { label?: string 
         <path className="launch-bud-in" d={budIn2?.d} strokeWidth={launchRose.strokeWidth} />
         <g transform="translate(30 30)">
           <g className="launch-open-rose">
-            <path d={SPIRAL_ROSE_PATH} transform="translate(-30 -30)" strokeWidth={launchRose.strokeWidth} />
+            <path
+              className="launch-open-rose-path"
+              d={SPIRAL_ROSE_PATH}
+              transform="translate(-30 -30)"
+              strokeWidth={launchRose.strokeWidth}
+              pathLength={1}
+            />
           </g>
         </g>
         <path

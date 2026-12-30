@@ -164,6 +164,11 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
   transform-origin: center;
 }
 
+.launch-open-rose-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
 .launch-bloom .launch-stem-glow {
   stroke: #ffffff;
   stroke-dasharray: 4 21.02;
@@ -193,34 +198,6 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
   width: 14.4px;
   height: 12px;
   overflow: visible;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-stem-glow {
-  animation: launch-stem-glow 750ms ease-in-out 300ms forwards;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-bloom {
-  animation: launch-peach-flare 700ms ease-in-out 950ms forwards;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-bud-l {
-  animation: launch-bud-l-open 700ms ease-in-out 1050ms forwards;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-bud-r {
-  animation: launch-bud-r-open 700ms ease-in-out 1050ms forwards;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-bud-in {
-  animation: launch-bud-in-open 700ms ease-in-out 1050ms forwards;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-open-rose {
-  animation: launch-rose-open 700ms ease-in-out 1050ms forwards;
-}
-
-html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap.is-falling {
-  animation: launch-petal-fall 1000ms ease-in-out forwards;
 }
 
 @keyframes launch-stem-glow {
@@ -329,30 +306,6 @@ html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap.is-fallin
 @media (prefers-reduced-motion: reduce) {
   .app-launch-loader {
     transition: opacity 300ms ease;
-  }
-
-  html[data-app-launch]:not([data-app-launch='done']) .launch-stem-glow,
-  html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap,
-  html[data-app-launch]:not([data-app-launch='done']) .launch-bloom {
-    animation: none;
-    filter: none;
-  }
-
-  html[data-app-launch]:not([data-app-launch='done']) .launch-stem-glow,
-  html[data-app-launch]:not([data-app-launch='done']) .launch-petal-wrap {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  html[data-app-launch]:not([data-app-launch='done']) .launch-bud-l,
-  html[data-app-launch]:not([data-app-launch='done']) .launch-bud-r,
-  html[data-app-launch]:not([data-app-launch='done']) .launch-bud-in {
-    animation: launch-bud-in-open 300ms ease 300ms forwards;
-    transform: none;
-  }
-
-  html[data-app-launch]:not([data-app-launch='done']) .launch-open-rose {
-    animation: launch-rose-open 300ms ease 300ms forwards;
   }
 }
 
