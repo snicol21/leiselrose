@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect } from 'react'
-import { APPLE_STARTUP_SCREENS } from '@/lib/apple-startup-images'
 import { readSessionFlag, writeSessionFlag } from '@/lib/rose-draw'
 
 const APP_LAUNCH_SESSION_KEY = 'lr-app-launch'
-const APP_LAUNCH_WAIT_MS = 700
+const APP_LAUNCH_MIN_VISIBLE_MS = 900
 const APP_LAUNCH_FADE_MS = 250
 
 function isStandaloneLaunch(): boolean {
@@ -24,14 +23,40 @@ function isColdStandaloneLaunch(): boolean {
   return !nav || nav.type === 'navigate' || nav.type === 'reload'
 }
 
-function finishLaunch() {
+function launchStartedAt(): number {
+  const started = (window as Window & { __lrLaunchStarted?: number }).__lrLaunchStarted
+  return typeof started === 'number' ? started : Date.now()
+}
+
+function hideLaunchOverlay() {
   const root = document.documentElement
+  writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
+  root.removeAttribute('data-app-launch')
+  root.removeAttribute('data-app-launch-wait')
+}
+
+function fadeLaunchOverlay() {
+  const root = document.documentElement
+  const overlay = document.querySelector('.app-launch-loader-boot')
+  let hidden = false
+  const hide = () => {
+    if (hidden) return
+    hidden = true
+    hideLaunchOverlay()
+  }
+
   root.setAttribute('data-app-launch', 'fade')
-  window.setTimeout(() => {
-    writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
-    root.removeAttribute('data-app-launch')
-    root.removeAttribute('data-app-launch-wait')
-  }, APP_LAUNCH_FADE_MS)
+  if (overlay) {
+    overlay.addEventListener(
+      'transitionend',
+      (event) => {
+        const transition = event as TransitionEvent
+        if (transition.target === overlay && transition.propertyName === 'opacity') hide()
+      },
+      { once: true },
+    )
+  }
+  window.setTimeout(hide, APP_LAUNCH_FADE_MS + 80)
 }
 
 export function AppLaunchLoader() {
@@ -46,27 +71,25 @@ export function AppLaunchLoader() {
 
     root.setAttribute('data-app-launch', '1')
     let finished = false
-    const waitTimer = window.setTimeout(() => {
-      if (!finished && document.readyState !== 'complete') {
-        root.setAttribute('data-app-launch-wait', '1')
-      }
-    }, APP_LAUNCH_WAIT_MS)
+    let fadeTimer = 0
 
     const ready = () => {
       if (finished) return
       finished = true
-      window.clearTimeout(waitTimer)
-      finishLaunch()
+      const remain = Math.max(0, APP_LAUNCH_MIN_VISIBLE_MS - (Date.now() - launchStartedAt()))
+      fadeTimer = window.setTimeout(() => {
+        fadeLaunchOverlay()
+      }, remain)
     }
 
     if (document.readyState === 'complete') {
       ready()
-      return () => window.clearTimeout(waitTimer)
+      return () => window.clearTimeout(fadeTimer)
     }
 
     window.addEventListener('load', ready, { once: true })
     return () => {
-      window.clearTimeout(waitTimer)
+      window.clearTimeout(fadeTimer)
       window.removeEventListener('load', ready)
     }
   }, [])
@@ -75,14 +98,6 @@ export function AppLaunchLoader() {
 }
 
 export function AppLaunchScript() {
-  const screens = JSON.stringify(
-    APPLE_STARTUP_SCREENS.map((screen) => [
-      screen.cssWidth,
-      screen.cssHeight,
-      screen.pixelRatio,
-      screen.file,
-    ]),
-  )
-  const script = `try{var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;var seen=sessionStorage.getItem('${APP_LAUNCH_SESSION_KEY}')==='1';if(standalone&&!seen){var screens=${screens};var w=Math.round(window.screen.width||window.innerWidth);var h=Math.round(window.screen.height||window.innerHeight);var dpr=Math.round(window.devicePixelRatio||1);var file=screens[0][3];var best=1e9;for(var i=0;i<screens.length;i++){var s=screens[i];if(s[0]===w&&s[1]===h&&s[2]===dpr){file=s[3];best=-1;break}var score=Math.abs(s[0]-w)*4+Math.abs(s[1]-h)+(s[2]===dpr?0:40);if(score<best){best=score;file=s[3]}}document.documentElement.style.setProperty('--app-launch-splash','url(/splash/'+file+')');document.documentElement.setAttribute('data-app-launch','1');var link=document.createElement('link');link.rel='preload';link.as='image';link.href='/splash/'+file;document.head.appendChild(link);var img=document.querySelector('.app-launch-splash');if(img)img.src='/splash/'+file;window.setTimeout(function(){if(document.documentElement.getAttribute('data-app-launch')==='1'&&document.readyState!=='complete'){document.documentElement.setAttribute('data-app-launch-wait','1')}},700)}}catch(e){}`
+  const script = `try{var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;var seen=sessionStorage.getItem('${APP_LAUNCH_SESSION_KEY}')==='1';if(standalone&&!seen){window.__lrLaunchStarted=Date.now();document.documentElement.setAttribute('data-app-launch','1')}}catch(e){}`
   return <script id="lr-app-launch" dangerouslySetInnerHTML={{ __html: script }} />
 }

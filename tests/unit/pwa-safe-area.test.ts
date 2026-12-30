@@ -110,18 +110,18 @@ describe('PWA first paint chrome', () => {
     for (const image of images) {
       const filePath = path.join(ROOT, 'public', image.url.replace(/^\//, ''))
       expect(existsSync(filePath)).toBe(true)
-      expect(statSync(filePath).size).toBeGreaterThan(1000)
+      expect(statSync(filePath).size).toBeGreaterThan(80)
       expect(statSync(filePath).size).toBeLessThan(40_000)
       expect(image.media).toContain('orientation: portrait')
     }
 
     const generator = readFileSync(path.join(ROOT, 'scripts/generate-splash.mjs'), 'utf8')
-    expect(generator).toContain('pixelWidth * 0.62')
-    expect(generator).toContain('pixelHeight * 0.22')
+    expect(generator).toContain("background: BG")
+    expect(generator).not.toContain('leisel-rose-wordmark')
     expect(appleStartupFileForScreen(390, 844, 3)).toBe('apple-splash-1170x2532.png')
   })
 
-  it('keeps the standalone launch overlay on the splash image and fades it out', () => {
+  it('launches standalone with a plain overlay, an inline rose, and a fade that stays mounted', () => {
     const loader = readFileSync(path.join(ROOT, 'src/components/AppLaunchLoader.tsx'), 'utf8')
     const layout = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
     const css = readFileSync(path.join(ROOT, 'src/components/rose-draw.css'), 'utf8')
@@ -129,11 +129,16 @@ describe('PWA first paint chrome', () => {
     expect(loader).toContain("window.matchMedia('(display-mode: standalone)')")
     expect(loader).not.toContain('DelayedLoading')
     expect(loader).toContain('APP_LAUNCH_FADE_MS = 250')
-    expect(loader).toContain('APP_LAUNCH_WAIT_MS = 700')
+    expect(loader).toContain('APP_LAUNCH_MIN_VISIBLE_MS = 900')
+    expect(loader).toContain('transitionend')
     expect(layout).toContain('app-launch-loader-boot')
-    expect(layout).not.toContain('<RoseLoader label="Opening Leisel Rose" />\n        </div>')
-    expect(css).toContain('apple-splash-1170x2532.png')
+    expect(layout).toContain('<RoseLoader label="Opening Leisel Rose" />')
+    expect(layout).not.toContain('app-launch-splash')
+    expect(layout).not.toContain('<img')
+    expect(css).toContain('height: 100dvh')
+    expect(css).toContain('min-height: 100lvh')
+    expect(css).toContain('-webkit-fill-available')
     expect(css).toContain('transition: opacity 250ms ease')
-    expect(css).toContain('data-app-launch-wait')
+    expect(css).not.toContain('apple-splash-1170x2532.png')
   })
 })
