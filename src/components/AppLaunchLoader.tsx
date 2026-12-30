@@ -4,7 +4,7 @@ import { useEffect } from 'react'
 import { readSessionFlag, writeSessionFlag } from '@/lib/rose-draw'
 
 const APP_LAUNCH_SESSION_KEY = 'lr-app-launch'
-const APP_LAUNCH_MIN_VISIBLE_MS = 2350
+const APP_LAUNCH_MIN_VISIBLE_MS = 2500
 const APP_LAUNCH_REDUCED_MIN_VISIBLE_MS = 700
 const APP_LAUNCH_FADE_MS = 300
 
