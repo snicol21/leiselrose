@@ -83,6 +83,7 @@
   display: grid;
   place-items: center;
   background: #0b0a0c;
+  pointer-events: none;
 }
 
 .app-launch-loader-boot {
@@ -103,6 +104,7 @@ html[data-app-launch] .app-launch-loader-boot {
   position: relative;
   z-index: 4;
   background: #0b0a0c;
+  pointer-events: none;
 }
 
 .skeleton-screen.skeleton-page {
