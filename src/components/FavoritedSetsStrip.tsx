@@ -20,7 +20,7 @@ export function FavoritedSetsStrip({
       <div className="section-head">
         <h2>Favorited sets</h2>
       </div>
-      <PickStrip>
+      <PickStrip size="compact">
         {favorites.map((set, index) => (
           <SetCard
             key={set.id}
@@ -29,6 +29,7 @@ export function FavoritedSetsStrip({
             editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
             sharePath={`/sets/${set.id}`}
             eager={index < 2}
+            size="compact"
             onHeartChange={(next) => {
               if (!next.hearted) {
                 setFavorites((current) => current.filter((item) => item.id !== set.id))

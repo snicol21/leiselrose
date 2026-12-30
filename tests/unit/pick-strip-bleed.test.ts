@@ -38,7 +38,8 @@ async function launchBrowser(): Promise<Browser> {
 function railCards(prefix: string) {
   return Array.from({ length: 4 }, (_, index) => {
     const n = index + 1
-    return `<article class="card" data-card="${prefix}-${n}"><div class="card-media"><a class="photo-open" href="#"><span class="card-photo" data-photo="${prefix}-${n}"></span></a></div><div class="card-body"><h3>${prefix} ${n}</h3></div></article>`
+    const compact = prefix === 'favorites' ? ' card-compact' : ''
+    return `<article class="card${compact}" data-card="${prefix}-${n}"><div class="card-media"><a class="photo-open" href="#"><span class="card-photo" data-photo="${prefix}-${n}"></span></a></div><div class="card-body"><h3>${prefix} ${n}</h3></div></article>`
   }).join('')
 }
 
@@ -70,7 +71,7 @@ function railHtml() {
             <div class="section-head">
               <h2 id="favorites-heading">Favorited sets</h2>
             </div>
-            <div class="pick-strip" id="favorites-rail">${railCards('favorites')}</div>
+            <div class="pick-strip pick-strip-compact" id="favorites-rail">${railCards('favorites')}</div>
           </section>
         </main>
       </div>
@@ -82,11 +83,15 @@ function railHtml() {
 describe('homepage pick-strip full bleed', () => {
   it('extends mobile rails to the viewport with matching gutter padding and free momentum scroll', () => {
     expect(HOME_PAGE.match(/<PickStrip>/g)?.length).toBe(3)
-    expect(PICK_STRIP).toContain('className="pick-strip"')
+    expect(PICK_STRIP).toContain("size === 'compact' ? 'pick-strip pick-strip-compact' : 'pick-strip'")
     expect(FAVORITES).toContain("from './PickStrip'")
     expect(FAVORITES).toContain("from './SetCard'")
-    expect(FAVORITES).toContain('<PickStrip>')
+    expect(FAVORITES).toContain('<PickStrip size="compact">')
     expect(FAVORITES).toContain('<SetCard')
+    expect(FAVORITES).toContain('size="compact"')
+    expect(HOME_PAGE).not.toContain('size="compact"')
+    expect(HOME_PAGE).not.toContain('pick-strip-compact')
+    expect(HOME_PAGE).not.toContain('card-compact')
     expect(FAVORITES).toContain('href={`/lookbook/${set.id}`}')
     expect(FAVORITES).toContain('sharePath={`/sets/${set.id}`}')
     expect(FAVORITES).toContain('eager={index < 2}')
@@ -111,6 +116,9 @@ describe('homepage pick-strip full bleed', () => {
     expect(GLOBALS).toContain('scroll-padding-inline-start: var(--gutter);')
     expect(GLOBALS).toContain('scroll-padding-inline-end: var(--gutter);')
     expect(GLOBALS).toContain('border-radius: var(--radius) var(--radius) 0 0;')
+    expect(GLOBALS).toContain('.pick-strip-compact {\n  gap: 12px;\n  grid-auto-columns: 203px;\n}')
+    expect(GLOBALS).toContain('.card.card-compact {\n  border-radius: 17px;\n}')
+    expect(GLOBALS).toContain('.pick-strip {\n  grid-auto-flow: column;\n  grid-auto-columns: minmax(220px, 260px);')
     expect(GLOBALS.includes('\u2014')).toBe(false)
     expect(HOME_PAGE.includes('\u2014')).toBe(false)
     expect(FAVORITES.includes('\u2014')).toBe(false)
@@ -164,6 +172,7 @@ describe('homepage pick-strip mobile layout', () => {
           railWidth: railBox.width,
           headingLeft: headingBox.left,
           firstLeft: firstBox.left,
+          firstWidth: firstBox.width,
           secondRight: secondBox.right,
           lastRight: lastBox.right,
           scrolledRailRight: scrolledRailBox.right,
@@ -198,7 +207,13 @@ describe('homepage pick-strip mobile layout', () => {
       expect(rail.railWidth, `${rail.railId} width`).toBeCloseTo(390, 0)
       expect(rail.firstLeft, `${rail.railId} card 1 aligns with heading`).toBeCloseTo(rail.headingLeft, 0)
       expect(rail.headingLeft, `${rail.railId} heading inset`).toBeCloseTo(rail.gutter, 0)
-      expect(rail.secondRight, `${rail.railId} peeking card reaches the screen edge`).toBeGreaterThan(389)
+      if (rail.railId === 'favorites-rail') {
+        expect(rail.firstWidth, 'compact favorites card is about 78 percent of the default 260px strip card').toBeCloseTo(203, 0)
+        expect(rail.scrollWidth, `${rail.railId} still overflows for a peeking card`).toBeGreaterThan(rail.clientWidth)
+      } else {
+        expect(rail.secondRight, `${rail.railId} peeking card reaches the screen edge`).toBeGreaterThan(389)
+        expect(rail.firstWidth, `${rail.railId} default card width`).toBeGreaterThanOrEqual(219)
+      }
       expect(rail.scrollWidth, `${rail.railId} is horizontally scrollable`).toBeGreaterThan(rail.clientWidth)
       expect(rail.lastRight, `${rail.railId} last card trailing pad`).toBeCloseTo(390 - rail.gutter, 0)
       expect(rail.scrolledRailRight, `${rail.railId} stays full width after swipe`).toBeCloseTo(390, 0)
@@ -247,14 +262,15 @@ describe('homepage pick-strip mobile layout', () => {
     })
 
     for (const rail of report) {
+      const expectedRadius = rail.railId === 'favorites-rail' ? '17px' : rail.radius
       expect(rail.cards.length, `${rail.railId} card count`).toBe(4)
       for (const [index, card] of rail.cards.entries()) {
         expect(card.cardOverflow, `${rail.railId} card ${index + 1} overflow`).toBe('hidden')
-        expect(card.cardRadius, `${rail.railId} card ${index + 1} radius`).toBe(rail.radius)
-        expect(card.photoTopLeft, `${rail.railId} card ${index + 1} photo top left`).toBe(rail.radius)
-        expect(card.photoTopRight, `${rail.railId} card ${index + 1} photo top right`).toBe(rail.radius)
-        expect(card.mediaTopLeft, `${rail.railId} card ${index + 1} media top left`).toBe(rail.radius)
-        expect(card.mediaTopRight, `${rail.railId} card ${index + 1} media top right`).toBe(rail.radius)
+        expect(card.cardRadius, `${rail.railId} card ${index + 1} radius`).toBe(expectedRadius)
+        expect(card.photoTopLeft, `${rail.railId} card ${index + 1} photo top left`).toBe(expectedRadius)
+        expect(card.photoTopRight, `${rail.railId} card ${index + 1} photo top right`).toBe(expectedRadius)
+        expect(card.mediaTopLeft, `${rail.railId} card ${index + 1} media top left`).toBe(expectedRadius)
+        expect(card.mediaTopRight, `${rail.railId} card ${index + 1} media top right`).toBe(expectedRadius)
       }
     }
 

@@ -872,6 +872,87 @@ a.btn .btn-icon,
     scroll-padding-inline-end: var(--gutter);
   }
 }
+.pick-strip-compact {
+  gap: 12px;
+  grid-auto-columns: 203px;
+}
+.card.card-compact {
+  border-radius: 17px;
+}
+.card.card-compact .photo-open,
+.card.card-compact .card-media > .card-photo,
+.card.card-compact .photo-open .set-media,
+.card.card-compact .photo-open .card-photo,
+.card.card-compact .photo-open img,
+.card.card-compact .photo-open video {
+  border-radius: 17px 17px 0 0;
+}
+.card.card-compact .card-photo-actions {
+  top: 8px;
+  right: 8px;
+  gap: 5px;
+}
+.card.card-compact .card-action,
+.card.card-compact .card-edit,
+.card.card-compact .card-photo-actions .heart-toggle {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+}
+.card.card-compact .card-photo-actions .heart-toggle.has-count {
+  width: auto;
+  padding: 0 9px;
+}
+.card.card-compact .card-action .btn-icon,
+.card.card-compact .card-edit .btn-icon,
+.card.card-compact .card-photo-actions .heart-icon {
+  width: 12px;
+  height: 12px;
+}
+.card.card-compact .heart-toggle {
+  gap: 5px;
+}
+.card.card-compact .heart-count {
+  font-size: 0.67rem;
+}
+.card.card-compact .video-badge {
+  left: 6px;
+  bottom: 6px;
+  gap: 4px;
+  padding: 2px 6px 2px 5px;
+  font-size: 0.53rem;
+}
+.card.card-compact .video-badge-icon {
+  border-width: 3px 0 3px 5px;
+}
+.card.card-compact .card-body {
+  padding: 16px;
+}
+.card.card-compact h2,
+.card.card-compact h3 {
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+}
+.card.card-compact .meta {
+  font-size: 0.72rem;
+}
+.card.card-compact .tag-row {
+  gap: 3px;
+  margin-top: 6px;
+}
+.card.card-compact .tag {
+  padding: 2px 5px;
+  font-size: 9px;
+}
+.card.card-compact .card-tag-measure {
+  gap: 3px;
+}
+@media (min-width: 640px) {
+  .card.card-compact .card-body {
+    padding: 19px;
+  }
+}
 .card-grid { grid-template-columns: 1fr; }
 .stat-grid { grid-template-columns: 1fr 1fr; }
 .lookbook-photos { animation: page-enter 280ms var(--ease); }
