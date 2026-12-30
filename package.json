@@ -30,6 +30,7 @@
     "backfill:video-posters": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-video-posters.ts",
     "backfill:media-placeholders": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-media-placeholders.ts",
     "backfill:media-renditions": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-media-renditions.ts",
+    "backfill:sms-opt-in": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/backfill-sms-opt-in.ts",
     "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create"
   },

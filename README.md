@@ -78,6 +78,7 @@ See `.env.example`.
 - `pnpm verify:pwa` (on-demand desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA; not part of CI)
 - `pnpm seed:integration`
 - `pnpm verify:integration` (on-demand end-to-end suite against a test database; not part of CI)
+- `pnpm backfill:sms-opt-in` (idempotent client SMS opt-in backfill; skips admins and STOP rows)
 
 ## Integration tests
 

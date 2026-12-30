@@ -80,6 +80,13 @@ describe('startup schema compatibility', () => {
     )
   })
 
+  it('opts invited clients into SMS without touching STOP rows or admins', () => {
+    const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
+    expect(joined).toContain(
+      `UPDATE "users" SET "sms_opt_in" = true WHERE "role" = 'client' AND COALESCE(TRIM("phone"), '') <> '' AND (COALESCE("account_enabled", false) = true OR "welcome_sent_at" IS NOT NULL) AND "sms_opted_out_at" IS NULL AND COALESCE("sms_opt_in", false) = false`,
+    )
+  })
+
   it('clears leftover Acrylic techniques without dropping the production enum', () => {
     const joined = STARTUP_SCHEMA_STATEMENTS.join('\n')
     expect(joined).toContain(`UPDATE "nail_sets" SET "technique" = NULL WHERE "technique"::text = 'Acrylic'`)
