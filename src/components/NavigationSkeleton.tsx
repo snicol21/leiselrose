@@ -1,12 +1,13 @@
 'use client'
 
 import { usePathname, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   AboutPageSkeleton,
   DetailRouteSkeleton,
   HomePageSkeleton,
+  InvitePageSkeleton,
   LegalPageSkeleton,
   LoginPageSkeleton,
   LookbookPageSkeleton,
@@ -18,10 +19,12 @@ import {
   StudioAppointmentsPageSkeleton,
   StudioClientHistorySkeleton,
   StudioClientsPageSkeleton,
+  StudioEarningsPageSkeleton,
   StudioHomeSkeleton,
   StudioSetEditorSkeleton,
   StudioSetsPageSkeleton,
   StudioSmsPageSkeleton,
+  StudioSmsTestPageSkeleton,
 } from '@/components/RouteSkeletons'
 import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
 import '@/app/(frontend)/about/about.css'
@@ -33,7 +36,6 @@ import {
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
   isRouteDestinationReady,
   shouldClearCommittedNavigationSkeleton,
-  shouldRevealNavigationSkeleton,
 } from '@/lib/navigation-skeleton'
 import { isSameDocumentHashChange, resolveClickedUrl, routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
 import { remainingMinVisibleMs } from '@/lib/delayed-loading'
@@ -53,6 +55,8 @@ function SkeletonForKind({ kind }: { kind: RouteSkeletonKind }) {
       return <MyNailsPageSkeleton />
     case 'login':
       return <LoginPageSkeleton />
+    case 'invite':
+      return <InvitePageSkeleton />
     case 'about':
       return <AboutPageSkeleton />
     case 'refer':
@@ -77,6 +81,10 @@ function SkeletonForKind({ kind }: { kind: RouteSkeletonKind }) {
       return <StudioAdminsPageSkeleton />
     case 'studio-sms':
       return <StudioSmsPageSkeleton />
+    case 'studio-sms-test':
+      return <StudioSmsTestPageSkeleton />
+    case 'studio-earnings':
+      return <StudioEarningsPageSkeleton />
     default:
       return (
         <SkeletonScreen label="Loading page">
@@ -87,10 +95,7 @@ function SkeletonForKind({ kind }: { kind: RouteSkeletonKind }) {
   }
 }
 
-function pendingHost(pathname: string) {
-  if (pathname.startsWith('/studio')) {
-    return document.querySelector('.studio-shell') ?? document.querySelector('.site-main')
-  }
+function pendingHost() {
   return document.querySelector('.site-main')
 }
 
@@ -172,9 +177,12 @@ export function NavigationSkeleton() {
       }, 120)
     }
 
+    function destinationReady(nextPath: string) {
+      return window.location.pathname === nextPath && isRouteDestinationReady(document)
+    }
+
     function revealPending(nextPath: string) {
-      const nextHost = pendingHost(nextPath)
-      nextHost?.classList.add('is-route-pending')
+      const nextHost = pendingHost()
       shownAtRef.current = Date.now()
       setHost(nextHost)
       setPendingPath(nextPath)
@@ -187,19 +195,10 @@ export function NavigationSkeleton() {
     }
 
     function schedulePending(nextPath: string) {
-      const startHref = currentHref()
       window.clearTimeout(showTimerRef.current)
       showTimerRef.current = window.setTimeout(() => {
         showTimerRef.current = 0
-        if (
-          !shouldRevealNavigationSkeleton({
-            startHref,
-            currentHref: currentHref(),
-          })
-        ) {
-          return
-        }
-        if (window.location.pathname === nextPath) return
+        if (destinationReady(nextPath)) return
         revealPending(nextPath)
       }, NAVIGATION_SKELETON_SHOW_DELAY_MS)
     }
@@ -326,6 +325,11 @@ export function NavigationSkeleton() {
       window.clearTimeout(recover)
     }
   }, [pendingPath])
+
+  useLayoutEffect(() => {
+    if (!pendingPath || !host) return
+    host.classList.add('is-route-pending')
+  }, [pendingPath, host])
 
   if (!pendingPath || !host) return null
 

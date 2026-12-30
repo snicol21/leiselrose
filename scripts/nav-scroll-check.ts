@@ -325,6 +325,122 @@ async function runRole(browser: Browser, auth: AuthState, routes: string[]): Pro
   }
 }
 
+async function assertNavigationLoadingOwner(browser: Browser) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: 'dark',
+    serviceWorkers: 'block',
+    storageState: staffStoragePath(),
+  })
+  await blockMedia(context)
+  const page = await context.newPage()
+  page.setDefaultTimeout(STEP_MS)
+  try {
+    await context.route('**/*', async (route) => {
+      const request = route.request()
+      const url = request.url()
+      if (
+        (request.resourceType() === 'fetch' || request.resourceType() === 'document') &&
+        url.includes('/studio') &&
+        !url.includes('/studio/')
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+      }
+      await route.continue()
+    })
+    await gotoReady(page, '/lookbook', 'staff')
+    await page.evaluate(`(() => {
+      window.__navLoadFrames = [];
+      const visible = (el) => {
+        if (!el) return false;
+        const style = getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      };
+      const snap = () => {
+        const enter = document.querySelector('.page-enter');
+        const skeletons = [
+          document.querySelector('.route-pending-skeleton'),
+          document.querySelector('.loading-hold'),
+          document.querySelector('.delayed-loading.is-visible'),
+        ].filter(visible);
+        const enterVisible = visible(enter);
+        const frame = {
+          path: location.pathname,
+          skeletons: skeletons.length,
+          label: skeletons[0] ? (skeletons[0].textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80) : '',
+          enterVisible,
+          enterText: enterVisible ? (enter.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 48) : '',
+        };
+        const prev = window.__navLoadFrames[window.__navLoadFrames.length - 1];
+        if (!prev || JSON.stringify(prev) !== JSON.stringify(frame)) window.__navLoadFrames.push(frame);
+      };
+      new MutationObserver(snap).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+      });
+      const started = performance.now();
+      const tick = () => {
+        snap();
+        if (performance.now() - started < 4000) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })()`)
+    const menu = page.getByRole('button', { name: 'Menu' })
+    await menu.evaluate((node) => {
+      if (node instanceof HTMLElement) node.click()
+    })
+    await page.locator('#site-menu a[href="/studio"]').evaluate((node) => {
+      if (node instanceof HTMLElement) node.click()
+    })
+    await page.waitForURL((url) => url.pathname === '/studio', { timeout: STEP_MS })
+    await ready(page)
+    await page.waitForTimeout(900)
+    const frames = await page.evaluate(() => {
+      const recorded = (window as Window & {
+        __navLoadFrames?: Array<{
+          path: string
+          skeletons: number
+          label: string
+          enterVisible: boolean
+          enterText: string
+        }>
+      }).__navLoadFrames
+      return recorded ?? []
+    })
+    let sawOldPage = false
+    let oldPageHidden = false
+    let skeletonEpisodes = 0
+    let skeletonVisible = false
+    for (const frame of frames) {
+      if (frame.skeletons > 1) fail('Navigation showed more than one skeleton at once.')
+      if (frame.skeletons > 0 && !skeletonVisible) skeletonEpisodes += 1
+      skeletonVisible = frame.skeletons > 0
+      if (frame.skeletons > 0 && !frame.label.includes('Loading studio home')) {
+        fail(`Navigation skeleton did not match Studio home: ${frame.label}`)
+      }
+      if (frame.enterVisible && frame.enterText.includes('Finished sets')) {
+        if (oldPageHidden) fail('Lookbook reappeared after it was hidden during navigation.')
+        sawOldPage = true
+      }
+      if (sawOldPage && (!frame.enterVisible || !frame.enterText.includes('Finished sets'))) {
+        oldPageHidden = true
+      }
+    }
+    if (skeletonEpisodes > 1) fail(`Navigation showed ${skeletonEpisodes} skeleton episodes.`)
+    if (skeletonEpisodes < 1) {
+      fail(`Slow Studio navigation did not show the destination skeleton. ${JSON.stringify(frames)}`)
+    }
+  } finally {
+    await context.close()
+  }
+}
+
 export async function runNavScrollCheck(browser: Browser) {
   const started = Date.now()
   const { setId } = await fixtureIds()
@@ -335,6 +451,7 @@ export async function runNavScrollCheck(browser: Browser) {
     `/sets/${setId}`,
     `/studio/sets/${setId}`,
   ]
+  await assertNavigationLoadingOwner(browser)
   const results = await Promise.all(
     (['signed-out', 'client', 'staff'] as AuthState[]).map((auth) => runRole(browser, auth, routes)),
   )
