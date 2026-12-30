@@ -4,8 +4,9 @@ import { useEffect } from 'react'
 import { readSessionFlag, writeSessionFlag } from '@/lib/rose-draw'
 
 const APP_LAUNCH_SESSION_KEY = 'lr-app-launch'
-const APP_LAUNCH_MIN_VISIBLE_MS = 900
-const APP_LAUNCH_FADE_MS = 250
+const APP_LAUNCH_MIN_VISIBLE_MS = 2350
+const APP_LAUNCH_REDUCED_MIN_VISIBLE_MS = 700
+const APP_LAUNCH_FADE_MS = 300
 
 function isStandaloneLaunch(): boolean {
   if (typeof window === 'undefined') return false
@@ -31,7 +32,8 @@ function launchStartedAt(): number {
 function hideLaunchOverlay() {
   const root = document.documentElement
   writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
-  root.removeAttribute('data-app-launch')
+  root.setAttribute('data-app-launch-skip', '1')
+  root.setAttribute('data-app-launch', 'done')
   root.removeAttribute('data-app-launch-wait')
 }
 
@@ -64,6 +66,7 @@ export function AppLaunchLoader() {
     const root = document.documentElement
     if (!isColdStandaloneLaunch()) {
       writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
+      root.setAttribute('data-app-launch-skip', '1')
       root.removeAttribute('data-app-launch')
       root.removeAttribute('data-app-launch-wait')
       return
@@ -76,7 +79,9 @@ export function AppLaunchLoader() {
     const ready = () => {
       if (finished) return
       finished = true
-      const remain = Math.max(0, APP_LAUNCH_MIN_VISIBLE_MS - (Date.now() - launchStartedAt()))
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const minVisible = reduced ? APP_LAUNCH_REDUCED_MIN_VISIBLE_MS : APP_LAUNCH_MIN_VISIBLE_MS
+      const remain = Math.max(0, minVisible - (Date.now() - launchStartedAt()))
       fadeTimer = window.setTimeout(() => {
         fadeLaunchOverlay()
       }, remain)
@@ -97,7 +102,3 @@ export function AppLaunchLoader() {
   return null
 }
 
-export function AppLaunchScript() {
-  const script = `try{var standalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;var seen=sessionStorage.getItem('${APP_LAUNCH_SESSION_KEY}')==='1';if(standalone&&!seen){window.__lrLaunchStarted=Date.now();document.documentElement.setAttribute('data-app-launch','1')}}catch(e){}`
-  return <script id="lr-app-launch" dangerouslySetInnerHTML={{ __html: script }} />
-}

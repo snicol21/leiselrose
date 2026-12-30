@@ -3,7 +3,7 @@
    Cache-first only for hashed /_next/static assets and a tiny offline shell.
    Range requests are never intercepted so iOS video can receive 206 responses. */
 
-const CACHE_VERSION = 'leiselrose-pwa-v1'
+const CACHE_VERSION = 'leiselrose-pwa-v2'
 const SHELL_CACHE = CACHE_VERSION + '-shell'
 const STATIC_CACHE = CACHE_VERSION + '-static'
 const STATIC_CACHE_LIMIT = 64
@@ -96,10 +96,13 @@ async function networkOnlyNavigation(request) {
   } catch (_error) {
     const fallback = await caches.match('/offline.html')
     if (fallback) return fallback
-    return new Response('You are offline. Reconnect and try again.', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
-    })
+    return new Response(
+      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0B0A0C"><style>html,body{margin:0;min-height:100%;background:#0B0A0C;color-scheme:dark}</style></head><body style="background:#0B0A0C"></body></html>',
+      {
+        status: 503,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      },
+    )
   }
 }
 
@@ -107,10 +110,13 @@ async function networkOnly(request) {
   try {
     return await fetch(request)
   } catch (_error) {
-    return new Response('You are offline. Reconnect and try again.', {
-      status: 503,
-      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
-    })
+    return new Response(
+      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0B0A0C"><style>html,body{margin:0;min-height:100%;background:#0B0A0C;color-scheme:dark}</style></head><body style="background:#0B0A0C"></body></html>',
+      {
+        status: 503,
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+      },
+    )
   }
 }
 

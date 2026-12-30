@@ -22,8 +22,20 @@ describe('PWA first paint chrome', () => {
     expect(layout).toContain("backgroundColor: '#0B0A0C'")
     expect(layout).toContain("viewportFit: 'cover'")
     expect(layout).toContain("themeColor: '#0B0A0C'")
+    expect(layout).toContain("colorScheme: 'dark'")
     expect(layout).toContain("statusBarStyle: 'black-translucent'")
     expect(layout).toContain('startupImage: appleStartupImages()')
+    expect(layout).toContain('<CriticalLaunchHead />')
+    const critical = readFileSync(path.join(ROOT, 'src/components/CriticalLaunchHead.tsx'), 'utf8')
+    expect(critical).toContain('html,body{background:#0B0A0C')
+    expect(critical).toContain('color-scheme')
+    expect(critical).toContain('theme-color')
+    expect(critical).toContain('#0B0A0C')
+    const manifest = readFileSync(path.join(ROOT, 'src/app/manifest.ts'), 'utf8')
+    expect(manifest).toContain("start_url: '/'")
+    const offline = readFileSync(path.join(ROOT, 'public/offline.html'), 'utf8')
+    expect(offline).toContain('color-scheme')
+    expect(offline).toContain('#0B0A0C')
   })
 
   it('pins standalone portrait safe-area floors to exact iPhone sizes', () => {
@@ -79,7 +91,7 @@ describe('PWA first paint chrome', () => {
 
   it('registers apple-touch-startup-image media queries for modern iPhone portraits', () => {
     const images = appleStartupImages()
-    expect(images.length).toBe(APPLE_STARTUP_SCREENS.length)
+    expect(images.length).toBe(APPLE_STARTUP_SCREENS.length * 2)
 
     const required = [
       [402, 874, 3, 1206, 2622],
@@ -88,8 +100,11 @@ describe('PWA first paint chrome', () => {
       [430, 932, 3, 1290, 2796],
       [390, 844, 3, 1170, 2532],
       [428, 926, 3, 1284, 2778],
+      [420, 912, 3, 1260, 2736],
       [375, 812, 3, 1125, 2436],
       [375, 667, 2, 750, 1334],
+      [360, 780, 3, 1080, 2340],
+      [414, 736, 3, 1242, 2208],
     ] as const
 
     for (const [cssWidth, cssHeight, pixelRatio, pixelWidth, pixelHeight] of required) {
@@ -105,19 +120,50 @@ describe('PWA first paint chrome', () => {
       expect(appleStartupImageMedia(screen!)).toBe(
         `(device-width: ${cssWidth}px) and (device-height: ${cssHeight}px) and (-webkit-device-pixel-ratio: ${pixelRatio}) and (orientation: portrait)`,
       )
+      expect(appleStartupImageMedia(screen!, 'landscape')).toBe(
+        `(device-width: ${cssWidth}px) and (device-height: ${cssHeight}px) and (-webkit-device-pixel-ratio: ${pixelRatio}) and (orientation: landscape)`,
+      )
     }
 
     for (const image of images) {
       const filePath = path.join(ROOT, 'public', image.url.replace(/^\//, ''))
       expect(existsSync(filePath)).toBe(true)
       expect(statSync(filePath).size).toBeGreaterThan(80)
-      expect(statSync(filePath).size).toBeLessThan(40_000)
-      expect(image.media).toContain('orientation: portrait')
+      expect(statSync(filePath).size).toBeLessThan(80_000)
+      const png = readFileSync(filePath)
+      const pixelWidth = png.readUInt32BE(16)
+      const pixelHeight = png.readUInt32BE(20)
+      const match = image.url.match(/apple-splash-(\d+)x(\d+)\.png/)
+      expect(match).toBeTruthy()
+      expect(pixelWidth).toBe(Number(match![1]))
+      expect(pixelHeight).toBe(Number(match![2]))
+      expect(image.media.includes('orientation: portrait') || image.media.includes('orientation: landscape')).toBe(
+        true,
+      )
     }
 
     const generator = readFileSync(path.join(ROOT, 'scripts/generate-splash.mjs'), 'utf8')
-    expect(generator).toContain("background: BG")
+    const launchMark = JSON.parse(readFileSync(path.join(ROOT, 'src/lib/launch-rose.json'), 'utf8'))
+    expect(launchMark.viewBox).toBe('0 0 60 70')
+    expect(launchMark.cssWidth).toBe(72)
+    expect(launchMark.cssHeight).toBe(84)
+    expect(launchMark.stroke).toBe('#F4B2A1')
+    expect(launchMark.firstFrame).toHaveLength(6)
+    expect(launchMark.openRose).toBe(
+      'M30 30 c-4 -3 -1 -8 3 -6 c5 2 3 9 -3 10 c-7 1 -10 -8 -5 -12 c6 -5 16 -1 15 8 c-1 9 -12 12 -17 6',
+    )
+    expect(launchMark.firstFrame.find((path: { id: string }) => path.id === 'stem')?.d).toBe(
+      'M30 41 C 30 50, 29 58, 30 66',
+    )
+    expect(launchMark.firstFrame.find((path: { id: string }) => path.id === 'leaf')?.d).toBe(
+      'M30 54 q-9 -2 -12 -9 q9 0 12 9z',
+    )
+    expect(generator).toContain('src/lib/launch-rose.json')
+    expect(generator).toContain('launchMarkSvg')
+    expect(generator).toContain('launchMark.firstFrame')
+    expect(generator).toContain('background: BG')
     expect(generator).not.toContain('leisel-rose-wordmark')
+    expect(generator).not.toContain('icon-512')
     expect(appleStartupFileForScreen(390, 844, 3)).toBe('apple-splash-1170x2532.png')
   })
 
@@ -128,17 +174,24 @@ describe('PWA first paint chrome', () => {
 
     expect(loader).toContain("window.matchMedia('(display-mode: standalone)')")
     expect(loader).not.toContain('DelayedLoading')
-    expect(loader).toContain('APP_LAUNCH_FADE_MS = 250')
-    expect(loader).toContain('APP_LAUNCH_MIN_VISIBLE_MS = 900')
+    expect(loader).toContain('APP_LAUNCH_FADE_MS = 300')
+    expect(loader).toContain('APP_LAUNCH_MIN_VISIBLE_MS = 2350')
     expect(loader).toContain('transitionend')
     expect(layout).toContain('app-launch-loader-boot')
-    expect(layout).toContain('<RoseLoader label="Opening Leisel Rose" />')
+    expect(layout).toContain('<LaunchBloom label="Opening Leisel Rose" />')
+    expect(css).toContain('launch-stem-glow')
+    expect(css).toContain('launch-petal-fall')
+    expect(css).toContain('launch-rose-open')
+    expect(css).toContain('transition: opacity 300ms ease')
     expect(layout).not.toContain('app-launch-splash')
     expect(layout).not.toContain('<img')
     expect(css).toContain('height: 100dvh')
     expect(css).toContain('min-height: 100lvh')
     expect(css).toContain('-webkit-fill-available')
-    expect(css).toContain('transition: opacity 250ms ease')
+    expect(css).toContain('@media (display-mode: standalone)')
+    expect(css).toContain('data-app-launch-skip')
     expect(css).not.toContain('apple-splash-1170x2532.png')
+    expect(layout).toContain("backgroundColor: '#0B0A0C'")
+    expect(layout).not.toContain('opacity: 1')
   })
 })
