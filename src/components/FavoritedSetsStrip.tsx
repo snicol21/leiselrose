@@ -1,8 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { PickStrip } from './PickStrip'
-import { RoseDividerDraw } from './RoseDividerDraw'
 import { SetCard } from './SetCard'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import './section-head.css'
@@ -10,21 +9,18 @@ import './section-head.css'
 export function FavoritedSetsStrip({
   sets,
   canEdit = false,
+  heading,
 }: {
   sets: PublicLookbookSet[]
   canEdit?: boolean
+  heading: ReactNode
 }) {
   const [favorites, setFavorites] = useState(sets)
   if (!favorites.length) return null
 
   return (
     <section className="section">
-      <div className="section-heading">
-        <div className="section-head">
-          <h2>Favorited sets</h2>
-        </div>
-        <RoseDividerDraw variant="vine" />
-      </div>
+      {heading}
       <PickStrip size="compact">
         {favorites.map((set, index) => (
           <SetCard
