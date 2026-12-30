@@ -23,7 +23,7 @@ export function PageHeading({
     <header className="page-heading">
       {kicker ? <p className={kickerClassName}>{kicker}</p> : null}
       <h1 className={titleClassName}>{title}</h1>
-      {vine ? <RoseVineDivider /> : null}
+      {vine ? <RoseVineDivider variant="vine" /> : null}
       {children}
       {lede ? <p className="lede">{lede}</p> : null}
     </header>

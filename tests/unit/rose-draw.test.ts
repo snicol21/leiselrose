@@ -116,6 +116,7 @@ describe('rose line-art markup', () => {
     expect(HOME).toContain('<SectionHeading')
     expect(HOME.match(/<SectionHeading/g)?.length).toBe(4)
     expect(LOOKBOOK).toContain('<PageHeading')
+    expect(read('src/components/SectionHeading.tsx')).toContain('<RoseVineDivider variant="vine" />')
     expect(read('src/components/SectionHeading.tsx')).toContain('<RoseVineDivider />')
     expect(MY_NAILS).toContain('<PageHeading')
     expect(MY_NAILS).not.toContain('WelcomeBackStroke')
