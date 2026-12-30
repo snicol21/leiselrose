@@ -5,7 +5,6 @@ import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { FavoritedSetsStrip } from '@/components/FavoritedSetsStrip'
 import { ReferralShareCard } from '@/components/ReferralShareCard'
 import { PageHeading } from '@/components/SectionHeading'
-import { WelcomeBackStroke } from '@/components/WelcomeBackStroke'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
@@ -52,9 +51,7 @@ export default async function MyNailsPage() {
             ? 'Your own finished sets live here, even while you are signed in as studio staff. Share a set, or browse the lookbook for the next idea.'
             : 'These are your finished sets. Share them with friends, or browse the lookbook for inspiration for your next visit.'
         }
-      >
-        <WelcomeBackStroke />
-      </PageHeading>
+      />
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/lookbook">
           Browse the lookbook

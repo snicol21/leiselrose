@@ -1,4 +1,3 @@
-export const WELCOME_STROKE_SESSION_KEY = 'lr-welcome-stroke'
 export const FOOTER_SIGNOFF_SESSION_KEY = 'lr-footer-signoff'
 export const RECEIPT_THANKS_SESSION_KEY = 'lr-receipt-thanks'
 export const INVITE_WELCOME_SESSION_KEY = 'lr-invite-welcome'
@@ -23,8 +22,6 @@ export const BLOOM_STEM_PATH = 'M30 66 C 30 56, 29 48, 30 40'
 export const BLOOM_LEAF_PATH = 'M30 54 q-9 -2 -12 -9 q9 0 12 9z'
 
 export const RECEIPT_UNDERLINE_PATH = 'M4 8 C 60 2, 140 14, 236 5'
-export const WELCOME_STROKE_PATH =
-  'M6 18 C 70 6, 150 26, 230 12 C 255 8, 275 10, 290 16 c4 2 2 7 -3 5 c-5 -2 -2 -10 6 -9'
 
 export const LOADER_STEM_PATH = 'M30 41 C 30 50, 29 58, 30 66'
 export const LOADER_LEAF_PATH = 'M30 54 q-9 -2 -12 -9 q9 0 12 9z'
@@ -56,11 +53,6 @@ export function prefersReducedMotion(media: Pick<MediaQueryList, 'matches'> | nu
 
 export function shouldPlayDraw(options: { reducedMotion: boolean }): boolean {
   return !options.reducedMotion
-}
-
-export function shouldPlayWelcomeStroke(options: { reducedMotion: boolean; seenInSession: boolean }): boolean {
-  if (options.reducedMotion) return false
-  return !options.seenInSession
 }
 
 export function readSessionFlag(key: string, storage?: Pick<Storage, 'getItem'> | null): boolean {

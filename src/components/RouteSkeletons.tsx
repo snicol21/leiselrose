@@ -14,6 +14,7 @@ import {
   StudioSetListSkeleton,
   TimelineSkeleton,
 } from '@/components/Skeleton'
+import { ActionIcon } from '@/components/ActionIcon'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { VinePlaceholder } from '@/components/SectionHeading'
 import '@/app/(frontend)/studio-track-c.css'
@@ -125,32 +126,73 @@ export function ReceiptRouteSkeleton() {
   )
 }
 
+function MyNailsTimelineCardSkeleton({
+  title,
+  media,
+}: {
+  title: string
+  media: 'single' | 'thumbs'
+}) {
+  return (
+    <article className="timeline-card">
+      {media === 'thumbs' ? (
+        <div className="history-thumbs card-media">
+          <Skeleton className="skeleton-history-thumb" />
+          <Skeleton className="skeleton-history-thumb" />
+        </div>
+      ) : (
+        <div className="card-media photo-single">
+          <Skeleton className="skeleton-card-photo card-photo" />
+        </div>
+      )}
+      <h2 className="skeleton-copy">{title}</h2>
+      <p className="meta skeleton-copy">Dec 30, 2026 · Almond · Medium · Gel-X</p>
+      <p className="meta skeleton-copy">$55</p>
+      <div className="chip-row client-set-actions">
+        <span className="btn btn-primary skeleton-btn-mirror">
+          <ActionIcon name="share" />
+          Share
+        </span>
+        <span className="btn btn-ghost skeleton-btn-mirror">
+          <ActionIcon name="history" />
+          Open receipt
+        </span>
+      </div>
+    </article>
+  )
+}
+
 export function MyNailsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading your sets" className="skeleton-page">
-      <header className="page-heading">
-        <p className="kicker skeleton-copy">Your Leisel Rose sets</p>
-        <h1 className="page-title skeleton-copy">Hi Integration</h1>
-        <VinePlaceholder />
-        <Skeleton className="skeleton-welcome-stroke welcome-back-stroke" />
-        <p className="lede skeleton-copy">
-          Your own finished sets live here, even while you are signed in as studio staff. Share a set, or
-          browse the lookbook for the next idea.
-        </p>
-      </header>
-      <div className="hero-actions">
-        <span className="btn btn-primary skeleton-btn-mirror">Browse the lookbook</span>
+      <div>
+        <header className="page-heading">
+          <p className="kicker skeleton-copy">Your Leisel Rose sets</p>
+          <h1 className="page-title skeleton-copy">Hi Test</h1>
+          <VinePlaceholder />
+          <p className="lede skeleton-copy">
+            These are your finished sets. Share them with friends, or browse the lookbook for inspiration
+            for your next visit.
+          </p>
+        </header>
+        <div className="hero-actions">
+          <span className="btn btn-primary skeleton-btn-mirror">Browse the lookbook</span>
+        </div>
+        <section className="panel stack referral-share-card">
+          <p className="kicker skeleton-copy">Share the love</p>
+          <Skeleton className="skeleton-crossing-roses crossing-roses" />
+          <h2 className="skeleton-copy">Refer a friend</h2>
+          <p className="lede skeleton-copy">
+            Love your nails? Share your personal link so a friend can request an invite from Leisel.
+          </p>
+          <span className="btn btn-primary referral-share-btn skeleton-btn-mirror">Share your invite</span>
+        </section>
+        <div className="timeline">
+          <MyNailsTimelineCardSkeleton title="ITEST Private Receipt Set" media="single" />
+          <MyNailsTimelineCardSkeleton title="ITEST Lookbook Clip" media="thumbs" />
+          <MyNailsTimelineCardSkeleton title="ITEST Lookbook Almonds" media="single" />
+        </div>
       </div>
-      <section className="panel stack referral-share-card">
-        <p className="kicker skeleton-copy">Share the love</p>
-        <Skeleton className="skeleton-crossing-roses crossing-roses" />
-        <h2 className="skeleton-copy">Refer a friend</h2>
-        <p className="lede skeleton-copy">
-          Love your nails? Share your personal link so a friend can request an invite from Leisel.
-        </p>
-        <span className="btn btn-primary referral-share-btn skeleton-btn-mirror">Share your invite</span>
-      </section>
-      <TimelineSkeleton />
     </SkeletonScreen>
   )
 }
