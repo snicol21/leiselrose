@@ -99,9 +99,6 @@ async function main() {
     fail('DATABASE_URL is set but not reachable.')
   }
 
-  if (!existsSync(path.resolve(process.cwd(), 'node_modules'))) {
-    runOrExit('pnpm', ['install', '--frozen-lockfile'], env)
-  }
   runOrExit('pnpm', ['seed:admins'], env)
   runOrExit('pnpm', ['seed:demo'], { ...env, SEED_DEMO: 'true' })
   runOrExit('pnpm', ['seed:integration'], env)

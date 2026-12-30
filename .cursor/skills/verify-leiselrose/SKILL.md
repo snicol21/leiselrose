@@ -57,9 +57,10 @@ If a live browser pass is out of scope, run the automated invariants in `pnpm ch
 Fastest path from a fresh clone, using local Postgres or a Neon test branch:
 
 ```bash
-pnpm verify:setup
 pnpm verify
 ```
+
+From a fresh clone, `pnpm verify` installs dependencies when `node_modules` is missing, then seeds and drives the app.
 
 `pnpm verify:setup` writes `.env` when it is missing, starts local Postgres when needed, seeds admins, demo sets, integration clients, a lookbook heart, priced earnings rows, and a booking, then installs Playwright Chromium and WebKit. `pnpm verify` starts `pnpm dev` with `TEST_LOGIN=true`, `INTEGRATION_TEST_MODE=true`, `SMS_DRY_RUN=true`, and `EMAIL_DRY_RUN=true`, then runs the live checks.
 
