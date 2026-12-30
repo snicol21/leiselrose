@@ -5,20 +5,24 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 ## Baseline preconditions
 
 - App URL: `http://localhost:3000`
+- Fastest seed: `pnpm verify:setup` on local Postgres or the Neon `integration-test` branch
 - Seed staff with `pnpm seed:admins` and demo sets with `SEED_DEMO=true pnpm seed:demo`
-- Integration seed: `ALLOW_TEST_SEED=true pnpm seed:integration` on local Postgres or the Neon `integration-test` branch
+- Integration seed: `ALLOW_TEST_SEED=true pnpm seed:integration` on local Postgres or the Neon `integration-test` branch. This writes staff and client storage, a lookbook heart, priced sets for earnings, and a booking.
+- Test login: `POST /api/test/login` `{ "as": "staff" | "client" }` after `pnpm verify:login`. Closed unless `TEST_LOGIN=true` and `INTEGRATION_TEST_MODE=true` outside production.
 - Phone proof viewport: 390x844
-- Desktop proof viewport: 1440x900
+- Desktop proof viewport: 1280x800 for `pnpm verify:shots` and `pnpm verify:cls`. `pnpm verify:pwa` desktop remains 1440x900.
 - Shared shell on every frontend route: `src/app/(frontend)/layout.tsx` (`.site-shell`, `.site-scroll[data-scroll-root]`, `FloatingBack`, `BackBreadcrumbPathMemory`, `BackToTop`), `src/app/(frontend)/template.tsx` (`.page-enter`), `src/app/(frontend)/globals.css`, `src/components/NavigationSkeleton.tsx`, `src/components/IosResumeRepaint.tsx`, `src/components/RoutePaintRecovery.tsx`, `src/components/ChunkLoadRecovery.tsx`, `src/components/ServiceWorkerRegister.tsx`, `src/components/OfflineBanner.tsx`, `src/components/SiteHeaderClient.tsx`
 - Service worker files: `public/sw.js`, `public/offline.html`. Registration is production-only.
 - Manifest: `src/app/manifest.ts` with `id: '/'` and `scope: '/'`
 - Studio routes also use `src/app/(frontend)/studio/layout.tsx`
 - Never drive an instance this run did not start
-- Lean default proof is `pnpm check:hygiene` and `pnpm test`
+- Lean default proof is `pnpm lint`, `pnpm check:hygiene`, and `pnpm test`
+- Full live proof is `pnpm verify`
 - UI, shared shell, or PWA layout PRs also run `pnpm verify:pwa` (localhost or `PLAYWRIGHT_BASE_URL`). That command covers desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA.
 - Authenticated Studio, OTP, mutation, and permission proof uses `pnpm verify:integration` against a test database.
 - After `pnpm test`, leftover `SMS Test Client` rows can make `getByRole('link', { name: 'Test Client' })` match more than one client. Search with an exact name.
 - `/api/test/outbound` returns 404 unless `INTEGRATION_TEST_MODE=true` outside production.
+- `/api/test/login` returns 404 unless `TEST_LOGIN=true` and `INTEGRATION_TEST_MODE=true` outside production, and refuses a production-looking `DATABASE_URL`.
 - Perf proof, when a PR touches media, lookbook queries, caching, or CI: `pnpm build` then `pnpm check:bundle`. Public lookbook and set detail should keep using `getPublicLookbook` and `getPublicLookbookSet`. Private `/studio` and `/my-nails` stay `private, no-store`. Lookbook cards page 24 at a time and still restore `window.scrollY`.
 
 ## Shared shell files
@@ -84,6 +88,39 @@ Drive this once per live pass, then reuse the same auth states on mapped routes.
 - Lookbook detail and Studio list back-navigation also restore `window.scrollY` through `src/lib/route-scroll.ts`.
 - `.back-to-top` appears after scrolling past 400px. Wait until opacity is 1 before comparing it with floating back.
 - Kickers paint uppercase through CSS. Source copy stays sentence case.
+- Heading dividers alternate vine, swash, vine from DOM order. `pnpm verify:dividers` is the live check. Skeleton placeholders do not count.
+- Standalone cold start shows `.app-launch-loader-boot` with the closed rose bud, then the bloom, then the falling petal. Browser visits skip the overlay. `pnpm verify:launch` captures the frame strip.
+- Route skeletons reuse loaded page structure. `pnpm verify:cls` fails when CLS exceeds 0.05 at 390 or 1280.
+
+---
+
+# `/about`
+
+Public in-progress About page with a portrait draw-on video, story copy, and lookbook CTA.
+
+## Sub-features
+
+- `about-portrait`: line portrait draws on from `/about/leisel-portrait-draw.mp4`, then rests on the still
+- `about-copy`: kicker `About`, heading `Meet Leisel`, subtitle, intro, favorite styles
+- `about-cta`: `Browse the lookbook` and invite note
+
+## How to get to it (user POV)
+
+- Footer `About`
+- Open `/about`
+
+## Driving it with verify-leiselrose
+
+Preconditions: none.
+
+- Open `/about`. Pass: heading `Meet Leisel` and portrait art. Fail: missing heading or blank hero after the draw-on finishes.
+- Reduced motion. Pass: still portrait, no video play. Fail: motion still runs.
+- Dividers. Pass: first painted divider is the vine. Fail: swash appears first.
+
+## Gotchas
+
+- Wait for the draw-on video to finish before judging the portrait. A mid-draw frame looks unfinished.
+- Page is public and indexable.
 
 ---
 
@@ -310,6 +347,7 @@ Preconditions: logged out for the form. A session for redirect checks.
 - There is no public sign-up.
 - OTP request must not send live SMS when Twilio env is unset.
 - Phone OTP allows 5 sends per hour and a 30 second resend cooldown. Rate-limited requests still return the generic on-file message.
+- Screenshot and Studio drives should use `pnpm verify:login` instead of waiting on SMS. Keep OTP proof on `pnpm verify:integration`.
 
 ---
 
@@ -603,6 +641,7 @@ Preconditions: staff session and a real set id.
 - Assigned client. Pass: `Client history` to `/studio/clients/{id}`. Fail: missing link.
 - Priced set. Pass: `Venmo QR` opens a sheet with `Ask the client to scan this code in Venmo.` and `Open Venmo`. Fail: missing QR on a priced set.
 - Assigned opted-in client. Pass: secondary `Send receipt` asks `Text the receipt to {First name}?` and then shows `Receipt sent to` plus the formatted phone. A blocked client shows the receipt SMS reason instead of the button. After a send, the control reads `Resend receipt`. Fail: missing control, primary styling, or a send with no confirm.
+- Dry-run receipt SMS. Pass: body contains `To pay, tap Pay with Venmo on your receipt or Venmo @Leisel-Nicol.` Fail: pay sentence missing. Do not send a live SMS.
 
 ## Gotchas
 
@@ -633,6 +672,7 @@ Preconditions: staff session.
 - Open `/studio/clients`. Pass: `#client-search` and `+ Add client` below the search field, or the open add form on an empty list. Fail: login redirect for staff.
 - Search a seeded client name. Pass: that client remains. Fail: search ignores name. Prefer an exact name match: `Test Client` also matches `SMS Test Client`.
 - Add or edit a client phone. Pass: live format `(801) 554-3307`. Fail: unformatted digits.
+- Welcome invite, with Twilio unset or `SMS_DRY_RUN=true`. Pass: `Enable & send welcome invite` logs a dry-run invite and does not send a live SMS. Fail: live Twilio call or a silent click.
 - Pending referral, if seeded. Pass: approve or decline controls. Fail: queue missing when referrals exist.
 - Open a client. Pass: `/studio/clients/{id}`. Fail: row is inert.
 

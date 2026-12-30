@@ -16,7 +16,7 @@
     "!src/app/(payload)/admin/importMap.js"
   ],
   "ignoreDependencies": ["@payloadcms/ui"],
-  "ignoreBinaries": ["ffmpeg"],
+  "ignoreBinaries": ["ffmpeg", "psql"],
   "next": {
     "entry": [
       "next.config.{js,ts,mjs}",

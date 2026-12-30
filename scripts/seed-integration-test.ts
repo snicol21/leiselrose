@@ -29,9 +29,11 @@ import {
   INTEGRATION_STAFF_EMAIL,
   INTEGRATION_STAFF_PASSWORD,
   INTEGRATION_STAFF_PHONE,
+  INTEGRATION_CLIENT_STORAGE_FILE,
   INTEGRATION_STAFF_STORAGE_FILE,
 } from '../src/lib/integration-fixtures'
 import { resetOutboundCapture } from '../src/lib/outbound-capture'
+import { playwrightStorageState } from '../src/lib/playwright-storage'
 import { issueUserSession } from '../src/lib/session'
 import { assertSafeTestDatabase } from '../src/lib/test-mode'
 import type { User } from '../src/payload-types'
@@ -233,26 +235,20 @@ async function ensureAppointment(payload: Payload, clientId: number) {
   })
 }
 
-function writePlaywrightAuth(token: string, ids: { clientId: number; otherClientId: number }) {
-  const base = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'
-  const url = new URL(base)
+function writePlaywrightAuth(
+  staffToken: string,
+  clientToken: string,
+  ids: { clientId: number; otherClientId: number },
+) {
   mkdirSync(path.resolve(process.cwd(), INTEGRATION_ARTIFACT_DIR), { recursive: true })
-  const storage = {
-    cookies: [
-      {
-        name: 'payload-token',
-        value: token,
-        domain: url.hostname,
-        path: '/',
-        expires: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
-        httpOnly: true,
-        secure: url.protocol === 'https:',
-        sameSite: 'Lax' as const,
-      },
-    ],
-    origins: [],
-  }
-  writeFileSync(path.resolve(process.cwd(), INTEGRATION_STAFF_STORAGE_FILE), `${JSON.stringify(storage, null, 2)}\n`)
+  writeFileSync(
+    path.resolve(process.cwd(), INTEGRATION_STAFF_STORAGE_FILE),
+    `${JSON.stringify(playwrightStorageState(staffToken), null, 2)}\n`,
+  )
+  writeFileSync(
+    path.resolve(process.cwd(), INTEGRATION_CLIENT_STORAGE_FILE),
+    `${JSON.stringify(playwrightStorageState(clientToken), null, 2)}\n`,
+  )
   writeFileSync(
     path.resolve(process.cwd(), INTEGRATION_CREDENTIALS_FILE),
     `${JSON.stringify(
@@ -261,8 +257,10 @@ function writePlaywrightAuth(token: string, ids: { clientId: number; otherClient
         staffPassword: INTEGRATION_STAFF_PASSWORD,
         clientEmail: INTEGRATION_CLIENT_EMAIL,
         clientPhone: INTEGRATION_CLIENT_PHONE,
-        staffCookie: token,
+        staffCookie: staffToken,
+        clientCookie: clientToken,
         storageState: INTEGRATION_STAFF_STORAGE_FILE,
+        clientStorageState: INTEGRATION_CLIENT_STORAGE_FILE,
         otherClientId: ids.otherClientId,
         clientId: ids.clientId,
       },
@@ -270,6 +268,23 @@ function writePlaywrightAuth(token: string, ids: { clientId: number; otherClient
       2,
     )}\n`,
   )
+}
+
+async function ensureHeart(payload: Payload, setId: number, userId: number) {
+  const existing = await payload.find({
+    collection: 'nail-set-reactions',
+    overrideAccess: true,
+    limit: 1,
+    where: {
+      and: [{ set: { equals: setId } }, { user: { equals: userId } }],
+    },
+  })
+  if (existing.docs[0]) return existing.docs[0]
+  return payload.create({
+    collection: 'nail-set-reactions',
+    overrideAccess: true,
+    data: { set: setId, user: userId },
+  })
 }
 
 async function main() {
@@ -362,12 +377,13 @@ async function main() {
     })
   }
 
-  await ensureSet(payload, {
+  const lookbookSet = await ensureSet(payload, {
     title: INTEGRATION_LOOKBOOK_TITLE,
     clientId: client.id,
     photoIds: [lookbookMedia.id],
     featuredInLookbook: true,
   })
+  await ensureHeart(payload, lookbookSet.id, client.id)
   await ensureSet(payload, {
     title: INTEGRATION_LOOKBOOK_VIDEO_TITLE,
     clientId: client.id,
@@ -389,13 +405,18 @@ async function main() {
   await ensureAppointment(payload, client.id)
 
   const session = await issueUserSession(payload, staff)
-  writePlaywrightAuth(session.token, { clientId: client.id, otherClientId: other.id })
+  const clientSession = await issueUserSession(payload, client)
+  writePlaywrightAuth(session.token, clientSession.token, {
+    clientId: client.id,
+    otherClientId: other.id,
+  })
 
-  console.log('Seeded integration test staff, clients, lookbook fixtures, and a booking.')
+  console.log('Seeded integration test staff, clients, lookbook fixtures, a heart, and a booking.')
   console.log(`Staff email: ${INTEGRATION_STAFF_EMAIL}`)
   console.log(`Client phone: ${INTEGRATION_CLIENT_PHONE}`)
   console.log(`VERIFY_PWA_STAFF_COOKIE=${session.token}`)
   console.log(`VERIFY_PWA_STORAGE_STATE=${INTEGRATION_STAFF_STORAGE_FILE}`)
+  console.log(`VERIFY_PWA_CLIENT_STORAGE_STATE=${INTEGRATION_CLIENT_STORAGE_FILE}`)
   console.log(`Private receipt token: ${privateSet.receiptShareToken}`)
   console.log(`Other client set id: ${otherSet.id}`)
   process.exit(0)

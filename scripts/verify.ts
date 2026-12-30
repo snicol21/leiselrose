@@ -1,0 +1,44 @@
+import 'dotenv/config'
+import { applyVerifyEnv, appIsReady, fail, runOrExit, startDevServer, stopProcess, waitForAppReady } from './verify-lib'
+
+async function main() {
+  const started = Date.now()
+  const env = applyVerifyEnv()
+  Object.assign(process.env, env)
+  runOrExit('pnpm', ['verify:setup'], env)
+  runOrExit('pnpm', ['check:hygiene'], env)
+  runOrExit('pnpm', ['lint'], env)
+  runOrExit('pnpm', ['typecheck'], env)
+
+  let server = null as ReturnType<typeof startDevServer> | null
+  const alreadyReady = await appIsReady()
+  if (!alreadyReady) {
+    server = startDevServer(env)
+  } else {
+    const probe = await fetch(`${env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/test/login`)
+    if (probe.status !== 200) {
+      fail('Port 3000 is serving the app without test login. Stop that process and re-run pnpm verify.')
+    }
+  }
+
+  try {
+    await waitForAppReady()
+    runOrExit('pnpm', ['verify:login'], env)
+    runOrExit('pnpm', ['test'], env)
+    runOrExit('pnpm', ['verify:shots'], env)
+    runOrExit('pnpm', ['verify:launch'], env)
+    runOrExit('pnpm', ['verify:cls'], env)
+    runOrExit('pnpm', ['verify:dividers'], env)
+    runOrExit('pnpm', ['verify:chrome'], env)
+  } finally {
+    stopProcess(server)
+  }
+
+  const seconds = ((Date.now() - started) / 1000).toFixed(1)
+  console.log(`pnpm verify finished in ${seconds}s`)
+}
+
+main().catch((error) => {
+  console.error(error)
+  process.exit(1)
+})
