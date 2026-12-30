@@ -3399,7 +3399,9 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
 }
 .fetch-error { border-color: rgb(255 138 138 / 0.35); }
 .site-main.is-route-pending > :not(.route-pending-skeleton),
-.studio-shell.is-route-pending > :not(.route-pending-skeleton):not(.studio-kicker) {
+.site-main:has(> .route-pending-skeleton) > :not(.route-pending-skeleton),
+.studio-shell.is-route-pending > :not(.route-pending-skeleton):not(.studio-kicker),
+.studio-shell:has(> .route-pending-skeleton) > :not(.route-pending-skeleton):not(.studio-kicker) {
   display: none;
 }
 .route-pending-skeleton { display: block; width: 100%; max-width: 100%; min-width: 0; }

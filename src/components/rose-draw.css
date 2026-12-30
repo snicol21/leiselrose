@@ -4,7 +4,6 @@
 .favorite-rose-bloom,
 .footer-signoff,
 .receipt-thank-you,
-.welcome-back-stroke,
 .empty-nail-sketch,
 .saved-check-sprout,
 .back-to-top-ring,
@@ -187,13 +186,6 @@ html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
   min-height: 44px;
 }
 
-.skeleton-welcome-stroke {
-  display: block;
-  width: min(100%, 300px);
-  height: 30px;
-  margin: -6px 0 10px;
-}
-
 .skeleton-crossing-roses {
   display: block;
   width: 100px;
@@ -370,13 +362,6 @@ html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
 @keyframes empty-copy-in {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-.welcome-back-stroke {
-  display: block;
-  width: min(100%, 300px);
-  height: 30px;
-  margin: -6px 0 10px;
 }
 
 .rose-loader {

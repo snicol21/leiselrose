@@ -5,7 +5,7 @@ import {
   EMPTY_FINGER_PATH,
   EMPTY_NAIL_PATH,
   EMPTY_NAIL_ROSE_TRANSFORM,
-  WELCOME_STROKE_SESSION_KEY,
+  FOOTER_SIGNOFF_SESSION_KEY,
   highestMonthKey,
   isFeaturedSparkleTag,
   isRecentClient,
@@ -16,7 +16,6 @@ import {
   readSessionFlag,
   scrollProgress,
   shouldPlayDraw,
-  shouldPlayWelcomeStroke,
   uploadProgressRatio,
   writeSessionFlag,
 } from '../../src/lib/rose-draw'
@@ -46,13 +45,6 @@ describe('rose draw helpers', () => {
     expect(shouldPlayDraw({ reducedMotion: false })).toBe(true)
   })
 
-  it('plays the welcome stroke once per session and stays still for reduced motion', () => {
-    expect(WELCOME_STROKE_SESSION_KEY).toBe('lr-welcome-stroke')
-    expect(shouldPlayWelcomeStroke({ reducedMotion: false, seenInSession: false })).toBe(true)
-    expect(shouldPlayWelcomeStroke({ reducedMotion: false, seenInSession: true })).toBe(false)
-    expect(shouldPlayWelcomeStroke({ reducedMotion: true, seenInSession: false })).toBe(false)
-  })
-
   it('reads and writes the session flag without throwing when storage is missing', () => {
     const store = new Map<string, string>()
     const storage = {
@@ -61,11 +53,11 @@ describe('rose draw helpers', () => {
         store.set(key, value)
       },
     }
-    expect(readSessionFlag(WELCOME_STROKE_SESSION_KEY, storage)).toBe(false)
-    writeSessionFlag(WELCOME_STROKE_SESSION_KEY, storage)
-    expect(readSessionFlag(WELCOME_STROKE_SESSION_KEY, storage)).toBe(true)
-    expect(readSessionFlag(WELCOME_STROKE_SESSION_KEY, null)).toBe(false)
-    writeSessionFlag(WELCOME_STROKE_SESSION_KEY, null)
+    expect(readSessionFlag(FOOTER_SIGNOFF_SESSION_KEY, storage)).toBe(false)
+    writeSessionFlag(FOOTER_SIGNOFF_SESSION_KEY, storage)
+    expect(readSessionFlag(FOOTER_SIGNOFF_SESSION_KEY, storage)).toBe(true)
+    expect(readSessionFlag(FOOTER_SIGNOFF_SESSION_KEY, null)).toBe(false)
+    writeSessionFlag(FOOTER_SIGNOFF_SESSION_KEY, null)
   })
 
   it('maps scroll position onto a 0 to 1 progress ring', () => {
@@ -125,7 +117,11 @@ describe('rose line-art markup', () => {
     expect(HOME.match(/<SectionHeading/g)?.length).toBe(4)
     expect(LOOKBOOK).toContain('<PageHeading')
     expect(read('src/components/SectionHeading.tsx')).toContain('<RoseVineDivider />')
-    expect(MY_NAILS).toContain('<WelcomeBackStroke />')
+    expect(MY_NAILS).toContain('<PageHeading')
+    expect(MY_NAILS).not.toContain('WelcomeBackStroke')
+    expect(MY_NAILS).not.toContain('welcome-back-stroke')
+    expect(read('src/components/RouteSkeletons.tsx')).not.toContain('welcome-back-stroke')
+    expect(read('src/components/RouteSkeletons.tsx')).not.toContain('skeleton-welcome-stroke')
     expect(RECEIPT).toContain('<ReceiptThankYou />')
     expect(HEART).toContain('<FavoriteRoseBloom playId={bloomId} />')
     expect(HEART).toContain('if (nextLiked) setBloomId')
