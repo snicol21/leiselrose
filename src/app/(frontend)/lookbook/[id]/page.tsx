@@ -60,7 +60,6 @@ export default async function LookbookDetailPage({
         />
       </div>
       <LookbookPhotos
-        flourishMain
         photos={set.photos}
         share={{
           title: set.title,
