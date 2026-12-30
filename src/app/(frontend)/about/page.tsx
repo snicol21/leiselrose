@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AboutInviteNote } from '@/components/AboutInviteNote'
+import { AboutPortrait } from '@/components/AboutPortrait'
 import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { PageHeading } from '@/components/SectionHeading'
 import {
@@ -10,7 +11,6 @@ import {
   ABOUT_LOOKBOOK_CTA,
   ABOUT_PAGE_DESCRIPTION,
   ABOUT_PAGE_TITLE,
-  ABOUT_PORTRAIT_ALT,
   ABOUT_PORTRAIT_SRC,
   ABOUT_STORY_PLACEHOLDER,
   ABOUT_STYLES_HEADING,
@@ -41,18 +41,14 @@ export default function AboutPage() {
   return (
     <article className="about-page">
       <link rel="preload" as="image" href={ABOUT_PORTRAIT_SRC} />
-      <div className="about-hero">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={ABOUT_PORTRAIT_SRC}
-          alt={ABOUT_PORTRAIT_ALT}
-          width={864}
-          height={1152}
-          loading="eager"
-          fetchPriority="high"
-          decoding="async"
-        />
-      </div>
+      <link rel="preload" as="video" href="/about/leisel-portrait-draw.mp4" type="video/mp4" />
+      <script
+        dangerouslySetInnerHTML={{
+          __html:
+            "try{if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var d=document.documentElement;d.setAttribute('data-about-portrait-play','1');window.setTimeout(function(){if(!document.querySelector('.about-hero-video')){d.removeAttribute('data-about-portrait-play')}},4000)}}catch(e){}",
+        }}
+      />
+      <AboutPortrait />
       <div className="about-copy">
         <PageHeading kicker={ABOUT_EYEBROW} kickerClassName="kicker about-eyebrow" title={ABOUT_TITLE} titleClassName="" />
         <p className="about-script">{ABOUT_SUBTITLE}</p>
