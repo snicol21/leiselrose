@@ -10,6 +10,10 @@ import {
 
 const ROOT = path.resolve(__dirname, '../..')
 
+function criticalWait() {
+  return readFileSync(path.join(ROOT, 'src/components/CriticalLaunchHead.tsx'), 'utf8')
+}
+
 describe('PWA first paint chrome', () => {
   it('keeps the document background dark and header offset on a CSS safe-area token', () => {
     const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
@@ -31,6 +35,10 @@ describe('PWA first paint chrome', () => {
     expect(critical).toContain('color-scheme')
     expect(critical).toContain('theme-color')
     expect(critical).toContain('#0B0A0C')
+    expect(critical).toContain('apple-mobile-web-app-status-bar-style')
+    expect(critical).toContain('black-translucent')
+    expect(critical).toContain('viewport-fit=cover')
+    expect(layout).toContain("apple-mobile-web-app-status-bar-style")
     const manifest = readFileSync(path.join(ROOT, 'src/app/manifest.ts'), 'utf8')
     expect(manifest).toContain("start_url: '/'")
     const offline = readFileSync(path.join(ROOT, 'public/offline.html'), 'utf8')
@@ -164,6 +172,10 @@ describe('PWA first paint chrome', () => {
     expect(generator).toContain('stem,leaf,budL,budR,budIn,budIn2')
     expect(generator).toContain('must not include the open rose, glow, or falling petal')
     expect(generator).toContain('background: BG')
+    expect(generator).toContain('palette: false')
+    expect(generator).toContain('removeAlpha()')
+    expect(generator).toContain("toColourspace('srgb')")
+    expect(generator).toContain('channels: 3')
     expect(launchMark.stemGlowLength).toBe(25.02)
     expect(launchMark.petalOriginX).toBe(37)
     expect(launchMark.petalOriginY).toBe(24)
@@ -188,8 +200,9 @@ describe('PWA first paint chrome', () => {
     expect(css).toContain('launch-petal-fall')
     expect(css).toContain('launch-rose-open')
     expect(css).toContain('visibility: hidden')
-    expect(css).toContain('1500ms forwards')
+    expect(css).toContain('is-falling')
     expect(css).not.toContain('1500ms both')
+    expect(criticalWait()).toContain('1500')
     const critical = readFileSync(path.join(ROOT, 'src/components/CriticalLaunchHead.tsx'), 'utf8')
     expect(critical).toContain('launch-stem-glow')
     expect(critical).toContain('launch-petal-fall')
@@ -198,11 +211,13 @@ describe('PWA first paint chrome', () => {
     expect(critical).toContain('html[data-app-launch]:not([data-app-launch="done"])')
     const bloom = readFileSync(path.join(ROOT, 'src/components/LaunchBloom.tsx'), 'utf8')
     expect(bloom).toContain('launch-petal-wrap')
+    expect(bloom).toContain('strokeWidth={launchRose.strokeWidth}')
     expect(bloom).not.toContain('pathLength={1}')
+    expect(css).not.toContain('stroke-width: 1.45')
     expect(css).toContain('transition: opacity 300ms ease')
     expect(layout).not.toContain('app-launch-splash')
     expect(layout).not.toContain('<img')
-    expect(css).toContain('height: 100dvh')
+    expect(css).toContain('height: 100lvh')
     expect(css).toContain('min-height: 100lvh')
     expect(css).toContain('-webkit-fill-available')
     expect(css).toContain('@media (display-mode: standalone)')

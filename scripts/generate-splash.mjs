@@ -8,7 +8,7 @@ const rootDir = path.resolve(dirname, '..')
 const publicDir = path.join(rootDir, 'public')
 const splashDir = path.join(publicDir, 'splash')
 const launchMark = JSON.parse(await readFile(path.join(rootDir, 'src/lib/launch-rose.json'), 'utf8'))
-const BG = { r: 11, g: 10, b: 12, alpha: 1 }
+const BG = { r: 11, g: 10, b: 12 }
 
 const SCREENS = [
   { cssWidth: 440, cssHeight: 956, pixelRatio: 3, pixelWidth: 1320, pixelHeight: 2868 },
@@ -49,15 +49,17 @@ async function writeSplash(pixelWidth, pixelHeight, pixelRatio) {
   const file = `apple-splash-${pixelWidth}x${pixelHeight}.png`
   const markWidth = Math.round(launchMark.cssWidth * pixelRatio)
   const markHeight = Math.round(launchMark.cssHeight * pixelRatio)
-  const mark = await sharp(Buffer.from(launchMarkSvg(markWidth, markHeight)))
-    .resize(markWidth, markHeight)
+  const mark = await sharp(Buffer.from(launchMarkSvg(markWidth, markHeight)), { density: 72 })
+    .resize(markWidth, markHeight, { fit: 'fill', kernel: 'lanczos3' })
+    .toColourspace('srgb')
+    .ensureAlpha()
     .png()
     .toBuffer()
   const png = await sharp({
     create: {
       width: pixelWidth,
       height: pixelHeight,
-      channels: 4,
+      channels: 3,
       background: BG,
     },
   })
@@ -68,10 +70,14 @@ async function writeSplash(pixelWidth, pixelHeight, pixelRatio) {
         top: Math.round((pixelHeight - markHeight) / 2),
       },
     ])
+    .toColourspace('srgb')
+    .removeAlpha()
     .png({
+      palette: false,
       compressionLevel: 9,
       effort: 10,
     })
+    .withMetadata({ density: 72 })
     .toBuffer()
 
   const outPath = path.join(splashDir, file)
