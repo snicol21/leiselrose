@@ -66,6 +66,7 @@ export function LookbookPageSkeleton() {
       <Skeleton className="skeleton-title skeleton-lookbook-title" />
       <VinePlaceholder />
       <Skeleton className="skeleton-line" />
+      <Skeleton className="skeleton-line" />
       <LookbookBrowserSkeleton />
     </SkeletonScreen>
   )
@@ -107,11 +108,12 @@ export function MyNailsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading your sets" className="skeleton-page">
       <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title" />
+      <Skeleton className="skeleton-title skeleton-lookbook-title" />
       <VinePlaceholder />
       <Skeleton className="skeleton-welcome-stroke" />
       <Skeleton className="skeleton-line" />
       <Skeleton className="skeleton-line" />
+      <Skeleton className="skeleton-line skeleton-line-sm" />
       <div className="hero-actions">
         <Skeleton className="skeleton-btn" />
       </div>

@@ -10,10 +10,13 @@ type HoldState = {
 }
 
 function loadingNode(scope: ParentNode): HTMLElement | null {
-  return (
-    scope.querySelector<HTMLElement>('.delayed-loading.is-visible') ??
-    scope.querySelector<HTMLElement>('.page-enter > .skeleton-screen, .page-enter > .rose-loader, .page-enter .delayed-loading.is-visible .skeleton-screen, .page-enter .delayed-loading.is-visible .rose-loader')
+  const nodes = scope.querySelectorAll<HTMLElement>(
+    '.delayed-loading.is-visible, .route-pending-skeleton, .page-enter .skeleton-screen, .page-enter .rose-loader',
   )
+  for (const node of nodes) {
+    if (!node.closest('.loading-hold')) return node
+  }
+  return null
 }
 
 export function LoadingHold() {

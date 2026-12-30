@@ -8,7 +8,8 @@ import { HomeScreenTipGate } from '@/components/HomeScreenTipGate'
 import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
-import { AppLaunchLoader } from '@/components/AppLaunchLoader'
+import { AppLaunchLoader, AppLaunchScript } from '@/components/AppLaunchLoader'
+import { RoseLoader } from '@/components/RoseLoader'
 import { LoadingHold } from '@/components/LoadingHold'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
@@ -110,9 +111,13 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
     >
       <head>
         <LogoPlayScript />
+        <AppLaunchScript />
       </head>
       <body style={{ backgroundColor: '#0B0A0C' }}>
         <PwaStandaloneScript />
+        <div className="app-launch-loader app-launch-loader-boot">
+          <RoseLoader label="Opening Leisel Rose" />
+        </div>
         <AppLaunchLoader />
         <LoadingHold />
         <Suspense fallback={null}>

@@ -26,16 +26,22 @@ export function AppLaunchLoader() {
     const frame = window.requestAnimationFrame(() => {
       if (!isColdLaunch()) {
         writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
+        document.documentElement.removeAttribute('data-app-launch')
         setActive(false)
         return
       }
       setActive(true)
+      const started = Date.now()
       const ready = () => {
-        writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
-        setActive(false)
+        const wait = Math.max(0, 700 - (Date.now() - started))
+        window.setTimeout(() => {
+          writeSessionFlag(APP_LAUNCH_SESSION_KEY, window.sessionStorage)
+          document.documentElement.removeAttribute('data-app-launch')
+          setActive(false)
+        }, wait)
       }
       if (document.readyState === 'complete') {
-        window.setTimeout(ready, 0)
+        ready()
         return
       }
       window.addEventListener('load', ready, { once: true })
@@ -50,4 +56,10 @@ export function AppLaunchLoader() {
       </div>
     </DelayedLoading>
   )
+}
+
+export function AppLaunchScript() {
+  const script =
+    "try{if(sessionStorage.getItem('lr-app-launch')!=='1'){window.setTimeout(function(){if(sessionStorage.getItem('lr-app-launch')!=='1'&&document.readyState!=='complete'){document.documentElement.setAttribute('data-app-launch','1')}},300)}}catch(e){}"
+  return <script id="lr-app-launch" dangerouslySetInnerHTML={{ __html: script }} />
 }
