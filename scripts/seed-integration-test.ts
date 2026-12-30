@@ -32,6 +32,7 @@ import {
   INTEGRATION_CLIENT_STORAGE_FILE,
   INTEGRATION_STAFF_STORAGE_FILE,
 } from '../src/lib/integration-fixtures'
+import { resolveFfmpegBinary } from '../src/lib/ffmpeg-binary'
 import { resetOutboundCapture } from '../src/lib/outbound-capture'
 import { playwrightStorageState } from '../src/lib/playwright-storage'
 import { issueUserSession } from '../src/lib/session'
@@ -47,10 +48,14 @@ async function pngBuffer(fill: string, label: string) {
   return sharp(Buffer.from(svg)).png().toBuffer()
 }
 
-function tinyMp4Buffer(): Buffer {
+async function tinyMp4Buffer(): Promise<Buffer> {
+  const binary = await resolveFfmpegBinary()
+  if (!binary) {
+    throw new Error('ffmpeg could not create the integration test clip: no ffmpeg binary')
+  }
   const outfile = path.join('/tmp', `itest-clip-${Date.now()}.mp4`)
   const result = spawnSync(
-    'ffmpeg',
+    binary,
     [
       '-y',
       '-f',
@@ -66,7 +71,9 @@ function tinyMp4Buffer(): Buffer {
     { encoding: 'utf8' },
   )
   if (result.status !== 0) {
-    throw new Error(`ffmpeg could not create the integration test clip: ${result.stderr || result.stdout}`)
+    throw new Error(
+      `ffmpeg could not create the integration test clip: ${result.error?.message || result.stderr || result.stdout || 'unknown error'}`,
+    )
   }
   return readFileSync(outfile)
 }
@@ -364,7 +371,7 @@ async function main() {
   const videoMedia = await ensureMedia(
     payload,
     'itest-lookbook-clip.mp4',
-    tinyMp4Buffer(),
+    await tinyMp4Buffer(),
     'video/mp4',
     'ITEST lookbook clip by Leisel Rose',
   )
