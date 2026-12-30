@@ -132,11 +132,12 @@ describe('route progress show delay', () => {
     vi.useRealTimers()
   })
 
-  it('waits 180ms before the bar can become visible', () => {
-    expect(ROUTE_PROGRESS_SHOW_DELAY_MS).toBe(180)
+  it('waits for the shared show delay before the bar can become visible', () => {
+    expect(ROUTE_PROGRESS_SHOW_DELAY_MS).toBeGreaterThanOrEqual(250)
+    expect(ROUTE_PROGRESS_SHOW_DELAY_MS).toBeLessThanOrEqual(400)
   })
 
-  it('never becomes visible when navigation finishes before 180ms', () => {
+  it('never becomes visible when navigation finishes before the show delay', () => {
     const onShow = vi.fn()
     const delay = createRouteProgressShowDelay()
 
@@ -153,7 +154,7 @@ describe('route progress show delay', () => {
     expect(delay.isShown()).toBe(false)
   })
 
-  it('becomes visible after 180ms and finishes cleanly', () => {
+  it('becomes visible after the show delay and finishes cleanly', () => {
     const onShow = vi.fn()
     const delay = createRouteProgressShowDelay()
 

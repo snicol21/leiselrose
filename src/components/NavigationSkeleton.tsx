@@ -22,6 +22,7 @@ import {
 } from '@/components/RouteSkeletons'
 import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
 import {
+  NAVIGATION_SKELETON_MIN_VISIBLE_MS,
   NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
   isRouteDestinationReady,
@@ -29,6 +30,7 @@ import {
   shouldRevealNavigationSkeleton,
 } from '@/lib/navigation-skeleton'
 import { isSameDocumentHashChange, resolveClickedUrl, routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
+import { remainingMinVisibleMs } from '@/lib/delayed-loading'
 import { skeletonKindForPath, type RouteSkeletonKind } from '@/lib/route-skeleton'
 
 function SkeletonForKind({ kind }: { kind: RouteSkeletonKind }) {
@@ -101,11 +103,11 @@ export function NavigationSkeleton() {
   const watchTimerRef = useRef(0)
   const lastHrefRef = useRef('')
   const pendingPathRef = useRef<string | null>(null)
+  const shownAtRef = useRef<number | null>(null)
+  const minHoldTimerRef = useRef(0)
 
   if (committedKey !== seenKey) {
     setSeenKey(committedKey)
-    setPendingPath(null)
-    setHost(null)
   }
 
   useEffect(() => {
@@ -113,12 +115,27 @@ export function NavigationSkeleton() {
       window.clearTimeout(showTimerRef.current)
       window.clearTimeout(recoverTimerRef.current)
       window.clearTimeout(watchTimerRef.current)
+      window.clearTimeout(minHoldTimerRef.current)
       showTimerRef.current = 0
       recoverTimerRef.current = 0
       watchTimerRef.current = 0
+      minHoldTimerRef.current = 0
     }
 
     function clearPending() {
+      const remain = remainingMinVisibleMs(shownAtRef.current, Date.now(), NAVIGATION_SKELETON_MIN_VISIBLE_MS)
+      if (remain > 0) {
+        window.clearTimeout(minHoldTimerRef.current)
+        minHoldTimerRef.current = window.setTimeout(() => {
+          minHoldTimerRef.current = 0
+          shownAtRef.current = null
+          clearPendingClass()
+          setPendingPath(null)
+          setHost(null)
+        }, remain)
+        return
+      }
+      shownAtRef.current = null
       clearPendingClass()
       setPendingPath(null)
       setHost(null)
@@ -146,6 +163,7 @@ export function NavigationSkeleton() {
     function revealPending(nextPath: string) {
       const nextHost = pendingHost(nextPath)
       nextHost?.classList.add('is-route-pending')
+      shownAtRef.current = Date.now()
       setHost(nextHost)
       setPendingPath(nextPath)
       window.clearTimeout(recoverTimerRef.current)
@@ -269,12 +287,23 @@ export function NavigationSkeleton() {
           destinationReady: isRouteDestinationReady(document),
         })
       ) {
-        clearPendingClass()
-        setPendingPath(null)
-        setHost(null)
+        const remain = remainingMinVisibleMs(shownAtRef.current, Date.now(), NAVIGATION_SKELETON_MIN_VISIBLE_MS)
+        const finish = () => {
+          shownAtRef.current = null
+          clearPendingClass()
+          setPendingPath(null)
+          setHost(null)
+        }
+        if (remain > 0) {
+          window.clearTimeout(minHoldTimerRef.current)
+          minHoldTimerRef.current = window.setTimeout(finish, remain)
+          return
+        }
+        finish()
       }
     }, 120)
     const recover = window.setTimeout(() => {
+      shownAtRef.current = null
       clearPendingClass()
       setPendingPath(null)
       setHost(null)

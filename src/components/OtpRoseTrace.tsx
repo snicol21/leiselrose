@@ -1,6 +1,7 @@
 'use client'
 
 import { OTP_VINE_PATH } from '@/lib/rose-draw'
+import { DelayedLoading } from './DelayedLoading'
 import { RoseStroke, roseDrawClass } from './RoseDraw'
 import './rose-draw.css'
 
@@ -25,10 +26,11 @@ export function OtpRoseTrace({ playId, delay = 0 }: { playId: number; delay?: nu
 }
 
 export function OtpSendVine({ active }: { active: boolean }) {
-  if (!active) return null
   return (
-    <svg className={roseDrawClass('playing', 'otp-send-vine')} viewBox="0 0 300 30" width="100%" height={28} aria-hidden="true" focusable="false">
-      <RoseStroke d={OTP_VINE_PATH} width={1.4} delay={0} duration={1100} />
-    </svg>
+    <DelayedLoading active={active}>
+      <svg className={roseDrawClass('playing', 'otp-send-vine')} viewBox="0 0 300 30" width="100%" height={28} aria-hidden="true" focusable="false">
+        <RoseStroke d={OTP_VINE_PATH} width={1.4} delay={0} duration={1100} />
+      </svg>
+    </DelayedLoading>
   )
 }

@@ -1,5 +1,10 @@
-import { RoseLoader } from '@/components/RoseLoader'
+import { DelayedLoadingHold } from '@/components/DelayedLoading'
+import { ReferPageSkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <RoseLoader label="Loading invite" />
+  return (
+    <DelayedLoadingHold>
+      <ReferPageSkeleton />
+    </DelayedLoadingHold>
+  )
 }

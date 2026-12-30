@@ -1,5 +1,10 @@
-import { RoseLoader } from '@/components/RoseLoader'
+import { DelayedLoadingHold } from '@/components/DelayedLoading'
+import { StudioClientHistorySkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <RoseLoader label="Loading client history" />
+  return (
+    <DelayedLoadingHold>
+      <StudioClientHistorySkeleton />
+    </DelayedLoadingHold>
+  )
 }

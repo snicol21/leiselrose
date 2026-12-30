@@ -1,10 +1,10 @@
 'use client'
 
-import { RECEIPT_UNDERLINE_PATH } from '@/lib/rose-draw'
+import { RECEIPT_THANKS_SESSION_KEY, RECEIPT_UNDERLINE_PATH } from '@/lib/rose-draw'
 import { RoseStroke, roseDrawClass, useRoseDrawOnView } from './RoseDraw'
 
 export function ReceiptThankYou() {
-  const { ref, phase } = useRoseDrawOnView()
+  const { ref, phase } = useRoseDrawOnView({ sessionKey: RECEIPT_THANKS_SESSION_KEY })
   const drawClass = roseDrawClass(phase, 'receipt-thank-you')
 
   return (

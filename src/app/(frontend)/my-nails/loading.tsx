@@ -1,5 +1,10 @@
-import { RoseLoader } from '@/components/RoseLoader'
+import { DelayedLoadingHold } from '@/components/DelayedLoading'
+import { MyNailsPageSkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <RoseLoader label="Loading your sets" />
+  return (
+    <DelayedLoadingHold>
+      <MyNailsPageSkeleton />
+    </DelayedLoadingHold>
+  )
 }

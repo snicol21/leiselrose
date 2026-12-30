@@ -11,7 +11,7 @@ const CORNERS = [
 ] as const
 
 export function PhotoCornerFlourishes() {
-  const { ref, phase } = useRoseDrawOnView({ threshold: 0.2 })
+  const { ref, phase } = useRoseDrawOnView()
 
   return (
     <div ref={ref} className="photo-corner-flourishes" aria-hidden="true">

@@ -1,4 +1,7 @@
 export const WELCOME_STROKE_SESSION_KEY = 'lr-welcome-stroke'
+export const FOOTER_SIGNOFF_SESSION_KEY = 'lr-footer-signoff'
+export const RECEIPT_THANKS_SESSION_KEY = 'lr-receipt-thanks'
+export const INVITE_WELCOME_SESSION_KEY = 'lr-invite-welcome'
 
 export const SPIRAL_ROSE_PATH =
   'M30 30 c-4 -3 -1 -8 3 -6 c5 2 3 9 -3 10 c-7 1 -10 -8 -5 -12 c6 -5 16 -1 15 8 c-1 9 -12 12 -17 6'

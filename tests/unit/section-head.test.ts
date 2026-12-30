@@ -7,11 +7,12 @@ const CSS = readFileSync(path.join(ROOT, 'src/components/section-head.css'), 'ut
 const STUDIO_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/(index)/page.tsx'), 'utf8')
 const HOME_PAGE = readFileSync(path.join(ROOT, 'src/app/(frontend)/(home)/page.tsx'), 'utf8')
 const SKELETONS = readFileSync(path.join(ROOT, 'src/components/RouteSkeletons.tsx'), 'utf8')
+const SECTION_HEADING = readFileSync(path.join(ROOT, 'src/components/SectionHeading.tsx'), 'utf8')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 
 const SECTION_HEAD_FILES = [
   ['studio page', STUDIO_PAGE],
-  ['home page', HOME_PAGE],
+  ['section heading', SECTION_HEADING],
   ['route skeletons', SKELETONS],
 ] as const
 
@@ -57,7 +58,8 @@ describe('section-head CSS', () => {
 describe('section-head markup', () => {
   it('imports the dedicated stylesheet from every section-head surface', () => {
     expect(STUDIO_PAGE).toContain("import '@/components/section-head.css'")
-    expect(HOME_PAGE).toContain("import '@/components/section-head.css'")
+    expect(HOME_PAGE).toContain('<SectionHeading')
+    expect(SECTION_HEADING).toContain("import './section-head.css'")
     expect(SKELETONS).toContain("import '@/components/section-head.css'")
   })
 

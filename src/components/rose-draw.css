@@ -56,6 +56,127 @@
   margin: 2px 0 14px;
 }
 
+.rose-vine-placeholder {
+  visibility: hidden;
+}
+
+.page-heading .page-title + .rose-vine-divider,
+.page-heading h1 + .rose-vine-divider {
+  margin-top: -6px;
+}
+
+.section-heading {
+  display: grid;
+  gap: 0;
+}
+
+.delayed-loading {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-launch-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: #0b0a0c;
+  pointer-events: none;
+}
+
+.app-launch-loader-boot {
+  display: none;
+}
+
+html[data-app-launch] .app-launch-loader-boot {
+  display: grid;
+}
+
+.app-launch-loader .rose-loader {
+  min-height: 0;
+}
+
+.loading-hold {
+  display: block;
+  width: 100%;
+  position: relative;
+  z-index: 4;
+  background: #0b0a0c;
+  pointer-events: none;
+}
+
+.skeleton-screen.skeleton-page {
+  gap: 0;
+}
+
+.skeleton-hero-title,
+.skeleton-lookbook-title {
+  height: clamp(2.2rem, 8vw, 4.6rem);
+  width: min(92%, 28rem);
+  margin: 10px 0 14px;
+}
+
+.skeleton-hero-title {
+  height: calc(clamp(2.2rem, 8vw, 4.6rem) * 2.15);
+  width: min(96%, 34rem);
+}
+
+.skeleton-lookbook-title,
+.skeleton-page .skeleton-title {
+  height: clamp(1.7rem, 6vw, 2.8rem);
+  margin: 6px 0 8px;
+}
+
+.rose-vine-placeholder {
+  min-height: 44px;
+}
+
+.skeleton-welcome-stroke {
+  display: block;
+  width: min(100%, 300px);
+  height: 30px;
+  margin: -6px 0 10px;
+}
+
+.skeleton-crossing-roses {
+  display: block;
+  width: 100px;
+  height: 80px;
+  margin: 4px auto 8px;
+}
+
+.skeleton-invite-welcome {
+  display: block;
+  width: min(100%, 220px);
+  height: 78px;
+  margin: 4px auto 12px;
+}
+
+.skeleton-about-portrait {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  aspect-ratio: 864 / 1152;
+  border-radius: 0;
+}
+
+.skeleton-about-story {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  border-radius: 16px;
+  margin: 0 0 22px;
+}
+
+.skeleton-thank-you {
+  display: block;
+  width: min(100%, 240px);
+  height: 62px;
+  margin: 18px 0 4px;
+}
+
 .rose-vine-divider .rose-draw-path.is-muted {
   stroke: rgb(244 178 161 / 0.72);
 }
@@ -221,7 +342,7 @@
 }
 
 .rose-loader .rose-draw-path {
-  animation: rose-loader-cycle 1.6s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
+  animation: rose-loader-cycle 1.8s cubic-bezier(0.45, 0.05, 0.25, 1) infinite;
 }
 
 @keyframes rose-loader-cycle {

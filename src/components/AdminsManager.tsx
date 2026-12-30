@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { DisclosureChevron } from './DisclosureChevron'
 import { PhoneInput } from './PhoneInput'
 import { RoleSettings } from './RoleSettings'
-import { FetchErrorState } from './Skeleton'
-import { RoseLoader } from './RoseLoader'
+import { DelayedLoading } from './DelayedLoading'
+import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { useToast } from './ToastProvider'
@@ -201,7 +201,11 @@ export function AdminsManager({
       <section className="stack">
         <h2>Admins</h2>
         {view === 'loading' ? (
-          <RoseLoader label="Loading admins" />
+          <DelayedLoading active>
+            <SkeletonScreen label="Loading admins">
+              <ClientListSkeleton count={2} />
+            </SkeletonScreen>
+          </DelayedLoading>
         ) : null}
         {view === 'error' ? (
           <FetchErrorState title="Could not load admins" body={loadError || 'Give it another try in a moment.'} />

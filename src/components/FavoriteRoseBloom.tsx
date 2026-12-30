@@ -24,7 +24,7 @@ export function FavoriteRoseBloom({ playId }: { playId: number }) {
     <span className={`favorite-rose-bloom${fading ? ' is-fading' : ''}`} aria-hidden="true">
       <RoseDrawSvg viewBox="0 0 60 70" width={60} height={70} phase="playing">
         <RoseStroke d={BLOOM_STEM_PATH} width={1.4} delay={0} duration={420} />
-        <RoseStroke d={BLOOM_LEAF_PATH} width={1.3} delay={280} duration={280} />
+        <RoseStroke d={BLOOM_LEAF_PATH} width={1.3} delay={280} duration={360} />
         <RoseStroke d={SPIRAL_ROSE_PATH} width={1.4} delay={520} duration={620} />
       </RoseDrawSvg>
     </span>

@@ -4,7 +4,7 @@ import { SPIRAL_ROSE_PATH } from '@/lib/rose-draw'
 import { RoseDrawSvg, RoseStroke, roseDrawClass, useRoseDrawOnView } from './RoseDraw'
 
 export function TinyRoseMark() {
-  const { ref, phase } = useRoseDrawOnView({ threshold: 0.3 })
+  const { ref, phase } = useRoseDrawOnView()
 
   return (
     <span ref={ref} className="tiny-rose-mark" aria-hidden="true">

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { BloomLogo } from '@/components/BloomLogo'
 import { EmptyState } from '@/components/EmptyState'
 import { PickStrip } from '@/components/PickStrip'
-import { RoseVineDivider } from '@/components/RoseVineDivider'
+import { SectionHeading } from '@/components/SectionHeading'
 import { SetCard } from '@/components/SetCard'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
@@ -58,13 +58,14 @@ export default async function HomePage() {
 
       {spotlight.settings.spotlightEnabled && spotlight.sets.length ? (
         <section className="section">
-          <div className="section-head">
-            <h2>{spotlight.settings.spotlightTitle}</h2>
-            <Link className="section-head-link" href={spotlight.seeAllHref}>
-              See all <span aria-hidden="true">›</span>
-            </Link>
-          </div>
-          <RoseVineDivider />
+          <SectionHeading
+            title={spotlight.settings.spotlightTitle}
+            action={
+              <Link className="section-head-link" href={spotlight.seeAllHref}>
+                See all <span aria-hidden="true">›</span>
+              </Link>
+            }
+          />
           <PickStrip>
             {spotlight.sets.map((set, index) => (
               <SetCard
@@ -81,13 +82,14 @@ export default async function HomePage() {
       ) : null}
 
       <section className="section">
-        <div className="section-head">
-          <h2>Leisel&apos;s picks</h2>
-          <Link className="section-head-link" href={leiselsPicksSeeAllHref(picks)}>
-            See all <span aria-hidden="true">›</span>
-          </Link>
-        </div>
-        <RoseVineDivider />
+        <SectionHeading
+          title="Leisel&apos;s picks"
+          action={
+            <Link className="section-head-link" href={leiselsPicksSeeAllHref(picks)}>
+              See all <span aria-hidden="true">›</span>
+            </Link>
+          }
+        />
         {picks.length ? (
           <PickStrip>
             {picks.map((set, index) => (
@@ -111,13 +113,14 @@ export default async function HomePage() {
 
       {mostLoved.length > 0 ? (
         <section className="section">
-          <div className="section-head">
-            <h2>Most loved</h2>
-            <Link className="section-head-link" href="/lookbook?sort=loved">
-              See all <span aria-hidden="true">›</span>
-            </Link>
-          </div>
-          <RoseVineDivider />
+          <SectionHeading
+            title="Most loved"
+            action={
+              <Link className="section-head-link" href="/lookbook?sort=loved">
+                See all <span aria-hidden="true">›</span>
+              </Link>
+            }
+          />
           <PickStrip>
             {mostLoved.map((set, index) => (
               <SetCard
@@ -134,10 +137,7 @@ export default async function HomePage() {
       ) : null}
 
       <section className="section">
-        <div className="section-head">
-          <h2>Fresh from the studio</h2>
-        </div>
-        <RoseVineDivider />
+        <SectionHeading title="Fresh from the studio" />
         {lookbook.length ? (
           <div className="card-grid">
             {lookbook.slice(0, 6).map((set, index) => (

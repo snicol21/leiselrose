@@ -6,6 +6,9 @@ import './rose-draw.css'
 
 export type RoseDrawPhase = 'idle' | 'playing' | 'complete' | 'static'
 
+const ROSE_DRAW_ROOT_MARGIN = '0px 0px -18% 0px'
+const ROSE_DRAW_THRESHOLD = 0.4
+
 export function RoseStroke({
   d,
   width = 1.4,
@@ -43,12 +46,14 @@ export function useRoseDrawOnView(options?: {
   play?: boolean
   sessionKey?: string
   threshold?: number
+  rootMargin?: string
 }): { ref: RefObject<HTMLDivElement | null>; phase: RoseDrawPhase } {
   const ref = useRef<HTMLDivElement | null>(null)
   const [phase, setPhase] = useState<RoseDrawPhase>('idle')
   const play = options?.play ?? true
   const sessionKey = options?.sessionKey
-  const threshold = options?.threshold ?? 0.28
+  const threshold = options?.threshold ?? ROSE_DRAW_THRESHOLD
+  const rootMargin = options?.rootMargin ?? ROSE_DRAW_ROOT_MARGIN
 
   useEffect(() => {
     let cancelled = false
@@ -78,12 +83,12 @@ export function useRoseDrawOnView(options?: {
 
       observer = new IntersectionObserver(
         (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
+          if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= threshold)) {
             start()
             observer?.disconnect()
           }
         },
-        { threshold },
+        { threshold, rootMargin },
       )
       observer.observe(node)
     })
@@ -92,7 +97,7 @@ export function useRoseDrawOnView(options?: {
       window.cancelAnimationFrame(frame)
       observer?.disconnect()
     }
-  }, [play, sessionKey, threshold])
+  }, [play, rootMargin, sessionKey, threshold])
 
   useEffect(() => {
     if (phase !== 'playing') return

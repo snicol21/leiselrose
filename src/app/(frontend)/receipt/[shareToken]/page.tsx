@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
 import { ReceiptThankYou } from '@/components/ReceiptThankYou'
+import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { ReceiptVenmoPay } from '@/components/ReceiptVenmoPay'
 import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
@@ -44,6 +45,7 @@ export default async function ReceiptPage({
           Photo-card receipt
         </p>
         <h1>{receipt.title}</h1>
+        <RoseVineDivider />
         <p className="meta">
           {[nailTechniqueLabel(receipt.technique), receipt.shape, receipt.length].filter(Boolean).join(' · ') || 'Finished set'}
         </p>

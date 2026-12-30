@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { CrossingRoses } from '@/components/CrossingRoses'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { ReferralRequestForm } from '@/components/ReferralRequestForm'
+import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { getFirstName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
 import { findReferrerByCode } from '@/lib/referrals'
@@ -49,6 +50,7 @@ export default async function ReferPage({ params }: { params: Promise<{ code: st
         <CrossingRoses />
         <p className="kicker referral-invite-kicker">{referralInviteEyebrow(referrerFirstName)}</p>
         <h1>{referrerFirstName} invited you to request a spot at Leisel Rose</h1>
+        <RoseVineDivider />
         <p className="lede">Share your name and phone number. Leisel will review the request and text you if she can take you on.</p>
         <ReferralRequestForm code={code} referrerFirstName={referrerFirstName} />
       </div>

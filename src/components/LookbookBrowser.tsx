@@ -8,8 +8,9 @@ import { ColorSwatch } from './ColorSwatch'
 import { DisclosureChevron } from './DisclosureChevron'
 import { ChipSwoosh } from './ChipSwoosh'
 import { EmptyState } from './EmptyState'
+import { DelayedLoading } from './DelayedLoading'
+import { LookbookBrowserSkeleton } from './RouteSkeletons'
 import { FetchErrorState } from './Skeleton'
-import { RoseLoader } from './RoseLoader'
 import { SearchField } from './SearchField'
 import { SetCard } from './SetCard'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
@@ -151,7 +152,9 @@ export function LookbookBrowser({
 
   if (view === 'loading') {
     return (
-      <RoseLoader label="Loading lookbook sets" />
+      <DelayedLoading active>
+        <LookbookBrowserSkeleton />
+      </DelayedLoading>
     )
   }
 

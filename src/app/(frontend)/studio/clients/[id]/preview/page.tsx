@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
+import { PageHeading } from '@/components/SectionHeading'
 import { getPayloadClient } from '@/lib/payload'
 import { getFullName, greetingFirstName } from '@/lib/names'
 import { canOpenStudioClientHistory } from '@/lib/studio-clients'
@@ -41,9 +42,11 @@ export default async function PreviewClientPage({
       <div className="preview-banner" role="status">
         <p>Previewing client view for {getFullName(client)}</p>
       </div>
-      <p className="kicker">Your Leisel Rose sets</p>
-      <h1 className="page-title">Hi {greetingFirstName(client)}</h1>
-      <p className="lede">This is the same history {getFullName(client)} sees after signing in.</p>
+      <PageHeading
+        kicker="Your Leisel Rose sets"
+        title={`Hi ${greetingFirstName(client)}`}
+        lede={`This is the same history ${getFullName(client)} sees after signing in.`}
+      />
       <ClientNailsBoard
         sets={(sets.docs as NailSet[]).map((set) => ({ ...set, notes: null, tipCents: null }))}
         loaded
