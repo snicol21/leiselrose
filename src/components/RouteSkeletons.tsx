@@ -16,7 +16,7 @@ import {
 } from '@/components/Skeleton'
 import { ActionIcon } from '@/components/ActionIcon'
 import { LeiselRoseLogo } from '@/components/Logo'
-import { VinePlaceholder } from '@/components/SectionHeading'
+import { VinePlaceholder } from '@/components/VinePlaceholder'
 import '@/app/(frontend)/studio-track-c.css'
 import '@/app/(frontend)/about/about.css'
 import '@/app/(frontend)/legal/legal.css'

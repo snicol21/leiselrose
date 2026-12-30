@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { FavoritedSetsStrip } from '@/components/FavoritedSetsStrip'
 import { ReferralShareCard } from '@/components/ReferralShareCard'
-import { PageHeading } from '@/components/SectionHeading'
+import { PageHeading, SectionHeading } from '@/components/SectionHeading'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { getPayloadClient } from '@/lib/payload'
@@ -68,7 +68,11 @@ export default async function MyNailsPage() {
         }
         loaded
       />
-      <FavoritedSetsStrip sets={favoritedSets} canEdit={isStaff(user)} />
+      <FavoritedSetsStrip
+        sets={favoritedSets}
+        canEdit={isStaff(user)}
+        heading={<SectionHeading title="Favorited sets" />}
+      />
     </>
   )
 }

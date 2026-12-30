@@ -23,7 +23,7 @@ export function PageHeading({
     <header className="page-heading">
       {kicker ? <p className={kickerClassName}>{kicker}</p> : null}
       <h1 className={titleClassName}>{title}</h1>
-      {vine ? <RoseVineDivider variant="vine" /> : null}
+      {vine ? <RoseVineDivider /> : null}
       {children}
       {lede ? <p className="lede">{lede}</p> : null}
     </header>
@@ -48,8 +48,4 @@ export function SectionHeading({
       {vine ? <RoseVineDivider /> : null}
     </div>
   )
-}
-
-export function VinePlaceholder() {
-  return <div className="rose-vine-divider rose-vine-placeholder" aria-hidden="true" />
 }
