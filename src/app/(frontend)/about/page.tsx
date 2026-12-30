@@ -1,0 +1,75 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { AboutInviteNote } from '@/components/AboutInviteNote'
+import {
+  ABOUT_EYEBROW,
+  ABOUT_FAVORITE_STYLES,
+  ABOUT_INTRO,
+  ABOUT_LOOKBOOK_CTA,
+  ABOUT_PAGE_DESCRIPTION,
+  ABOUT_PAGE_TITLE,
+  ABOUT_PORTRAIT_ALT,
+  ABOUT_PORTRAIT_SRC,
+  ABOUT_STORY_PLACEHOLDER,
+  ABOUT_STYLES_HEADING,
+  ABOUT_SUBTITLE,
+  ABOUT_TITLE,
+} from '@/lib/about-copy'
+import { SITE_NAME } from '@/lib/site'
+import './about.css'
+
+export const metadata: Metadata = {
+  title: { absolute: ABOUT_PAGE_TITLE },
+  description: ABOUT_PAGE_DESCRIPTION,
+  openGraph: {
+    title: ABOUT_PAGE_TITLE,
+    description: ABOUT_PAGE_DESCRIPTION,
+    url: '/about',
+    type: 'website',
+    siteName: SITE_NAME,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: ABOUT_PAGE_TITLE,
+    description: ABOUT_PAGE_DESCRIPTION,
+  },
+}
+
+export default function AboutPage() {
+  return (
+    <article className="about-page">
+      <link rel="preload" as="image" href={ABOUT_PORTRAIT_SRC} />
+      <div className="about-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={ABOUT_PORTRAIT_SRC}
+          alt={ABOUT_PORTRAIT_ALT}
+          width={864}
+          height={1152}
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
+        />
+      </div>
+      <div className="about-copy">
+        <p className="kicker about-eyebrow">{ABOUT_EYEBROW}</p>
+        <h1>{ABOUT_TITLE}</h1>
+        <p className="about-script">{ABOUT_SUBTITLE}</p>
+        <p className="about-intro">{ABOUT_INTRO}</p>
+        <p className="about-story">{ABOUT_STORY_PLACEHOLDER}</p>
+        <h2>{ABOUT_STYLES_HEADING}</h2>
+        <ul className="about-styles">
+          {ABOUT_FAVORITE_STYLES.map((style) => (
+            <li key={style}>{style}</li>
+          ))}
+        </ul>
+        <div className="about-actions">
+          <Link className="btn btn-primary" href="/lookbook">
+            {ABOUT_LOOKBOOK_CTA}
+          </Link>
+          <AboutInviteNote />
+        </div>
+      </div>
+    </article>
+  )
+}

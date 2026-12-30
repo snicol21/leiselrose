@@ -34,6 +34,9 @@ export function SiteFooterClient({
           >
             Lookbook
           </Link>
+          <Link href="/about" aria-current={pathname === '/about' ? 'page' : undefined}>
+            About
+          </Link>
           {client || staff ? (
             <Link href="/my-nails" aria-current={pathname === '/my-nails' ? 'page' : undefined}>
               My nails
