@@ -27,12 +27,19 @@ const SCREENS = [
 ]
 
 function launchMarkSvg(pixelWidth, pixelHeight) {
+  const firstFrameIds = launchMark.firstFrame.map((entry) => entry.id)
+  if (firstFrameIds.join(',') !== 'stem,leaf,budL,budR,budIn,budIn2') {
+    throw new Error('Splash first frame must be stem, leaf, and closed bud only')
+  }
   const paths = launchMark.firstFrame
     .map(
       (entry) =>
         `<path d="${entry.d}" fill="none" stroke="${launchMark.stroke}" stroke-width="${launchMark.strokeWidth}" stroke-linecap="round" stroke-linejoin="round"/>`,
     )
     .join('')
+  if (paths.includes(launchMark.petal) || paths.includes(launchMark.openRose) || paths.includes(launchMark.stemGlow)) {
+    throw new Error('Splash first frame must not include the open rose, glow, or falling petal')
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelWidth}" height="${pixelHeight}" viewBox="${launchMark.viewBox}">${paths}</svg>`
 }
 
