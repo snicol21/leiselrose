@@ -49,13 +49,15 @@ export function FetchErrorState({
 function SetCardSkeleton() {
   return (
     <article className="card skeleton-set-card" aria-hidden="true">
-      <Skeleton className="skeleton-card-photo" />
-      <div className="card-body skeleton-card-body">
-        <Skeleton className="skeleton-line skeleton-line-lg" />
-        <Skeleton className="skeleton-line" />
-        <div className="skeleton-chip-row card-tag-row">
-          <Skeleton className="skeleton-chip" />
-          <Skeleton className="skeleton-chip" />
+      <div className="card-media">
+        <Skeleton className="skeleton-card-photo card-photo" />
+      </div>
+      <div className="card-body">
+        <h3 className="skeleton-copy">Set title</h3>
+        <p className="meta skeleton-copy">Almond · Medium · Gel-X</p>
+        <div className="tag-row card-tag-row">
+          <span className="tag skeleton-copy">Chrome</span>
+          <span className="tag skeleton-copy">French</span>
         </div>
       </div>
     </article>
@@ -123,11 +125,11 @@ function TimelineCardSkeleton() {
   return (
     <article className="timeline-card" aria-hidden="true">
       <HistoryThumbsSkeleton />
-      <Skeleton className="skeleton-line skeleton-line-lg" />
-      <Skeleton className="skeleton-line" />
+      <h2 className="skeleton-copy">Finished set</h2>
+      <p className="meta skeleton-copy">Jan 1, 2026 · Almond · Medium · Gel-X</p>
       <div className="chip-row client-set-actions">
-        <Skeleton className="skeleton-btn" />
-        <Skeleton className="skeleton-btn" />
+        <span className="btn btn-primary skeleton-btn-mirror">Share</span>
+        <span className="btn btn-ghost skeleton-btn-mirror">Open receipt</span>
       </div>
     </article>
   )
@@ -230,24 +232,30 @@ export function FormSkeleton({ fields = 5 }: { fields?: number }) {
 export function DetailPageSkeleton() {
   return (
     <article className="share-set">
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title" />
-      <div className="rose-vine-divider rose-vine-placeholder" aria-hidden="true" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line skeleton-line-sm" />
+      <header className="page-heading">
+        <p className="kicker skeleton-copy">Lookbook set</p>
+        <h1 className="page-title skeleton-copy">Finished set</h1>
+        <div className="rose-vine-divider rose-vine-placeholder" aria-hidden="true" />
+      </header>
+      <p className="lede skeleton-copy">Almond · Medium · Gel-X</p>
+      <p className="meta skeleton-copy">January 1, 2026</p>
       <div className="set-heart-row">
-        <Skeleton className="skeleton-btn" />
+        <span className="heart-toggle skeleton-btn-mirror">Heart</span>
       </div>
-      <Skeleton className="skeleton-detail-photo" />
-      <HistoryThumbsSkeleton count={4} />
-      <div className="skeleton-chip-row card-tag-row">
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
+      <div className="card-grid lookbook-photos">
+        <div className="photo-flourish-frame">
+          <Skeleton className="skeleton-detail-photo detail-photo" />
+        </div>
+        <Skeleton className="skeleton-detail-photo detail-photo" />
+        <Skeleton className="skeleton-detail-photo detail-photo" />
+      </div>
+      <div className="tag-row">
+        <span className="tag skeleton-copy">Almond</span>
+        <span className="tag skeleton-copy">Medium</span>
+        <span className="tag skeleton-copy">Gel-X</span>
       </div>
       <div className="hero-actions">
-        <Skeleton className="skeleton-btn" />
-        <Skeleton className="skeleton-btn" />
+        <span className="btn btn-primary skeleton-btn-mirror">Share</span>
       </div>
     </article>
   )
@@ -283,8 +291,8 @@ export function LookbookFiltersSkeleton() {
     <div className="lookbook-toolbar" aria-hidden="true">
       <Skeleton className="skeleton-input" />
       <div className="lookbook-toolbar-actions">
-        <Skeleton className="skeleton-btn" />
-        <Skeleton className="skeleton-btn" />
+        <span className="lookbook-colors-toggle skeleton-btn-mirror">Colors</span>
+        <span className="lookbook-filters-toggle skeleton-btn-mirror">Filters</span>
       </div>
     </div>
   )

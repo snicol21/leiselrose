@@ -31,3 +31,31 @@ export function appleStartupImages(): Array<{ url: string; media: string }> {
     media: appleStartupImageMedia(screen),
   }))
 }
+
+export function appleStartupFileForScreen(
+  cssWidth: number,
+  cssHeight: number,
+  pixelRatio: number,
+): string {
+  const exact = APPLE_STARTUP_SCREENS.find(
+    (screen) =>
+      screen.cssWidth === cssWidth &&
+      screen.cssHeight === cssHeight &&
+      screen.pixelRatio === pixelRatio,
+  )
+  if (exact) return exact.file
+
+  const sameRatio = APPLE_STARTUP_SCREENS.filter((screen) => screen.pixelRatio === pixelRatio)
+  const pool = sameRatio.length ? sameRatio : APPLE_STARTUP_SCREENS
+  let best = pool[0]
+  let bestScore = Number.POSITIVE_INFINITY
+  for (const screen of pool) {
+    const score =
+      Math.abs(screen.cssWidth - cssWidth) * 4 + Math.abs(screen.cssHeight - cssHeight)
+    if (score < bestScore) {
+      best = screen
+      bestScore = score
+    }
+  }
+  return best.file
+}

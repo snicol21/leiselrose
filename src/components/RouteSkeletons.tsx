@@ -14,6 +14,7 @@ import {
   StudioSetListSkeleton,
   TimelineSkeleton,
 } from '@/components/Skeleton'
+import { LeiselRoseLogo } from '@/components/Logo'
 import { VinePlaceholder } from '@/components/SectionHeading'
 import '@/app/(frontend)/studio-track-c.css'
 import '@/app/(frontend)/about/about.css'
@@ -22,14 +23,24 @@ import '@/components/public-ux.css'
 import '@/components/section-head.css'
 import '@/components/rose-draw.css'
 
-function HomeSectionSkeleton({ cards = 'strip' }: { cards?: 'strip' | 'grid' }) {
+function HomeSectionSkeleton({
+  title,
+  seeAll = false,
+  cards = 'strip',
+}: {
+  title: string
+  seeAll?: boolean
+  cards?: 'strip' | 'grid'
+}) {
   return (
     <section className="section">
-      <div className="section-head">
-        <Skeleton className="skeleton-line skeleton-line-lg" />
-        <Skeleton className="skeleton-line skeleton-line-sm" />
+      <div className="section-heading">
+        <div className="section-head">
+          <h2 className="skeleton-copy">{title}</h2>
+          {seeAll ? <span className="section-head-link skeleton-copy">See all</span> : null}
+        </div>
+        <VinePlaceholder />
       </div>
-      <VinePlaceholder />
       {cards === 'strip' ? <PickStripSkeleton /> : <SetCardGridSkeleton />}
     </section>
   )
@@ -40,21 +51,28 @@ export function HomePageSkeleton() {
     <SkeletonScreen label="Loading home" className="skeleton-page">
       <section className="hero">
         <div>
-          <Skeleton className="skeleton-line skeleton-line-sm" />
-          <Skeleton className="skeleton-title skeleton-hero-title" />
-          <Skeleton className="skeleton-line" />
-          <Skeleton className="skeleton-line" />
+          <p className="kicker skeleton-copy">Custom nail studio</p>
+          <h1 className="skeleton-copy">Hand-painted nails, made just for you.</h1>
+          <p className="lede skeleton-copy">
+            Welcome to Leisel Rose. Custom Gel-X, builder gel, and fun hand-painted sets. Browse the
+            lookbook for inspo, or sign in to view your nail history.
+          </p>
           <div className="hero-actions">
-            <Skeleton className="skeleton-btn" />
-            <Skeleton className="skeleton-btn" />
+            <span className="btn btn-primary skeleton-btn-mirror">Explore the lookbook</span>
+            <span className="btn btn-ghost skeleton-btn-mirror">Client sign in</span>
           </div>
         </div>
-        <Skeleton className="skeleton-hero-emblem" />
+        <div className="panel hero-emblem">
+          <Skeleton className="skeleton-hero-logo" />
+          <p className="meta skeleton-copy" style={{ textAlign: 'center', marginTop: 16 }}>
+            Made from scratch, one set at a time.
+          </p>
+        </div>
       </section>
-      <HomeSectionSkeleton />
-      <HomeSectionSkeleton />
-      <HomeSectionSkeleton />
-      <HomeSectionSkeleton cards="grid" />
+      <HomeSectionSkeleton title="Seasonal and holiday spotlight" seeAll />
+      <HomeSectionSkeleton title="Leisel's picks" seeAll />
+      <HomeSectionSkeleton title="Most loved" seeAll />
+      <HomeSectionSkeleton title="Fresh from the studio" cards="grid" />
     </SkeletonScreen>
   )
 }
@@ -62,11 +80,14 @@ export function HomePageSkeleton() {
 export function LookbookPageSkeleton() {
   return (
     <SkeletonScreen label="Loading lookbook" className="lookbook-page skeleton-page">
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title skeleton-lookbook-title" />
-      <VinePlaceholder />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
+      <header className="page-heading">
+        <p className="kicker skeleton-copy">Public lookbook</p>
+        <h1 className="page-title skeleton-copy">Finished sets</h1>
+        <VinePlaceholder />
+        <p className="lede skeleton-copy">
+          Search by shape, length, technique, color, or vibe. Client names stay private.
+        </p>
+      </header>
       <LookbookBrowserSkeleton />
     </SkeletonScreen>
   )
@@ -77,10 +98,10 @@ export function LookbookBrowserSkeleton() {
     <div className="lookbook-browser">
       <LookbookFiltersSkeleton />
       <div className="lookbook-sort-row">
-        <Skeleton className="skeleton-line skeleton-line-sm" />
-        <div className="skeleton-chip-row">
-          <Skeleton className="skeleton-chip" />
-          <Skeleton className="skeleton-chip" />
+        <p className="lookbook-count skeleton-copy">Showing 24 of 76 sets</p>
+        <div className="chip-row lookbook-sort">
+          <span className="chip skeleton-btn-mirror">Newest</span>
+          <span className="chip skeleton-btn-mirror">Most loved</span>
         </div>
       </div>
       <SetCardGridSkeleton />
@@ -107,23 +128,28 @@ export function ReceiptRouteSkeleton() {
 export function MyNailsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading your sets" className="skeleton-page">
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title skeleton-lookbook-title" />
-      <VinePlaceholder />
-      <Skeleton className="skeleton-welcome-stroke" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line skeleton-line-sm" />
+      <header className="page-heading">
+        <p className="kicker skeleton-copy">Your Leisel Rose sets</p>
+        <h1 className="page-title skeleton-copy">Hi Integration</h1>
+        <VinePlaceholder />
+        <Skeleton className="skeleton-welcome-stroke welcome-back-stroke" />
+        <p className="lede skeleton-copy">
+          Your own finished sets live here, even while you are signed in as studio staff. Share a set, or
+          browse the lookbook for the next idea.
+        </p>
+      </header>
       <div className="hero-actions">
-        <Skeleton className="skeleton-btn" />
+        <span className="btn btn-primary skeleton-btn-mirror">Browse the lookbook</span>
       </div>
-      <div className="panel stack referral-share-card">
-        <Skeleton className="skeleton-line skeleton-line-sm" />
-        <Skeleton className="skeleton-crossing-roses" />
-        <Skeleton className="skeleton-line skeleton-line-lg" />
-        <Skeleton className="skeleton-line" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
-      </div>
+      <section className="panel stack referral-share-card">
+        <p className="kicker skeleton-copy">Share the love</p>
+        <Skeleton className="skeleton-crossing-roses crossing-roses" />
+        <h2 className="skeleton-copy">Refer a friend</h2>
+        <p className="lede skeleton-copy">
+          Love your nails? Share your personal link so a friend can request an invite from Leisel.
+        </p>
+        <span className="btn btn-primary referral-share-btn skeleton-btn-mirror">Share your invite</span>
+      </section>
       <TimelineSkeleton />
     </SkeletonScreen>
   )
@@ -133,15 +159,34 @@ export function LoginPageSkeleton() {
   return (
     <SkeletonScreen label="Loading sign in" className="skeleton-page">
       <div className="auth-card panel">
-        <Skeleton className="skeleton-logo" />
-        <Skeleton className="skeleton-line skeleton-line-sm" />
-        <Skeleton className="skeleton-title" />
+        <LeiselRoseLogo size="hero" />
+        <p className="kicker skeleton-copy">Invite-only</p>
+        <h1 className="skeleton-copy">Sign in</h1>
         <VinePlaceholder />
-        <Skeleton className="skeleton-line" />
-        <Skeleton className="skeleton-line" />
-        <Skeleton className="skeleton-line" />
-        <FormSkeleton fields={1} />
-        <Skeleton className="skeleton-line skeleton-line-sm" />
+        <p className="lede skeleton-copy">
+          Enter your phone number and we will text a 6-digit sign-in code. You can use email instead if
+          that is what the studio has on file. There is no public sign-up.
+        </p>
+        <div className="stack">
+          <form className="stack">
+            <div className="field">
+              <label className="skeleton-copy" htmlFor="skeleton-phone">
+                Phone number
+              </label>
+              <Skeleton className="skeleton-input" />
+            </div>
+            <span className="text-toggle skeleton-copy">Use email instead</span>
+            <span className="btn btn-primary skeleton-btn-mirror">Text me a code</span>
+          </form>
+        </div>
+        <p className="legal-notice">
+          <span className="skeleton-copy">By signing in, you agree to our</span>{' '}
+          <span className="skeleton-legal-link skeleton-copy">Terms</span>
+          {', '}
+          <span className="skeleton-legal-link skeleton-copy">Privacy</span>
+          {', and '}
+          <span className="skeleton-legal-link skeleton-copy">SMS policy</span>.
+        </p>
       </div>
     </SkeletonScreen>
   )
@@ -165,14 +210,63 @@ export function InvitePageSkeleton() {
 export function ReferPageSkeleton() {
   return (
     <SkeletonScreen label="Loading invite" className="skeleton-page">
-      <div className="auth-card panel referral-invite-panel">
-        <Skeleton className="skeleton-logo" />
-        <Skeleton className="skeleton-crossing-roses" />
-        <Skeleton className="skeleton-line skeleton-line-sm" />
-        <Skeleton className="skeleton-title" />
-        <VinePlaceholder />
-        <Skeleton className="skeleton-line" />
-        <FormSkeleton fields={2} />
+      <div className="referral-invite-stage">
+        <div className="auth-card panel referral-invite-panel">
+          <LeiselRoseLogo size="hero" />
+          <Skeleton className="skeleton-crossing-roses crossing-roses" />
+          <p className="kicker referral-invite-kicker skeleton-copy">Personal invite from Integration</p>
+          <h1 className="skeleton-copy">Integration invited you to request a spot at Leisel Rose</h1>
+          <VinePlaceholder />
+          <p className="lede skeleton-copy">
+            Share your name and phone number. Leisel will review the request and text you if she can take
+            you on.
+          </p>
+          <form className="stack">
+            <div className="name-fields">
+              <div className="field">
+                <label className="skeleton-copy" htmlFor="skeleton-first-name">
+                  First name
+                </label>
+                <Skeleton className="skeleton-input" />
+              </div>
+              <div className="field">
+                <label className="skeleton-copy" htmlFor="skeleton-last-name">
+                  Last name
+                </label>
+                <Skeleton className="skeleton-input" />
+              </div>
+            </div>
+            <div className="field">
+              <label className="skeleton-copy" htmlFor="skeleton-referral-phone">
+                Phone number
+              </label>
+              <Skeleton className="skeleton-input" />
+            </div>
+            <div className="field">
+              <label className="skeleton-copy" htmlFor="skeleton-referral-note">
+                Short note
+              </label>
+              <Skeleton className="skeleton-input skeleton-note" />
+            </div>
+            <div className="referral-honeypot" aria-hidden="true">
+              <label htmlFor="skeleton-referral-website">Website</label>
+              <Skeleton className="skeleton-input" />
+            </div>
+            <span className="btn btn-primary skeleton-btn-mirror">Request an invite</span>
+            <p className="legal-notice">
+              <span className="skeleton-copy">By requesting an invite, you agree to our</span>{' '}
+              <span className="skeleton-legal-link skeleton-copy">Terms</span>
+              {', '}
+              <span className="skeleton-legal-link skeleton-copy">Privacy</span>
+              {', and '}
+              <span className="skeleton-legal-link skeleton-copy">SMS policy</span>
+              {'. '}
+              <span className="skeleton-copy">
+                Accepting an invite includes hands-only Lookbook photo permission and SMS notices.
+              </span>
+            </p>
+          </form>
+        </div>
       </div>
     </SkeletonScreen>
   )
@@ -185,23 +279,28 @@ export function AboutPageSkeleton() {
         <Skeleton className="skeleton-about-portrait" />
       </div>
       <div className="about-copy">
-        <Skeleton className="skeleton-line skeleton-line-sm" />
-        <Skeleton className="skeleton-title" />
+        <header className="page-heading">
+          <p className="kicker about-eyebrow skeleton-copy">About</p>
+          <h1 className="skeleton-copy">Meet Leisel</h1>
+          <VinePlaceholder />
+        </header>
+        <p className="about-script skeleton-copy">the artist behind Leisel Rose</p>
+        <p className="about-intro skeleton-copy">
+          Hand-painted sets, made with care, one client at a time.
+        </p>
+        <p className="about-story skeleton-copy">Her story is coming soon.</p>
+        <h2 className="skeleton-copy">Favorite styles</h2>
         <VinePlaceholder />
-        <Skeleton className="skeleton-line skeleton-line-lg" />
-        <Skeleton className="skeleton-line" />
-        <Skeleton className="skeleton-about-story" />
-        <Skeleton className="skeleton-line skeleton-line-lg" />
-        <VinePlaceholder />
-        <div className="skeleton-chip-row">
-          <Skeleton className="skeleton-chip" />
-          <Skeleton className="skeleton-chip" />
-          <Skeleton className="skeleton-chip" />
-          <Skeleton className="skeleton-chip" />
-          <Skeleton className="skeleton-chip" />
-        </div>
+        <ul className="about-styles">
+          <li className="skeleton-copy">Gel-X</li>
+          <li className="skeleton-copy">3D art</li>
+          <li className="skeleton-copy">French</li>
+          <li className="skeleton-copy">Chrome</li>
+          <li className="skeleton-copy">Y2K</li>
+        </ul>
         <div className="about-actions">
-          <Skeleton className="skeleton-btn" />
+          <span className="btn btn-primary skeleton-btn-mirror">Browse the Lookbook</span>
+          <span className="btn about-invite-btn skeleton-btn-mirror">Ask for an invite</span>
         </div>
       </div>
     </SkeletonScreen>

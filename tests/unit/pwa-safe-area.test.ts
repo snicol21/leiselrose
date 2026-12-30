@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   APPLE_STARTUP_SCREENS,
+  appleStartupFileForScreen,
   appleStartupImageMedia,
   appleStartupImages,
 } from '../../src/lib/apple-startup-images'
@@ -117,5 +118,22 @@ describe('PWA first paint chrome', () => {
     const generator = readFileSync(path.join(ROOT, 'scripts/generate-splash.mjs'), 'utf8')
     expect(generator).toContain('pixelWidth * 0.62')
     expect(generator).toContain('pixelHeight * 0.22')
+    expect(appleStartupFileForScreen(390, 844, 3)).toBe('apple-splash-1170x2532.png')
+  })
+
+  it('keeps the standalone launch overlay on the splash image and fades it out', () => {
+    const loader = readFileSync(path.join(ROOT, 'src/components/AppLaunchLoader.tsx'), 'utf8')
+    const layout = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
+    const css = readFileSync(path.join(ROOT, 'src/components/rose-draw.css'), 'utf8')
+
+    expect(loader).toContain("window.matchMedia('(display-mode: standalone)')")
+    expect(loader).not.toContain('DelayedLoading')
+    expect(loader).toContain('APP_LAUNCH_FADE_MS = 250')
+    expect(loader).toContain('APP_LAUNCH_WAIT_MS = 700')
+    expect(layout).toContain('app-launch-loader-boot')
+    expect(layout).not.toContain('<RoseLoader label="Opening Leisel Rose" />\n        </div>')
+    expect(css).toContain('apple-splash-1170x2532.png')
+    expect(css).toContain('transition: opacity 250ms ease')
+    expect(css).toContain('data-app-launch-wait')
   })
 })
