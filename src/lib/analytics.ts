@@ -23,8 +23,14 @@ export function totalReceivedCents(priceCents?: number | null, tipCents?: number
   return Math.max(0, Math.round(priceCents || 0)) + Math.max(0, Math.round(tipCents || 0))
 }
 
-function monthKey(date: Date): string {
+export function studioMonthKey(value: string | Date): string | null {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return null
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+function monthKey(date: Date): string {
+  return studioMonthKey(date) || ''
 }
 
 export function computeStudioAnalytics(
@@ -141,6 +147,115 @@ export function formatDateTime(value: string | Date): string {
     hour: 'numeric',
     minute: '2-digit',
   }).format(date)
+}
+
+export type StudioEarningsSetInput = {
+  id: number
+  title: string
+  completedAt: string
+  priceCents: number
+  tipCents?: number
+  clientFirstName: string
+}
+
+type StudioEarningsSet = {
+  id: number
+  title: string
+  completedAt: string
+  clientFirstName: string
+  chargedCents: number
+  tipCents: number
+  receivedCents: number
+}
+
+export type StudioEarningsMonth = {
+  key: string
+  label: string
+  setCount: number
+  chargedCents: number
+  tipsCents: number
+  receivedCents: number
+  sets: StudioEarningsSet[]
+}
+
+export function formatStudioMonthLabel(monthKeyValue: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKeyValue)
+  if (!match) return monthKeyValue
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
+}
+
+export function formatStudioVisitDay(value: string | Date): { day: string; weekday: string } {
+  const date = typeof value === 'string' ? new Date(value) : value
+  if (Number.isNaN(date.getTime())) return { day: '', weekday: '' }
+  return {
+    day: String(date.getUTCDate()),
+    weekday: new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      timeZone: 'UTC',
+    }).format(date),
+  }
+}
+
+function chargedCentsOf(priceCents?: number | null): number {
+  return Math.max(0, priceCents || 0)
+}
+
+function tipCentsOf(tipCents?: number | null): number {
+  return Math.max(0, tipCents || 0)
+}
+
+export function groupStudioEarningsByMonth(
+  sets: StudioEarningsSetInput[],
+  now: Date = new Date(),
+): { currentMonthKey: string; months: StudioEarningsMonth[] } {
+  const currentMonthKey = monthKey(now)
+  const buckets = new Map<string, StudioEarningsSet[]>()
+
+  for (const set of sets) {
+    const key = studioMonthKey(set.completedAt)
+    if (!key) continue
+    const chargedCents = chargedCentsOf(set.priceCents)
+    const tipCents = tipCentsOf(set.tipCents)
+    const row: StudioEarningsSet = {
+      id: set.id,
+      title: set.title,
+      completedAt: set.completedAt,
+      clientFirstName: set.clientFirstName,
+      chargedCents,
+      tipCents,
+      receivedCents: chargedCents + tipCents,
+    }
+    const list = buckets.get(key)
+    if (list) list.push(row)
+    else buckets.set(key, [row])
+  }
+
+  const months = [...buckets.entries()]
+    .sort(([left], [right]) => right.localeCompare(left))
+    .map(([key, monthSets]) => {
+      const ordered = [...monthSets].sort((left, right) => {
+        const delta = new Date(right.completedAt).getTime() - new Date(left.completedAt).getTime()
+        return delta !== 0 ? delta : right.id - left.id
+      })
+      const chargedCents = ordered.reduce((sum, set) => sum + set.chargedCents, 0)
+      const tipsCents = ordered.reduce((sum, set) => sum + set.tipCents, 0)
+      return {
+        key,
+        label: formatStudioMonthLabel(key),
+        setCount: ordered.length,
+        chargedCents,
+        tipsCents,
+        receivedCents: chargedCents + tipsCents,
+        sets: ordered,
+      }
+    })
+
+  return { currentMonthKey, months }
 }
 
 export function formatStudioDateTime(value: string | Date): string {

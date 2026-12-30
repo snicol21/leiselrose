@@ -4,8 +4,12 @@ import {
   formatMoney,
   formatStudioDateTime,
   formatDisplayMoney,
+  formatStudioMonthLabel,
   formatStudioSetListMoney,
   formatStudioSetMoney,
+  formatStudioVisitDay,
+  groupStudioEarningsByMonth,
+  studioMonthKey,
   totalReceivedCents,
 } from '../../src/lib/analytics'
 
@@ -95,5 +99,55 @@ describe('studio analytics', () => {
 
   it('formats studio timestamps in Mountain Time', () => {
     expect(formatStudioDateTime('2026-12-25T03:43:00.000Z')).toBe('Dec 24, 2026, 8:43 PM MT')
+  })
+
+  it('groups earnings by the same UTC visit month analytics uses', () => {
+    const grouped = groupStudioEarningsByMonth(
+      [
+        {
+          id: 3,
+          title: 'Late set',
+          completedAt: '2026-12-20T12:00:00.000Z',
+          priceCents: 8000,
+          tipCents: 1500,
+          clientFirstName: 'Avery',
+        },
+        {
+          id: 1,
+          title: 'Early set',
+          completedAt: '2026-12-02T12:00:00.000Z',
+          priceCents: 5000,
+          tipCents: 1000,
+          clientFirstName: 'Avery',
+        },
+        {
+          id: 2,
+          title: 'November set',
+          completedAt: '2026-11-10T12:00:00.000Z',
+          priceCents: 7000,
+          tipCents: 500,
+          clientFirstName: 'Jordan',
+        },
+      ],
+      now,
+    )
+    const analytics = computeStudioAnalytics(sets, now)
+    expect(studioMonthKey('2026-12-02T12:00:00.000Z')).toBe('2026-12')
+    expect(grouped.currentMonthKey).toBe('2026-12')
+    expect(grouped.months.map((month) => month.key)).toEqual(['2026-12', '2026-11'])
+    expect(grouped.months[0]?.label).toBe('December 2026')
+    expect(grouped.months[0]?.setCount).toBe(2)
+    expect(grouped.months[0]?.sets.map((set) => set.id)).toEqual([3, 1])
+    expect(grouped.months[0]?.receivedCents).toBe(analytics.revenueThisMonthCents)
+    expect(grouped.months[0]?.tipsCents).toBe(analytics.tipsThisMonthCents)
+    expect(grouped.months.reduce((sum, month) => sum + month.receivedCents, 0)).toBe(
+      analytics.revenueAllTimeCents,
+    )
+    expect(grouped.months.reduce((sum, month) => sum + month.tipsCents, 0)).toBe(analytics.tipsAllTimeCents)
+    expect(grouped.months.reduce((sum, month) => sum + month.chargedCents, 0)).toBe(
+      analytics.chargedAllTimeCents,
+    )
+    expect(formatStudioMonthLabel('2026-11')).toBe('November 2026')
+    expect(formatStudioVisitDay('2026-12-02T12:00:00.000Z')).toEqual({ day: '2', weekday: 'Wed' })
   })
 })

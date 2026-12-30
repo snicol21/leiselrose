@@ -425,6 +425,7 @@ Staff dashboard: activity, stats, spotlight, optional Most loved sets, recent se
 
 - `studio-gate`: logged-out users go to login, clients go to `/my-nails`
 - `studio-home`: `Studio home`, activity, stats, `+ Add set`, `Browse all sets`
+- `studio-earnings-link`: `Earnings` section with `By month` and the four money tiles open `/studio/earnings`
 - `studio-read`: mark all read clears the nav badge
 - `studio-most-loved`: `Most loved sets` appears when a set has hearts. `See all` goes to `/studio/sets?sort=loved`
 - `studio-og`: hashed Studio preview card. Logged-out GET of that hashed image returns PNG through the preview-path bypass.
@@ -442,6 +443,7 @@ Preconditions: staff session for the dashboard. Separate logged-out and client s
 - Logged out, open `/studio`. Pass: `/login?next=/studio`. Fail: dashboard HTML.
 - Client session, open `/studio`. Pass: `/my-nails`. Fail: Studio chrome.
 - Staff session. Pass: Studio home, activity, `+ Add set`, `Browse all sets`. Fail: missing dashboard.
+- Staff session. Pass: `Earnings` heading, rose `By month` link, and the four money tiles all go to `/studio/earnings`. Fail: money tiles stay inert.
 - After a set has hearts. Pass: `Most loved sets` and `See all` to `/studio/sets?sort=loved`. Fail: strip missing when hearts exist.
 - Read `meta[property="og:image"]` and GET that hashed URL while logged out. Pass: PNG. Fail: login redirect or missing preview.
 - `GET /api/studio/activity` without staff. Pass: 401. Fail: 200.
@@ -450,6 +452,40 @@ Preconditions: staff session for the dashboard. Separate logged-out and client s
 
 - `studio/layout.tsx` is the gate. Pages assume staff.
 - Studio home mounts floating back above the tab bar. CSS shows it only in standalone PWA. Direct visit falls back to `/`.
+
+---
+
+# `/studio/earnings`
+
+Month-by-month received totals that match the Studio home money tiles.
+
+## Sub-features
+
+- `earnings-tiles`: same four money tiles as Studio home, in a 2x2 grid
+- `earnings-months`: newest month first, current month open, older months collapsed
+- `earnings-row`: set row opens `/studio/sets/{id}`
+- `earnings-align`: month totals and row charge amounts share one right edge
+
+## How to get to it (user POV)
+
+- Studio home `By month` or any of the four money tiles
+- Open `/studio/earnings`
+
+## Driving it with verify-leiselrose
+
+Preconditions: staff session.
+
+- Logged out, open `/studio/earnings`. Pass: `/login?next=/studio`. Fail: earnings HTML.
+- Staff session. Pass: `Earnings`, `Tap a set to open it.`, four money tiles, and month cards when sets exist. Fail: missing heading or tiles.
+- Current month card. Pass: expanded with set rows. Fail: current month starts collapsed.
+- Older month card. Pass: collapsed until tapped. Fail: every month starts open.
+- Tap a set row. Pass: `/studio/sets/{id}`. Fail: row does not navigate.
+- Empty studio. Pass: empty state. Fail: blank month list with no empty copy.
+
+## Gotchas
+
+- Month buckets use the same UTC visit month as `computeStudioAnalytics`.
+- Charge and tip lines in a row are right-aligned with the month total and month tips.
 
 ---
 

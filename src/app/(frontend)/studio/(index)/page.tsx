@@ -3,6 +3,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { HomepageSpotlightCard } from '@/components/HomepageSpotlightCard'
 import { StudioActivityFeed } from '@/components/StudioActivityFeed'
 import { StudioSetRow } from '@/components/StudioSetRow'
+import earningsStyles from '@/components/StudioEarnings.module.css'
 import { computeStudioAnalytics, formatDate, formatDisplayMoney } from '@/lib/analytics'
 import { getCurrentUser } from '@/lib/auth'
 import { collectCustomSpotlightTags, featuredLookbookTagSets } from '@/lib/homepage-spotlight'
@@ -84,23 +85,45 @@ export default async function StudioHomePage() {
           Browse all sets
         </Link>
       </div>
+      <section className="section">
+        <div className="section-head">
+          <h2>Earnings</h2>
+          <Link className="section-head-link" href="/studio/earnings">
+            By month <span aria-hidden="true">›</span>
+          </Link>
+        </div>
+        <div className="stat-grid">
+          <Link className={`panel ${earningsStyles.statLink}`} href="/studio/earnings">
+            <p className="meta">All-time received</p>
+            <h2>{formatDisplayMoney(analytics.revenueAllTimeCents) || 'None'}</h2>
+            <span className={earningsStyles.statCue} aria-hidden="true">
+              ›
+            </span>
+          </Link>
+          <Link className={`panel ${earningsStyles.statLink}`} href="/studio/earnings">
+            <p className="meta">This month received</p>
+            <h2>{formatDisplayMoney(analytics.revenueThisMonthCents) || 'None'}</h2>
+            <span className={earningsStyles.statCue} aria-hidden="true">
+              ›
+            </span>
+          </Link>
+          <Link className={`panel ${earningsStyles.statLink}`} href="/studio/earnings">
+            <p className="meta">All-time charged</p>
+            <h2>{formatDisplayMoney(analytics.chargedAllTimeCents) || 'None'}</h2>
+            <span className={earningsStyles.statCue} aria-hidden="true">
+              ›
+            </span>
+          </Link>
+          <Link className={`panel ${earningsStyles.statLink}`} href="/studio/earnings">
+            <p className="meta">All-time tips</p>
+            <h2>{formatDisplayMoney(analytics.tipsAllTimeCents) || 'None'}</h2>
+            <span className={earningsStyles.statCue} aria-hidden="true">
+              ›
+            </span>
+          </Link>
+        </div>
+      </section>
       <div className="stat-grid section">
-        <div className="panel">
-          <p className="meta">All-time received</p>
-          <h2>{formatDisplayMoney(analytics.revenueAllTimeCents) || 'None'}</h2>
-        </div>
-        <div className="panel">
-          <p className="meta">This month received</p>
-          <h2>{formatDisplayMoney(analytics.revenueThisMonthCents) || 'None'}</h2>
-        </div>
-        <div className="panel">
-          <p className="meta">All-time charged</p>
-          <h2>{formatDisplayMoney(analytics.chargedAllTimeCents) || 'None'}</h2>
-        </div>
-        <div className="panel">
-          <p className="meta">All-time tips</p>
-          <h2>{formatDisplayMoney(analytics.tipsAllTimeCents) || 'None'}</h2>
-        </div>
         <div className="panel">
           <p className="meta">Sets done</p>
           <h2>{analytics.totalSets}</h2>
