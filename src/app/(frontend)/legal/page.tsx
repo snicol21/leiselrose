@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LegalHashScroll } from '@/components/LegalHashScroll'
 import { LegalJumpNav } from '@/components/LegalJumpNav'
 import { RoseVineDivider } from '@/components/RoseVineDivider'
+import { PageHeading } from '@/components/SectionHeading'
 import { SITE_NAME } from '@/lib/site'
 import './legal.css'
 
@@ -23,9 +24,7 @@ export default function LegalPage() {
   return (
     <article className="legal-page">
       <LegalHashScroll />
-      <p className="kicker">Leisel Rose</p>
-      <h1 className="page-title">Legal notes</h1>
-      <RoseVineDivider />
+      <PageHeading kicker="Leisel Rose" title="Legal notes" />
       <p className="lede">
         A few simple notes about this invite-only nail studio site. Nothing here is meant to feel like a
         contract packet. It is just how Leisel Rose works.

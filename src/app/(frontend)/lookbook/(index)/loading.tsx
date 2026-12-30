@@ -1,5 +1,10 @@
-import { RoseLoader } from '@/components/RoseLoader'
+import { DelayedLoadingHold } from '@/components/DelayedLoading'
+import { LookbookPageSkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <RoseLoader label="Loading lookbook" />
+  return (
+    <DelayedLoadingHold>
+      <LookbookPageSkeleton />
+    </DelayedLoadingHold>
+  )
 }

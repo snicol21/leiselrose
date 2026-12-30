@@ -1,10 +1,10 @@
 'use client'
 
-import { FOOTER_HEART_PATH } from '@/lib/rose-draw'
+import { FOOTER_HEART_PATH, FOOTER_SIGNOFF_SESSION_KEY } from '@/lib/rose-draw'
 import { RoseStroke, roseDrawClass, useRoseDrawOnView } from './RoseDraw'
 
 export function FooterSignOff() {
-  const { ref, phase } = useRoseDrawOnView({ threshold: 0.4 })
+  const { ref, phase } = useRoseDrawOnView({ sessionKey: FOOTER_SIGNOFF_SESSION_KEY })
 
   return (
     <div ref={ref} className={roseDrawClass(phase, 'footer-signoff')} aria-hidden="true">

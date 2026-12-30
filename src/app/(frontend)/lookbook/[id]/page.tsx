@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { HeartButton } from '@/components/HeartButton'
 import { LookbookPhotos } from '@/components/LookbookPhotos'
+import { PageHeading } from '@/components/SectionHeading'
 import { ShareButton } from '@/components/ShareButton'
 import { TagSparkle } from '@/components/TagSparkle'
 import { formatDate } from '@/lib/analytics'
@@ -45,8 +46,7 @@ export default async function LookbookDetailPage({
 
   return (
     <article className="share-set">
-      <p className="kicker">Lookbook set</p>
-      <h1 className="page-title">{set.title}</h1>
+      <PageHeading kicker="Lookbook set" title={set.title} />
       <p className="lede">
         {[set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ') || 'Finished set'}
       </p>

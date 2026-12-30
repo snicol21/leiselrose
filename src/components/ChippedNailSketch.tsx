@@ -16,7 +16,7 @@ export function ChippedNailSketch() {
     <div ref={ref} className="chipped-nail-sketch" aria-hidden="true">
       <RoseDrawSvg viewBox="0 0 100 110" width={100} height={110} phase={phase}>
         <RoseStroke d={EMPTY_FINGER_PATH} width={1.5} delay={0} duration={520} />
-        <RoseStroke d="M36 104 q14 -4 28 0" width={1.2} delay={280} duration={220} className="is-muted" />
+        <RoseStroke d="M36 104 q14 -4 28 0" width={1.2} delay={280} duration={320} className="is-muted" />
         <RoseStroke d={EMPTY_NAIL_PATH} width={1.45} delay={360} duration={420} />
         <g transform={EMPTY_NAIL_ROSE_TRANSFORM}>
           <RoseStroke d={SPIRAL_ROSE_PATH} width={2.8} delay={760} duration={420} />

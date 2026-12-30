@@ -1,3 +1,5 @@
+import { LOADING_SHOW_DELAY_MS } from '@/lib/delayed-loading'
+
 export type RouteClickIntent = {
   href: string | null
   currentUrl: string
@@ -13,7 +15,7 @@ export type RouteClickIntent = {
 }
 
 export const ROUTE_PROGRESS_TIMEOUT_MS = 8000
-export const ROUTE_PROGRESS_SHOW_DELAY_MS = 180
+export const ROUTE_PROGRESS_SHOW_DELAY_MS = LOADING_SHOW_DELAY_MS
 export const ROUTE_PROGRESS_START_EVENT = 'leiselrose:route-progress-start'
 
 type ShowTimerId = ReturnType<typeof setTimeout>

@@ -1,5 +1,10 @@
-import { RoseLoader } from '@/components/RoseLoader'
+import { DelayedLoadingHold } from '@/components/DelayedLoading'
+import { StudioActivityPageSkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <RoseLoader label="Loading studio activity" />
+  return (
+    <DelayedLoadingHold>
+      <StudioActivityPageSkeleton />
+    </DelayedLoadingHold>
+  )
 }

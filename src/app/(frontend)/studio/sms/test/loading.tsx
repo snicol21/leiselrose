@@ -1,5 +1,10 @@
-import { RoseLoader } from '@/components/RoseLoader'
+import { DelayedLoadingHold } from '@/components/DelayedLoading'
+import { StudioSmsTestPageSkeleton } from '@/components/RouteSkeletons'
 
 export default function Loading() {
-  return <RoseLoader label="Loading test texts" />
+  return (
+    <DelayedLoadingHold>
+      <StudioSmsTestPageSkeleton />
+    </DelayedLoadingHold>
+  )
 }

@@ -232,10 +232,19 @@ export function DetailPageSkeleton() {
     <article className="share-set">
       <Skeleton className="skeleton-line skeleton-line-sm" />
       <Skeleton className="skeleton-title" />
+      <div className="rose-vine-divider rose-vine-placeholder" aria-hidden="true" />
       <Skeleton className="skeleton-line" />
       <Skeleton className="skeleton-line skeleton-line-sm" />
+      <div className="set-heart-row">
+        <Skeleton className="skeleton-btn" />
+      </div>
       <Skeleton className="skeleton-detail-photo" />
       <HistoryThumbsSkeleton count={4} />
+      <div className="skeleton-chip-row card-tag-row">
+        <Skeleton className="skeleton-chip" />
+        <Skeleton className="skeleton-chip" />
+        <Skeleton className="skeleton-chip" />
+      </div>
       <div className="hero-actions">
         <Skeleton className="skeleton-btn" />
         <Skeleton className="skeleton-btn" />
@@ -253,7 +262,17 @@ export function ReceiptSkeleton() {
         <Skeleton className="skeleton-line skeleton-line-sm" />
         <Skeleton className="skeleton-title" />
         <Skeleton className="skeleton-line" />
+        <Skeleton className="skeleton-line skeleton-line-sm" />
+        <Skeleton className="skeleton-line skeleton-line-lg" />
+        <Skeleton className="skeleton-line" />
+        <div className="skeleton-chip-row">
+          <Skeleton className="skeleton-chip" />
+          <Skeleton className="skeleton-chip" />
+        </div>
         <Skeleton className="skeleton-btn skeleton-btn-block" />
+        <Skeleton className="skeleton-btn skeleton-btn-block" />
+        <Skeleton className="skeleton-line skeleton-line-sm" />
+        <Skeleton className="skeleton-thank-you" />
       </article>
     </div>
   )
@@ -261,9 +280,12 @@ export function ReceiptSkeleton() {
 
 export function LookbookFiltersSkeleton() {
   return (
-    <div className="lookbook-toolbar-skeleton" aria-hidden="true">
+    <div className="lookbook-toolbar" aria-hidden="true">
       <Skeleton className="skeleton-input" />
-      <Skeleton className="skeleton-btn" />
+      <div className="lookbook-toolbar-actions">
+        <Skeleton className="skeleton-btn" />
+        <Skeleton className="skeleton-btn" />
+      </div>
     </div>
   )
 }

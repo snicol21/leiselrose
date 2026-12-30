@@ -8,8 +8,8 @@ import { SearchField } from './SearchField'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { EmptyState } from './EmptyState'
-import { FetchErrorState } from './Skeleton'
-import { RoseLoader } from './RoseLoader'
+import { DelayedLoading } from './DelayedLoading'
+import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { TodayCircle } from './TodayCircle'
 import { isSameLocalDay } from '@/lib/rose-draw'
 import { useToast } from './ToastProvider'
@@ -174,7 +174,12 @@ export function AppointmentsManager({
         </p>
       ) : null}
       {view === 'loading' ? (
-        <RoseLoader label="Loading appointments" />
+        <DelayedLoading active>
+          <SkeletonScreen label="Loading appointments">
+            <AppointmentCardSkeleton />
+            <AppointmentCardSkeleton />
+          </SkeletonScreen>
+        </DelayedLoading>
       ) : null}
       {view === 'error' ? (
         <FetchErrorState

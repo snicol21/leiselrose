@@ -8,9 +8,9 @@ import { PhoneInput } from './PhoneInput'
 import { DisclosureChevron } from './DisclosureChevron'
 import { EmptyState } from './EmptyState'
 import { SearchField } from './SearchField'
-import { FetchErrorState } from './Skeleton'
+import { DelayedLoading } from './DelayedLoading'
+import { ClientListSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { ClientBudBloom } from './ClientBudBloom'
-import { RoseLoader } from './RoseLoader'
 import { SetMedia } from './SetMedia'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
@@ -289,7 +289,11 @@ export function ClientsManager({
       ) : null}
 
       {view === 'loading' ? (
-        <RoseLoader label="Loading clients" />
+        <DelayedLoading active>
+          <SkeletonScreen label="Loading clients">
+            <ClientListSkeleton />
+          </SkeletonScreen>
+        </DelayedLoading>
       ) : null}
       {view === 'error' ? (
         <FetchErrorState

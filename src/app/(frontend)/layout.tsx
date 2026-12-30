@@ -8,6 +8,8 @@ import { HomeScreenTipGate } from '@/components/HomeScreenTipGate'
 import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
+import { AppLaunchLoader } from '@/components/AppLaunchLoader'
+import { LoadingHold } from '@/components/LoadingHold'
 import { LogoPlayScript } from '@/components/LogoPlayScript'
 import { NavigationSkeleton } from '@/components/NavigationSkeleton'
 import { OfflineBanner } from '@/components/OfflineBanner'
@@ -111,6 +113,8 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
       </head>
       <body style={{ backgroundColor: '#0B0A0C' }}>
         <PwaStandaloneScript />
+        <AppLaunchLoader />
+        <LoadingHold />
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>

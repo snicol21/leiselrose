@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { AboutInviteNote } from '@/components/AboutInviteNote'
 import { RoseVineDivider } from '@/components/RoseVineDivider'
+import { PageHeading } from '@/components/SectionHeading'
 import {
   ABOUT_EYEBROW,
   ABOUT_FAVORITE_STYLES,
@@ -53,9 +54,7 @@ export default function AboutPage() {
         />
       </div>
       <div className="about-copy">
-        <p className="kicker about-eyebrow">{ABOUT_EYEBROW}</p>
-        <h1>{ABOUT_TITLE}</h1>
-        <RoseVineDivider />
+        <PageHeading kicker={ABOUT_EYEBROW} kickerClassName="kicker about-eyebrow" title={ABOUT_TITLE} titleClassName="" />
         <p className="about-script">{ABOUT_SUBTITLE}</p>
         <p className="about-intro">{ABOUT_INTRO}</p>
         <p className="about-story">{ABOUT_STORY_PLACEHOLDER}</p>

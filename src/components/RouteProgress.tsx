@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { LOADING_MIN_VISIBLE_MS, remainingMinVisibleMs } from '@/lib/delayed-loading'
 import {
   ROUTE_PROGRESS_SHOW_DELAY_MS,
   ROUTE_PROGRESS_START_EVENT,
@@ -44,6 +45,7 @@ export function RouteProgress() {
   const finishTimerRef = useRef(0)
   const hideTimerRef = useRef(0)
   const showTimerRef = useRef(0)
+  const shownAtRef = useRef<number | null>(null)
   const startRef = useRef<() => void>(() => undefined)
   const finishRef = useRef<() => void>(() => undefined)
 
@@ -73,19 +75,29 @@ export function RouteProgress() {
       window.clearTimeout(timeoutRef.current)
       window.cancelAnimationFrame(crawlRef.current)
       if (!wasShown) {
+        shownAtRef.current = null
         setProgress(0)
         setState('idle')
         return
       }
-      setProgress(1)
-      setState('finishing')
+      const remain = remainingMinVisibleMs(shownAtRef.current, Date.now(), LOADING_MIN_VISIBLE_MS)
       const reduced = prefersReducedMotion()
-      finishTimerRef.current = window.setTimeout(() => {
-        setState('idle')
-        hideTimerRef.current = window.setTimeout(() => {
-          setProgress(0)
-        }, reduced ? 80 : 180)
-      }, reduced ? 60 : 140)
+      const complete = () => {
+        shownAtRef.current = null
+        setProgress(1)
+        setState('finishing')
+        finishTimerRef.current = window.setTimeout(() => {
+          setState('idle')
+          hideTimerRef.current = window.setTimeout(() => {
+            setProgress(0)
+          }, reduced ? 80 : 180)
+        }, reduced ? 60 : 140)
+      }
+      if (remain > 0) {
+        finishTimerRef.current = window.setTimeout(complete, remain)
+        return
+      }
+      complete()
     }
 
     function startProgress() {
@@ -97,6 +109,7 @@ export function RouteProgress() {
       showDelay.start(startKeyRef.current, () => {
         if (!startKeyRef.current) return
         showTimerRef.current = 0
+        shownAtRef.current = Date.now()
         setProgress(reduced ? 1 : 0.14)
         setState('loading')
         timeoutRef.current = window.setTimeout(() => {

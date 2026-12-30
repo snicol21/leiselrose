@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { PickStrip } from './PickStrip'
-import { RoseVineDivider } from './RoseVineDivider'
+import { SectionHeading } from './SectionHeading'
 import { SetCard } from './SetCard'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
@@ -18,10 +18,7 @@ export function FavoritedSetsStrip({
 
   return (
     <section className="section">
-      <div className="section-head">
-        <h2>Favorited sets</h2>
-      </div>
-      <RoseVineDivider />
+      <SectionHeading title="Favorited sets" />
       <PickStrip size="compact">
         {favorites.map((set, index) => (
           <SetCard
