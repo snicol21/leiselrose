@@ -164,7 +164,7 @@ function MyNailsTimelineCardSkeleton({
 
 export function MyNailsPageSkeleton() {
   return (
-    <SkeletonScreen label="Loading your sets" className="skeleton-page">
+    <SkeletonScreen label="Loading your sets" className="skeleton-page my-nails-page-skeleton">
       <div>
         <header className="page-heading">
           <p className="kicker skeleton-copy">Your Leisel Rose sets</p>
@@ -180,7 +180,6 @@ export function MyNailsPageSkeleton() {
         </div>
         <section className="panel stack referral-share-card">
           <p className="kicker skeleton-copy">Share the love</p>
-          <Skeleton className="skeleton-crossing-roses crossing-roses" />
           <h2 className="skeleton-copy">Refer a friend</h2>
           <p className="lede skeleton-copy">
             Love your nails? Share your personal link so a friend can request an invite from Leisel.
@@ -255,7 +254,6 @@ export function ReferPageSkeleton() {
       <div className="referral-invite-stage">
         <div className="auth-card panel referral-invite-panel">
           <LeiselRoseLogo size="hero" />
-          <Skeleton className="skeleton-crossing-roses crossing-roses" />
           <p className="kicker referral-invite-kicker skeleton-copy">Personal invite from Integration</p>
           <h1 className="skeleton-copy">Integration invited you to request a spot at Leisel Rose</h1>
           <VinePlaceholder />
