@@ -19,6 +19,7 @@ export function SetCard({
   headingLevel = 3,
   eager = false,
   onHeartChange,
+  size = 'default',
 }: {
   set: PublicLookbookSet
   href?: string
@@ -27,6 +28,7 @@ export function SetCard({
   headingLevel?: 2 | 3
   eager?: boolean
   onHeartChange?: (next: { hearted: boolean; count: number }) => void
+  size?: 'default' | 'compact'
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const photo = set.photos[0]
@@ -52,7 +54,7 @@ export function SetCard({
   ) : null
 
   return (
-    <article className="card">
+    <article className={size === 'compact' ? 'card card-compact' : 'card'}>
       <div className="card-media">
         {photo ? (
           href ? (
