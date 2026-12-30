@@ -200,8 +200,6 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
   overflow: visible;
 }
 
-/* Bloom timing is driven by the critical launch script so iOS can interpolate it. */
-
 @keyframes launch-stem-glow {
   0% {
     opacity: 0;
