@@ -10,7 +10,6 @@
 .invite-welcome,
 .otp-rose-trace,
 .otp-send-vine,
-.crossing-roses,
 .chip-swoosh,
 .tag-sparkle,
 .chipped-nail-sketch,
@@ -184,13 +183,6 @@ html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
 
 .rose-vine-placeholder {
   min-height: 44px;
-}
-
-.skeleton-crossing-roses {
-  display: block;
-  width: 100px;
-  height: 80px;
-  margin: 4px auto 8px;
 }
 
 .skeleton-invite-welcome {
@@ -531,13 +523,6 @@ html[data-app-launch='fade'] .app-launch-loader .rose-loader .rose-draw-path {
   width: min(100%, 300px);
   height: 28px;
   margin: 4px auto 0;
-}
-
-.crossing-roses {
-  display: block;
-  width: 100px;
-  height: 80px;
-  margin: 4px auto 8px;
 }
 
 .chip {
