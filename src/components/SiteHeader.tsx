@@ -1,7 +1,9 @@
-import { SiteHeaderClient } from './SiteHeaderClient'
-import { getCurrentUser } from '@/lib/auth'
+'use client'
 
-export async function SiteHeader() {
-  const user = await getCurrentUser()
-  return <SiteHeaderClient user={user ? { role: user.role } : null} />
+import { SiteHeaderClient } from './SiteHeaderClient'
+import { useClientSession } from './useClientSession'
+
+export function SiteHeader() {
+  const session = useClientSession()
+  return <SiteHeaderClient user={session.role ? { role: session.role } : null} />
 }

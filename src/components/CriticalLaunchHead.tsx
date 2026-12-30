@@ -20,12 +20,8 @@ const CRITICAL_LAUNCH_SCRIPT = `try{var standalone=window.navigator.standalone==
 export function CriticalLaunchHead() {
   return (
     <>
-      <style id="lr-critical-launch" dangerouslySetInnerHTML={{ __html: CRITICAL_LAUNCH_CSS }} />
       <meta name="color-scheme" content="dark" />
-      <meta name="theme-color" content="#0B0A0C" />
-      <meta name="apple-mobile-web-app-capable" content="yes" />
-      <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-      <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+      <style id="lr-critical-launch" dangerouslySetInnerHTML={{ __html: CRITICAL_LAUNCH_CSS }} />
       <script id="lr-app-launch" dangerouslySetInnerHTML={{ __html: CRITICAL_LAUNCH_SCRIPT }} />
     </>
   )
