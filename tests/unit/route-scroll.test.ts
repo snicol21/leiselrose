@@ -244,9 +244,26 @@ describe('route scroll restoration', () => {
     ).toBe(true)
     expect(
       isRouteScrollPending({
+        querySelector: (selector: string) => (selector === '.loading-hold' ? {} : null),
+      }),
+    ).toBe(true)
+    expect(
+      isRouteScrollPending({
+        querySelector: (selector: string) => (selector === '.delayed-loading.is-visible' ? {} : null),
+      }),
+    ).toBe(true)
+    expect(
+      isRouteScrollPending({
         querySelector: () => null,
       }),
     ).toBe(false)
+  })
+
+  it('keeps a loading hold from stacking on the real page and inflating scroll height', () => {
+    const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+    expect(css).toContain('.site-main:has(> .loading-hold) > :not(.loading-hold)')
+    expect(css).toContain('.loading-hold { display: block; width: 100%; max-width: 100%; min-width: 0; }')
+    expect(css).toContain('.route-pending-skeleton,')
   })
 
   it('pins document scroll to the top while a skeleton is short, then restores after content can hold the saved offset', () => {

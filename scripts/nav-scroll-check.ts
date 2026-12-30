@@ -62,7 +62,7 @@ async function ready(page: Page) {
   await page.locator('.site-main').waitFor({ timeout: STEP_MS })
   await page.waitForFunction(() => {
     const loading = document.querySelector(
-      '.delayed-loading.is-visible, .route-pending-skeleton, .site-main.is-route-pending',
+      '.delayed-loading.is-visible, .route-pending-skeleton, .loading-hold, .site-main.is-route-pending',
     )
     if (loading) return false
     const enter = document.querySelector('.page-enter')
