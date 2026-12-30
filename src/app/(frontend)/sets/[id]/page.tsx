@@ -68,7 +68,6 @@ export default async function PublicShareSetPage({ params, searchParams }: Share
         />
       </div>
       <LookbookPhotos
-        flourishMain
         photos={set.photos}
         share={{
           title: set.title,

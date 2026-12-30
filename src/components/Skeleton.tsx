@@ -243,9 +243,7 @@ export function DetailPageSkeleton() {
         <span className="heart-toggle skeleton-btn-mirror">Heart</span>
       </div>
       <div className="card-grid lookbook-photos">
-        <div className="photo-flourish-frame">
-          <Skeleton className="skeleton-detail-photo detail-photo" />
-        </div>
+        <Skeleton className="skeleton-detail-photo detail-photo" />
         <Skeleton className="skeleton-detail-photo detail-photo" />
         <Skeleton className="skeleton-detail-photo detail-photo" />
       </div>
