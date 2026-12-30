@@ -1,5 +1,5 @@
-import { LookbookPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <LookbookPageSkeleton />
+  return <RoseLoader label="Loading lookbook" />
 }

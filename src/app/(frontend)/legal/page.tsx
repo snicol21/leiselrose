@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { LegalHashScroll } from '@/components/LegalHashScroll'
 import { LegalJumpNav } from '@/components/LegalJumpNav'
+import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { SITE_NAME } from '@/lib/site'
 import './legal.css'
 
@@ -24,6 +25,7 @@ export default function LegalPage() {
       <LegalHashScroll />
       <p className="kicker">Leisel Rose</p>
       <h1 className="page-title">Legal notes</h1>
+      <RoseVineDivider />
       <p className="lede">
         A few simple notes about this invite-only nail studio site. Nothing here is meant to feel like a
         contract packet. It is just how Leisel Rose works.
@@ -32,6 +34,7 @@ export default function LegalPage() {
 
       <section className="legal-section" aria-labelledby="privacy">
         <h2 id="privacy">Privacy policy</h2>
+        <RoseVineDivider />
         <p>
           Leisel Rose stores the details needed to run the studio: your first and last name, phone
           number, optional email, appointment history, and photos and records of your nail sets. If you
@@ -46,6 +49,7 @@ export default function LegalPage() {
 
       <section className="legal-section" aria-labelledby="sms">
         <h2 id="sms">SMS policy</h2>
+        <RoseVineDivider />
         <p>
           Phone numbers are used for invite welcome texts, 6-digit sign-in codes, appointment reminders,
           and set receipts from <span className="legal-phone">+1 (855) 774-6139</span>. Message frequency varies by appointments.
@@ -58,6 +62,7 @@ export default function LegalPage() {
 
       <section className="legal-section" aria-labelledby="terms">
         <h2 id="terms">Terms and photo permission</h2>
+        <RoseVineDivider />
         <p>
           Leisel Rose is an invite-only personal nail studio site. There is no public sign-up. Visiting
           the site means you are using a private studio space that Leisel shares with invited clients

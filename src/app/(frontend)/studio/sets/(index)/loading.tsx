@@ -1,5 +1,5 @@
-import { StudioSetsPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioSetsPageSkeleton />
+  return <RoseLoader label="Loading sets" />
 }

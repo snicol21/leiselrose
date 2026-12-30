@@ -4,7 +4,7 @@ type LogoProps = {
   className?: string
 }
 
-export function RoseMark({ className }: { className?: string }) {
+function RoseMark({ className }: { className?: string }) {
   return (
     <svg
       className={className}

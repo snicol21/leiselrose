@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ChippedNailSketch } from '@/components/ChippedNailSketch'
 import '@/components/public-ux.css'
 
 export const metadata: Metadata = {
@@ -10,12 +11,10 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="status-page panel">
+      <ChippedNailSketch />
       <p className="kicker">Page not found</p>
-      <h1 className="page-title">This page is not here</h1>
-      <p className="lede">
-        The set or page you were looking for is missing. Head back to the lookbook to browse finished
-        Leisel Rose nails.
-      </p>
+      <h1 className="page-title">Oops, this one chipped</h1>
+      <p className="lede">We couldn&apos;t find that page.</p>
       <div className="hero-actions">
         <Link className="btn btn-primary" href="/lookbook">
           Browse the lookbook

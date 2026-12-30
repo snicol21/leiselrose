@@ -12,7 +12,7 @@ describe('studio set upload forms', () => {
       expect(source).toContain('studioDirectUploadAvailable')
       expect(source).toContain('uploadStudioMediaDirect')
       expect(source).toContain('readStudioResponse')
-      expect(source).toContain('Uploading')
+      expect(source).toContain('UploadProgressMeter')
       expect(source).toContain('Saving set...')
       expect(source).not.toContain("payload.error || 'Could not save this set.'")
       expect(source).not.toContain("data.error || 'Could not save this set.'")

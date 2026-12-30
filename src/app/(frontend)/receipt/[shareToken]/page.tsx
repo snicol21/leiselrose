@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Logo } from '@/components/Logo'
 import { ReceiptActions } from '@/components/ReceiptActions'
+import { ReceiptThankYou } from '@/components/ReceiptThankYou'
 import { ReceiptVenmoPay } from '@/components/ReceiptVenmoPay'
 import { SetMedia } from '@/components/SetMedia'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
@@ -65,6 +66,7 @@ export default async function ReceiptPage({
           <ReceiptActions title={receipt.title} />
         </div>
         <p className="meta">@{VENMO_HANDLE}</p>
+        <ReceiptThankYou />
       </article>
     </div>
   )

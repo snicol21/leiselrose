@@ -1,5 +1,5 @@
-import { StudioSetEditorSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioSetEditorSkeleton />
+  return <RoseLoader label="Loading set editor" />
 }

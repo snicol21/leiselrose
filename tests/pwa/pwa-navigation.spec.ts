@@ -167,7 +167,7 @@ test.describe('PWA route toggling and cache rules', () => {
 
     const missingPage = await request.get('/this-page-does-not-exist')
     expect(missingPage.status()).toBe(404)
-    expect(await missingPage.text()).toContain('This page is not here')
+    expect(await missingPage.text()).toContain('Oops, this one chipped')
 
     const studioDenied = await request.get('/api/studio/activity')
     expect(studioDenied.status()).toBe(401)

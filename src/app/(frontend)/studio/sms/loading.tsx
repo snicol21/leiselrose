@@ -1,5 +1,5 @@
-import { StudioSmsPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioSmsPageSkeleton />
+  return <RoseLoader label="Loading SMS log" />
 }

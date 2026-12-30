@@ -1,5 +1,5 @@
-import { StudioAppointmentsPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioAppointmentsPageSkeleton />
+  return <RoseLoader label="Loading appointments" />
 }

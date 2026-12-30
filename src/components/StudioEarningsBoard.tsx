@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { DisclosureChevron } from '@/components/DisclosureChevron'
+import { EarningsSwoosh, TinyRoseMark } from '@/components/TinyRoseMark'
+import { highestMonthKey } from '@/lib/rose-draw'
 import {
   formatDisplayMoney,
   formatStudioVisitDay,
@@ -77,6 +79,7 @@ export function StudioEarningsBoard({
       {months.map((month) => {
         const open = openKeys.has(month.key)
         const panelId = `earnings-month-${month.key}`
+        const topMonth = highestMonthKey(months) === month.key
         return (
           <section key={month.key} className={`panel ${styles.month}${open ? ` ${styles.monthOpen}` : ''}`}>
             <button
@@ -87,13 +90,17 @@ export function StudioEarningsBoard({
               onClick={() => toggleMonth(month.key)}
             >
               <div className={styles.monthCopy}>
-                <h2 className={styles.monthLabel}>{month.label}</h2>
+                <h2 className={styles.monthLabel}>
+                  {month.label}
+                  {topMonth ? <TinyRoseMark /> : null}
+                </h2>
                 <p className={styles.monthCount}>
                   {month.setCount} {month.setCount === 1 ? 'set' : 'sets'}
                 </p>
               </div>
               <div className={styles.money}>
                 <p className={styles.total}>{moneyLabel(month.receivedCents)}</p>
+                {open ? <EarningsSwoosh playId={`${month.key}-open`} /> : null}
                 <p className={styles.tips}>{monthTipsLabel(month.tipsCents)}</p>
               </div>
               <span className={styles.glyph} aria-hidden="true">

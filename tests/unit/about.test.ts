@@ -48,6 +48,9 @@ describe('public about page', () => {
   it('adds About to the footer without changing header pills or Studio nav', () => {
     expect(FOOTER).toContain('href="/about"')
     expect(FOOTER).toContain('About')
+    expect(FOOTER.indexOf('href="/lookbook"')).toBeLessThan(FOOTER.indexOf('href="/my-nails"'))
+    expect(FOOTER.indexOf('href="/my-nails"')).toBeLessThan(FOOTER.indexOf('href="/about"'))
+    expect(FOOTER.indexOf('href="/about"')).toBeLessThan(FOOTER.indexOf('href="/studio"'))
     expect(HEADER).not.toContain('href="/about"')
     expect(HEADER).not.toContain('>About<')
     expect(STUDIO_NAV).not.toContain('/about')

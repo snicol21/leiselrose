@@ -1,5 +1,5 @@
-import { StudioAdminsPageSkeleton } from '@/components/RouteSkeletons'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return <StudioAdminsPageSkeleton />
+  return <RoseLoader label="Loading admins" />
 }

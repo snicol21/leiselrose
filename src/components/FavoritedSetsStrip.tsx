@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { PickStrip } from './PickStrip'
+import { RoseVineDivider } from './RoseVineDivider'
 import { SetCard } from './SetCard'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
@@ -20,6 +21,7 @@ export function FavoritedSetsStrip({
       <div className="section-head">
         <h2>Favorited sets</h2>
       </div>
+      <RoseVineDivider />
       <PickStrip size="compact">
         {favorites.map((set, index) => (
           <SetCard

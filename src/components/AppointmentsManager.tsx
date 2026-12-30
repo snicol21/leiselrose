@@ -8,7 +8,10 @@ import { SearchField } from './SearchField'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { EmptyState } from './EmptyState'
-import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
+import { FetchErrorState } from './Skeleton'
+import { RoseLoader } from './RoseLoader'
+import { TodayCircle } from './TodayCircle'
+import { isSameLocalDay } from '@/lib/rose-draw'
 import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
@@ -171,10 +174,7 @@ export function AppointmentsManager({
         </p>
       ) : null}
       {view === 'loading' ? (
-        <SkeletonScreen label="Loading appointments">
-          <AppointmentCardSkeleton />
-          <AppointmentCardSkeleton />
-        </SkeletonScreen>
+        <RoseLoader label="Loading appointments" />
       ) : null}
       {view === 'error' ? (
         <FetchErrorState
@@ -310,7 +310,11 @@ function AppointmentCard({
             : historical
               ? 'Past appointment'
               : 'Scheduled'}
-        {` · ${formatDateTime(appointment.scheduledFor)}`}
+        {' · '}
+        <span className="today-circle-wrap">
+          {formatDateTime(appointment.scheduledFor)}
+          {isSameLocalDay(appointment.scheduledFor) ? <TodayCircle /> : null}
+        </span>
       </p>
       {canceled || historical ? null : (
         <p className="status-badge">

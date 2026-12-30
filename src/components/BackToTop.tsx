@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { BACK_TO_TOP_THRESHOLD, prefersReducedMotion } from '@/lib/back-to-top'
 import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { scrollActiveRootTo } from '@/lib/scroll-root'
+import { BackToTopRing } from '@/components/BackToTopRing'
 
 function subscribeNoop() {
   return () => undefined
@@ -37,6 +38,7 @@ export function BackToTop() {
       tabIndex={visible ? 0 : -1}
       onClick={scrollToTop}
     >
+      <BackToTopRing />
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
         <path
           d="M12 18.5V5.5M6.5 11 12 5.5 17.5 11"

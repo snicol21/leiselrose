@@ -76,6 +76,7 @@ export default async function StudioClientsPage() {
           firstSignedInAt: client.firstSignedInAt,
           lastLoginAt: client.lastLoginAt,
           updatedAt: client.updatedAt,
+          createdAt: client.createdAt,
           isStudioAdmin: isStaff(client),
           referredByName: referredByName(client),
           referredCount: referralCounts.get(client.id) || 0,

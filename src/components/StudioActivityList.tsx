@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { formatDateTime } from '@/lib/analytics'
 import { studioActivityHref } from '@/lib/studio-activity-links'
-import { ActivityListSkeleton, FetchErrorState, SkeletonScreen } from '@/components/Skeleton'
+import { FetchErrorState } from '@/components/Skeleton'
+import { RoseLoader } from '@/components/RoseLoader'
 import { resolveListViewState } from '@/lib/list-view-state'
 import type { StudioActivityFeedItem } from '@/lib/studio-activity-feed'
 import '@/app/(frontend)/studio-track-c.css'
@@ -33,9 +34,7 @@ export function StudioActivityList({
 
   if (view === 'loading') {
     return (
-      <SkeletonScreen label="Loading studio activity">
-        <ActivityListSkeleton />
-      </SkeletonScreen>
+      <RoseLoader label="Loading studio activity" />
     )
   }
 

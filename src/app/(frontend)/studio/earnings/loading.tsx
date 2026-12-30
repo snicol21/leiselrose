@@ -1,11 +1,5 @@
-import { Skeleton, SkeletonScreen, StatGridSkeleton } from '@/components/Skeleton'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return (
-    <SkeletonScreen label="Loading earnings" className="studio-route-skeleton">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <StatGridSkeleton count={4} />
-    </SkeletonScreen>
-  )
+  return <RoseLoader label="Loading earnings" />
 }

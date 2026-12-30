@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { ActionIcon } from './ActionIcon'
 import { EmptyState } from './EmptyState'
-import { FetchErrorState, SkeletonScreen, TimelineSkeleton } from './Skeleton'
+import { FetchErrorState } from './Skeleton'
+import { RoseLoader } from './RoseLoader'
 import { LookbookPhotos } from './LookbookPhotos'
 import { ShareButton } from './ShareButton'
 import { formatDate, formatDisplayMoney } from '@/lib/analytics'
@@ -31,9 +32,7 @@ export function ClientNailsBoard({
 
   if (view === 'loading') {
     return (
-      <SkeletonScreen label="Loading sets">
-        <TimelineSkeleton />
-      </SkeletonScreen>
+      <RoseLoader label="Loading sets" />
     )
   }
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
+import { PhotoCornerFlourishes } from './PhotoCornerFlourishes'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
@@ -26,11 +27,13 @@ export function LookbookPhotos({
   share,
   layout = 'grid',
   actions,
+  flourishMain = false,
 }: {
   photos: Photo[]
   share?: { title: string; path: string; text?: string; photoUrl?: string | null }
   layout?: 'grid' | 'thumbs' | 'single'
   actions?: ReactNode
+  flourishMain?: boolean
 }) {
   const [active, setActive] = useState<number | null>(null)
 
@@ -47,28 +50,37 @@ export function LookbookPhotos({
               : 'card-grid lookbook-photos'
         }
       >
-        {photos.map((photo, index) => (
-          <button
-            key={`${photo.url}-${index}`}
-            className={layout === 'thumbs' ? 'photo-open history-thumb-open' : 'photo-open'}
-            type="button"
-            onClick={() => setActive(index)}
-            aria-label={`View photo ${index + 1}`}
-          >
-            <SetMedia
-              media={photo}
-              className={
-                layout === 'thumbs' ? 'history-thumb' : layout === 'single' ? 'card-photo' : 'detail-photo card'
-              }
-              alt={photo.alt}
-              compactBadge={layout === 'thumbs'}
-              display={layout === 'thumbs' ? 'thumb' : 'card'}
-              playback="auto"
-              loading={index < 4 ? 'eager' : 'lazy'}
-              fetchPriority={index < 4 ? 'high' : 'auto'}
-            />
-          </button>
-        ))}
+        {photos.map((photo, index) => {
+          const photoButton = (
+            <button
+              key={`${photo.url}-${index}`}
+              className={layout === 'thumbs' ? 'photo-open history-thumb-open' : 'photo-open'}
+              type="button"
+              onClick={() => setActive(index)}
+              aria-label={`View photo ${index + 1}`}
+            >
+              <SetMedia
+                media={photo}
+                className={
+                  layout === 'thumbs' ? 'history-thumb' : layout === 'single' ? 'card-photo' : 'detail-photo card'
+                }
+                alt={photo.alt}
+                compactBadge={layout === 'thumbs'}
+                display={layout === 'thumbs' ? 'thumb' : 'card'}
+                playback="auto"
+                loading={index < 4 ? 'eager' : 'lazy'}
+                fetchPriority={index < 4 ? 'high' : 'auto'}
+              />
+            </button>
+          )
+          if (!(flourishMain && index === 0)) return photoButton
+          return (
+            <div className="photo-flourish-frame" key={`${photo.url}-${index}`}>
+              {photoButton}
+              <PhotoCornerFlourishes />
+            </div>
+          )
+        })}
         {actions}
       </div>
       {active != null ? (

@@ -1,12 +1,5 @@
-import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
+import { RoseLoader } from '@/components/RoseLoader'
 
 export default function Loading() {
-  return (
-    <SkeletonScreen label="Loading about">
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-    </SkeletonScreen>
-  )
+  return <RoseLoader label="Loading about" />
 }

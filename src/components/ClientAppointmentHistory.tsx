@@ -2,7 +2,8 @@
 
 import { AppointmentSetLinker } from './AppointmentSetLinker'
 import { EmptyState } from './EmptyState'
-import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
+import { FetchErrorState } from './Skeleton'
+import { RoseLoader } from './RoseLoader'
 import { formatDateTime } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
@@ -22,10 +23,7 @@ export function ClientAppointmentHistory({
 
   if (view === 'loading') {
     return (
-      <SkeletonScreen label="Loading appointments">
-        <AppointmentCardSkeleton />
-        <AppointmentCardSkeleton />
-      </SkeletonScreen>
+      <RoseLoader label="Loading appointments" />
     )
   }
 

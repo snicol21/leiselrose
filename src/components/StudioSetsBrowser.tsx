@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { EmptyState } from './EmptyState'
-import { FetchErrorState, SkeletonScreen, StudioSetListSkeleton } from './Skeleton'
+import { FetchErrorState } from './Skeleton'
+import { RoseLoader } from './RoseLoader'
 import { SearchField } from './SearchField'
 import { StudioLookbookToggle } from './StudioLookbookToggle'
 import { StudioSetRow } from './StudioSetRow'
@@ -146,9 +147,7 @@ export function StudioSetsBrowser({
 
   if (view === 'loading') {
     return (
-      <SkeletonScreen label="Loading sets">
-        <StudioSetListSkeleton />
-      </SkeletonScreen>
+      <RoseLoader label="Loading sets" />
     )
   }
 

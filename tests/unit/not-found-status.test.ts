@@ -29,6 +29,6 @@ describe('notFound HTTP status', () => {
     expect(read('src/app/(frontend)/studio/sets/[id]/layout.tsx')).toContain('notFound()')
     expect(read('src/app/(frontend)/studio/clients/[id]/layout.tsx')).toContain('notFound()')
     expect(read('src/app/(frontend)/[...unmatched]/page.tsx')).toContain('notFound()')
-    expect(read('src/app/(frontend)/not-found.tsx')).toContain('This page is not here')
+    expect(read('src/app/(frontend)/not-found.tsx')).toContain('Oops, this one chipped')
   })
 })
