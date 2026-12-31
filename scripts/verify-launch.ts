@@ -92,6 +92,67 @@ async function measureFirstPaint(baseURL: string) {
   }
 }
 
+async function assertLaunchChromeHiddenWithoutCss(baseURL: string) {
+  const browser = await launchWebkit()
+  const context = await newPhoneContext(browser, { standalone: true })
+  await context.route(/\.css(\?|$)/, (route) => route.abort())
+  const page = await context.newPage()
+  try {
+    await page.goto(`${baseURL}/`, { waitUntil: 'commit' })
+    await page.locator('.app-launch-loader-boot').waitFor({ state: 'visible', timeout: 10_000 })
+    const leaks = await page.evaluate(() => {
+      const visibleText: string[] = []
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent?.replace(/\s+/g, ' ').trim()
+        if (!text) continue
+        const el = walker.currentNode.parentElement
+        if (!el) continue
+        const style = getComputedStyle(el)
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue
+        const box = el.getBoundingClientRect()
+        const clipped =
+          style.clip === 'rect(0px, 0px, 0px, 0px)' ||
+          style.clipPath === 'inset(50%)' ||
+          (box.width <= 1 && box.height <= 1)
+        if (clipped) continue
+        if (box.width <= 0 || box.height <= 0) continue
+        visibleText.push(text)
+      }
+      const skip = document.querySelector('.skip-link')
+      const skipStyle = skip instanceof HTMLElement ? getComputedStyle(skip) : null
+      const skipBox = skip instanceof HTMLElement ? skip.getBoundingClientRect() : null
+      return {
+        visibleText,
+        skipVisible: Boolean(
+          skipStyle &&
+            skipBox &&
+            skipStyle.display !== 'none' &&
+            skipStyle.visibility !== 'hidden' &&
+            Number(skipStyle.opacity) !== 0 &&
+            skipBox.width > 1 &&
+            skipBox.height > 1 &&
+            skipStyle.clip !== 'rect(0px, 0px, 0px, 0px)' &&
+            skipStyle.clipPath !== 'inset(50%)',
+        ),
+        label: document.querySelector('.launch-bloom .sr-only')?.textContent ?? '',
+      }
+    })
+    if (leaks.label !== 'Opening Leisel Rose') {
+      fail('Launch bloom lost its screen reader label.')
+    }
+    if (leaks.skipVisible) {
+      fail('Skip to content was visible while launch stylesheets were blocked.')
+    }
+    if (leaks.visibleText.length) {
+      fail(`Visible text leaked over the launch overlay: ${leaks.visibleText.join(' | ')}`)
+    }
+  } finally {
+    await context.close()
+    await browser.close()
+  }
+}
+
 async function main() {
   await waitForAppReady()
   const dir = ensureDir(path.join(verifyArtifactDir(), 'launch'))
@@ -106,6 +167,7 @@ async function main() {
   console.log(
     `first paint after host=${VERIFY_BASE_URL} fp=${after.firstPaintMs ?? 'none'} fcp=${after.firstContentfulPaintMs ?? 'none'}`,
   )
+  await assertLaunchChromeHiddenWithoutCss(VERIFY_BASE_URL)
 
   const browser = await launchWebkit()
   const context = await newPhoneContext(browser, { standalone: true })
