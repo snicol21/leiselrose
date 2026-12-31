@@ -125,6 +125,7 @@ Prefer existing harnesses:
 - Dividers: `pnpm verify:dividers` checks vine, swash, vine order
 - Standalone chrome: `pnpm verify:chrome` checks edge-pinned header, floating back, and Studio tab bar
 - Back-to-top pin: `pnpm verify:fab` checks `.back-to-top` stays on the viewport after `FloatingBack` and `BackToTop` portal to `document.body`
+- Fixed bottom chrome: `pnpm verify:fixed-bottom` checks Studio nav stays within 2px of the viewport bottom, and the floating buttons keep their pinned gap, after focusing and blurring Spotlight title, opening and closing Spotlight tag, scrolling to the bottom and back, and history back
 - Skeleton layout: `pnpm verify:skeletons` starts its own production server on port 3011 and compares route skeletons with loaded page spacing
 - Set card actions: `pnpm verify:set-card-actions` opens client history at 390px and checks Venmo QR and Lookbook buttons keep at least 8px gap with and without notes or tip
 - Legal routes: `pnpm verify:legal-routes` checks `/privacy`, `/sms-policy`, `/terms`, legacy redirects, and the sitemap
@@ -227,6 +228,7 @@ pnpm verify:cls
 pnpm verify:dividers
 pnpm verify:chrome
 pnpm verify:fab
+pnpm verify:fixed-bottom
 pnpm verify:nav-scroll
 pnpm verify:nav-crawl
 pnpm verify:skeletons
@@ -270,6 +272,7 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Heading dividers alternate vine then swash | `pnpm verify:dividers`, `tests/e2e/heading-divider.spec.ts` |
 | Standalone launch stays dark and matches the splash | `pnpm verify:launch` |
 | Back-to-top stays pinned to the viewport | `pnpm verify:fab` |
+| Studio nav and floating buttons stay pinned after keyboard, select, scroll, and history back | `pnpm verify:fixed-bottom` |
 | Route skeletons match loaded page spacing | `pnpm verify:skeletons` |
 | Client history set card actions keep at least 8px gap | `pnpm verify:set-card-actions` |
 | Policy pages, redirects, and sitemap stay current | `pnpm verify:legal-routes` |

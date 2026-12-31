@@ -38,6 +38,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 | `src/components/SiteFooterClient.tsx` | Footer nav, legal nav, and footer logo. Every link uses `NavLink`. |
 | `src/components/FloatingBack.tsx` | Bottom-left `Go back` mounted on every route except `/`. Portals to `document.body`. CSS shows it only in standalone PWA. |
 | `src/components/BackToTop.tsx` | Bottom-right back-to-top after `window.scrollY` passes 400. Portals to `document.body`. `pnpm verify:fab` checks the pin. |
+| `src/components/FixedChromeSync.tsx` | Restores a stuck iOS keyboard viewport and recommits Studio nav, back-to-top, and floating back. `pnpm verify:fixed-bottom` checks the pin after input, select, scroll, and history back. |
 | `src/components/CriticalLaunchHead.tsx` | Critical CSS and launch script. Hides skip link, `.sr-only`, and other chrome before deferred CSS loads. |
 | `src/components/AppLaunchLoader.tsx` | Standalone launch overlay lifecycle. |
 | `src/components/LoadingHold.tsx` | Holds the destination skeleton so the old page does not flash back. |
@@ -100,6 +101,7 @@ Drive this once per live pass, then reuse the same auth states on mapped routes.
 - `pnpm verify:nav-scroll` is the targeted nav check: discover routes, collect each role's nav once, tap each unique href once from a page scrolled to the bottom, and restore one drill-down per list type. It must finish in under 2 minutes.
 - `pnpm verify:nav-crawl` is the on-demand whole-site crawl and must finish in under 3 minutes.
 - `.back-to-top` appears after scrolling past 400px. It portals to `document.body`. Wait until opacity is 1 before comparing it with floating back. `pnpm verify:fab` is the pin check.
+- Studio bottom chrome stays pinned after Spotlight title, Spotlight tag, scroll, and history back. `pnpm verify:fixed-bottom` is the pin check.
 - Wait until deferred stylesheets leave `media="print"` and standalone launch is `done` or skipped before judging layout.
 - Kickers paint uppercase through CSS. Source copy stays sentence case.
 - Heading dividers alternate vine, swash, vine from DOM order. `pnpm verify:dividers` is the live check. Skeleton placeholders do not count.
