@@ -1,4 +1,13 @@
 const CRITICAL_LAUNCH_CSS = `html,body{background:#0B0A0C!important;background-color:#0B0A0C!important;color-scheme:dark;margin:0;min-height:100%;min-height:100lvh;min-height:100vh;min-height:-webkit-fill-available;min-height:var(--lr-launch-screen-height,100%)}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;left:16px;top:12px;z-index:200;display:inline-flex;align-items:center;width:1px;height:1px;min-width:0;min-height:0;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;opacity:0;pointer-events:none}
+.skip-link:focus-visible{width:auto;height:auto;min-width:auto;min-height:44px;padding:0 16px;margin:0;overflow:visible;clip:auto;clip-path:none;opacity:1;pointer-events:auto}
+.scroll-markers{position:absolute;inset:0 auto auto 0;width:1px;height:100%;pointer-events:none}
+.scroll-markers [data-scroll-marker]{position:absolute;left:0;width:1px;height:1px}
+.route-progress{opacity:0;height:0;overflow:hidden;pointer-events:none}
+.back-to-top,.floating-back{opacity:0;pointer-events:none}
+.floating-back{display:none}
+.toast-stack:empty{display:none}
 .app-launch-loader-boot{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:80;display:none;width:100%;width:var(--lr-launch-screen-width,100%);height:100%;height:var(--lr-launch-screen-height,100lvh);min-height:100%;min-height:100lvh;min-height:100vh;min-height:-webkit-fill-available;min-height:var(--lr-launch-screen-height,100%);background:#0B0A0C;opacity:1;place-items:center;padding:0;transition:opacity 300ms ease;pointer-events:none}
 @media (display-mode:standalone){html:not([data-app-launch-skip]) .app-launch-loader-boot{display:grid}html:not([data-app-launch-skip]):not([data-app-launch="fade"]):not([data-app-launch="done"]) .site-shell{visibility:hidden}}
 html[data-app-launch] .app-launch-loader-boot,html[data-pwa-standalone="true"]:not([data-app-launch-skip]) .app-launch-loader-boot{display:grid}
