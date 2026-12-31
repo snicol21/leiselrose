@@ -47,7 +47,7 @@ async function capture(
               : route === '/privacy'
                 ? 'Privacy policy'
                 : route === '/about'
-                  ? 'Meet Leisel'
+                  ? "Hi, I'm Leisel!"
                   : route === '/my-nails'
                     ? /Hi /
                     : route === '/studio'
