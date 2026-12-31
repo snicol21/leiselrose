@@ -93,7 +93,9 @@ async function assertPinned(
   await page.locator('.back-to-top.is-visible').waitFor({ timeout: 10_000 })
   await page.waitForFunction(() => {
     const btn = document.querySelector('.back-to-top')
-    return btn instanceof HTMLElement && getComputedStyle(btn).opacity === '1'
+    if (!(btn instanceof HTMLElement) || !btn.classList.contains('is-visible')) return false
+    if (btn.getAnimations().some((animation) => animation.playState === 'running')) return false
+    return getComputedStyle(btn).opacity === '1'
   })
   const atBottom = await measurePin(page)
   if (!atBottom.btnVisible) fail(`${label} back-to-top stayed hidden at the bottom.`)
