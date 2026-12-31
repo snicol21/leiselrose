@@ -821,7 +821,8 @@ Preconditions: staff session.
 - Open `/studio/activity`. Pass: heading `Studio activity` and filters `All`, `Clients`, `Appointments`, `Invites`. Fail: missing feed.
 - Switch a filter. Pass: list updates for that filter. Fail: filter is decorative.
 - Mark all read. Pass: unread state clears. Fail: badge stays after success.
-- Row link. Pass: lands on the client, set, or `/studio/appointments`. Fail: dead row.
+- Row link. Pass: lands on the client, set, `/studio/appointments`, or `/studio/sms?kind=&id=`. Fail: dead row.
+- `pnpm verify:activity-links` seeds every activity type, opens each href, and fails on 404.
 
 ## Gotchas
 

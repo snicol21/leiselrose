@@ -25,6 +25,7 @@ export type StudioSmsLogQuery = {
   kind: StudioSmsKind | null
   status: StudioSmsStatus | null
   q: string
+  id: number | null
 }
 
 export type StudioSmsLogPageMeta = {
@@ -60,12 +61,21 @@ function isStudioSmsStatus(value: unknown): value is StudioSmsStatus {
   return STUDIO_SMS_STATUSES.includes(value as StudioSmsStatus)
 }
 
+function parseOptionalPositiveInt(value: unknown): number | null {
+  const raw = Array.isArray(value) ? value[0] : value
+  if (raw == null || raw === '') return null
+  const parsed = typeof raw === 'number' ? raw : Number.parseInt(String(raw), 10)
+  if (!Number.isFinite(parsed) || parsed < 1) return null
+  return Math.floor(parsed)
+}
+
 export function parseStudioSmsLogQuery(input: {
   page?: unknown
   limit?: unknown
   kind?: unknown
   status?: unknown
   q?: unknown
+  id?: unknown
 }): StudioSmsLogQuery {
   const page = parsePositiveInt(input.page, 1)
   const rawLimit = parsePositiveInt(input.limit, STUDIO_SMS_PAGE_SIZE)
@@ -80,6 +90,7 @@ export function parseStudioSmsLogQuery(input: {
     kind: isStudioSmsKind(kindRaw) ? kindRaw : null,
     status: isStudioSmsStatus(statusRaw) ? statusRaw : null,
     q,
+    id: parseOptionalPositiveInt(input.id),
   }
 }
 
@@ -145,14 +156,14 @@ export function paginateStudioSmsLog<T>(
   }
 }
 
-export function studioSmsFilterParams(query: Pick<StudioSmsLogQuery, 'kind' | 'status' | 'q'>): Record<
-  string,
-  string
-> {
+export function studioSmsFilterParams(
+  query: Pick<StudioSmsLogQuery, 'kind' | 'status' | 'q'> & { id?: number | null },
+): Record<string, string> {
   const params: Record<string, string> = {}
   if (query.kind) params.kind = query.kind
   if (query.status) params.status = query.status
   if (query.q) params.q = query.q
+  if (query.id) params.id = String(query.id)
   return params
 }
 
@@ -222,9 +233,9 @@ export function studioSmsKindFilterHref(
 }
 
 export function studioSmsHasActiveFilters(
-  query: Pick<StudioSmsLogQuery, 'kind' | 'status' | 'q'>,
+  query: Pick<StudioSmsLogQuery, 'kind' | 'status' | 'q'> & { id?: number | null },
 ): boolean {
-  return Boolean(query.kind || query.status || query.q)
+  return Boolean(query.kind || query.status || query.q || query.id)
 }
 
 export function needsCanonicalStudioSmsPage(rawPage: unknown, resolvedPage: number): boolean {

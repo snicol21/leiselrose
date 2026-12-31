@@ -48,6 +48,7 @@ async function main() {
     runOrExit('pnpm', ['verify:skeletons'], env)
     runOrExit('pnpm', ['verify:legal-routes'], env)
     runOrExit('pnpm', ['verify:nav-active'], env)
+    runOrExit('pnpm', ['verify:activity-links'], env)
   } finally {
     stopProcess(server)
   }

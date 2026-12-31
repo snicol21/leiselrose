@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { reminderResultMessage, smsKindLabel, smsStatusLabel } from '../../src/lib/sms-labels'
 import { clientMatchesQuery } from '../../src/lib/studio-client-search'
-import { studioActivityHref } from '../../src/lib/studio-activity-links'
+import { STUDIO_ACTIVITY_DESTINATIONS, studioActivityHref } from '../../src/lib/studio-activity-links'
 import {
   appointmentMatchesQuery,
   groupAppointmentsByTime,
@@ -70,14 +70,46 @@ describe('studio client search and appointment grouping', () => {
 })
 
 describe('studio activity links', () => {
+  it('maps every activity kind through one destination registry', () => {
+    expect(Object.keys(STUDIO_ACTIVITY_DESTINATIONS).sort()).toEqual(
+      [
+        'appointment_completed',
+        'appointment_scheduled',
+        'client_added',
+        'client_signed_in',
+        'invite_sent',
+        'reminder_sent',
+        'set_saved',
+      ].sort(),
+    )
+  })
+
   it('links activity rows to the matching client, set, or appointments page', () => {
-    expect(studioActivityHref({ id: 'client-added-12' })).toBe('/studio/clients/12')
-    expect(studioActivityHref({ id: 'invite-sent-12' })).toBe('/studio/clients/12')
-    expect(studioActivityHref({ id: 'client-signed-in-12' })).toBe('/studio/clients/12')
-    expect(studioActivityHref({ id: 'set-saved-4' })).toBe('/studio/sets/4')
-    expect(studioActivityHref({ id: 'appointment-scheduled-9' })).toBe('/studio/appointments')
-    expect(studioActivityHref({ id: 'reminder-sent-9' })).toBe('/studio/appointments')
-    expect(studioActivityHref({ id: 'sms-3' })).toBeNull()
-    expect(studioActivityHref({ id: 'sms-3', href: '/studio/clients/5' })).toBe('/studio/clients/5')
+    expect(studioActivityHref({ id: 'client-added-12', kind: 'client_added' })).toBe('/studio/clients/12')
+    expect(studioActivityHref({ id: 'invite-sent-12', kind: 'invite_sent' })).toBe('/studio/clients/12')
+    expect(studioActivityHref({ id: 'client-signed-in-12', kind: 'client_signed_in' })).toBe('/studio/clients/12')
+    expect(studioActivityHref({ id: 'set-saved-4', kind: 'set_saved' })).toBe('/studio/sets/4')
+    expect(studioActivityHref({ id: 'appointment-scheduled-9', kind: 'appointment_scheduled' })).toBe(
+      '/studio/appointments',
+    )
+    expect(studioActivityHref({ id: 'appointment-completed-9', kind: 'appointment_completed' })).toBe(
+      '/studio/appointments',
+    )
+    expect(studioActivityHref({ id: 'reminder-sent-9', kind: 'reminder_sent' })).toBe('/studio/appointments')
+    expect(studioActivityHref({ id: 'sms-3', kind: 'reminder_sent', smsKind: 'reminder' })).toBe(
+      '/studio/sms?kind=reminder&id=3',
+    )
+    expect(studioActivityHref({ id: 'sms-4', kind: 'invite_sent', smsKind: 'invite' })).toBe(
+      '/studio/sms?kind=invite&id=4',
+    )
+    expect(
+      studioActivityHref({
+        id: 'sms-3',
+        kind: 'reminder_sent',
+        smsKind: 'reminder',
+        href: '/studio/clients/5',
+      }),
+    ).toBe('/studio/sms?kind=reminder&id=3')
+    expect(studioActivityHref({ id: 'unknown-1', kind: 'client_added' })).toBeNull()
   })
 })

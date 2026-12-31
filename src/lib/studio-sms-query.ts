@@ -23,6 +23,7 @@ function smsLogWhere(query: StudioSmsLogQuery): Where | undefined {
       or: [{ toPhone: { contains: query.q } }, { body: { contains: query.q } }],
     })
   }
+  if (query.id) clauses.push({ id: { equals: query.id } })
   if (!clauses.length) return undefined
   if (clauses.length === 1) return clauses[0]
   return { and: clauses }
@@ -50,6 +51,7 @@ export async function getStudioSmsLogPage(input: {
   kind?: unknown
   status?: unknown
   q?: unknown
+  id?: unknown
   payloadClient?: Payload
 }): Promise<StudioSmsLogPage> {
   const payload = input.payloadClient || (await getPayloadClient())
