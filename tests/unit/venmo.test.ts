@@ -203,11 +203,13 @@ describe('Studio Venmo QR', () => {
   it('offers a staff QR on set detail and client history for priced sets', () => {
     const setDetail = read('src/app/(frontend)/studio/sets/[id]/page.tsx')
     const clientHistory = read('src/app/(frontend)/studio/clients/[id]/(history)/page.tsx')
+    const historyCard = read('src/components/StudioClientSetCard.tsx')
     const qrButton = read('src/components/VenmoQrButton.tsx')
     const qrSheet = read('src/components/VenmoQrSheet.tsx')
 
     expect(setDetail).toContain('VenmoQrButton')
-    expect(clientHistory).toContain('VenmoQrButton')
+    expect(clientHistory).toContain('StudioClientSetCard')
+    expect(historyCard).toContain('VenmoQrButton')
     expect(qrButton).toContain('Venmo QR')
     expect(qrButton).toContain('ActionIcon name="qr"')
     expect(qrSheet).toContain('venmoSetPayUrl')

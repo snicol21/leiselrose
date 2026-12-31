@@ -1,19 +1,14 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
-import { CardPhotoActions } from '@/components/CardPhotoActions'
 import { ClientAppointmentHistory } from '@/components/ClientAppointmentHistory'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
-import { LookbookPhotos } from '@/components/LookbookPhotos'
-import { StudioLookbookToggle } from '@/components/StudioLookbookToggle'
-import { VenmoQrButton } from '@/components/VenmoQrButton'
+import { StudioClientSetCard } from '@/components/StudioClientSetCard'
 import { isStaff } from '@/lib/access'
-import { formatDate, formatDateTime, formatDisplayMoney, formatStudioSetMoney } from '@/lib/analytics'
+import { formatDate, formatDateTime, formatDisplayMoney } from '@/lib/analytics'
 import { toLinkableSetOption, toStudioAppointmentRecord } from '@/lib/appointment-sets'
-import { lookbookSetTagLabels } from '@/lib/card-tags'
-import { nailTechniqueLabel } from '@/lib/constants'
 import { clientInviteStatus, clientInviteStatusLabel } from '@/lib/invite-status'
 import { getFullName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
@@ -164,76 +159,9 @@ export default async function StudioClientHistoryPage({
       <section className="section">
         <h2>Visit and nail history</h2>
         <div className="timeline">
-          {records.map((set) => {
-            const money = formatStudioSetMoney(set.priceCents, set.tipCents)
-            return (
-              <article className="timeline-card" key={set.id}>
-              {set.photos.length ? (
-                <LookbookPhotos
-                  photos={set.photos}
-                  layout="thumbs"
-                  share={{
-                    title: set.title,
-                    path: set.featuredInLookbook
-                      ? `/sets/${set.id}`
-                      : set.receiptShareToken
-                        ? `/sets/${set.id}?share=${set.receiptShareToken}`
-                        : `/sets/${set.id}`,
-                  }}
-                  actions={
-                    <CardPhotoActions
-                      title={set.title}
-                      sharePath={
-                        set.featuredInLookbook
-                          ? `/sets/${set.id}`
-                          : set.receiptShareToken
-                            ? `/sets/${set.id}?share=${set.receiptShareToken}`
-                            : `/sets/${set.id}`
-                      }
-                      editHref={`/studio/sets/${set.id}`}
-                    />
-                  }
-                />
-              ) : (
-                <div className="card-media photo-single">
-                  <div className="card-photo" />
-                  <CardPhotoActions
-                    title={set.title}
-                    sharePath={
-                      set.featuredInLookbook
-                        ? `/sets/${set.id}`
-                        : set.receiptShareToken
-                          ? `/sets/${set.id}?share=${set.receiptShareToken}`
-                          : `/sets/${set.id}`
-                    }
-                    editHref={`/studio/sets/${set.id}`}
-                  />
-                </div>
-              )}
-              <h3>{set.title}</h3>
-              <p className="meta">
-                {[formatDate(set.completedAt), set.shape, set.length, nailTechniqueLabel(set.technique)].filter(Boolean).join(' · ')}
-              </p>
-              {money ? <p className="meta">{money}</p> : null}
-              <VenmoQrButton title={set.title} amountCents={set.priceCents} />
-              {set.notes ? <p>{set.notes}</p> : null}
-              <StudioLookbookToggle
-                setId={set.id}
-                featuredInLookbook={set.featuredInLookbook}
-                photoCount={set.photos.length}
-              />
-              {set.tags.length || set.colorTags.length || set.vibeTags.length ? (
-                <div className="tag-row">
-                  {lookbookSetTagLabels(set).map((tag, index) => (
-                    <span className="tag" key={`${tag}-${index}`}>
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-              </article>
-            )
-          })}
+          {records.map((set) => (
+            <StudioClientSetCard key={set.id} set={set} />
+          ))}
         </div>
         {!records.length ? (
           <EmptyState

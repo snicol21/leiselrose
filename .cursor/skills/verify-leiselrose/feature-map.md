@@ -718,6 +718,7 @@ Client history hub: contact, welcome, appointments, sets, preview.
 - `client-missing`: unknown or non-viewable id 404s
 - `client-venmo`: priced set cards show `Venmo QR`
 - `client-lookbook-toggle`: set cards show `Add to Lookbook` or `In Lookbook`
+- `client-card-actions`: Venmo QR and Lookbook sit in one wrapping action group with at least 8px gap, including when notes or tip are missing
 
 ## How to get to it (user POV)
 
@@ -733,6 +734,7 @@ Preconditions: staff session and a viewable client id.
 - `+ Add set`. Pass: `/studio/sets/new?clientId={id}`. Fail: client not carried.
 - Priced set card. Pass: `Venmo QR` opens the in-person sheet. Fail: missing QR on a priced set.
 - Lookbook toggle on a set card. Pass: `Add to Lookbook` or `In Lookbook`. Fail: missing one-tap control.
+- Action group at 390px. Pass: `Venmo QR` and the Lookbook button keep at least 8px between them with or without notes and tip, and they do not overlap. Fail: the buttons touch when a set has no description. `pnpm verify:set-card-actions` is the live check.
 - Staff admin with no client history. Pass: not-found UI. Fail: empty admin profile treated as a client.
 
 ## Gotchas

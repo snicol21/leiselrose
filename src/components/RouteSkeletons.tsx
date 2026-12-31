@@ -12,8 +12,8 @@ import {
   Skeleton,
   SkeletonScreen,
   StatGridSkeleton,
+  StudioHistoryTimelineSkeleton,
   StudioSetListSkeleton,
-  TimelineSkeleton,
 } from '@/components/Skeleton'
 import { ActionIcon } from '@/components/ActionIcon'
 import { LeiselRoseLogo } from '@/components/Logo'
@@ -504,7 +504,7 @@ export function StudioClientHistorySkeleton() {
       </section>
       <section className="section">
         <Skeleton className="skeleton-line skeleton-line-lg" />
-        <TimelineSkeleton />
+        <StudioHistoryTimelineSkeleton />
       </section>
     </SkeletonScreen>
   )

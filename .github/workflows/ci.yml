@@ -132,3 +132,8 @@ jobs:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
           PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - run: pnpm verify:set-card-actions
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000

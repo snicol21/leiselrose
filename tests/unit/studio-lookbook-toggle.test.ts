@@ -23,6 +23,7 @@ const ROOT = path.resolve(__dirname, '../..')
 const TOGGLE = readFileSync(path.join(ROOT, 'src/components/StudioLookbookToggle.tsx'), 'utf8')
 const ROUTE = readFileSync(path.join(ROOT, 'src/app/(frontend)/api/studio/sets/[id]/route.ts'), 'utf8')
 const HISTORY = readFileSync(path.join(ROOT, 'src/app/(frontend)/studio/clients/[id]/(history)/page.tsx'), 'utf8')
+const HISTORY_CARD = readFileSync(path.join(ROOT, 'src/components/StudioClientSetCard.tsx'), 'utf8')
 const BROWSER = readFileSync(path.join(ROOT, 'src/components/StudioSetsBrowser.tsx'), 'utf8')
 const EDIT_SET = readFileSync(path.join(ROOT, 'src/components/EditSetForm.tsx'), 'utf8')
 const LOG_SET = readFileSync(path.join(ROOT, 'src/components/LogSetForm.tsx'), 'utf8')
@@ -105,7 +106,8 @@ describe('studio lookbook toggle logic', () => {
   })
 
   it('wires the quick toggle into client history and studio set cards', () => {
-    expect(HISTORY).toContain('StudioLookbookToggle')
+    expect(HISTORY).toContain('StudioClientSetCard')
+    expect(HISTORY_CARD).toContain('StudioLookbookToggle')
     expect(HISTORY).not.toContain('tag is-highlight')
     expect(BROWSER).toContain('StudioLookbookToggle')
     expect(BROWSER).toContain('setLocalSets')
