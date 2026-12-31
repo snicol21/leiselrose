@@ -33,6 +33,7 @@ async function main() {
     runOrExit('pnpm', ['verify:fab'], env)
     runOrExit('pnpm', ['verify:nav-scroll'], env)
     runOrExit('pnpm', ['verify:skeletons'], env)
+    runOrExit('pnpm', ['verify:legal-routes'], env)
   } finally {
     stopProcess(server)
   }

@@ -10,7 +10,7 @@ import {
   waitForAppReady,
 } from './verify-lib'
 
-const ROUTES = ['/', '/lookbook', '/login', '/about', '/legal'] as const
+const ROUTES = ['/', '/lookbook', '/login', '/about', '/privacy'] as const
 const CLS_LIMIT = 0.05
 
 async function measure(viewport: { width: number; height: number }) {

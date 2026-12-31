@@ -65,6 +65,9 @@ describe('back fallbacks', () => {
     expect(parentRouteForPath('/studio/clients/4/preview')).toBe('/studio/clients/4')
     expect(parentRouteForPath('/login')).toBe('/')
     expect(parentRouteForPath('/legal')).toBe('/')
+    expect(parentRouteForPath('/privacy')).toBe('/')
+    expect(parentRouteForPath('/terms')).toBe('/')
+    expect(parentRouteForPath('/sms-policy')).toBe('/')
   })
 
   it('keeps filtered lookbook query on the set detail back fallback', () => {

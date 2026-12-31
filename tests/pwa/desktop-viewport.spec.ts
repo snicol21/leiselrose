@@ -9,7 +9,7 @@ import {
 } from './pwa-harness'
 
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 } as const
-const DESKTOP_ROUTES = ['/', '/lookbook', '/login', '/legal'] as const
+const DESKTOP_ROUTES = ['/', '/lookbook', '/login', '/privacy'] as const
 const WORDMARK_PATH = '/brand/leisel-rose-wordmark.png'
 
 function attachConsoleAndPageErrors(page: Page) {
@@ -153,8 +153,8 @@ test.describe('desktop Chromium viewport', () => {
         await expect(page.locator(`img[src="${WORDMARK_PATH}"]`).first()).toBeVisible()
       }
 
-      if (route === '/legal') {
-        await expect(page.getByRole('heading', { name: 'Legal notes' })).toBeVisible()
+      if (route === '/privacy') {
+        await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible()
         await expect(page.getByRole('button', { name: 'Go back' })).toBeHidden()
       }
 

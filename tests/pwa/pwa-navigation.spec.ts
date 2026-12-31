@@ -15,7 +15,7 @@ import {
 const TOGGLE_ROUTES = [
   { path: '/', heading: /Hand-painted nails/ },
   { path: '/lookbook', heading: 'Finished sets' },
-  { path: '/legal', heading: 'Legal notes' },
+  { path: '/privacy', heading: 'Privacy policy' },
   { path: '/login', heading: 'Sign in' },
 ] as const
 
@@ -70,7 +70,7 @@ test.describe('PWA public route toggling', () => {
           await page.locator('.site-header').getByRole('link', { name: 'Leisel Rose home' }).click()
         } else if (route.path === '/lookbook') {
           await page.getByRole('link', { name: 'Lookbook', exact: true }).first().click()
-        } else if (route.path === '/legal') {
+        } else if (route.path === '/privacy') {
           await page.getByRole('link', { name: 'Privacy', exact: true }).first().click()
         } else {
           await page.getByRole('link', { name: 'Sign in', exact: true }).first().click()
@@ -243,7 +243,7 @@ test.describe('PWA route toggling and cache rules', () => {
       expect(
         swState.cachedRequests.some((url) => {
           const path = new URL(url).pathname
-          return path === '/' || path === '/lookbook' || path === '/legal' || path === '/login'
+          return path === '/' || path === '/lookbook' || path === '/privacy' || path === '/login'
         }),
       ).toBe(false)
     }

@@ -31,6 +31,7 @@
     "verify:fab": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-fab.ts",
     "verify:nav-scroll": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-nav-scroll.ts",
     "verify:skeletons": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-skeletons.ts",
+    "verify:legal-routes": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-legal-routes.ts",
     "verify:nav-crawl": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-nav-crawl.ts",
     "verify": "node scripts/verify-boot.mjs scripts/verify.ts",
     "seed:integration": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-integration-test.ts",

@@ -262,6 +262,9 @@ if (!login.includes('sign-in code')) {
 const layout = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
 const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
 const legalCss = readFileSync(path.join(ROOT, 'src/app/(frontend)/legal/legal.css'), 'utf8')
+const privacyPage = readFileSync(path.join(ROOT, 'src/app/(frontend)/privacy/page.tsx'), 'utf8')
+const termsPage = readFileSync(path.join(ROOT, 'src/app/(frontend)/terms/page.tsx'), 'utf8')
+const smsPolicyPage = readFileSync(path.join(ROOT, 'src/app/(frontend)/sms-policy/page.tsx'), 'utf8')
 if (!layout.includes('className="skip-link"') || !layout.includes('href="#main"')) {
   fail('src/app/(frontend)/layout.tsx must keep the skip link <a className="skip-link" href="#main">.')
 }
@@ -277,6 +280,18 @@ if (!legalCss.includes('scroll-margin-top: calc(var(--header-row-height) + var(-
   fail(
     'Legal headings must keep scroll-margin-top: calc(var(--header-row-height) + var(--safe-area-top) + 68px) so sticky header jumps do not cover the heading.',
   )
+}
+if (!legalCss.includes('.legal-page .page-title')) {
+  fail('Legal page titles on /privacy, /terms, and /sms-policy must keep the sticky-header scroll-margin-top.')
+}
+if (!privacyPage.includes('title="Privacy policy"') || !privacyPage.includes('redirectLegacyHashes')) {
+  fail('src/app/(frontend)/privacy/page.tsx must keep the Privacy policy heading and the legacy hash redirect.')
+}
+if (!termsPage.includes('title="Terms and photo permission"')) {
+  fail('src/app/(frontend)/terms/page.tsx must keep the Terms and photo permission heading.')
+}
+if (!smsPolicyPage.includes('title="SMS policy"')) {
+  fail('src/app/(frontend)/sms-policy/page.tsx must keep the SMS policy heading.')
 }
 
 if (failures.length) {

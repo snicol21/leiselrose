@@ -353,27 +353,19 @@ export function LegalPageSkeleton() {
     <SkeletonScreen label="Loading legal notes" className="legal-page skeleton-page">
       <header className="page-heading">
         <p className="kicker skeleton-copy">Leisel Rose</p>
-        <h1 className="page-title skeleton-copy">Legal notes</h1>
+        <h1 className="page-title skeleton-copy">Privacy policy</h1>
         <VinePlaceholder />
-        <p className="lede skeleton-copy">
-          A few simple notes about this invite-only nail studio site. Nothing here is meant to feel like a
-          contract packet. It is just how Leisel Rose works.
-        </p>
       </header>
       <div className="legal-jump">
         <Skeleton className="skeleton-btn" />
         <Skeleton className="skeleton-btn" />
         <Skeleton className="skeleton-btn" />
       </div>
-      {['privacy', 'sms', 'terms'].map((id) => (
-        <section className="legal-section" key={id}>
-          <Skeleton className="skeleton-line skeleton-line-lg" />
-          <VinePlaceholder />
-          <Skeleton className="skeleton-line" />
-          <Skeleton className="skeleton-line" />
-          <Skeleton className="skeleton-line" />
-        </section>
-      ))}
+      <section className="legal-section">
+        <Skeleton className="skeleton-line" />
+        <Skeleton className="skeleton-line" />
+        <Skeleton className="skeleton-line" />
+      </section>
     </SkeletonScreen>
   )
 }

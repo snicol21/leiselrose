@@ -10,11 +10,11 @@ export function LegalConsentNote({
   return (
     <p className="legal-notice">
       {lead}{' '}
-      <Link href="/legal#terms">Terms</Link>
+      <Link href="/terms">Terms</Link>
       {', '}
-      <Link href="/legal#privacy">Privacy</Link>
+      <Link href="/privacy">Privacy</Link>
       {', and '}
-      <Link href="/legal#sms">SMS policy</Link>
+      <Link href="/sms-policy">SMS policy</Link>
       {extra ? `. ${extra}` : '.'}
     </p>
   )

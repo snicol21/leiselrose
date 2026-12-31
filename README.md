@@ -25,7 +25,7 @@ Open:
 
 - `/` and `/lookbook`: public lookbook (no client PII)
 - `/login`: everyone uses a 6-digit code by phone (default) or email; admins land in `/studio`. Backup password sign-in stays available for admins.
-- `/legal`: privacy, SMS, and terms, including hands-only Lookbook photo permission
+- `/privacy`, `/sms-policy`, and `/terms`: privacy, SMS, and terms, including hands-only Lookbook photo permission
 - `/studio/admins`: add or promote studio admins
 - `/invite/[token]`: redirects to `/login`
 - `/my-nails`: client history

@@ -55,6 +55,9 @@ export function floatingBackFallbackHref(opts: {
     path === '/lookbook' ||
     path === '/my-nails' ||
     path === '/legal' ||
+    path === '/privacy' ||
+    path === '/terms' ||
+    path === '/sms-policy' ||
     path === '/login' ||
     path === '/studio'
   ) {

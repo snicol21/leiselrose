@@ -75,9 +75,9 @@ export function SiteFooterClient({
         <div className="site-footer-legal">
           <p className="site-footer-copy">© {new Date().getFullYear()} Leisel Rose</p>
           <nav className="site-footer-legal-nav" aria-label="Legal">
-            <NavLink href="/legal#privacy">Privacy</NavLink>
-            <NavLink href="/legal#sms">SMS policy</NavLink>
-            <NavLink href="/legal#terms">Terms</NavLink>
+            <NavLink href="/privacy">Privacy</NavLink>
+            <NavLink href="/sms-policy">SMS policy</NavLink>
+            <NavLink href="/terms">Terms</NavLink>
           </nav>
         </div>
       </div>

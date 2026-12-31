@@ -72,6 +72,8 @@ jobs:
           done
           echo "Server did not start"
           exit 1
+      - name: Legal policy routes and redirects
+        run: pnpm verify:legal-routes
       - name: Test login stays closed without flags
         run: |
           code=$(curl -s -o /tmp/test-login.json -w '%{http_code}' -X POST http://localhost:3000/api/test/login -H 'content-type: application/json' -d '{"as":"staff"}')

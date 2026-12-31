@@ -32,7 +32,7 @@ describe('heading divider variants', () => {
     expect(favorites).not.toContain('variant="vine"')
     expect(read('src/app/(frontend)/my-nails/page.tsx')).toContain('<SectionHeading title="Favorited sets" />')
     expect(read('src/app/(frontend)/about/page.tsx')).toContain('<RoseVineDivider />')
-    expect(read('src/app/(frontend)/legal/page.tsx')).toContain('<RoseVineDivider />')
+    expect(read('src/components/LegalPolicyPage.tsx')).toContain('<PageHeading')
     expect(read('src/components/VinePlaceholder.tsx')).toContain('rose-vine-divider rose-vine-placeholder')
     expect(read('src/components/Skeleton.tsx')).toContain('rose-vine-divider rose-vine-placeholder')
     expect(read('src/components/RouteSkeletons.tsx')).toContain('<VinePlaceholder />')
