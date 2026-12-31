@@ -23,6 +23,7 @@ import '@/app/(frontend)/legal/legal.css'
 import '@/components/public-ux.css'
 import '@/components/section-head.css'
 import '@/components/rose-draw.css'
+import setsStyles from './StudioSetsBrowser.module.css'
 
 function HomeSectionSkeleton({
   title,
@@ -237,11 +238,11 @@ export function InvitePageSkeleton() {
   return (
     <SkeletonScreen label="Loading invite" className="skeleton-page">
       <div className="auth-card panel">
-        <Skeleton className="skeleton-logo" />
+        <LeiselRoseLogo size="hero" />
         <Skeleton className="skeleton-invite-welcome" />
-        <Skeleton className="skeleton-line" />
+        <p className="lede skeleton-copy">Sign in with the phone number or email Leisel has on file.</p>
         <div className="hero-actions">
-          <Skeleton className="skeleton-btn" />
+          <span className="btn btn-primary skeleton-btn-mirror">Sign in</span>
         </div>
       </div>
     </SkeletonScreen>
@@ -350,11 +351,15 @@ export function AboutPageSkeleton() {
 export function LegalPageSkeleton() {
   return (
     <SkeletonScreen label="Loading legal notes" className="legal-page skeleton-page">
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title" />
-      <VinePlaceholder />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
+      <header className="page-heading">
+        <p className="kicker skeleton-copy">Leisel Rose</p>
+        <h1 className="page-title skeleton-copy">Legal notes</h1>
+        <VinePlaceholder />
+        <p className="lede skeleton-copy">
+          A few simple notes about this invite-only nail studio site. Nothing here is meant to feel like a
+          contract packet. It is just how Leisel Rose works.
+        </p>
+      </header>
       <div className="legal-jump">
         <Skeleton className="skeleton-btn" />
         <Skeleton className="skeleton-btn" />
@@ -376,7 +381,7 @@ export function LegalPageSkeleton() {
 export function StudioHomeSkeleton() {
   return (
     <SkeletonScreen label="Loading studio home" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
+      <h1 className="page-title skeleton-copy">Studio home</h1>
       <section className="panel stack studio-activity">
         <Skeleton className="skeleton-line skeleton-line-sm" />
         <Skeleton className="skeleton-line skeleton-line-lg" />
@@ -416,18 +421,28 @@ export function StudioHomeSkeleton() {
 export function StudioSetsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading sets" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <div className="studio-list-toolbar">
-        <Skeleton className="skeleton-input" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
+      <h1 className="page-title skeleton-copy">All sets</h1>
+      <p className="lede skeleton-copy">Find any Lookbook set or paid visit, then open it to edit details, photos, and payment.</p>
+      <div className="stack">
+        <div className="studio-list-toolbar">
+          <Skeleton className="skeleton-input" />
+          <span className="btn btn-primary studio-create-cta skeleton-btn-mirror">+ Add set</span>
+        </div>
+        <div className={setsStyles.header}>
+          <div className={setsStyles.metaRow}>
+            <p className={`${setsStyles.count} skeleton-copy`}>Showing 8 of 8 sets</p>
+            <div className={setsStyles.sort}>
+              <span className={`${setsStyles.sortBtn} ${setsStyles.sortBtnActive} skeleton-btn-mirror`}>Newest</span>
+              <span className={`${setsStyles.sortBtn} skeleton-btn-mirror`}>Most loved</span>
+            </div>
+          </div>
+          <div className={setsStyles.filters}>
+            <span className={`${setsStyles.filterChip} skeleton-btn-mirror`}>Needs photos</span>
+            <span className={`${setsStyles.filterChip} skeleton-btn-mirror`}>Unpaid</span>
+          </div>
+        </div>
+        <StudioSetListSkeleton />
       </div>
-      <div className="skeleton-chip-row">
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-      </div>
-      <StudioSetListSkeleton />
     </SkeletonScreen>
   )
 }
@@ -435,12 +450,14 @@ export function StudioSetsPageSkeleton() {
 export function StudioSetEditorSkeleton() {
   return (
     <SkeletonScreen label="Loading set editor" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <div className="hero-actions">
-        <Skeleton className="skeleton-btn" />
-        <Skeleton className="skeleton-btn" />
+      <h1 className="page-title skeleton-copy">Edit finished set title for this visit</h1>
+      <p className="lede skeleton-copy">Update the visit, photos, Lookbook visibility, and payment. Changes save to the live studio.</p>
+      <div className="studio-set-actions">
+        <span className="btn btn-primary skeleton-btn-mirror">Send receipt</span>
+        <div className="studio-set-actions-row">
+          <span className="btn btn-ghost skeleton-btn-mirror">Client history</span>
+          <span className="btn btn-ghost skeleton-btn-mirror">Venmo</span>
+        </div>
       </div>
       <FormSkeleton fields={6} />
     </SkeletonScreen>
@@ -450,14 +467,15 @@ export function StudioSetEditorSkeleton() {
 export function StudioClientsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading clients" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <div className="studio-list-toolbar">
-        <Skeleton className="skeleton-input" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
+      <h1 className="page-title skeleton-copy">Clients & invites</h1>
+      <p className="lede skeleton-copy">Search by name, phone, or email. Add a client when you are ready to send an invite.</p>
+      <div className="stack">
+        <div className="studio-list-toolbar">
+          <Skeleton className="skeleton-input" />
+          <span className="btn btn-primary studio-create-cta skeleton-btn-mirror">+ Add client</span>
+        </div>
+        <ClientListSkeleton />
       </div>
-      <ClientListSkeleton />
     </SkeletonScreen>
   )
 }
@@ -465,14 +483,17 @@ export function StudioClientsPageSkeleton() {
 export function StudioClientHistorySkeleton() {
   return (
     <SkeletonScreen label="Loading client history" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line skeleton-line-sm" />
-      <Skeleton className="skeleton-chip" />
+      <p className="kicker skeleton-copy">Client history</p>
+      <h1 className="page-title skeleton-copy">Client name</h1>
+      <div className="client-contact">
+        <p className="meta skeleton-copy">Phone</p>
+        <p className="meta skeleton-copy">Email</p>
+        <p className="meta skeleton-copy">SMS opted in</p>
+      </div>
+      <p className="status-badge skeleton-copy">Invite accepted</p>
       <div className="hero-actions">
-        <Skeleton className="skeleton-btn" />
-        <Skeleton className="skeleton-btn" />
+        <span className="btn btn-primary skeleton-btn-mirror">+ Add set</span>
+        <span className="btn btn-ghost skeleton-btn-mirror">Preview as client</span>
       </div>
       <StatGridSkeleton count={3} />
       <section className="section">
@@ -492,19 +513,26 @@ export function StudioClientHistorySkeleton() {
 export function StudioActivityPageSkeleton() {
   return (
     <SkeletonScreen label="Loading studio activity" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <div className="skeleton-chip-row">
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
+      <div className="stack studio-activity-page">
+        <div className="activity-card-head">
+          <div>
+            <div className="activity-title-row">
+              <h1 className="page-title skeleton-copy">Studio activity</h1>
+            </div>
+            <p className="lede skeleton-copy">Invites, first sign-ins, reminder texts, appointments, and saved sets.</p>
+          </div>
+          <span className="btn btn-ghost skeleton-btn-mirror">Mark all read</span>
+        </div>
+        <div className="activity-filters">
+          <span className="chip skeleton-btn-mirror">All</span>
+          <span className="chip skeleton-btn-mirror">Clients</span>
+          <span className="chip skeleton-btn-mirror">Appointments</span>
+          <span className="chip skeleton-btn-mirror">Invites</span>
+        </div>
+        <section className="panel stack">
+          <ActivityListSkeleton />
+        </section>
       </div>
-      <section className="panel stack">
-        <Skeleton className="skeleton-line skeleton-line-sm" />
-        <ActivityListSkeleton />
-      </section>
     </SkeletonScreen>
   )
 }
@@ -512,17 +540,20 @@ export function StudioActivityPageSkeleton() {
 export function StudioAppointmentsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading appointments" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
+      <h1 className="page-title skeleton-copy">Appointments</h1>
+      <p className="lede skeleton-copy">Add visits, send reminder texts, and link a finished nail set to a past appointment.</p>
+      <div className="stack">
       <div className="studio-list-toolbar">
         <Skeleton className="skeleton-input" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
+        <span className="btn btn-primary studio-create-cta skeleton-btn-mirror">+ Add appointment</span>
       </div>
-      <Skeleton className="skeleton-line skeleton-line-lg" />
-      <AppointmentCardSkeleton />
-      <AppointmentCardSkeleton />
-      <AppointmentCardSkeleton />
+      <section className="appointment-group">
+        <h2 className="skeleton-copy">Upcoming</h2>
+        <AppointmentCardSkeleton />
+        <AppointmentCardSkeleton />
+        <AppointmentCardSkeleton />
+      </section>
+      </div>
     </SkeletonScreen>
   )
 }
@@ -530,12 +561,17 @@ export function StudioAppointmentsPageSkeleton() {
 export function StudioAdminsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading admins" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-btn skeleton-btn-block" />
-      <Skeleton className="skeleton-line skeleton-line-lg" />
-      <ClientListSkeleton count={2} />
+      <h1 className="page-title skeleton-copy">Admins</h1>
+      <p className="lede skeleton-copy">Add another studio admin. You cannot demote yourself or the last admin. Rare role changes stay tucked under Manage role.</p>
+      <div className="stack">
+        <div className="studio-list-toolbar">
+          <span className="btn btn-primary studio-create-cta skeleton-btn-mirror">+ Add admin</span>
+        </div>
+        <section className="stack">
+          <h2 className="skeleton-copy">Admins</h2>
+          <ClientListSkeleton count={2} />
+        </section>
+      </div>
     </SkeletonScreen>
   )
 }
@@ -543,19 +579,48 @@ export function StudioAdminsPageSkeleton() {
 export function StudioSmsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading SMS log" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-btn" />
-      <Skeleton className="skeleton-input" />
-      <div className="skeleton-chip-row">
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
-        <Skeleton className="skeleton-chip" />
+      <h1 className="page-title skeleton-copy">SMS activity log</h1>
+      <p className="lede skeleton-copy">Every outbound text is logged here for studio admins.</p>
+      <p>
+        <span className="btn btn-ghost skeleton-btn-mirror">Send me a test text</span>
+      </p>
+      <div className="studio-list-toolbar">
+        <Skeleton className="skeleton-input" />
       </div>
-      <div className="stack">
-        <AppointmentCardSkeleton />
-        <AppointmentCardSkeleton />
-        <AppointmentCardSkeleton />
+      <div className="activity-filters">
+        <span className="chip skeleton-btn-mirror">All</span>
+        <span className="chip skeleton-btn-mirror">Invites</span>
+        <span className="chip skeleton-btn-mirror">Login codes</span>
+        <span className="chip skeleton-btn-mirror">Reminders</span>
+        <span className="chip skeleton-btn-mirror">Receipts</span>
+        <span className="chip skeleton-btn-mirror">Referrals</span>
+      </div>
+      <div className="sms-pager">
+        <div className="sms-pager-meta">
+          <p className="meta skeleton-copy">Showing 20 of 40 texts</p>
+          <p className="meta skeleton-copy">Page 1 of 2</p>
+        </div>
+        <div className="sms-pager-controls">
+          <span className="btn btn-ghost skeleton-btn-mirror">Previous</span>
+          <span className="btn btn-ghost skeleton-btn-mirror">Next</span>
+        </div>
+      </div>
+      <div className="sms-cards">
+        <article className="sms-card">
+          <Skeleton className="skeleton-line skeleton-line-lg" />
+          <Skeleton className="skeleton-line" />
+          <Skeleton className="skeleton-line" />
+        </article>
+        <article className="sms-card">
+          <Skeleton className="skeleton-line skeleton-line-lg" />
+          <Skeleton className="skeleton-line" />
+          <Skeleton className="skeleton-line" />
+        </article>
+        <article className="sms-card">
+          <Skeleton className="skeleton-line skeleton-line-lg" />
+          <Skeleton className="skeleton-line" />
+          <Skeleton className="skeleton-line" />
+        </article>
       </div>
     </SkeletonScreen>
   )
@@ -564,8 +629,8 @@ export function StudioSmsPageSkeleton() {
 export function StudioEarningsPageSkeleton() {
   return (
     <SkeletonScreen label="Loading earnings" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
+      <h1 className="page-title skeleton-copy">Earnings</h1>
+      <p className="lede skeleton-copy">Tap a set to open it.</p>
       <StatGridSkeleton count={4} />
       <div className="stack">
         <Skeleton className="skeleton-btn skeleton-btn-block" />
@@ -578,17 +643,21 @@ export function StudioEarningsPageSkeleton() {
 export function StudioSmsTestPageSkeleton() {
   return (
     <SkeletonScreen label="Loading test texts" className="studio-route-skeleton skeleton-page">
-      <Skeleton className="skeleton-title" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line" />
-      <Skeleton className="skeleton-line skeleton-line-sm" />
+      <h1 className="page-title skeleton-copy">Send me a test text</h1>
+      <p className="lede skeleton-copy">
+        Send a client text to your own phone so you can check the invite, receipt, sign-in link, and
+        reminder without messaging anyone else.
+      </p>
+      <p className="meta skeleton-copy">Texts go only to the studio phone.</p>
       <div className="stack">
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
-        <Skeleton className="skeleton-btn skeleton-btn-block" />
+        <span className="btn btn-primary skeleton-btn-mirror">Send invite text</span>
+        <span className="btn btn-primary skeleton-btn-mirror">Send receipt text</span>
+        <span className="btn btn-primary skeleton-btn-mirror">Send sign-in text</span>
+        <span className="btn btn-primary skeleton-btn-mirror">Send reminder text</span>
       </div>
-      <Skeleton className="skeleton-btn" />
+      <p className="section">
+        <span className="btn btn-ghost skeleton-btn-mirror">Back to SMS activity log</span>
+      </p>
     </SkeletonScreen>
   )
 }

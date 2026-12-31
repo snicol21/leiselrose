@@ -29,7 +29,12 @@ import {
 import { Skeleton, SkeletonScreen } from '@/components/Skeleton'
 import '@/app/(frontend)/about/about.css'
 import '@/app/(frontend)/legal/legal.css'
+import '@/app/(frontend)/studio-sms.css'
+import '@/app/(frontend)/studio-track-c.css'
 import '@/components/public-ux.css'
+import '@/components/rose-draw.css'
+import '@/components/section-head.css'
+import '@/components/StudioSetsBrowser.module.css'
 import {
   NAVIGATION_SKELETON_MIN_VISIBLE_MS,
   NAVIGATION_SKELETON_RECOVER_MS,
@@ -335,7 +340,14 @@ export function NavigationSkeleton() {
 
   return createPortal(
     <div className="route-pending-skeleton">
-      <SkeletonForKind kind={skeletonKindForPath(pendingPath)} />
+      {pendingPath.startsWith('/studio') ? (
+        <div className="studio-shell">
+          <p className="kicker studio-kicker">Studio admin</p>
+          <SkeletonForKind kind={skeletonKindForPath(pendingPath)} />
+        </div>
+      ) : (
+        <SkeletonForKind kind={skeletonKindForPath(pendingPath)} />
+      )}
     </div>,
     host,
   )
