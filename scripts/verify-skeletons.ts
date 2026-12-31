@@ -1,6 +1,8 @@
 import 'dotenv/config'
 import { spawn } from 'node:child_process'
 import type { Browser, BrowserContext } from '@playwright/test'
+import { getPayload } from 'payload'
+import config from '../src/payload.config'
 import { applyVerifyEnv, fail, launchWebkit, staffStoragePath, clientStoragePath } from './verify-lib'
 
 const STEP_MS = 8_000
@@ -116,6 +118,33 @@ async function checkRoute(
   }
 }
 
+async function ensurePagedSmsLog() {
+  const payload = await getPayload({ config })
+  const existing = await payload.count({ collection: 'sms-messages', overrideAccess: true })
+  const created: number[] = []
+  const missing = Math.max(0, 21 - existing.totalDocs)
+  for (let index = 0; index < missing; index += 1) {
+    const doc = await payload.create({
+      collection: 'sms-messages',
+      overrideAccess: true,
+      data: {
+        toPhone: `+1555556${String(index).padStart(4, '0')}`,
+        kind: 'reminder',
+        body: 'Skeleton check fixture text',
+        status: 'dry_run',
+        sentAt: new Date(Date.UTC(2026, 0, 1, 12, index)).toISOString(),
+      },
+    })
+    created.push(doc.id)
+  }
+  return async () => {
+    for (const id of created) {
+      await payload.delete({ collection: 'sms-messages', id, overrideAccess: true })
+    }
+    await payload.db.destroy?.()
+  }
+}
+
 async function openPhoneContext(browser: Browser, storageState?: string) {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -145,6 +174,7 @@ async function main() {
   Object.assign(process.env, env)
   const server = await startProduction(env)
   const browser = await launchWebkit()
+  let clearSmsFixture: (() => Promise<void>) | undefined
   try {
     const lookbook = (await fetch(`${BASE}/api/public/lookbook`).then((res) => res.json())) as {
       sets?: Array<{ id?: number }>
@@ -167,6 +197,7 @@ async function main() {
     await checkRoute(clientPage, '/my-nails', '/lookbook')
     await closeContext(clientContext)
 
+    clearSmsFixture = await ensurePagedSmsLog()
     const staffContext = await openPhoneContext(browser, staffStoragePath())
     const staffPage = await staffContext.newPage()
     const staffRoutes = [
@@ -191,6 +222,7 @@ async function main() {
     }
     await closeContext(staffContext)
   } finally {
+    if (clearSmsFixture) await clearSmsFixture()
     await browser.close()
     server?.kill()
   }
