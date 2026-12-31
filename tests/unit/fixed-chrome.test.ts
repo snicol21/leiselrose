@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { FIXED_CHROME_SELECTOR, recommitFixedChrome } from '../../src/lib/fixed-chrome'
+import {
+  FIXED_CHROME_SELECTOR,
+  fieldRaisesKeyboard,
+  recommitFixedChrome,
+  shouldHealStuckViewport,
+  visualViewportOffsetTop,
+} from '../../src/lib/fixed-chrome'
 
 type FakeChromeNode = {
   classList: { contains: (name: string) => boolean }
@@ -60,5 +66,34 @@ describe('fixed chrome recommit', () => {
     expect(recommitFixedChrome(fakeRoot([studioNav, backToTop]))).toBe(2)
     expect(studioNav.style.transform).toBe('translate3d(0, 0, 0)')
     expect(backToTop.style.transform).toBe('none')
+  })
+})
+
+describe('iOS keyboard viewport restore', () => {
+  it('treats text fields and selects as keyboard or picker fields', () => {
+    expect(fieldRaisesKeyboard({ tagName: 'INPUT', type: 'text' } as unknown as EventTarget)).toBe(true)
+    expect(fieldRaisesKeyboard({ tagName: 'SELECT' } as unknown as EventTarget)).toBe(true)
+    expect(fieldRaisesKeyboard({ tagName: 'INPUT', type: 'checkbox' } as unknown as EventTarget)).toBe(
+      false,
+    )
+    expect(fieldRaisesKeyboard(null)).toBe(false)
+  })
+
+  it('heals only after the keyboard field blurs and the layout stays short', () => {
+    expect(shouldHealStuckViewport(844, 844, false, true)).toBe(false)
+    expect(shouldHealStuckViewport(844, 800, false, true)).toBe(true)
+    expect(shouldHealStuckViewport(844, 460, true, true)).toBe(false)
+    expect(shouldHealStuckViewport(844, 820, false, true)).toBe(false)
+    expect(shouldHealStuckViewport(844, 760, false, false)).toBe(false)
+    expect(shouldHealStuckViewport(844, 460, false, false)).toBe(true)
+  })
+
+  it('reads a stuck visual viewport offset', () => {
+    expect(visualViewportOffsetTop(null)).toBe(0)
+    expect(
+      visualViewportOffsetTop({
+        visualViewport: { offsetTop: 24 },
+      } as unknown as Window),
+    ).toBe(24)
   })
 })

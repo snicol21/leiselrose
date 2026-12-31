@@ -40,6 +40,13 @@
   --header-row-height: calc(24px + max(var(--tap), var(--header-logo-height)));
 }
 
+.fixed-chrome-heal {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
 @media (display-mode: standalone) and (orientation: portrait) and (max-width: 767px) {
   :root {
     --safe-area-top: max(env(safe-area-inset-top, 0px), 47px);
