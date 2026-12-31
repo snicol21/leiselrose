@@ -319,6 +319,7 @@ html[data-app-launch='fade'] .app-launch-loader-boot {
 }
 
 .skeleton-screen.skeleton-page {
+  display: block;
   gap: 0;
 }
 

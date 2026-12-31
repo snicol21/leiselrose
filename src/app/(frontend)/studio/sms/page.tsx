@@ -62,10 +62,6 @@ export default async function StudioSmsPage({
       <StudioSmsFilters query={feed.query} />
       {messages.length ? (
         <>
-          {feed.totalPages <= 1 ? (
-            <p className="meta sms-log-count">{studioSmsShowingLabel(feed)}</p>
-          ) : null}
-          <StudioSmsPager meta={feed} extras={preserved} />
           <div className="sms-cards">
             {messages.map((sms) => (
               <article className="sms-card" key={sms.id}>
@@ -107,7 +103,11 @@ export default async function StudioSmsPage({
               </tbody>
             </table>
           </div>
-          <StudioSmsPager meta={feed} extras={preserved} />
+          {feed.totalPages <= 1 ? (
+            <p className="meta sms-log-count">{studioSmsShowingLabel(feed)}</p>
+          ) : (
+            <StudioSmsPager meta={feed} extras={preserved} />
+          )}
         </>
       ) : filtered ? (
         <EmptyState

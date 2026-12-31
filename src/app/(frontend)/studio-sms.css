@@ -1,5 +1,8 @@
 .sms-log-count {
-  margin: 8px 0 16px;
+  margin: 16px 0 0;
+}
+.sms-cards {
+  margin-top: 16px;
 }
 .sms-pager {
   display: grid;

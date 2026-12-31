@@ -31,6 +31,7 @@ async function main() {
     runOrExit('pnpm', ['verify:dividers'], env)
     runOrExit('pnpm', ['verify:chrome'], env)
     runOrExit('pnpm', ['verify:nav-scroll'], env)
+    runOrExit('pnpm', ['verify:skeletons'], env)
   } finally {
     stopProcess(server)
   }

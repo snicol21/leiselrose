@@ -109,6 +109,8 @@ describe('studio SMS type filter chips', () => {
     expect(PAGE).toContain('No matching texts')
     expect(PAGE).toContain('href="/studio/sms"')
     expect(PAGE.indexOf('<StudioSmsFilters')).toBeLessThan(PAGE.indexOf('sms-cards'))
+    expect(PAGE.indexOf('sms-cards')).toBeLessThan(PAGE.indexOf('studioSmsShowingLabel(feed)'))
+    expect(PAGE.indexOf('sms-cards')).toBeLessThan(PAGE.indexOf('<StudioSmsPager'))
     expect(PAGE.indexOf('<StudioSmsFilters')).toBeLessThan(PAGE.indexOf('No matching texts'))
   })
 })

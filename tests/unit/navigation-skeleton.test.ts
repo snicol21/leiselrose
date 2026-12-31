@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
+  isRouteDestinationReady,
   shouldClearCommittedNavigationSkeleton,
 } from '../../src/lib/navigation-skeleton'
 
@@ -38,6 +39,25 @@ describe('navigation skeleton click safety', () => {
     expect(NAV_SKELETON).toContain("window.addEventListener('pageshow', onPageShow as EventListener)")
     expect(NAV_SKELETON).toContain('shouldClearCommittedNavigationSkeleton')
     expect(NAV_SKELETON).not.toContain('new URL(href, window.location.origin)')
+  })
+
+  it('treats a Lookbook suspense fallback as arrived once the page heading is present', () => {
+    const scope = {
+      querySelector(selector: string) {
+        if (selector === '.page-enter') {
+          return {
+            textContent: 'Public lookbook Finished sets',
+            querySelector(inner: string) {
+              if (inner === '.rose-loader') return null
+              if (inner === 'h1') return { textContent: 'Finished sets' }
+              return null
+            },
+          }
+        }
+        return null
+      },
+    }
+    expect(isRouteDestinationReady(scope as unknown as ParentNode)).toBe(true)
   })
 
   it('clears a leftover skeleton once the destination route has painted', () => {

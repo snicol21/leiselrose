@@ -17,5 +17,6 @@ export function isRouteDestinationReady(scope: ParentNode | Document | null): bo
   if (!scope || typeof scope.querySelector !== 'function') return false
   const enter = scope.querySelector('.page-enter')
   if (!enter) return false
-  return !enter.querySelector('.skeleton-screen, .rose-loader, .delayed-loading')
+  if (enter.querySelector('.rose-loader')) return false
+  return Boolean(enter.querySelector('h1')) || (enter.textContent || '').trim().length > 20
 }
