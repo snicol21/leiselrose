@@ -12,7 +12,9 @@ export function recommitFixedChrome(root: ParentNode | null | undefined): number
   const keepStudioNavUntransformed = phoneOrPwaShell()
   const nodes = root.querySelectorAll<HTMLElement>(FIXED_CHROME_SELECTOR)
   for (const node of nodes) {
-    if (keepStudioNavUntransformed && node.classList.contains('studio-nav')) {
+    if (node.classList.contains('back-to-top') || node.classList.contains('floating-back')) {
+      node.style.transform = 'none'
+    } else if (keepStudioNavUntransformed && node.classList.contains('studio-nav')) {
       node.style.transform = 'none'
     } else {
       node.style.transform = 'translate3d(0, 0, 0)'

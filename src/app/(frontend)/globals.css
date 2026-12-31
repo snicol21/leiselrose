@@ -2547,13 +2547,13 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   color: var(--peach);
   box-shadow: var(--shadow);
   opacity: 0;
-  transform: translate3d(0, 10px, 0);
+  transform: none;
   pointer-events: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
-  transition: opacity 220ms var(--ease), transform 220ms var(--ease), border-color 160ms var(--ease);
+  transition: opacity 220ms var(--ease), border-color 160ms var(--ease);
 }
 .back-to-top { right: max(var(--floating-chrome-edge-inset), var(--safe-area-right)); }
 .floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }
@@ -2573,7 +2573,7 @@ html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }
 .back-to-top.is-visible,
 .floating-back.is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
   pointer-events: auto;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -2581,7 +2581,12 @@ html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }
   .floating-back:hover { border-color: var(--peach); }
 }
 .back-to-top.is-visible:active,
-.floating-back.is-visible:active { transform: translate3d(0, 0, 0) scale(0.96); }
+.floating-back.is-visible:active { opacity: 0.88; }
+body:has(.sticky-save) .back-to-top,
+body:has(.sticky-save) .floating-back {
+  opacity: 0;
+  pointer-events: none;
+}
 html.is-overlay-open .floating-back,
 body:has(.nav-drawer.is-open) .floating-back,
 body:has(.photo-viewer) .floating-back,
@@ -2815,6 +2820,8 @@ body.has-studio-nav .toast-stack,
     display: flex;
     flex-direction: column;
     background-color: #0b0a0c;
+    transform: none;
+    filter: none;
   }
   .site-header {
     position: sticky;
@@ -2905,6 +2912,19 @@ body.has-studio-nav .toast-stack,
   .site-shell:has(.studio-nav) .toast-stack {
     bottom: calc(74px + max(10px, var(--safe-area-bottom)));
   }
+}
+
+@media (display-mode: standalone) {
+  html,
+  body,
+  .site-shell {
+    min-height: 100lvh;
+  }
+}
+html[data-pwa-standalone="true"],
+html[data-pwa-standalone="true"] body,
+html[data-pwa-standalone="true"] .site-shell {
+  min-height: 100lvh;
 }
 
 .home-screen-tip {
@@ -3054,7 +3074,7 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
   .floating-back.is-visible,
   .floating-back:active,
   .floating-back.is-visible:active {
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
   .skip-link {
     transition: none;

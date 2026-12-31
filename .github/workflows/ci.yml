@@ -115,6 +115,10 @@ jobs:
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
+      - run: pnpm verify:fab
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
       - run: pnpm verify:skeletons
         env:
           TEST_LOGIN: "true"
