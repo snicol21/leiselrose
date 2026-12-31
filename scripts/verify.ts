@@ -49,6 +49,7 @@ async function main() {
     runOrExit('pnpm', ['verify:legal-routes'], env)
     runOrExit('pnpm', ['verify:nav-active'], env)
     runOrExit('pnpm', ['verify:activity-links'], env)
+    runOrExit('pnpm', ['verify:set-card-actions'], env)
   } finally {
     stopProcess(server)
   }

@@ -1,0 +1,28 @@
+.card {
+  --studio-set-card-gap: calc(var(--gutter) / 2);
+}
+
+.body {
+  display: grid;
+  gap: var(--studio-set-card-gap);
+  min-width: 0;
+}
+
+.body :global(h3),
+.body :global(p),
+.body :global(.meta),
+.body :global(.tag-row) {
+  margin: 0;
+}
+
+.notes {
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--studio-set-card-gap);
+  min-width: 0;
+}

@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { PickStrip } from './PickStrip'
+import historyCardStyles from './StudioClientSetCard.module.css'
 
 export function Skeleton({
   className = '',
@@ -140,6 +141,33 @@ export function TimelineSkeleton({ count = 3 }: { count?: number }) {
     <div className="timeline">
       {Array.from({ length: count }, (_, index) => (
         <TimelineCardSkeleton key={index} />
+      ))}
+    </div>
+  )
+}
+
+function StudioHistorySetCardSkeleton() {
+  return (
+    <article className={`timeline-card ${historyCardStyles.card}`} aria-hidden="true">
+      <HistoryThumbsSkeleton />
+      <div className={historyCardStyles.body}>
+        <h3 className="skeleton-copy">Finished set</h3>
+        <p className="meta skeleton-copy">Jan 1, 2026 · Almond · Medium · Gel-X</p>
+        <p className="meta skeleton-copy">$55 + $10 tip</p>
+        <div className={historyCardStyles.actions}>
+          <span className="btn btn-ghost skeleton-btn-mirror">Venmo QR</span>
+          <span className="btn btn-ghost skeleton-btn-mirror">In Lookbook</span>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+export function StudioHistoryTimelineSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className="timeline">
+      {Array.from({ length: count }, (_, index) => (
+        <StudioHistorySetCardSkeleton key={index} />
       ))}
     </div>
   )
