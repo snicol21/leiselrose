@@ -595,16 +595,6 @@ export function StudioSmsPageSkeleton() {
         <span className="chip skeleton-btn-mirror">Receipts</span>
         <span className="chip skeleton-btn-mirror">Referrals</span>
       </div>
-      <div className="sms-pager">
-        <div className="sms-pager-meta">
-          <p className="meta skeleton-copy">Showing 20 of 40 texts</p>
-          <p className="meta skeleton-copy">Page 1 of 2</p>
-        </div>
-        <div className="sms-pager-controls">
-          <span className="btn btn-ghost skeleton-btn-mirror">Previous</span>
-          <span className="btn btn-ghost skeleton-btn-mirror">Next</span>
-        </div>
-      </div>
       <div className="sms-cards">
         <article className="sms-card">
           <Skeleton className="skeleton-line skeleton-line-lg" />

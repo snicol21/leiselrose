@@ -89,6 +89,11 @@ async function checkRoute(
   }
   const link = page.locator(`a[href="${route}"], a[href^="${route}?"], a[href^="${route}#"]`).first()
   if ((await link.count()) === 0) fail(`No link to ${route} from ${start}.`)
+  await page.waitForFunction(() => {
+    const anchor = document.querySelector('a[data-nav-link]')
+    if (!anchor) return false
+    return Object.keys(anchor).some((key) => key.startsWith('__reactFiber') || key.startsWith('__reactProps'))
+  }, { timeout: STEP_MS })
   await link.evaluate((node) => {
     if (node instanceof HTMLElement) node.click()
   })
@@ -116,9 +121,38 @@ async function checkRoute(
       fail(`${route} skeleton ${key} top differs by ${Math.round(Math.abs(skeletonTop - loadedTop))}px.`)
     }
   }
+  return skeleton.marks.card ?? null
 }
 
-async function ensurePagedSmsLog() {
+async function smsLogState(page: import('@playwright/test').Page) {
+  return page.evaluate(() => {
+    const card = document.querySelector('.page-enter .sms-card')
+    return {
+      cards: document.querySelectorAll('.page-enter .sms-card').length,
+      pager: Boolean(document.querySelector('.page-enter .sms-pager')),
+      cardTop: card ? card.getBoundingClientRect().top : null,
+    }
+  })
+}
+
+async function openSmsLog(page: import('@playwright/test').Page, href: string) {
+  await page.goto(`${BASE}${href}`, { waitUntil: 'domcontentloaded' })
+  await page.locator('.page-enter .sms-card, .page-enter .empty-state').first().waitFor({ timeout: STEP_MS })
+  return smsLogState(page)
+}
+
+async function findShortSmsLog(page: import('@playwright/test').Page) {
+  const hrefs = ['/studio/sms', '/studio/sms?kind=invite', '/studio/sms?kind=login', '/studio/sms?kind=reminder', '/studio/sms?kind=receipt', '/studio/sms?kind=referral']
+  for (const href of hrefs) {
+    const state = await openSmsLog(page, href)
+    if (state.cards > 0 && state.cards <= 20 && !state.pager && state.cardTop != null) {
+      return { href, cards: state.cards, pager: state.pager, cardTop: state.cardTop }
+    }
+  }
+  fail('SMS skeleton check found no short log with cards and no pager.')
+}
+
+async function ensureLongSmsLog() {
   const payload = await getPayload({ config })
   const existing = await payload.count({ collection: 'sms-messages', overrideAccess: true })
   const created: number[] = []
@@ -128,11 +162,11 @@ async function ensurePagedSmsLog() {
       collection: 'sms-messages',
       overrideAccess: true,
       data: {
-        toPhone: `+1555556${String(index).padStart(4, '0')}`,
+        toPhone: `+1555557${String(index).padStart(4, '0')}`,
         kind: 'reminder',
-        body: 'Skeleton check fixture text',
+        body: 'Skeleton check long log text',
         status: 'dry_run',
-        sentAt: new Date(Date.UTC(2026, 0, 1, 12, index)).toISOString(),
+        sentAt: new Date(Date.UTC(2026, 0, 2, 12, index)).toISOString(),
       },
     })
     created.push(doc.id)
@@ -142,6 +176,26 @@ async function ensurePagedSmsLog() {
       await payload.delete({ collection: 'sms-messages', id, overrideAccess: true })
     }
     await payload.db.destroy?.()
+  }
+}
+
+async function checkSmsLogLengths(page: import('@playwright/test').Page, skeletonCardTop: number) {
+  const shortLog = await findShortSmsLog(page)
+  if (Math.abs(shortLog.cardTop - skeletonCardTop) > 8) {
+    fail(`/studio/sms short log card top differs from the skeleton by ${Math.round(Math.abs(shortLog.cardTop - skeletonCardTop))}px.`)
+  }
+  const clearLongLog = await ensureLongSmsLog()
+  try {
+    const longLog = await openSmsLog(page, '/studio/sms')
+    if (!longLog.pager || longLog.cardTop == null) fail('SMS skeleton check did not reach a paged log.')
+    if (Math.abs(longLog.cardTop - skeletonCardTop) > 8) {
+      fail(`/studio/sms long log card top differs from the skeleton by ${Math.round(Math.abs(longLog.cardTop - skeletonCardTop))}px.`)
+    }
+    if (Math.abs(longLog.cardTop - shortLog.cardTop) > 8) {
+      fail(`/studio/sms first card moved by ${Math.round(Math.abs(longLog.cardTop - shortLog.cardTop))}px between a short log and a long log.`)
+    }
+  } finally {
+    await clearLongLog()
   }
 }
 
@@ -174,7 +228,6 @@ async function main() {
   Object.assign(process.env, env)
   const server = await startProduction(env)
   const browser = await launchWebkit()
-  let clearSmsFixture: (() => Promise<void>) | undefined
   try {
     const lookbook = (await fetch(`${BASE}/api/public/lookbook`).then((res) => res.json())) as {
       sets?: Array<{ id?: number }>
@@ -197,7 +250,6 @@ async function main() {
     await checkRoute(clientPage, '/my-nails', '/lookbook')
     await closeContext(clientContext)
 
-    clearSmsFixture = await ensurePagedSmsLog()
     const staffContext = await openPhoneContext(browser, staffStoragePath())
     const staffPage = await staffContext.newPage()
     const staffRoutes = [
@@ -216,13 +268,14 @@ async function main() {
     for (const route of staffRoutes) {
       const start = route === '/studio' ? '/studio/sets' : '/studio'
       if (route === '/studio/sms/test') {
-        await checkRoute(staffPage, '/studio/sms', start)
+        const skeletonCardTop = await checkRoute(staffPage, '/studio/sms', start)
+        if (skeletonCardTop == null) fail('/studio/sms skeleton card was missing.')
+        await checkSmsLogLengths(staffPage, skeletonCardTop)
       }
       await checkRoute(staffPage, route, route === '/studio/sms/test' ? '/studio/sms' : start)
     }
     await closeContext(staffContext)
   } finally {
-    if (clearSmsFixture) await clearSmsFixture()
     await browser.close()
     server?.kill()
   }
