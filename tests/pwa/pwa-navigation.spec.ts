@@ -214,6 +214,10 @@ test.describe('PWA route toggling and cache rules', () => {
 
     await page.goto('/', { waitUntil: 'load' })
     await waitForHydratedShell(page)
+    await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return
+      await navigator.serviceWorker.ready
+    })
 
     const swState = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return { supported: false }
