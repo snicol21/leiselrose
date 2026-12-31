@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { spawn } from 'node:child_process'
+import type { Browser, BrowserContext } from '@playwright/test'
 import { applyVerifyEnv, fail, launchWebkit, staffStoragePath, clientStoragePath } from './verify-lib'
 
 const STEP_MS = 8_000
@@ -115,6 +116,29 @@ async function checkRoute(
   }
 }
 
+async function openPhoneContext(browser: Browser, storageState?: string) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    serviceWorkers: 'block',
+    storageState,
+  })
+  await context.route('**/*', async (route) => {
+    const request = route.request()
+    if (request.resourceType() === 'fetch' && request.url().includes('_rsc=')) {
+      await new Promise((resolve) => setTimeout(resolve, 700))
+    }
+    await route.continue()
+  })
+  return context
+}
+
+async function closeContext(context: BrowserContext) {
+  await context.close()
+}
+
 async function main() {
   const started = Date.now()
   const env = applyVerifyEnv()
@@ -128,20 +152,7 @@ async function main() {
     const setId = lookbook.sets?.[0]?.id
     if (!setId) fail('Lookbook fixture id was missing.')
 
-    const publicContext = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-      serviceWorkers: 'block',
-    })
-    await publicContext.route('**/*', async (route) => {
-      const request = route.request()
-      if (request.resourceType() === 'fetch' && request.url().includes('_rsc=')) {
-        await new Promise((resolve) => setTimeout(resolve, 700))
-      }
-      await route.continue()
-    })
+    const publicContext = await openPhoneContext(browser)
     const publicPage = await publicContext.newPage()
     await checkRoute(publicPage, '/', '/lookbook')
     await checkRoute(publicPage, '/lookbook', '/')
@@ -149,42 +160,14 @@ async function main() {
     await checkRoute(publicPage, '/about', '/')
     await checkRoute(publicPage, '/legal', '/')
     await checkRoute(publicPage, '/login', '/')
-    await publicContext.close()
+    await closeContext(publicContext)
 
-    const clientContext = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-      serviceWorkers: 'block',
-      storageState: clientStoragePath(),
-    })
-    await clientContext.route('**/*', async (route) => {
-      const request = route.request()
-      if (request.resourceType() === 'fetch' && request.url().includes('_rsc=')) {
-        await new Promise((resolve) => setTimeout(resolve, 700))
-      }
-      await route.continue()
-    })
+    const clientContext = await openPhoneContext(browser, clientStoragePath())
     const clientPage = await clientContext.newPage()
     await checkRoute(clientPage, '/my-nails', '/lookbook')
-    await clientContext.close()
+    await closeContext(clientContext)
 
-    const staffContext = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-      serviceWorkers: 'block',
-      storageState: staffStoragePath(),
-    })
-    await staffContext.route('**/*', async (route) => {
-      const request = route.request()
-      if (request.resourceType() === 'fetch' && request.url().includes('_rsc=')) {
-        await new Promise((resolve) => setTimeout(resolve, 700))
-      }
-      await route.continue()
-    })
+    const staffContext = await openPhoneContext(browser, staffStoragePath())
     const staffPage = await staffContext.newPage()
     const staffRoutes = [
       '/studio',
@@ -206,7 +189,7 @@ async function main() {
       }
       await checkRoute(staffPage, route, route === '/studio/sms/test' ? '/studio/sms' : start)
     }
-    await staffContext.close()
+    await closeContext(staffContext)
   } finally {
     await browser.close()
     server?.kill()
