@@ -111,7 +111,7 @@ export function ClientNailsBoard({
           <EmptyState title={emptyTitle} body={emptyBody} />
           {showEmptyLookbookLink ? (
             <div className="hero-actions">
-              <Link className="btn btn-primary" href="/lookbook">
+              <Link className="btn btn-ghost" href="/lookbook">
                 Browse the lookbook
               </Link>
             </div>

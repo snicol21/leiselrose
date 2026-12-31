@@ -185,7 +185,7 @@ export function MyNailsPageSkeleton() {
           </p>
         </header>
         <div className="hero-actions">
-          <span className="btn btn-primary skeleton-btn-mirror">Browse the lookbook</span>
+          <span className="btn btn-ghost skeleton-btn-mirror">Browse the lookbook</span>
         </div>
         <section className="panel stack referral-share-card">
           <p className="kicker skeleton-copy">Share the love</p>
