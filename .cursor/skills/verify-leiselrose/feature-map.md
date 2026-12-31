@@ -684,6 +684,7 @@ Client list, search, invites, and pending referrals.
 - `clients-search`: name, phone, or email
 - `clients-referrals`: pending referral approve or decline
 - `clients-open`: row opens `/studio/clients/[id]`
+- `clients-name-rose`: recent client cards show a line-drawn rose after the Fraunces name, optically centered on the heading
 
 ## How to get to it (user POV)
 
@@ -699,6 +700,7 @@ Preconditions: staff session.
 - Welcome invite, with Twilio unset or `SMS_DRY_RUN=true`. Pass: `Enable & send welcome invite` logs a dry-run invite and does not send a live SMS. Fail: live Twilio call or a silent click.
 - Pending referral, if seeded. Pass: approve or decline controls. Fail: queue missing when referrals exist.
 - Open a client. Pass: `/studio/clients/{id}`. Fail: row is inert.
+- Name rose at 390px. Pass: each `.client-bud-bloom` bounding box vertical center is within 2px of the name cap-height center, and the rose does not extend more than 1px below the text baseline. Fail: the stem hangs below the name. `pnpm verify:name-rose-align` is the live check.
 
 ## Gotchas
 
