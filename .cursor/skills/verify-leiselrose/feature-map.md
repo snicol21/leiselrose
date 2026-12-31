@@ -102,13 +102,13 @@ Drive this once per live pass, then reuse the same auth states on mapped routes.
 
 # `/about`
 
-Public in-progress About page with a portrait draw-on video, story copy, and lookbook CTA.
+Public About page with a portrait draw-on video, story copy, and lookbook CTA.
 
 ## Sub-features
 
 - `about-portrait`: line portrait draws on from `/about/leisel-portrait-draw.mp4`, then rests on the still
-- `about-copy`: kicker `About`, heading `Meet Leisel`, subtitle, intro, favorite styles
-- `about-cta`: `Browse the lookbook` and invite note
+- `about-copy`: kicker `About`, heading `Hi, I'm Leisel!`, then `Why I love it`, `What I love making`, `Your visit`, and `A little about me`
+- `about-cta`: `Book a set, and let's make something fun.` links to `/lookbook`
 
 ## How to get to it (user POV)
 
@@ -119,7 +119,7 @@ Public in-progress About page with a portrait draw-on video, story copy, and loo
 
 Preconditions: none.
 
-- Open `/about`. Pass: heading `Meet Leisel` and portrait art. Fail: missing heading or blank hero after the draw-on finishes.
+- Open `/about`. Pass: heading `Hi, I'm Leisel!` and portrait art. Fail: missing heading or blank hero after the draw-on finishes.
 - Reduced motion. Pass: still portrait, no video play. Fail: motion still runs.
 - Dividers. Pass: first painted divider is the vine. Fail: swash appears first.
 

@@ -2,12 +2,11 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  ABOUT_FAVORITE_STYLES,
-  ABOUT_INTRO,
-  ABOUT_INVITE_NOTE,
+  ABOUT_CLOSING,
+  ABOUT_CLOSING_HREF,
+  ABOUT_PAGE_DESCRIPTION,
   ABOUT_PAGE_TITLE,
-  ABOUT_STORY_PLACEHOLDER,
-  ABOUT_SUBTITLE,
+  ABOUT_SECTIONS,
   ABOUT_TITLE,
 } from '../../src/lib/about-copy'
 
@@ -20,32 +19,57 @@ function read(rel: string) {
 const PAGE = read('src/app/(frontend)/about/page.tsx')
 const CSS = read('src/app/(frontend)/about/about.css')
 const COPY = read('src/lib/about-copy.ts')
-const INVITE = read('src/components/AboutInviteNote.tsx')
 const PORTRAIT = read('src/components/AboutPortrait.tsx')
+const SKELETON = read('src/components/RouteSkeletons.tsx')
 const FOOTER = read('src/components/SiteFooterClient.tsx')
 const HEADER = read('src/components/SiteHeaderClient.tsx')
 const STUDIO_NAV = read('src/components/StudioNav.tsx')
 
 describe('public about page', () => {
   it('keeps the approved about copy in one editable module', () => {
-    expect(ABOUT_TITLE).toBe('Meet Leisel')
-    expect(ABOUT_SUBTITLE).toBe('the artist behind Leisel Rose')
-    expect(ABOUT_INTRO).toBe('Hand-painted sets, made with care, one client at a time.')
-    expect(ABOUT_STORY_PLACEHOLDER).toBe('Her story is coming soon.')
-    expect([...ABOUT_FAVORITE_STYLES]).toEqual(['Gel-X', '3D art', 'French', 'Chrome', 'Y2K'])
-    expect(ABOUT_INVITE_NOTE).toBe(
-      'Leisel books by invite only. If a friend is already a client, ask them for the friend invite link on their page.',
+    expect(ABOUT_TITLE).toBe("Hi, I'm Leisel!")
+    expect(ABOUT_SECTIONS.map((section) => section.heading)).toEqual([
+      "Hi, I'm Leisel!",
+      'Why I love it',
+      'What I love making',
+      'Your visit',
+      'A little about me',
+    ])
+    expect(ABOUT_SECTIONS[0]?.body).toBe(
+      "I fell in love with nails watching my mom do hers. I thought it was the coolest thing ever, and I've been painting ever since.",
     )
+    expect(ABOUT_SECTIONS[1]?.body).toBe(
+      'Nails are my favorite way to make art. Every set is a chance to create something unique, made just for you. And honestly, the best part is the company. I love chatting with my clients and getting to know them while I work.',
+    )
+    expect(ABOUT_SECTIONS[2]?.body).toBe(
+      "The more detail the better. Intricate patterns are my happy place. I'm always on Pinterest hunting for my next idea, and right now I'm itching to try more cat eye and lace designs. If you've been wanting one of those, I'm your girl.",
+    )
+    expect(ABOUT_SECTIONS[3]?.body).toBe(
+      "You get salon-quality results without salon prices, and every set is customized to you with real precision. We'll find a great station on Pandora, talk, laugh, and make something you love. My goal is for you to love your nails as much as I do, and to want to show them off to everyone you know.",
+    )
+    expect(ABOUT_SECTIONS[4]?.body).toBe(
+      'Three words that describe me are funny, carefree and creative. Fun fact: I love all things creepy. My own go-to look right now is polka dots with an eclectic mix.',
+    )
+    expect(ABOUT_CLOSING).toBe("Book a set, and let's make something fun.")
+    expect(ABOUT_CLOSING_HREF).toBe('/lookbook')
     expect(ABOUT_PAGE_TITLE).toBe('About | Leisel Rose')
+    expect(ABOUT_PAGE_DESCRIPTION).toBe(
+      'Leisel fell in love with nails watching her mom. She paints intricate sets, cat eye, and lace, and loves chatting with clients while she works.',
+    )
     expect(PAGE).toContain("from '@/lib/about-copy'")
-    expect(PAGE).toContain('ABOUT_STORY_PLACEHOLDER')
-    expect(PAGE).toContain('ABOUT_FAVORITE_STYLES')
-    expect(PAGE).toContain('href="/lookbook"')
+    expect(PAGE).toContain('ABOUT_SECTIONS')
+    expect(PAGE).toContain('ABOUT_CLOSING')
+    expect(PAGE).toContain('ABOUT_CLOSING_HREF')
     expect(PAGE).toContain('ABOUT_PAGE_TITLE')
+    expect(PAGE).toContain('ABOUT_PAGE_DESCRIPTION')
     expect(PAGE).toContain('<AboutPortrait />')
+    expect(PAGE).toContain('<RoseVineDivider />')
     expect(PAGE).toContain('rel="preload" as="video"')
     expect(PORTRAIT).toContain('fetchPriority="high"')
     expect(PORTRAIT).toContain('loading="eager"')
+    expect(SKELETON).toContain('ABOUT_SECTIONS')
+    expect(SKELETON).toContain('ABOUT_CLOSING')
+    expect(SKELETON).toContain('ABOUT_EYEBROW')
   })
 
   it('plays the portrait draw-on once in view and keeps a reserved still for reduced motion', () => {
@@ -83,20 +107,12 @@ describe('public about page', () => {
     expect(STUDIO_NAV).not.toContain('/about')
   })
 
-  it('reveals an invite note without collecting data', () => {
-    expect(INVITE).toContain('aria-expanded={open}')
-    expect(INVITE).toContain('aria-controls={noteId}')
-    expect(INVITE).toContain('Close')
-    expect(INVITE).not.toContain('<form')
-    expect(INVITE).not.toContain('<input')
-    expect(CSS).toContain('-webkit-tap-highlight-color: transparent')
-    expect(CSS).toContain('prefers-reduced-motion: reduce')
-    expect(CSS).toContain('#f4b2a1')
-    expect(CSS).toContain('#0b0a0c')
-  })
-
   it('keeps private details off the public about copy', () => {
-    const sources = [PAGE, COPY, INVITE, CSS, PORTRAIT].join('\n').toLowerCase()
+    const aboutSkeleton = SKELETON.slice(
+      SKELETON.indexOf('export function AboutPageSkeleton'),
+      SKELETON.indexOf('export function LegalPageSkeleton'),
+    )
+    const sources = [PAGE, COPY, CSS, PORTRAIT, aboutSkeleton].join('\n').toLowerCase()
     expect(sources).not.toContain('13-year')
     expect(sources).not.toContain('years old')
     expect(sources).not.toContain('school')

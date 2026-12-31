@@ -1,21 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { AboutInviteNote } from '@/components/AboutInviteNote'
+import { Fragment } from 'react'
 import { AboutPortrait } from '@/components/AboutPortrait'
 import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { PageHeading } from '@/components/SectionHeading'
 import {
+  ABOUT_CLOSING,
+  ABOUT_CLOSING_HREF,
   ABOUT_EYEBROW,
-  ABOUT_FAVORITE_STYLES,
-  ABOUT_INTRO,
-  ABOUT_LOOKBOOK_CTA,
   ABOUT_PAGE_DESCRIPTION,
   ABOUT_PAGE_TITLE,
   ABOUT_PORTRAIT_SRC,
-  ABOUT_STORY_PLACEHOLDER,
-  ABOUT_STYLES_HEADING,
-  ABOUT_SUBTITLE,
-  ABOUT_TITLE,
+  ABOUT_SECTIONS,
 } from '@/lib/about-copy'
 import { SITE_NAME } from '@/lib/site'
 import './about.css'
@@ -50,22 +46,29 @@ export default function AboutPage() {
       />
       <AboutPortrait />
       <div className="about-copy">
-        <PageHeading kicker={ABOUT_EYEBROW} kickerClassName="kicker about-eyebrow" title={ABOUT_TITLE} titleClassName="" />
-        <p className="about-script">{ABOUT_SUBTITLE}</p>
-        <p className="about-intro">{ABOUT_INTRO}</p>
-        <p className="about-story">{ABOUT_STORY_PLACEHOLDER}</p>
-        <h2>{ABOUT_STYLES_HEADING}</h2>
-        <RoseVineDivider />
-        <ul className="about-styles">
-          {ABOUT_FAVORITE_STYLES.map((style) => (
-            <li key={style}>{style}</li>
-          ))}
-        </ul>
+        {ABOUT_SECTIONS.map((section, index) =>
+          index === 0 ? (
+            <Fragment key={section.heading}>
+              <PageHeading
+                kicker={ABOUT_EYEBROW}
+                kickerClassName="kicker about-eyebrow"
+                title={section.heading}
+                titleClassName=""
+              />
+              <p className="about-body">{section.body}</p>
+            </Fragment>
+          ) : (
+            <section className="about-section" key={section.heading}>
+              <h2>{section.heading}</h2>
+              <RoseVineDivider />
+              <p className="about-body">{section.body}</p>
+            </section>
+          ),
+        )}
         <div className="about-actions">
-          <Link className="btn btn-primary" href="/lookbook">
-            {ABOUT_LOOKBOOK_CTA}
+          <Link className="btn btn-primary" href={ABOUT_CLOSING_HREF}>
+            {ABOUT_CLOSING}
           </Link>
-          <AboutInviteNote />
         </div>
       </div>
     </article>

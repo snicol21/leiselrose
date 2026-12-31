@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import {
   ActivityListSkeleton,
   AppointmentCardSkeleton,
@@ -17,6 +18,7 @@ import {
 import { ActionIcon } from '@/components/ActionIcon'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { VinePlaceholder } from '@/components/VinePlaceholder'
+import { ABOUT_CLOSING, ABOUT_EYEBROW, ABOUT_SECTIONS } from '@/lib/about-copy'
 import '@/app/(frontend)/studio-track-c.css'
 import '@/app/(frontend)/about/about.css'
 import '@/app/(frontend)/legal/legal.css'
@@ -320,28 +322,26 @@ export function AboutPageSkeleton() {
         <Skeleton className="skeleton-about-portrait" />
       </div>
       <div className="about-copy">
-        <header className="page-heading">
-          <p className="kicker about-eyebrow skeleton-copy">About</p>
-          <h1 className="skeleton-copy">Meet Leisel</h1>
-          <VinePlaceholder />
-        </header>
-        <p className="about-script skeleton-copy">the artist behind Leisel Rose</p>
-        <p className="about-intro skeleton-copy">
-          Hand-painted sets, made with care, one client at a time.
-        </p>
-        <p className="about-story skeleton-copy">Her story is coming soon.</p>
-        <h2 className="skeleton-copy">Favorite styles</h2>
-        <VinePlaceholder />
-        <ul className="about-styles">
-          <li className="skeleton-copy">Gel-X</li>
-          <li className="skeleton-copy">3D art</li>
-          <li className="skeleton-copy">French</li>
-          <li className="skeleton-copy">Chrome</li>
-          <li className="skeleton-copy">Y2K</li>
-        </ul>
+        {ABOUT_SECTIONS.map((section, index) =>
+          index === 0 ? (
+            <Fragment key={section.heading}>
+              <header className="page-heading">
+                <p className="kicker about-eyebrow skeleton-copy">{ABOUT_EYEBROW}</p>
+                <h1 className="skeleton-copy">{section.heading}</h1>
+                <VinePlaceholder />
+              </header>
+              <p className="about-body skeleton-copy">{section.body}</p>
+            </Fragment>
+          ) : (
+            <section className="about-section" key={section.heading}>
+              <h2 className="skeleton-copy">{section.heading}</h2>
+              <VinePlaceholder />
+              <p className="about-body skeleton-copy">{section.body}</p>
+            </section>
+          ),
+        )}
         <div className="about-actions">
-          <span className="btn btn-primary skeleton-btn-mirror">Browse the Lookbook</span>
-          <span className="btn about-invite-btn skeleton-btn-mirror">Ask for an invite</span>
+          <span className="btn btn-primary skeleton-btn-mirror">{ABOUT_CLOSING}</span>
         </div>
       </div>
     </SkeletonScreen>
