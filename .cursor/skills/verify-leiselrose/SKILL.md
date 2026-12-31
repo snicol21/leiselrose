@@ -22,7 +22,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 
 ## Blast radius
 
-Any PR that touches a shared shell file, UI layout, or PWA chrome must verify phone-width (390x844) plus standalone PWA shell integrity and `/legal` hash jump links before merge. Run `pnpm verify:pwa` for that pass:
+Any PR that touches a shared shell file, UI layout, or PWA chrome must verify phone-width (390x844) plus standalone PWA shell integrity and the `/privacy`, `/sms-policy`, and `/terms` pages before merge. Run `pnpm verify:pwa` for that pass:
 
 - `src/app/(frontend)/layout.tsx`
 - `src/app/(frontend)/template.tsx`
@@ -50,7 +50,7 @@ Pass means:
 
 1. At 390x844, the page uses `.site-shell` / `.site-scroll[data-scroll-root]` and `.page-enter`. Phone and standalone PWA scroll the document (`window` / `document.scrollingElement`). `.site-scroll` is a layout column, not an `overflow-y: auto` scroller. `html`/`body` keep `overflow-x: clip` and do not use `overflow: hidden` except during an overlay lock.
 2. Standalone PWA (`display-mode: standalone`) keeps the same shell: sticky header, document scroll, footer, and a fixed Studio tab bar when signed in as staff.
-3. On `/legal`, tapping Privacy, SMS policy, and Terms jumps to `#privacy`, `#sms`, and `#terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
+3. On `/privacy`, tapping Privacy, SMS policy, and Terms opens `/privacy`, `/sms-policy`, and `/terms` with no stuck `.route-pending-skeleton`, `.site-main.is-route-pending`, or visible `.route-progress`.
 4. Home (`/`) hides `.floating-back`. On every other frontend route the button is mounted, but CSS shows `Go back` only in standalone PWA (`display-mode: standalone` or `html[data-pwa-standalone="true"]`). In a normal browser the computed display is `none`. When visible, public pages sit the button about 16px above the viewport bottom. Studio routes sit it above `.studio-nav`. There is no visible `.back-breadcrumb-bar`.
 5. Header, drawer, Studio tabs, More sheet, and footer nav start the destination at `scrollY` 0. Any forward link, including a set card, starts the new history entry at the top. Going back from a lookbook set restores that history entry's `window.scrollY`. Console, page, and unhandled errors stay empty, including `Illegal invocation`.
 
@@ -114,7 +114,7 @@ Prefer existing harnesses:
 
 - Fast CI: `pnpm lint`, `pnpm check:hygiene`, then `pnpm test`. CI also asserts `POST /api/test/login` stays 404 without test flags.
 - One-command live proof: `pnpm verify`
-- Screenshots: `pnpm verify:shots` writes 390x844 and 1280x800 PNGs for `/`, `/lookbook`, `/login`, `/legal`, `/about`, `/my-nails`, `/studio`, `/studio/sets`, and `/studio/earnings`
+- Screenshots: `pnpm verify:shots` writes 390x844 and 1280x800 PNGs for `/`, `/lookbook`, `/login`, `/privacy`, `/about`, `/my-nails`, `/studio`, `/studio/sets`, and `/studio/earnings`
 - Launch frames: `pnpm verify:launch` captures a standalone WebKit strip and diffs the first overlay against `public/splash/apple-splash-1170x2532.png`
 - CLS: `pnpm verify:cls` fails when a mapped public route exceeds 0.05 at 390 or 1280
 - Dividers: `pnpm verify:dividers` checks vine, swash, vine order
@@ -126,7 +126,7 @@ Prefer existing harnesses:
 
 `pnpm verify:pwa` drives three projects in one on-demand command:
 
-- Desktop Chromium at 1440x900: `/`, `/lookbook`, `/login`, `/legal`. Pass means zero console and page errors, zero horizontal overflow, a visible home hero wordmark, and healthy lookbook media (muted inline autoplay and poster presence on videos).
+- Desktop Chromium at 1440x900: `/`, `/lookbook`, `/login`, `/privacy`. Pass means zero console and page errors, zero horizontal overflow, a visible home hero wordmark, and healthy lookbook media (muted inline autoplay and poster presence on videos).
 - Playwright WebKit at iPhone 390x844 (`hasTouch`, `isMobile`, `deviceScaleFactor` 3) in a normal mobile viewport and in standalone PWA emulation.
 
 Default base URL is `http://localhost:3000`. Point it at a preview or production host with `PLAYWRIGHT_BASE_URL`:
@@ -137,7 +137,7 @@ PLAYWRIGHT_BASE_URL=https://your-preview.vercel.app pnpm verify:pwa
 PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 ```
 
-Public WebKit routes: `/`, `/lookbook`, `/legal`. Desktop Chromium also loads `/login`. `tests/pwa/pwa-navigation.spec.ts` also toggles `/login` and checks `/sw.js`, API `Cache-Control`, media Range, header Lookbook starting at the top, and lookbook detail back restoring the grid. Studio `/studio`, `/studio/sets`, and Studio floating-back checks run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`.
+Public WebKit routes: `/`, `/lookbook`, `/privacy`. Desktop Chromium also loads `/login`. `tests/pwa/pwa-navigation.spec.ts` also toggles `/login` and checks `/sw.js`, API `Cache-Control`, media Range, header Lookbook starting at the top, and lookbook detail back restoring the grid. Studio `/studio`, `/studio/sets`, and Studio floating-back checks run when `VERIFY_PWA_STORAGE_STATE` or `VERIFY_PWA_STAFF_COOKIE` is set, or when localhost has `.integration-test/staff-storage.json` from `pnpm seed:integration`.
 
 `pnpm verify:pwa` currently lists 26 checks. Without staff auth it should pass 18 and skip 8 Studio checks. With staff auth it should run all 26. Public rapid-toggle tests clear storage state, so staff cookies no longer hide `Sign in`.
 
@@ -187,8 +187,8 @@ Capture the action and the resulting state.
 
 - Automated: command, exit code, and failing assertion text
 - Live UI: screenshot at 390x844 with the route visible, plus the URL after the action
-- PWA harness: before-scroll and after-scroll PNGs from `pnpm verify:pwa`, plus `/legal` jump shots and desktop 1440x900 route shots
-- Hash jumps: URL hash, target heading in view, and absence of the loading skeleton
+- PWA harness: before-scroll and after-scroll PNGs from `pnpm verify:pwa`, plus policy page shots and desktop 1440x900 route shots
+- Policy pages: `/privacy`, `/sms-policy`, and `/terms` headings, plus `/legal` redirect and leftover hash forwarding
 - Auth gates: redirect Location or landed path
 - Privacy: public HTML/JSON with no client name, email, phone, or street address
 
@@ -234,7 +234,7 @@ These checks encode recurring regressions:
 
 1. Zero U+2014 in source, copy, tests, skills, and workflow files (`scripts/check-copy.mjs`).
 2. Shared scroll shell: frontend `layout.tsx` owns `.site-shell` / `.site-scroll`, `template.tsx` owns `.page-enter`, and pages do not add a `100vh` lock, `content-visibility` clip, or `-webkit-overflow-scrolling: touch`.
-3. Same-page hash links: `shouldStartRouteProgress` and `NavigationSkeleton` ignore `#anchor` clicks on the current route so `/legal` jump pills cannot stick the loading skeleton.
+3. Same-page hash links: `shouldStartRouteProgress` and `NavigationSkeleton` ignore `#anchor` clicks on the current route so leftover in-page hashes cannot stick the loading skeleton.
 4. Locked brand artwork: `public/brand/leisel-rose-wordmark.png` and `public/icons/icon-512.png` exist and stay referenced from logo, layout, manifest, and home preload.
 5. Manifest `id` and `scope` stay `/` (`src/app/manifest.ts`).
 6. API JSON and auth redirects send `Cache-Control: private, no-store` (`src/lib/pwa-cache-headers.ts`, `src/proxy.ts`). Auth redirects also send `Vary: Cookie`.
@@ -257,7 +257,7 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Pages do not add `100vh`, `content-visibility`, or page-level `-webkit-overflow-scrolling: touch` | `tests/unit/verify-invariants.test.ts` |
 | Same-page hash links skip route progress and navigation skeleton | `tests/unit/route-progress.test.ts`, `tests/unit/navigation-skeleton.test.ts`, `tests/unit/verify-invariants.test.ts` |
 | Wordmark and icon-512 stay present and referenced | `tests/unit/verify-invariants.test.ts` |
-| Shared shell PRs verify 390x844 PWA shell and `/legal` jumps | This skill, blast-radius section, `pnpm verify:pwa` |
+| Shared shell PRs verify 390x844 PWA shell and policy pages | This skill, blast-radius section, `pnpm verify:pwa` |
 | Manifest `id` and `scope` stay `/` | `src/app/manifest.ts` |
 | API JSON and auth redirects stay `private, no-store` | `src/lib/pwa-cache-headers.ts`, `tests/pwa/pwa-navigation.spec.ts` |
 | Built JS stays inside the CI bundle budget | `scripts/check-bundle-budget.mjs`, `pnpm check:bundle` |

@@ -14,7 +14,7 @@ export const VERIFY_BASE_URL =
 export const PHONE_VIEWPORT = { width: 390, height: 844 } as const
 export const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const
 
-export const VERIFY_PUBLIC_ROUTES = ['/', '/lookbook', '/login', '/legal', '/about'] as const
+export const VERIFY_PUBLIC_ROUTES = ['/', '/lookbook', '/login', '/privacy', '/about'] as const
 export const VERIFY_CLIENT_ROUTES = ['/my-nails'] as const
 export const VERIFY_STAFF_ROUTES = ['/studio', '/studio/sets', '/studio/earnings'] as const
 

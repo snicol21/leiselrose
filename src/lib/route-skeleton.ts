@@ -34,7 +34,9 @@ export function skeletonKindForPath(pathname: string): RouteSkeletonKind {
   if (path.startsWith('/invite/')) return 'invite'
   if (path === '/about') return 'about'
   if (path.startsWith('/refer/')) return 'refer'
-  if (path === '/legal') return 'legal'
+  if (path === '/legal' || path === '/privacy' || path === '/terms' || path === '/sms-policy') {
+    return 'legal'
+  }
   if (path === '/studio') return 'studio-home'
   if (path === '/studio/sets') return 'studio-sets'
   if (path === '/studio/sets/new' || path.startsWith('/studio/sets/')) return 'studio-set-editor'

@@ -67,6 +67,9 @@ export function parentRouteForPath(pathname: string, previousPath?: string | nul
   if (
     path === '/login' ||
     path === '/legal' ||
+    path === '/privacy' ||
+    path === '/terms' ||
+    path === '/sms-policy' ||
     path.startsWith('/invite/') ||
     path.startsWith('/refer/') ||
     path.startsWith('/receipt/')

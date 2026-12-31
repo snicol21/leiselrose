@@ -40,11 +40,15 @@
   margin: 0 0 32px;
 }
 
+.legal-page .page-title,
+.legal-section h2 {
+  scroll-margin-top: calc(var(--header-row-height) + var(--safe-area-top) + 68px);
+}
+
 .legal-section h2 {
   margin: 0;
   font-size: 1.55rem;
   color: #ffffff;
-  scroll-margin-top: calc(var(--header-row-height) + var(--safe-area-top) + 68px);
 }
 
 .legal-section p {

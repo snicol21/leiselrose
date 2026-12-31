@@ -54,7 +54,7 @@ test.describe('PWA visual harness', () => {
       await assertPublicFloatingChrome(page, route)
       await captureRouteScreenshot(page, testInfo, route, 'after-scroll')
 
-      if (route === '/legal') {
+      if (route === '/privacy') {
         await page.evaluate(() => {
           window.scrollTo(0, 0)
         })

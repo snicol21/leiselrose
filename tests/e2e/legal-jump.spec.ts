@@ -1,9 +1,9 @@
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 const JUMPS = [
-  { label: 'Terms', id: 'terms' },
-  { label: 'SMS policy', id: 'sms' },
-  { label: 'Privacy', id: 'privacy' },
+  { label: 'Terms', path: '/terms', heading: 'Terms and photo permission' },
+  { label: 'SMS policy', path: '/sms-policy', heading: 'SMS policy' },
+  { label: 'Privacy', path: '/privacy', heading: 'Privacy policy' },
 ] as const
 
 async function assertStandalonePwaShell(page: Page) {
@@ -31,62 +31,10 @@ async function assertNoLoadingSkeleton(page: Page) {
   await expect(page.locator('.route-progress.is-visible')).toHaveCount(0)
 }
 
-async function assertLegalInteractive(page: Page) {
+async function assertPolicyPage(page: Page, heading: string) {
   await expect(page.locator('.legal-page')).toBeVisible()
   await assertNoLoadingSkeleton(page)
-  await expect(page.getByRole('heading', { name: 'Legal notes' })).toBeVisible()
-}
-
-async function assertJumpedTo(page: Page, id: string) {
-  await expect
-    .poll(async () => page.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top))
-    .toBeGreaterThan(40)
-  await expect
-    .poll(async () => page.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top))
-    .toBeLessThan(260)
-  const scrolled = await page.evaluate(() => window.scrollY)
-  expect(scrolled).toBeGreaterThan(80)
-  const phoneShell = await page.evaluate(() =>
-    window.matchMedia('(max-width: 768px), (display-mode: standalone)').matches,
-  )
-  if (!phoneShell) return
-  const headingTop = await page.locator(`#${id}`).evaluate((node) => node.getBoundingClientRect().top)
-  const headerBottom = await page.locator('.site-header').evaluate((node) => node.getBoundingClientRect().bottom)
-  expect(headingTop).toBeGreaterThanOrEqual(headerBottom)
-  await expect(page.locator('.back-breadcrumb-bar')).toHaveCount(0)
-  await expect
-    .poll(async () =>
-      page.evaluate((sectionId) => {
-        const heading = document.getElementById(sectionId)
-        const header = document.querySelector('.site-header')
-        const section = heading?.closest('.legal-section')
-        const previous = section?.previousElementSibling
-        const last = previous?.lastElementChild ?? previous
-        const headerBox = header?.getBoundingClientRect()
-        if (!headerBox || !last) return false
-        const range = document.createRange()
-        range.selectNodeContents(last)
-        const rects = [...range.getClientRects()]
-        const lastBox = rects[rects.length - 1] ?? last.getBoundingClientRect()
-        const overlaps =
-          lastBox.bottom > headerBox.top &&
-          lastBox.top < headerBox.bottom &&
-          lastBox.right > headerBox.left &&
-          lastBox.left < headerBox.right
-        return !overlaps && lastBox.top >= headerBox.bottom
-      }, id),
-    )
-    .toBe(true)
-}
-
-async function tapAndAssertJump(page: Page, locator: Locator, id: string) {
-  await locator.click()
-  await assertNoLoadingSkeleton(page)
-  await expect(page).toHaveURL(new RegExp(`/legal#${id}$`))
-  await assertLegalInteractive(page)
-  await assertJumpedTo(page, id)
-  await page.waitForTimeout(250)
-  await assertNoLoadingSkeleton(page)
+  await expect(page.getByRole('heading', { name: heading })).toBeVisible()
 }
 
 async function exerciseLegalJumps(page: Page) {
@@ -97,32 +45,27 @@ async function exerciseLegalJumps(page: Page) {
   })
 
   await page.goto('/login', { waitUntil: 'networkidle' })
-  await page.goto('/legal', { waitUntil: 'networkidle' })
-  await assertLegalInteractive(page)
+  await page.goto('/privacy', { waitUntil: 'networkidle' })
+  await assertPolicyPage(page, 'Privacy policy')
 
   for (const jump of JUMPS) {
-    await tapAndAssertJump(
-      page,
-      page.locator('.legal-jump').getByRole('link', { name: jump.label, exact: true }),
-      jump.id,
-    )
+    await page.locator('.legal-jump').getByRole('link', { name: jump.label, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`${jump.path}$`))
+    await assertPolicyPage(page, jump.heading)
   }
 
   for (const jump of JUMPS) {
-    await tapAndAssertJump(
-      page,
-      page.locator('.site-footer-legal-nav').getByRole('link', { name: jump.label, exact: true }),
-      jump.id,
-    )
+    await page.locator('.site-footer-legal-nav').getByRole('link', { name: jump.label, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`${jump.path}$`))
+    await assertPolicyPage(page, jump.heading)
   }
 
   await page.goBack()
-  await expect(page).toHaveURL(/\/login\/?$/)
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: JUMPS[1].heading })).toBeVisible()
   expect(errors).toEqual([])
 }
 
-test.describe('legal jump pills', () => {
+test.describe('legal policy pages', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test('tapping Privacy, SMS policy, and Terms stays interactive and Back returns', async ({
@@ -132,15 +75,15 @@ test.describe('legal jump pills', () => {
   })
 
   test('standalone PWA media still jumps cleanly and keeps Back intact', async ({ page }) => {
-    await page.goto('/legal', { waitUntil: 'networkidle' })
+    await page.goto('/privacy', { waitUntil: 'networkidle' })
     await assertStandalonePwaShell(page)
     await exerciseLegalJumps(page)
     await assertStandalonePwaShell(page)
   })
 
-  test('incoming /legal hashes scroll to the matching heading', async ({ page }) => {
+  test('legacy /legal hashes land on the matching policy page', async ({ page }) => {
     await page.goto('/legal#sms', { waitUntil: 'networkidle' })
-    await assertLegalInteractive(page)
-    await assertJumpedTo(page, 'sms')
+    await expect(page).toHaveURL(/\/sms-policy$/)
+    await assertPolicyPage(page, 'SMS policy')
   })
 })

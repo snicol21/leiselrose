@@ -50,7 +50,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 | `src/app/manifest.ts` | Web app manifest with `id: '/'` and `scope: '/'` |
 | `src/app/(frontend)/studio/layout.tsx` | Staff gate and `.studio-shell` |
 
-Blast radius: a PR that touches any of those files must verify 390x844 plus standalone PWA shell integrity and `/legal` hash jump links before merge. Use `pnpm verify:pwa` for that WebKit pass.
+Blast radius: a PR that touches any of those files must verify 390x844 plus standalone PWA shell integrity and the `/privacy`, `/sms-policy`, and `/terms` pages before merge. Use `pnpm verify:pwa` for that WebKit pass.
 
 ## Driving conventions
 
@@ -326,7 +326,7 @@ Invite-only OTP sign-in with a visible staff backup password toggle.
 - `login-email`: `Use email instead` sends an email OTP when Resend is configured
 - `login-wordmark`: hero wordmark image
 - `login-redirect`: signed-in users leave `/login`
-- `login-legal`: consent links to `/legal` hashes
+- `login-legal`: consent links to `/privacy`, `/sms-policy`, and `/terms`
 - `login-staff-password`: `Backup password sign-in` works for staff only. Client password login returns 401.
 - `login-og`: invitation preview card. `/login?next=/studio` uses the Studio card and `og:image` `/og/studio`.
 
@@ -345,7 +345,7 @@ Preconditions: logged out for the form. A session for redirect checks.
 - Submit an unknown phone. Pass: generic on-file message, no account enumeration. Fail: reveals whether the number exists.
 - Signed-in client opens `/login`. Pass: redirect `/my-nails`. Fail: form still shows.
 - Signed-in staff opens `/login`. Pass: redirect `/studio`. Fail: form still shows.
-- Legal note. Pass: links to `/legal#privacy`, `/legal#sms`, `/legal#terms`. Fail: missing consent links.
+- Legal note. Pass: links to `/privacy`, `/sms-policy`, `/terms`. Fail: missing consent links.
 - Read `meta[property="og:image"]` and GET that hashed `/login/opengraph-image-*` URL. Pass: PNG invitation card. Fail: missing preview.
 - Open `/login?next=/studio`. Pass: `og:title` `Studio | Leisel Rose` and `og:image` `/og/studio` returns PNG. Fail: invitation card on a Studio return path.
 
@@ -428,16 +428,18 @@ Preconditions: a seeded set with `receiptShareToken` of length at least 16.
 
 ---
 
-# `/legal`
+# `/privacy`, `/sms-policy`, `/terms`
 
-Privacy, SMS, and terms on one page with in-page jump pills.
+Standalone privacy, SMS, and terms pages. `/legal` permanently redirects to `/privacy`. Leftover `/legal#sms` and `/legal#terms` hashes land on `/privacy` and a client handler forwards them.
 
 ## Sub-features
 
-- `legal-page`: `Legal notes` and sections `#privacy`, `#sms`, `#terms`
-- `legal-jumps`: pills update the hash and scroll the target into view
-- `legal-skeleton`: jumps never leave a stuck loading skeleton
-- `legal-pwa`: 390x844 and standalone shell scroll the document, and hash jumps still land on the target heading
+- `privacy-page`: `h1` `Privacy policy`
+- `sms-policy-page`: `h1` `SMS policy`
+- `terms-page`: `h1` `Terms and photo permission`
+- `legal-jumps`: pills open the matching standalone page
+- `legal-redirects`: `/legal`, `/privacy-policy`, `/sms-terms`, `/sms`
+- `legal-pwa`: 390x844 and standalone shell scroll the document
 
 ## How to get to it (user POV)
 
@@ -446,19 +448,22 @@ Privacy, SMS, and terms on one page with in-page jump pills.
 
 ## Driving it with verify-leiselrose
 
-Preconditions: none.
+Preconditions: none. Prefer a production build (`pnpm build` then `pnpm start`).
 
-- Open `/legal`. Pass: `h1` `Legal notes` and headings with ids `privacy`, `sms`, `terms`. Fail: missing section.
-- Tap `SMS policy` in the `Legal sections` nav. Pass: URL `/legal#sms`, SMS heading in view, no `.route-pending-skeleton` or `.site-main.is-route-pending`. Fail: stuck skeleton or no jump. The footer repeats the same link name.
-- Repeat for Privacy and Terms. Pass: same hash and no skeleton. Fail: any pill starts route progress.
-- Cold-load `/legal#privacy`. Pass: privacy heading scrolled into view. Fail: page stays at the top.
-- Phone 390x844 or standalone. Pass: document `overflow-y` is auto, scroll, or visible, hash jumps move `window.scrollY`, and the heading clears the sticky header. Fail: `html`/`body` stay `overflow: hidden` or the jump misses.
+- Open `/privacy`. Pass: 200 and `h1` `Privacy policy`. Fail: missing heading or 404.
+- Open `/sms-policy`. Pass: 200 and `h1` `SMS policy`. Fail: missing heading or 404.
+- Open `/terms`. Pass: 200 and `h1` `Terms and photo permission`. Fail: missing heading or 404.
+- `GET /legal`, `/privacy-policy`, `/sms-terms`, `/sms`. Pass: permanent redirect to the matching page. Fail: 404 or the wrong destination.
+- Cold-load `/legal#sms`. Pass: lands on `/sms-policy`. Fail: stays on privacy.
+- Tap `SMS policy` in the `Legal sections` nav. Pass: URL `/sms-policy`, SMS heading visible, no stuck skeleton. Fail: stuck skeleton or no navigation.
+- Unknown path. Pass: 404. Fail: a policy page or a soft 200.
+- `pnpm verify:legal-routes` covers these HTTP checks in under 2 minutes.
 
 ## Gotchas
 
-- Jump links are same-page hashes. `NavigationSkeleton` and route progress must ignore them.
-- Legal headings use `scroll-margin-top` so hash jumps clear the sticky header.
-- Shared shell PRs must re-check these jumps before merge.
+- `/legal#...` hashes cannot be redirected server-side. `/privacy` forwards `#terms` and `#sms`.
+- Policy titles keep `scroll-margin-top` so sticky headers do not cover the heading.
+- Shared shell PRs must re-check these pages before merge.
 
 ---
 

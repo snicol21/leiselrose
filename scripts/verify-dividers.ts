@@ -1,7 +1,7 @@
 import 'dotenv/config'
 import { VERIFY_BASE_URL, fail, launchChromium, newPhoneContext, waitForAppReady } from './verify-lib'
 
-const ROUTES = ['/', '/about', '/legal', '/lookbook', '/login'] as const
+const ROUTES = ['/', '/about', '/privacy', '/sms-policy', '/terms', '/lookbook', '/login'] as const
 
 function expectedOrder(count: number) {
   return Array.from({ length: count }, (_, index) => (index % 2 === 0 ? 'vine' : 'alt'))

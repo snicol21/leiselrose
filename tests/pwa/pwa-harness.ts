@@ -6,12 +6,12 @@ import { INTEGRATION_STAFF_STORAGE_FILE } from '../../src/lib/integration-fixtur
 
 export const IPHONE_VIEWPORT = { width: 390, height: 844 } as const
 
-export const PUBLIC_ROUTES = ['/', '/lookbook', '/legal'] as const
+export const PUBLIC_ROUTES = ['/', '/lookbook', '/privacy'] as const
 
 export const LEGAL_JUMPS = [
-  { label: 'Privacy', id: 'privacy' },
-  { label: 'SMS policy', id: 'sms' },
-  { label: 'Terms', id: 'terms' },
+  { label: 'Privacy', path: '/privacy', heading: 'Privacy policy' },
+  { label: 'SMS policy', path: '/sms-policy', heading: 'SMS policy' },
+  { label: 'Terms', path: '/terms', heading: 'Terms and photo permission' },
 ] as const
 
 const WORDMARK_PATH = '/brand/leisel-rose-wordmark.png'
@@ -366,54 +366,14 @@ export async function assertStudioSetRowsPainted(page: Page) {
 export async function assertLegalJumps(page: Page, testInfo: TestInfo) {
   for (const jump of LEGAL_JUMPS) {
     await page.locator('.legal-jump').getByRole('link', { name: jump.label, exact: true }).click()
-    await expect(page).toHaveURL(new RegExp(`/legal#${jump.id}$`))
+    await expect(page).toHaveURL(new RegExp(`${jump.path}$`))
     await assertNoStuckRouteChrome(page)
-    const heading = page.locator(`#${jump.id}`)
+    const heading = page.getByRole('heading', { name: jump.heading })
     await expect(heading).toBeVisible()
-    await expect
-      .poll(async () => {
-        const box = await heading.boundingBox()
-        return box ? box.y : Number.POSITIVE_INFINITY
-      })
-      .toBeGreaterThanOrEqual(0)
-    await expect
-      .poll(async () => {
-        const box = await heading.boundingBox()
-        return box ? box.y : Number.POSITIVE_INFINITY
-      })
-      .toBeLessThan(IPHONE_VIEWPORT.height * 0.7)
-    const scrolled = await page.evaluate(() => window.scrollY)
-    expect(scrolled, `${jump.label} scrolled the document`).toBeGreaterThan(40)
-    const headingTop = await heading.evaluate((node) => node.getBoundingClientRect().top)
-    const headerBottom = await page.locator('.site-header').evaluate((node) => node.getBoundingClientRect().bottom)
-    expect(headingTop, `${jump.label} heading clears the header`).toBeGreaterThanOrEqual(headerBottom)
     await expect(page.locator('.back-breadcrumb-bar')).toHaveCount(0)
-    await expect
-      .poll(async () => {
-        return page.evaluate((sectionId) => {
-          const heading = document.getElementById(sectionId)
-          const header = document.querySelector('.site-header')
-          const section = heading?.closest('.legal-section')
-          const previous = section?.previousElementSibling
-          const last = previous?.lastElementChild ?? previous
-          const headerBox = header?.getBoundingClientRect()
-          if (!headerBox || !last) return false
-          const range = document.createRange()
-          range.selectNodeContents(last)
-          const rects = [...range.getClientRects()]
-          const lastBox = rects[rects.length - 1] ?? last.getBoundingClientRect()
-          const overlaps =
-            lastBox.bottom > headerBox.top &&
-            lastBox.top < headerBox.bottom &&
-            lastBox.right > headerBox.left &&
-            lastBox.left < headerBox.right
-          return !overlaps && lastBox.top >= headerBox.bottom
-        }, jump.id)
-      }, `${jump.label} previous line clears the header`)
-      .toBe(true)
     await page.waitForTimeout(250)
     await assertNoStuckRouteChrome(page)
-    await captureRouteScreenshot(page, testInfo, '/legal', `jump-${jump.id}`)
+    await captureRouteScreenshot(page, testInfo, jump.path, `jump-${jump.label.toLowerCase().replace(/\s+/g, '-')}`)
   }
 }
 

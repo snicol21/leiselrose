@@ -46,6 +46,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return pwaConfigHeaders()
   },
+  async redirects() {
+    return [
+      { source: '/legal', destination: '/privacy', permanent: true },
+      { source: '/privacy-policy', destination: '/privacy', permanent: true },
+      { source: '/sms-terms', destination: '/sms-policy', permanent: true },
+      { source: '/sms', destination: '/sms-policy', permanent: true },
+    ]
+  },
 }
 
 export default withPayload(nextConfig, { devBundleServerPackages: false })

@@ -241,7 +241,7 @@ async function main() {
     await checkRoute(publicPage, '/lookbook', '/')
     await checkRoute(publicPage, `/lookbook/${setId}`, '/lookbook')
     await checkRoute(publicPage, '/about', '/')
-    await checkRoute(publicPage, '/legal', '/')
+    await checkRoute(publicPage, '/privacy', '/')
     await checkRoute(publicPage, '/login', '/')
     await closeContext(publicContext)
 
