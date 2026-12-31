@@ -99,7 +99,7 @@ Two instances cannot share port 3000 or the same Postgres database. Refuse to do
 
 This skill's default CI proof does not launch the app. Use Launch only when a live drive is in scope.
 
-Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-service-worker.ts`). Live proof uses `pnpm build` then `pnpm start`. Ready checks stay the same. Wait until deferred stylesheets leave `media="print"` and standalone launch is `done` or skipped before judging layout.
+Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-service-worker.ts`). Live proof uses `pnpm build` then `pnpm start`. Ready checks stay the same. Wait until deferred stylesheets leave `media="print"`, standalone launch is `done` or skipped, route skeletons have left `.site-main`, and fonts are loaded before judging layout.
 
 ## Doctor
 
@@ -156,7 +156,7 @@ Desktop lookbook media health requires at least one featured video. `SEED_DEMO=t
 Current product harness gaps, confirmed on local `main` after native document scroll:
 
 - Public floating-back checks still measure `shellBottom - backBottom` against `.site-shell`. After document scroll, `.site-shell` grows with the page, so a correctly placed button can fail that assertion. Live proof is the viewport gap: `window.innerHeight - backButton.bottom` near 16px on public pages.
-- Studio `/studio` shell checks compare floating-back and back-to-top bottoms immediately after scroll. Back-to-top can still be mid-fade (`opacity` near 0, 10px lower) for about two seconds. Wait until `.back-to-top.is-visible` has opacity 1 before judging alignment.
+- Studio `/studio` shell checks compare floating-back and back-to-top bottoms immediately after scroll. Back-to-top can still be mid-fade (`opacity` near 0, 10px lower) for about two seconds. Wait until `.back-to-top.is-visible` has opacity 1 and no running fade before judging alignment.
 - Followed `/login?_rsc=` flights currently land on `Cache-Control: no-store`. The first `/login` document response still sends `private, no-store`.
 
 If those harness assertions fail, re-check the live viewport, fade, and header behavior before calling the UI broken. Do not edit product tests in a verification-skill-only change.

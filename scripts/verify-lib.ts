@@ -193,6 +193,9 @@ export async function waitForPaintedPage(page: Page) {
     if (!skip && launch && launch !== 'done') return false
     const loading = document.querySelector('.delayed-loading.is-visible, .route-pending-skeleton, .site-main.is-route-pending')
     if (loading) return false
+    const pendingSkeleton = document.querySelector('.site-main .skeleton-block, .site-main .skeleton-screen')
+    if (pendingSkeleton) return false
+    if (document.fonts && document.fonts.status !== 'loaded') return false
     const enter = document.querySelector('.page-enter')
     if (!(enter instanceof HTMLElement)) return false
     return getComputedStyle(enter).opacity === '1'
