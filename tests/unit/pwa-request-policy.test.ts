@@ -8,6 +8,7 @@ import {
   PWA_SW_CACHE_CONTROL,
   apiPathNeedsPrivateCache,
   isHashedStaticAsset,
+  isLaunchDocument,
   isMediaPath,
   isPrivateAppPath,
   isRangeRequest,
@@ -47,6 +48,12 @@ describe('PWA request policy', () => {
 
   it('treats documents, RSC, API, studio, login, and media as network-only', () => {
     const origin = 'https://leiselrose.com'
+    expect(
+      isLaunchDocument(request(`${origin}/`, { mode: 'navigate', destination: 'document' }), new URL(`${origin}/`)),
+    ).toBe(true)
+    expect(
+      shouldNetworkOnly(request(`${origin}/`, { mode: 'navigate', destination: 'document' }), new URL(`${origin}/`)),
+    ).toBe(false)
     expect(
       shouldNetworkOnly(request(`${origin}/lookbook`, { mode: 'navigate', destination: 'document' }), new URL(`${origin}/lookbook`)),
     ).toBe(true)
@@ -101,6 +108,8 @@ describe('PWA shell files', () => {
     expect(sw).toContain('/offline.html')
     expect(sw).toContain('STATIC_CACHE_LIMIT')
     expect(sw).toContain('shouldNetworkOnly')
+    expect(sw).toContain('staleWhileRevalidateLaunch')
+    expect(sw).toContain("LAUNCH_DOCUMENT = '/'")
     for (const url of PWA_PRECACHE_URLS) {
       expect(sw).toContain(url)
     }
