@@ -243,9 +243,12 @@ test.describe('PWA route toggling and cache rules', () => {
       expect(
         swState.cachedRequests.some((url) => {
           const path = new URL(url).pathname
-          return path === '/' || path === '/lookbook' || path === '/privacy' || path === '/login'
+          return path === '/lookbook' || path === '/privacy' || path === '/login'
         }),
       ).toBe(false)
+      expect(
+        swState.cachedRequests.some((url) => new URL(url).pathname === '/' && new URL(url).search === ''),
+      ).toBe(true)
     }
   })
 })
