@@ -26,6 +26,7 @@ describe('studio SMS activity log pagination', () => {
       kind: null,
       status: null,
       q: '',
+      id: null,
     })
     expect(parseStudioSmsLogQuery({ page: '2', limit: '15' })).toMatchObject({
       page: 2,
@@ -37,6 +38,7 @@ describe('studio SMS activity log pagination', () => {
       kind: null,
       status: null,
       q: '',
+      id: null,
     })
     expect(parseStudioSmsLogQuery({ page: ['3'], kind: 'reminder', status: 'failed', q: '  Avery  ' })).toEqual({
       page: 3,
@@ -44,6 +46,11 @@ describe('studio SMS activity log pagination', () => {
       kind: 'reminder',
       status: 'failed',
       q: 'Avery',
+      id: null,
+    })
+    expect(parseStudioSmsLogQuery({ id: '18', kind: 'reminder' })).toMatchObject({
+      id: 18,
+      kind: 'reminder',
     })
   })
 

@@ -127,3 +127,8 @@ jobs:
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
+      - run: pnpm verify:activity-links
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000

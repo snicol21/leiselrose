@@ -38,6 +38,7 @@ export default async function StudioSmsPage({
     kind: firstSearchParam(params.kind),
     status: firstSearchParam(params.status),
     q: firstSearchParam(params.q),
+    id: firstSearchParam(params.id),
   })
   const preserved = { ...extras, ...studioSmsFilterParams(feed.query) }
   if (needsCanonicalStudioSmsPage(params.page, feed.page)) {
@@ -64,7 +65,7 @@ export default async function StudioSmsPage({
         <>
           <div className="sms-cards">
             {messages.map((sms) => (
-              <article className="sms-card" key={sms.id}>
+              <article className="sms-card" id={`sms-${sms.id}`} key={sms.id}>
                 <div className="sms-card-top">
                   <strong>{smsClientName(sms)}</strong>
                   <div className="sms-card-pills">
@@ -92,7 +93,7 @@ export default async function StudioSmsPage({
               </thead>
               <tbody>
                 {messages.map((sms) => (
-                  <tr key={sms.id}>
+                  <tr id={`sms-row-${sms.id}`} key={sms.id}>
                     <td>{formatStudioDateTime(sms.sentAt)}</td>
                     <td>{smsKindLabel(sms.kind)}</td>
                     <td>{smsClientName(sms)}</td>

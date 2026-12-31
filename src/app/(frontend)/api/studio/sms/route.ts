@@ -13,6 +13,7 @@ export async function GET(request: Request) {
     kind: url.searchParams.get('kind'),
     status: url.searchParams.get('status'),
     q: url.searchParams.get('q'),
+    id: url.searchParams.get('id'),
   })
   return NextResponse.json(page)
 }

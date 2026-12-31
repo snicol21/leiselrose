@@ -56,6 +56,32 @@ describe('studio activity and invite labels', () => {
     expect(items.some((item) => item.title.includes('Appointment scheduled'))).toBe(true)
     expect(items.some((item) => item.title.includes('Saved Peach Glass Almonds'))).toBe(true)
     expect(items.find((item) => item.kind === 'set_saved')?.href).toBe('/studio/sets/4')
+    expect(items.find((item) => item.id === 'sms-8')).toBeUndefined()
+  })
+
+  it('sends reminder and invite texts to the SMS log entry', () => {
+    const items = buildStudioActivity({
+      messages: [
+        {
+          id: 8,
+          kind: 'reminder',
+          clientId: 1,
+          clientName: 'Leisel',
+          sentAt: '2026-12-25T18:15:00.000Z',
+          status: 'dry_run',
+        },
+        {
+          id: 9,
+          kind: 'invite',
+          clientId: 1,
+          clientName: 'Leisel',
+          sentAt: '2026-12-25T18:16:00.000Z',
+          status: 'sent',
+        },
+      ],
+    })
+    expect(items.find((item) => item.id === 'sms-8')?.href).toBe('/studio/sms?kind=reminder&id=8')
+    expect(items.find((item) => item.id === 'sms-9')?.href).toBe('/studio/sms?kind=invite&id=9')
   })
 
   it('omits opted-out reminder texts from the activity feed', () => {
