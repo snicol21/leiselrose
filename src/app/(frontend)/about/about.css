@@ -105,20 +105,17 @@ html[data-about-portrait-play] .about-hero .about-hero-video {
   margin: 0;
 }
 
-.about-actions {
-  display: grid;
-  gap: 10px;
+.about-closing {
+  color: #cfc9cd;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 0 0 8px;
 }
 
-.about-actions .btn {
-  width: 100%;
-  min-height: 48px;
-  height: auto;
-  padding-block: 12px;
-  font-size: 16px;
-  font-weight: 600;
-  white-space: normal;
-  line-height: 1.3;
+.about-closing a {
+  color: #f4b2a1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @media (min-width: 640px) {

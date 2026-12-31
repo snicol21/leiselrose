@@ -22,7 +22,10 @@ export const ABOUT_SECTIONS = [
   },
 ] as const
 export const ABOUT_TITLE = "Hi, I'm Leisel!"
-export const ABOUT_CLOSING = "Book a set, and let's make something fun."
+export const ABOUT_CLOSING = 'Sets are by invite only, but you can browse my lookbook anytime.'
+export const ABOUT_CLOSING_BEFORE = 'Sets are by invite only, but you can '
+export const ABOUT_CLOSING_LINK = 'browse my lookbook'
+export const ABOUT_CLOSING_AFTER = ' anytime.'
 export const ABOUT_CLOSING_HREF = '/lookbook'
 export const ABOUT_PAGE_TITLE = 'About | Leisel Rose'
 export const ABOUT_PAGE_DESCRIPTION =

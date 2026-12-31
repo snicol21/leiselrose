@@ -5,8 +5,10 @@ import { AboutPortrait } from '@/components/AboutPortrait'
 import { RoseVineDivider } from '@/components/RoseVineDivider'
 import { PageHeading } from '@/components/SectionHeading'
 import {
-  ABOUT_CLOSING,
+  ABOUT_CLOSING_AFTER,
+  ABOUT_CLOSING_BEFORE,
   ABOUT_CLOSING_HREF,
+  ABOUT_CLOSING_LINK,
   ABOUT_EYEBROW,
   ABOUT_PAGE_DESCRIPTION,
   ABOUT_PAGE_TITLE,
@@ -65,11 +67,11 @@ export default function AboutPage() {
             </section>
           ),
         )}
-        <div className="about-actions">
-          <Link className="btn btn-primary" href={ABOUT_CLOSING_HREF}>
-            {ABOUT_CLOSING}
-          </Link>
-        </div>
+        <p className="about-closing">
+          {ABOUT_CLOSING_BEFORE}
+          <Link href={ABOUT_CLOSING_HREF}>{ABOUT_CLOSING_LINK}</Link>
+          {ABOUT_CLOSING_AFTER}
+        </p>
       </div>
     </article>
   )

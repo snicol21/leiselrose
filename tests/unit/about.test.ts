@@ -3,7 +3,10 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   ABOUT_CLOSING,
+  ABOUT_CLOSING_AFTER,
+  ABOUT_CLOSING_BEFORE,
   ABOUT_CLOSING_HREF,
+  ABOUT_CLOSING_LINK,
   ABOUT_PAGE_DESCRIPTION,
   ABOUT_PAGE_TITLE,
   ABOUT_SECTIONS,
@@ -50,16 +53,20 @@ describe('public about page', () => {
     expect(ABOUT_SECTIONS[4]?.body).toBe(
       'Three words that describe me are funny, carefree and creative. Fun fact: I love all things creepy. My own go-to look right now is polka dots with an eclectic mix.',
     )
-    expect(ABOUT_CLOSING).toBe("Book a set, and let's make something fun.")
+    expect(ABOUT_CLOSING).toBe('Sets are by invite only, but you can browse my lookbook anytime.')
+    expect(`${ABOUT_CLOSING_BEFORE}${ABOUT_CLOSING_LINK}${ABOUT_CLOSING_AFTER}`).toBe(ABOUT_CLOSING)
     expect(ABOUT_CLOSING_HREF).toBe('/lookbook')
+    expect(ABOUT_CLOSING.toLowerCase()).not.toContain('book a set')
+    expect(ABOUT_PAGE_DESCRIPTION.toLowerCase()).not.toContain('book')
     expect(ABOUT_PAGE_TITLE).toBe('About | Leisel Rose')
     expect(ABOUT_PAGE_DESCRIPTION).toBe(
       'Leisel fell in love with nails watching her mom. She paints intricate sets, cat eye, and lace, and loves chatting with clients while she works.',
     )
     expect(PAGE).toContain("from '@/lib/about-copy'")
     expect(PAGE).toContain('ABOUT_SECTIONS')
-    expect(PAGE).toContain('ABOUT_CLOSING')
+    expect(PAGE).toContain('ABOUT_CLOSING_LINK')
     expect(PAGE).toContain('ABOUT_CLOSING_HREF')
+    expect(PAGE).not.toContain('Book a set')
     expect(PAGE).toContain('ABOUT_PAGE_TITLE')
     expect(PAGE).toContain('ABOUT_PAGE_DESCRIPTION')
     expect(PAGE).toContain('<AboutPortrait />')
@@ -68,7 +75,7 @@ describe('public about page', () => {
     expect(PORTRAIT).toContain('fetchPriority="high"')
     expect(PORTRAIT).toContain('loading="eager"')
     expect(SKELETON).toContain('ABOUT_SECTIONS')
-    expect(SKELETON).toContain('ABOUT_CLOSING')
+    expect(SKELETON).toContain('ABOUT_CLOSING_LINK')
     expect(SKELETON).toContain('ABOUT_EYEBROW')
   })
 
@@ -117,6 +124,7 @@ describe('public about page', () => {
     expect(sources).not.toContain('years old')
     expect(sources).not.toContain('school')
     expect(sources).not.toContain('last name')
+    expect(sources).not.toContain('book a set')
     expect(sources.includes('\u2014')).toBe(false)
   })
 })
