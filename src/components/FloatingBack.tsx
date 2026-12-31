@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import {
   overlayBlocksFloatingBack,
   readFloatingBackPreviousPath,
@@ -90,7 +91,7 @@ export function FloatingBack() {
     router.push(action.href)
   }
 
-  return (
+  return createPortal(
     <button
       className={`floating-back${visible ? ' is-visible' : ''}`}
       type="button"
@@ -109,6 +110,7 @@ export function FloatingBack() {
           strokeLinejoin="round"
         />
       </svg>
-    </button>
+    </button>,
+    document.body,
   )
 }

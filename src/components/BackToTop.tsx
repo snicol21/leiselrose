@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import { BACK_TO_TOP_THRESHOLD, prefersReducedMotion } from '@/lib/back-to-top'
 import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { scrollActiveRootTo } from '@/lib/scroll-root'
@@ -29,7 +30,7 @@ export function BackToTop() {
 
   if (!isClient) return null
 
-  return (
+  return createPortal(
     <button
       className={`back-to-top${visible ? ' is-visible' : ''}`}
       type="button"
@@ -49,6 +50,7 @@ export function BackToTop() {
           strokeLinejoin="round"
         />
       </svg>
-    </button>
+    </button>,
+    document.body,
   )
 }

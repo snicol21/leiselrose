@@ -30,6 +30,7 @@ async function main() {
     runOrExit('pnpm', ['verify:cls'], env)
     runOrExit('pnpm', ['verify:dividers'], env)
     runOrExit('pnpm', ['verify:chrome'], env)
+    runOrExit('pnpm', ['verify:fab'], env)
     runOrExit('pnpm', ['verify:nav-scroll'], env)
     runOrExit('pnpm', ['verify:skeletons'], env)
   } finally {

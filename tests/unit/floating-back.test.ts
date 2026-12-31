@@ -138,6 +138,8 @@ describe('floating back overlay and chrome wiring', () => {
     expect(FLOATING_BACK).toContain('aria-label="Go back"')
     expect(FLOATING_BACK).toContain('router.back()')
     expect(FLOATING_BACK).toContain('router.push(action.href)')
+    expect(FLOATING_BACK).toContain('createPortal')
+    expect(FLOATING_BACK).toContain('document.body')
     expect(FLOATING_BACK).not.toContain('\u2014')
     expect(GLOBALS).toContain('.floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }')
     expect(GLOBALS).toContain('bottom: calc(var(--safe-area-bottom) + 0.75rem);')

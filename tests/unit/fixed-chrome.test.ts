@@ -50,7 +50,7 @@ describe('fixed chrome recommit', () => {
     const backToTop = fakeNode('back-to-top')
     expect(recommitFixedChrome(fakeRoot([studioNav, backToTop]))).toBe(2)
     expect(studioNav.style.transform).toBe('none')
-    expect(backToTop.style.transform).toBe('translate3d(0, 0, 0)')
+    expect(backToTop.style.transform).toBe('none')
   })
 
   it('still recommits a GPU transform on studio nav outside the phone shell', () => {
@@ -59,6 +59,6 @@ describe('fixed chrome recommit', () => {
     const backToTop = fakeNode('back-to-top')
     expect(recommitFixedChrome(fakeRoot([studioNav, backToTop]))).toBe(2)
     expect(studioNav.style.transform).toBe('translate3d(0, 0, 0)')
-    expect(backToTop.style.transform).toBe('translate3d(0, 0, 0)')
+    expect(backToTop.style.transform).toBe('none')
   })
 })
