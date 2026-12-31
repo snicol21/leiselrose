@@ -1,5 +1,14 @@
 import 'dotenv/config'
-import { applyVerifyEnv, appIsReady, fail, runOrExit, startDevServer, stopProcess, waitForAppReady } from './verify-lib'
+import {
+  applyVerifyEnv,
+  appIsReady,
+  fail,
+  productionBuildExists,
+  runOrExit,
+  startProductionServer,
+  stopProcess,
+  waitForAppReady,
+} from './verify-lib'
 
 async function main() {
   const started = Date.now()
@@ -10,10 +19,14 @@ async function main() {
   runOrExit('pnpm', ['lint'], env)
   runOrExit('pnpm', ['typecheck'], env)
 
-  let server = null as ReturnType<typeof startDevServer> | null
+  if (!productionBuildExists()) {
+    runOrExit('pnpm', ['build'], env)
+  }
+
+  let server = null as ReturnType<typeof startProductionServer> | null
   const alreadyReady = await appIsReady()
   if (!alreadyReady) {
-    server = startDevServer(env)
+    server = startProductionServer(env)
   } else {
     const probe = await fetch(`${env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/api/test/login`)
     if (probe.status !== 200) {

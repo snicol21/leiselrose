@@ -75,12 +75,16 @@ export async function appIsReady(baseURL = VERIFY_BASE_URL) {
   }
 }
 
-export function startDevServer(env: NodeJS.ProcessEnv): ChildProcess {
-  return spawn('pnpm', ['dev'], {
+export function startProductionServer(env: NodeJS.ProcessEnv): ChildProcess {
+  return spawn('pnpm', ['start'], {
     stdio: 'inherit',
     env,
     detached: true,
   })
+}
+
+export function productionBuildExists() {
+  return existsSync(path.resolve(process.cwd(), '.next/BUILD_ID'))
 }
 
 export function stopProcess(child: ChildProcess | null) {
@@ -182,6 +186,11 @@ export function routeSlug(route: string) {
 export async function waitForPaintedPage(page: Page) {
   await page.locator('.site-shell').waitFor({ timeout: 20_000 })
   await page.waitForFunction(() => {
+    const sheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    if (sheets.some((link) => link instanceof HTMLLinkElement && link.media === 'print')) return false
+    const launch = document.documentElement.getAttribute('data-app-launch')
+    const skip = document.documentElement.getAttribute('data-app-launch-skip')
+    if (!skip && launch && launch !== 'done') return false
     const loading = document.querySelector('.delayed-loading.is-visible, .route-pending-skeleton, .site-main.is-route-pending')
     if (loading) return false
     const enter = document.querySelector('.page-enter')

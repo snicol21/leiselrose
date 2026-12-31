@@ -17,7 +17,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
 - Verify against a production build (`next build` then `next start`), never the dev server. Dev compiles on demand and hides production navigation timing.
 - Every check in `pnpm verify` must be targeted and finish in under 2 minutes, except the whole-site nav crawl, which must finish in under 3 minutes.
-- Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, and the targeted nav scroll check. Run `pnpm verify:pwa` separately when a PR touches the shared shell or PWA layout.
+- Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, builds and starts production when needed, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, back-to-top pinning, the targeted nav scroll check, skeleton layout, legal routes, and policy active state. Run `pnpm verify:pwa` separately when a PR touches the shared shell or PWA layout. The whole-site crawl is `pnpm verify:nav-crawl` and stays on demand.
 - Do not edit `src/app/(frontend)/globals.css` in a verification-only change. PR #103 owns the iOS PWA CSS clip fix on that file.
 
 ## Blast radius
@@ -28,6 +28,10 @@ Any PR that touches a shared shell file, UI layout, or PWA chrome must verify ph
 - `src/app/(frontend)/template.tsx`
 - `src/app/(frontend)/globals.css`
 - `src/components/NavigationSkeleton.tsx`
+- `src/components/LoadingHold.tsx`
+- `src/components/CriticalLaunchHead.tsx`
+- `src/components/AppLaunchLoader.tsx`
+- `src/lib/launch-head-order.ts`
 - `src/components/IosResumeRepaint.tsx`
 - `src/components/RoutePaintRecovery.tsx`
 - `src/components/ChunkLoadRecovery.tsx`
@@ -68,7 +72,7 @@ pnpm verify
 
 From a fresh clone, `pnpm verify` installs dependencies when `node_modules` is missing, then seeds and drives the app.
 
-`pnpm verify:setup` writes `.env` when it is missing, starts local Postgres when needed, seeds admins, demo sets, integration clients, a lookbook heart, priced earnings rows, and a booking, then installs Playwright Chromium and WebKit. `pnpm verify` starts `pnpm dev` with `TEST_LOGIN=true`, `INTEGRATION_TEST_MODE=true`, `SMS_DRY_RUN=true`, and `EMAIL_DRY_RUN=true`, then runs the live checks. `pnpm verify:pwa` stays a separate on-demand pass because service worker proof needs `pnpm build` then `pnpm start`.
+`pnpm verify:setup` writes `.env` when it is missing, starts local Postgres when needed, seeds admins, demo sets, integration clients, a lookbook heart, priced earnings rows, and a booking, then installs Playwright Chromium and WebKit. `pnpm verify` builds when `.next/BUILD_ID` is missing, starts `pnpm start` with `TEST_LOGIN=true`, `INTEGRATION_TEST_MODE=true`, `SMS_DRY_RUN=true`, and `EMAIL_DRY_RUN=true`, then runs the live checks. `pnpm verify:pwa` stays a separate on-demand pass.
 
 Manual fallback:
 
@@ -79,7 +83,8 @@ pnpm install
 pnpm seed:admins
 SEED_DEMO=true pnpm seed:demo
 ALLOW_TEST_SEED=true pnpm seed:integration
-pnpm dev
+pnpm build
+pnpm start
 ```
 
 Ready when `http://localhost:3000` serves the home hero (`Hand-painted nails, made just for you.`) and `/brand/leisel-rose-wordmark.png` returns 200. A TCP listen on port 3000 is not ready.
@@ -94,7 +99,7 @@ Two instances cannot share port 3000 or the same Postgres database. Refuse to do
 
 This skill's default CI proof does not launch the app. Use Launch only when a live drive is in scope.
 
-Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-service-worker.ts`). For SW, `/offline.html`, or cache-header proof, use `pnpm build` then `pnpm start` instead of `pnpm dev`. Ready checks stay the same.
+Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-service-worker.ts`). Live proof uses `pnpm build` then `pnpm start`. Ready checks stay the same. Wait until deferred stylesheets leave `media="print"` and standalone launch is `done` or skipped before judging layout.
 
 ## Doctor
 
@@ -115,11 +120,16 @@ Prefer existing harnesses:
 - Fast CI: `pnpm lint`, `pnpm check:hygiene`, then `pnpm test`. CI also asserts `POST /api/test/login` stays 404 without test flags.
 - One-command live proof: `pnpm verify`
 - Screenshots: `pnpm verify:shots` writes 390x844 and 1280x800 PNGs for `/`, `/lookbook`, `/login`, `/privacy`, `/about`, `/my-nails`, `/studio`, `/studio/sets`, and `/studio/earnings`
-- Launch frames: `pnpm verify:launch` captures a standalone WebKit strip and diffs the first overlay against `public/splash/apple-splash-1170x2532.png`
+- Launch frames: `pnpm verify:launch` captures a standalone WebKit strip, diffs the first overlay against `public/splash/apple-splash-1170x2532.png`, checks the overlay covers the viewport, keeps `.site-shell` hidden until fade, and blocks stylesheets to prove skip-link and launch labels stay hidden
 - CLS: `pnpm verify:cls` fails when a mapped public route exceeds 0.05 at 390 or 1280
 - Dividers: `pnpm verify:dividers` checks vine, swash, vine order
 - Standalone chrome: `pnpm verify:chrome` checks edge-pinned header, floating back, and Studio tab bar
-- Nav scroll intent: `pnpm verify:nav-scroll` is the whole-site crawl. It uses one WebKit browser at 390x844 standalone against `next start`, discovers routes from the Next.js manifest plus seeded ids, collects nav links once per role, taps each unique href once from a page scrolled to the bottom, and checks one drill-down per list type. Each drill-down asserts the new page starts at `scrollY` 0 and Back restores the saved offset for that history entry. A second visit to the same detail starts at the top again. Roles run in parallel. It must finish in under 3 minutes and prints timing. Client navigation has one loading owner: the destination skeleton from the target href. The current page stays until that skeleton or the new page is ready, and the old page does not return after it hides.
+- Back-to-top pin: `pnpm verify:fab` checks `.back-to-top` stays on the viewport after `FloatingBack` and `BackToTop` portal to `document.body`
+- Skeleton layout: `pnpm verify:skeletons` starts its own production server on port 3011 and compares route skeletons with loaded page spacing
+- Legal routes: `pnpm verify:legal-routes` checks `/privacy`, `/sms-policy`, `/terms`, legacy redirects, and the sitemap
+- Policy active state: `pnpm verify:nav-active` checks footer and `.legal-jump` `aria-current="page"` on the current policy page
+- Nav scroll intent: `pnpm verify:nav-scroll` is the targeted check. It uses one WebKit browser at 390x844 standalone against `next start`, discovers routes from the Next.js manifest plus seeded ids, collects nav links once per role, taps each unique href once from a page scrolled to the bottom, and checks one drill-down per list type. Each drill-down asserts the new page starts at `scrollY` 0 and Back restores the saved offset for that history entry. Roles run in parallel. It must finish in under 2 minutes and prints timing. Client navigation has one loading owner: the destination skeleton from the target href. The current page stays until that skeleton or the new page is ready, and the old page does not return after it hides.
+- Whole-site nav crawl: `pnpm verify:nav-crawl` walks discovered routes and stays on demand. It must finish in under 3 minutes.
 - Live UI, when in scope: Playwright config at `playwright.config.ts`, base URL `http://localhost:3000`, viewports 375x812 and 1280x800. Phone PWA proof stays 390x844 via `pnpm verify:pwa`.
 - PWA visual harness, whenever a PR touches UI, shared shell, or PWA layout: `pnpm verify:pwa`
 - HTTP: `GET` the route, then follow redirects
@@ -215,7 +225,12 @@ pnpm verify:launch
 pnpm verify:cls
 pnpm verify:dividers
 pnpm verify:chrome
+pnpm verify:fab
 pnpm verify:nav-scroll
+pnpm verify:nav-crawl
+pnpm verify:skeletons
+pnpm verify:legal-routes
+pnpm verify:nav-active
 pnpm check:hygiene
 pnpm test
 pnpm verify:pwa
@@ -252,6 +267,10 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Test login stays closed in production and without flags | `src/lib/test-mode.ts`, `src/app/(frontend)/api/test/login/route.ts`, `tests/unit/test-mode.test.ts`, CI curl |
 | Heading dividers alternate vine then swash | `pnpm verify:dividers`, `tests/e2e/heading-divider.spec.ts` |
 | Standalone launch stays dark and matches the splash | `pnpm verify:launch` |
+| Back-to-top stays pinned to the viewport | `pnpm verify:fab` |
+| Route skeletons match loaded page spacing | `pnpm verify:skeletons` |
+| Policy pages, redirects, and sitemap stay current | `pnpm verify:legal-routes` |
+| Current policy links expose `aria-current="page"` | `pnpm verify:nav-active` |
 | Public CLS stays under 0.05 at 390 and 1280 | `pnpm verify:cls` |
 | Shared `.site-shell` / `.site-scroll` / `.page-enter` | `tests/unit/verify-invariants.test.ts` |
 | Pages do not add `100vh`, `content-visibility`, or page-level `-webkit-overflow-scrolling: touch` | `tests/unit/verify-invariants.test.ts` |
