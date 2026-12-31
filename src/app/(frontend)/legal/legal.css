@@ -30,8 +30,15 @@
 }
 
 .legal-jump a:hover,
-.legal-jump a:focus-visible {
+.legal-jump a:focus-visible,
+.legal-jump a.is-active,
+.legal-jump a[aria-current='page'] {
   border-color: var(--peach);
+}
+
+.legal-jump a.is-active,
+.legal-jump a[aria-current='page'] {
+  background: rgb(244 178 161 / 0.14);
 }
 
 .legal-section {

@@ -42,3 +42,13 @@ export function privacyHashDestination(hash: string | null | undefined): string 
   if (id === 'sms') return LEGAL_POLICY_PATHS.sms
   return null
 }
+
+function normalizeLegalPathname(pathname: string | null | undefined): string {
+  const value = (pathname || '/').split('?')[0] || '/'
+  if (value.length > 1 && value.endsWith('/')) return value.slice(0, -1)
+  return value
+}
+
+export function isLegalPolicyHrefActive(pathname: string | null | undefined, href: string): boolean {
+  return normalizeLegalPathname(pathname) === href
+}

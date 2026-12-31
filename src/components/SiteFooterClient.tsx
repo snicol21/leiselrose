@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation'
 import { FooterSignOff } from '@/components/FooterSignOff'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { NavLink } from '@/components/NavLink'
+import { LEGAL_POLICY_JUMPS, isLegalPolicyHrefActive } from '@/lib/legal-policy'
 import { isStudioPath } from '@/lib/rose-draw'
 
 export function SiteFooterClient({
@@ -75,9 +76,15 @@ export function SiteFooterClient({
         <div className="site-footer-legal">
           <p className="site-footer-copy">© {new Date().getFullYear()} Leisel Rose</p>
           <nav className="site-footer-legal-nav" aria-label="Legal">
-            <NavLink href="/privacy">Privacy</NavLink>
-            <NavLink href="/sms-policy">SMS policy</NavLink>
-            <NavLink href="/terms">Terms</NavLink>
+            {LEGAL_POLICY_JUMPS.map((jump) => (
+              <NavLink
+                key={jump.href}
+                href={jump.href}
+                aria-current={isLegalPolicyHrefActive(pathname, jump.href) ? 'page' : undefined}
+              >
+                {jump.label}
+              </NavLink>
+            ))}
           </nav>
         </div>
       </div>
