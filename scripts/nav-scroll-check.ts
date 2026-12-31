@@ -25,6 +25,7 @@ type RoleResult = {
 }
 
 const STEP_MS = 8_000
+const ROUTE_READY_MS = 20_000
 const PUBLIC_START = '/lookbook'
 const STUDIO_START = '/studio/sets'
 
@@ -62,17 +63,18 @@ async function ready(page: Page) {
   await page.locator('.site-main').waitFor({ timeout: STEP_MS })
   await page.waitForFunction(() => {
     const loading = document.querySelector(
-      '.delayed-loading.is-visible, .route-pending-skeleton, .loading-hold, .site-main.is-route-pending',
+      '.route-pending-skeleton, .loading-hold, .site-main.is-route-pending',
     )
     if (loading) return false
     const enter = document.querySelector('.page-enter')
     if (!(enter instanceof HTMLElement) || getComputedStyle(enter).opacity !== '1') return false
+    if (!enter.querySelector('h1')) return false
     const main = document.querySelector('.site-main')
     if (!main || (main.textContent || '').trim().length <= 20) return false
     const link = document.querySelector('a[data-nav-link]')
     if (!link) return false
     return Object.keys(link).some((key) => key.startsWith('__reactFiber') || key.startsWith('__reactProps'))
-  }, { timeout: STEP_MS })
+  }, { timeout: ROUTE_READY_MS })
 }
 
 async function scrollY(page: Page) {
@@ -105,11 +107,8 @@ async function waitForRoleChrome(page: Page, auth: AuthState) {
 }
 
 async function gotoReady(page: Page, route: string, auth: AuthState) {
-  try {
-    await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: STEP_MS })
-  } catch {
-    await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: STEP_MS })
-  }
+  await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'domcontentloaded', timeout: ROUTE_READY_MS })
+  await page.locator('.page-enter h1').waitFor({ timeout: ROUTE_READY_MS })
   await ready(page)
   await waitForRoleChrome(page, auth)
 }
