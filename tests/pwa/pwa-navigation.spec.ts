@@ -165,7 +165,7 @@ test.describe('PWA route toggling and cache rules', () => {
     expect(sw.headers()['content-type'] || '').toMatch(/javascript/)
     expect(sw.headers()['cache-control'] || '').toMatch(/no-store|no-cache/)
     const swBody = await sw.text()
-    expect(swBody).toContain('leiselrose-pwa-v2')
+    expect(swBody).toContain('leiselrose-pwa-v3')
     expect(swBody).toContain('if (isRangeRequest(request)) return')
 
     const lookbookApi = await request.get('/api/public/lookbook')
@@ -214,6 +214,10 @@ test.describe('PWA route toggling and cache rules', () => {
 
     await page.goto('/', { waitUntil: 'load' })
     await waitForHydratedShell(page)
+    await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return
+      await navigator.serviceWorker.ready
+    })
 
     const swState = await page.evaluate(async () => {
       if (!('serviceWorker' in navigator)) return { supported: false }
@@ -243,9 +247,12 @@ test.describe('PWA route toggling and cache rules', () => {
       expect(
         swState.cachedRequests.some((url) => {
           const path = new URL(url).pathname
-          return path === '/' || path === '/lookbook' || path === '/privacy' || path === '/login'
+          return path === '/lookbook' || path === '/privacy' || path === '/login'
         }),
       ).toBe(false)
+      expect(
+        swState.cachedRequests.some((url) => new URL(url).pathname === '/' && new URL(url).search === ''),
+      ).toBe(true)
     }
   })
 })

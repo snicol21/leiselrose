@@ -1,9 +1,9 @@
 
-
-const CACHE_VERSION = 'leiselrose-pwa-v2'
+const CACHE_VERSION = 'leiselrose-pwa-v3'
 const SHELL_CACHE = CACHE_VERSION + '-shell'
 const STATIC_CACHE = CACHE_VERSION + '-static'
 const STATIC_CACHE_LIMIT = 64
+const LAUNCH_DOCUMENT = '/'
 const PRECACHE_URLS = [
   '/offline.html',
   '/icons/icon-192.png',
@@ -51,7 +51,12 @@ function isDocumentNavigation(request) {
   return request.mode === 'navigate' || request.destination === 'document'
 }
 
+function isLaunchDocument(request, url) {
+  return isDocumentNavigation(request) && url.pathname === LAUNCH_DOCUMENT && url.search === ''
+}
+
 function shouldNetworkOnly(request, url) {
+  if (isLaunchDocument(request, url)) return false
   if (isDocumentNavigation(request)) return true
   if (isRscRequest(request, url)) return true
   if (isPrivateAppPath(url.pathname)) return true
@@ -85,6 +90,44 @@ async function cacheFirst(request, cacheName, limit) {
     if (limit) await trimCache(cacheName, limit)
   }
   return response
+}
+
+function canCacheLaunchDocument(response) {
+  if (!response || !response.ok || response.type !== 'basic') return false
+  const contentType = response.headers.get('content-type') || ''
+  return contentType.indexOf('text/html') !== -1
+}
+
+async function staleWhileRevalidateLaunch(request) {
+  const cache = await caches.open(SHELL_CACHE)
+  const cached = await cache.match(LAUNCH_DOCUMENT)
+  const networked = fetch(request)
+    .then(function (response) {
+      if (canCacheLaunchDocument(response)) {
+        cache.put(LAUNCH_DOCUMENT, response.clone())
+      }
+      return response
+    })
+    .catch(function () {
+      return null
+    })
+  if (cached) {
+    networked.catch(function () {
+      return null
+    })
+    return cached
+  }
+  const fresh = await networked
+  if (fresh) return fresh
+  const fallback = await caches.match('/offline.html')
+  if (fallback) return fallback
+  return new Response(
+    '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0B0A0C"><style>html,body{margin:0;min-height:100%;background:#0B0A0C;color-scheme:dark}</style></head><body style="background:#0B0A0C"></body></html>',
+    {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    },
+  )
 }
 
 async function networkOnlyNavigation(request) {
@@ -122,7 +165,11 @@ self.addEventListener('install', function (event) {
     caches
       .open(SHELL_CACHE)
       .then(function (cache) {
-        return cache.addAll(PRECACHE_URLS)
+        return cache.addAll(PRECACHE_URLS).then(function () {
+          return cache.add(LAUNCH_DOCUMENT).catch(function () {
+            return undefined
+          })
+        })
       })
       .then(function () {
         return self.skipWaiting()
@@ -169,6 +216,11 @@ self.addEventListener('fetch', function (event) {
     return
   }
   if (url.origin !== self.location.origin) return
+
+  if (isLaunchDocument(request, url)) {
+    event.respondWith(staleWhileRevalidateLaunch(request))
+    return
+  }
 
   if (isDocumentNavigation(request)) {
     event.respondWith(networkOnlyNavigation(request))

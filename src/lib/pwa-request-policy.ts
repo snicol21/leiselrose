@@ -1,4 +1,4 @@
-export const PWA_CACHE_VERSION = 'leiselrose-pwa-v2'
+export const PWA_CACHE_VERSION = 'leiselrose-pwa-v3'
 export const PWA_SW_CACHE_CONTROL = 'no-cache, no-store, must-revalidate'
 export const PWA_PRIVATE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
 
@@ -63,6 +63,10 @@ function isDocumentNavigation(request: PwaRequestLike): boolean {
   return request.mode === 'navigate' || request.destination === 'document'
 }
 
+export function isLaunchDocument(request: PwaRequestLike, url: URL): boolean {
+  return isDocumentNavigation(request) && url.pathname === '/' && url.search === ''
+}
+
 export function shouldBypassServiceWorker(request: PwaRequestLike): boolean {
   if (!isSafeMethod(request.method)) return true
   if (isRangeRequest(request)) return true
@@ -70,6 +74,7 @@ export function shouldBypassServiceWorker(request: PwaRequestLike): boolean {
 }
 
 export function shouldNetworkOnly(request: PwaRequestLike, url: URL): boolean {
+  if (isLaunchDocument(request, url)) return false
   if (isDocumentNavigation(request)) return true
   if (isRscRequest(request, url)) return true
   if (isPrivateAppPath(url.pathname)) return true
