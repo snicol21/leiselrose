@@ -18,7 +18,13 @@ import {
 import { ActionIcon } from '@/components/ActionIcon'
 import { LeiselRoseLogo } from '@/components/Logo'
 import { VinePlaceholder } from '@/components/VinePlaceholder'
-import { ABOUT_CLOSING, ABOUT_EYEBROW, ABOUT_SECTIONS } from '@/lib/about-copy'
+import {
+  ABOUT_CLOSING_AFTER,
+  ABOUT_CLOSING_BEFORE,
+  ABOUT_CLOSING_LINK,
+  ABOUT_EYEBROW,
+  ABOUT_SECTIONS,
+} from '@/lib/about-copy'
 import '@/app/(frontend)/studio-track-c.css'
 import '@/app/(frontend)/about/about.css'
 import '@/app/(frontend)/legal/legal.css'
@@ -179,7 +185,7 @@ export function MyNailsPageSkeleton() {
           </p>
         </header>
         <div className="hero-actions">
-          <span className="btn btn-primary skeleton-btn-mirror">Browse the lookbook</span>
+          <span className="btn btn-ghost skeleton-btn-mirror">Browse the lookbook</span>
         </div>
         <section className="panel stack referral-share-card">
           <p className="kicker skeleton-copy">Share the love</p>
@@ -340,9 +346,11 @@ export function AboutPageSkeleton() {
             </section>
           ),
         )}
-        <div className="about-actions">
-          <span className="btn btn-primary skeleton-btn-mirror">{ABOUT_CLOSING}</span>
-        </div>
+        <p className="about-closing skeleton-copy">
+          {ABOUT_CLOSING_BEFORE}
+          <span>{ABOUT_CLOSING_LINK}</span>
+          {ABOUT_CLOSING_AFTER}
+        </p>
       </div>
     </SkeletonScreen>
   )

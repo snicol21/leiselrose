@@ -53,7 +53,7 @@ export default async function MyNailsPage() {
         }
       />
       <div className="hero-actions">
-        <Link className="btn btn-primary" href="/lookbook">
+        <Link className="btn btn-ghost" href="/lookbook">
           Browse the lookbook
         </Link>
       </div>

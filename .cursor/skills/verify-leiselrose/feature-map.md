@@ -108,7 +108,7 @@ Public About page with a portrait draw-on video, story copy, and lookbook CTA.
 
 - `about-portrait`: line portrait draws on from `/about/leisel-portrait-draw.mp4`, then rests on the still
 - `about-copy`: kicker `About`, heading `Hi, I'm Leisel!`, then `Why I love it`, `What I love making`, `Your visit`, and `A little about me`
-- `about-cta`: `Book a set, and let's make something fun.` links to `/lookbook`
+- `about-cta`: `Sets are by invite only, but you can browse my lookbook anytime.` links `browse my lookbook` to `/lookbook`
 
 ## How to get to it (user POV)
 
