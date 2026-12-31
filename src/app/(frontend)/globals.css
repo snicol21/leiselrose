@@ -724,7 +724,8 @@ a.btn .btn-icon,
   font-size: 0.82rem;
 }
 .site-footer-legal-nav a:hover,
-.site-footer-legal-nav a:focus-visible {
+.site-footer-legal-nav a:focus-visible,
+.site-footer-legal-nav a[aria-current='page'] {
   color: var(--peach-soft);
 }
 .legal-notice {

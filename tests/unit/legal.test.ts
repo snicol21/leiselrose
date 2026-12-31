@@ -76,9 +76,9 @@ describe('legal pages and consent links', () => {
   it('adds a compact footer copyright row and consent notes near login and invites', () => {
     expect(FOOTER).toContain('Leisel Rose')
     expect(FOOTER).toContain('getFullYear()')
-    expect(FOOTER).toContain('href="/privacy"')
-    expect(FOOTER).toContain('href="/sms-policy"')
-    expect(FOOTER).toContain('href="/terms"')
+    expect(FOOTER).toContain('LEGAL_POLICY_JUMPS')
+    expect(FOOTER).toContain('isLegalPolicyHrefActive')
+    expect(FOOTER).toContain("aria-current={isLegalPolicyHrefActive(pathname, jump.href) ? 'page' : undefined}")
     expect(LOGIN).toContain('By signing in, you agree to our')
     expect(REFER_FORM).toContain('hands-only Lookbook photo permission and SMS notices')
     expect(CONSENT).toContain('href="/terms"')

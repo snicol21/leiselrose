@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { privacyHashDestination } from '../../src/lib/legal-policy'
+import { isLegalPolicyHrefActive, privacyHashDestination } from '../../src/lib/legal-policy'
 
 const ROOT = path.resolve(__dirname, '../..')
 const JUMP_NAV = readFileSync(path.join(ROOT, 'src/components/LegalJumpNav.tsx'), 'utf8')
@@ -23,8 +23,18 @@ describe('legacy legal hash redirects', () => {
     expect(PRIVACY_PAGE).toContain('redirectLegacyHashes')
     expect(JUMP_NAV).toContain('href={jump.href}')
     expect(JUMP_NAV).toContain('LEGAL_POLICY_JUMPS')
+    expect(JUMP_NAV).toContain("aria-current={active ? 'page' : undefined}")
     expect(HASH_REDIRECT).toContain('window.location.replace')
     expect(HASH_REDIRECT).toContain("window.addEventListener('hashchange', forwardPrivacyHash)")
+  })
+
+  it('marks only the matching policy path as active', () => {
+    expect(isLegalPolicyHrefActive('/privacy', '/privacy')).toBe(true)
+    expect(isLegalPolicyHrefActive('/privacy/', '/privacy')).toBe(true)
+    expect(isLegalPolicyHrefActive('/sms-policy', '/sms-policy')).toBe(true)
+    expect(isLegalPolicyHrefActive('/terms', '/terms')).toBe(true)
+    expect(isLegalPolicyHrefActive('/privacy', '/terms')).toBe(false)
+    expect(isLegalPolicyHrefActive('/about', '/privacy')).toBe(false)
   })
 
   it('keeps legal jump sources free of em dashes', () => {
