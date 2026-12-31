@@ -7,6 +7,7 @@ import {
   newPhoneContext,
   staffStoragePath,
   waitForAppReady,
+  waitForPaintedPage,
 } from './verify-lib'
 
 async function main() {
@@ -16,7 +17,7 @@ async function main() {
   const publicPage = await publicContext.newPage()
   try {
     await publicPage.goto(`${VERIFY_BASE_URL}/lookbook`, { waitUntil: 'load' })
-    await publicPage.locator('.site-shell').waitFor({ timeout: 20_000 })
+    await waitForPaintedPage(publicPage)
     await publicPage.locator('.floating-back').waitFor({ timeout: 10_000 })
     const publicGap = await publicPage.evaluate(() => {
       const button = document.querySelector('.floating-back')
@@ -48,6 +49,7 @@ async function main() {
   const staffPage = await staffContext.newPage()
   try {
     await staffPage.goto(`${VERIFY_BASE_URL}/studio`, { waitUntil: 'load' })
+    await waitForPaintedPage(staffPage)
     await staffPage.locator('.studio-nav').waitFor({ timeout: 20_000 })
     const studio = await staffPage.evaluate(() => {
       const nav = document.querySelector('.studio-nav')
