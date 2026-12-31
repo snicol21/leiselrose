@@ -50,6 +50,7 @@ async function main() {
     runOrExit('pnpm', ['verify:nav-active'], env)
     runOrExit('pnpm', ['verify:activity-links'], env)
     runOrExit('pnpm', ['verify:set-card-actions'], env)
+    runOrExit('pnpm', ['verify:name-rose-align'], env)
   } finally {
     stopProcess(server)
   }

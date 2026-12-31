@@ -319,7 +319,7 @@ export function ClientsManager({
               : `/studio/clients/${client.id}`
           return (
           <article className="panel stack client-card" key={client.id}>
-            <h2>
+            <h2 className="client-name-heading">
               <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
                 {clientName}
               </Link>

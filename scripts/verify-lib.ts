@@ -87,6 +87,48 @@ export function productionBuildExists() {
   return existsSync(path.resolve(process.cwd(), '.next/BUILD_ID'))
 }
 
+export async function resolveVerifyBase(
+  env: NodeJS.ProcessEnv,
+  port: string,
+  missingBuildMessage: string,
+) {
+  const fromEnv = process.env.PLAYWRIGHT_BASE_URL?.replace(/\/$/, '')
+  if (fromEnv) {
+    await waitForAppReady(fromEnv)
+    return { base: fromEnv, server: null as ChildProcess | null }
+  }
+  if (await appIsReady()) {
+    return { base: VERIFY_BASE_URL, server: null as ChildProcess | null }
+  }
+  if (!productionBuildExists()) {
+    runOrExit('pnpm', ['build'], env)
+    if (!productionBuildExists()) fail(missingBuildMessage)
+  }
+  const base = `http://127.0.0.1:${port}`
+  const server = startProductionServer({ ...env, NEXT_PUBLIC_APP_URL: base, PORT: port })
+  try {
+    await waitForAppReady(base)
+    return { base, server }
+  } catch (error) {
+    stopProcess(server)
+    throw error
+  }
+}
+
+export async function readTestLoginToken(base: string, as: 'staff' | 'client') {
+  const response = await fetch(`${base}/api/test/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ as }),
+  })
+  if (!response.ok) fail(`Test login as ${as} failed with HTTP ${response.status}.`)
+  const cookies = response.headers.getSetCookie?.() ?? []
+  const raw = cookies.find((value) => value.includes('payload-token=')) ?? response.headers.get('set-cookie') ?? ''
+  const token = raw.match(/payload-token=([^;]+)/)?.[1]
+  if (!token) fail(`Test login as ${as} did not set payload-token.`)
+  return token
+}
+
 export function stopProcess(child: ChildProcess | null) {
   if (!child || child.killed || child.exitCode !== null || child.pid == null) return
   try {

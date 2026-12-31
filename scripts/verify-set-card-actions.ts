@@ -1,17 +1,14 @@
 import 'dotenv/config'
-import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { chromium } from '@playwright/test'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
 import { INTEGRATION_CLIENT_EMAIL } from '../src/lib/integration-fixtures'
 import {
-  VERIFY_BASE_URL,
-  appIsReady,
   applyVerifyEnv,
   fail,
+  readTestLoginToken,
+  resolveVerifyBase,
   stopProcess,
-  waitForAppReady,
 } from './verify-lib'
 
 const PORT = process.env.SET_CARD_ACTIONS_PORT || '3012'
@@ -32,52 +29,6 @@ const FIXTURES = [
   { title: `${MARKER} no notes tip`, notes: '', tipCents: 1000 },
   { title: `${MARKER} no notes no tip`, notes: '', tipCents: 0 },
 ] as const
-
-function startProdServer(env: NodeJS.ProcessEnv): ChildProcess {
-  return spawn('pnpm', ['start'], {
-    stdio: 'inherit',
-    env: { ...env, PORT },
-    detached: true,
-  })
-}
-
-async function resolveBase(env: NodeJS.ProcessEnv) {
-  const fromEnv = process.env.PLAYWRIGHT_BASE_URL?.replace(/\/$/, '')
-  if (fromEnv) {
-    await waitForAppReady(fromEnv)
-    return { base: fromEnv, server: null as ChildProcess | null }
-  }
-  if (await appIsReady()) {
-    return { base: VERIFY_BASE_URL, server: null as ChildProcess | null }
-  }
-  if (!existsSync('.next/BUILD_ID')) {
-    const built = spawnSync('pnpm', ['build'], { stdio: 'inherit', env })
-    if (built.status !== 0) fail('pnpm build failed before the set card action check.')
-  }
-  const base = `http://127.0.0.1:${PORT}`
-  const server = startProdServer({ ...env, NEXT_PUBLIC_APP_URL: base, PORT })
-  try {
-    await waitForAppReady(base)
-    return { base, server }
-  } catch (error) {
-    stopProcess(server)
-    throw error
-  }
-}
-
-async function testLoginToken(base: string, as: 'staff' | 'client') {
-  const response = await fetch(`${base}/api/test/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ as }),
-  })
-  if (!response.ok) fail(`Test login as ${as} failed with HTTP ${response.status}.`)
-  const cookies = response.headers.getSetCookie?.() || []
-  const header = cookies.find((value) => value.startsWith('payload-token=')) || response.headers.get('set-cookie') || ''
-  const token = header.split('payload-token=')[1]?.split(';')[0]
-  if (!token) fail(`Test login as ${as} did not set payload-token.`)
-  return token
-}
 
 async function seedFixtures() {
   const payload = await getPayload({ config })
@@ -136,9 +87,9 @@ async function main() {
   const env = applyVerifyEnv()
   Object.assign(process.env, env)
   const fixtures = await seedFixtures()
-  const { base, server } = await resolveBase(env)
+  const { base, server } = await resolveVerifyBase(env, PORT, 'pnpm build failed before the set card action check.')
   try {
-    const token = await testLoginToken(base, 'staff')
+    const token = await readTestLoginToken(base, 'staff')
     const browser = await chromium.launch()
     try {
       const context = await browser.newContext({
@@ -241,7 +192,7 @@ async function main() {
         hasTouch: true,
         colorScheme: 'dark',
       })
-      const clientToken = await testLoginToken(base, 'client')
+      const clientToken = await readTestLoginToken(base, 'client')
       await clientContext.addCookies([{ name: 'payload-token', value: clientToken, url: base }])
       const clientPage = await clientContext.newPage()
       await clientPage.goto(`${base}/my-nails`, { waitUntil: 'domcontentloaded' })
