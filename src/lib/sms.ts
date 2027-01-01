@@ -17,6 +17,7 @@ export type SendStudioSmsInput = {
   skipStudioRateLimit?: boolean
   mediaUrl?: string
   fallbackBody?: string
+  automatic?: boolean
 }
 
 export function isSmsConfigured(): boolean {
@@ -33,6 +34,7 @@ async function logSms(
     status: SmsStatus
     providerSid?: string | null
     errorMessage?: string | null
+    automatic?: boolean
   },
 ) {
   return payload.create({
@@ -46,6 +48,7 @@ async function logSms(
       status: data.status,
       providerSid: data.providerSid || undefined,
       errorMessage: data.errorMessage || undefined,
+      automatic: Boolean(data.automatic),
       sentAt: new Date().toISOString(),
     },
   })
@@ -110,6 +113,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       body: input.body,
       status: 'skipped_opt_out',
       errorMessage: 'Client has not opted in to SMS or has replied STOP.',
+      automatic: input.automatic,
     })
     return { status: 'skipped_opt_out', id: logged.id }
   }
@@ -122,6 +126,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       body: input.body,
       status: 'failed',
       errorMessage: 'Client phone number is missing or invalid.',
+      automatic: input.automatic,
     })
     return { status: 'failed', id: logged.id, error: 'Invalid phone number' }
   }
@@ -150,6 +155,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       body: input.body,
       status: 'failed',
       errorMessage: 'SMS rate limit reached. Try again later.',
+      automatic: input.automatic,
     })
     return { status: 'failed', id: logged.id, error: 'Rate limited' }
   }
@@ -171,6 +177,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       kind: input.kind,
       body: input.body,
       status: 'dry_run',
+      automatic: input.automatic,
     })
     return { status: 'dry_run', id: logged.id }
   }
@@ -183,6 +190,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       body: input.body,
       status: 'failed',
       errorMessage: 'SMS is not configured.',
+      automatic: input.automatic,
     })
     return { status: 'failed', id: logged.id, error: 'SMS is not configured.' }
   }
@@ -217,6 +225,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       body: loggedBody,
       status: 'sent',
       providerSid: response.sid ?? null,
+      automatic: input.automatic,
     })
     return { status: 'sent', id: logged.id }
   } catch (error) {
@@ -228,6 +237,7 @@ export async function sendStudioSms(input: SendStudioSmsInput): Promise<{
       body: input.body,
       status: 'failed',
       errorMessage: message,
+      automatic: input.automatic,
     })
     return { status: 'failed', id: logged.id, error: message }
   }

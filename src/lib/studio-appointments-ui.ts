@@ -28,10 +28,6 @@ export function groupAppointmentsByTime<T extends GroupableAppointment>(
   return { upcoming, past }
 }
 
-export function reminderButtonLabel(reminderSentAt?: string | null): string {
-  return reminderSentAt ? 'Resend reminder' : 'Send reminder'
-}
-
 export function appointmentMatchesQuery(
   appointment: { clientName: string; plannedStyle?: string | null; notes?: string | null },
   query: string,

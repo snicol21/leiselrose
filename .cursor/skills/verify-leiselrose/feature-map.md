@@ -798,7 +798,8 @@ Preconditions: staff session.
 - Open `/studio/appointments`. Pass: `#appointment-search` and `+ Add appointment` below the search field. Fail: missing list chrome.
 - Empty list. Pass: add appointment disclosure is open. Fail: no way to add the first visit.
 - Non-staff `POST /api/studio/appointments`. Pass: 401. Fail: 200.
-- Reminder action. Pass: toast or status matching the SMS outcome. With Twilio unset or `SMS_DRY_RUN=true`, expect `Logged only in test mode for {client}`. Fail: silent click or a live send.
+- Reminder schedule. Pass: upcoming visits with no reminder show `Reminder sends` plus the shared send clock. After a send, the line reads `Reminder sent` and that clock. Fail: missing schedule line, or a Resend control.
+- Reminder action. Pass: `Send reminder` appears only when the visit is within 24 hours and `reminderSentAt` is empty. Toast or status matching the SMS outcome. With Twilio unset or `SMS_DRY_RUN=true`, expect `Logged only in test mode for {client}`. Fail: a default Send or Resend button, a silent click, or a live send.
 
 ## Gotchas
 

@@ -5,7 +5,6 @@ import { STUDIO_ACTIVITY_DESTINATIONS, studioActivityHref } from '../../src/lib/
 import {
   appointmentMatchesQuery,
   groupAppointmentsByTime,
-  reminderButtonLabel,
   toDatetimeLocalValue,
 } from '../../src/lib/studio-appointments-ui'
 
@@ -53,10 +52,8 @@ describe('studio client search and appointment grouping', () => {
     expect(grouped.past.map((row) => row.id)).toEqual([1, 4])
   })
 
-  it('formats datetime-local values and reminder button labels', () => {
+  it('formats datetime-local values', () => {
     expect(toDatetimeLocalValue('not-a-date')).toBe('')
-    expect(reminderButtonLabel(null)).toBe('Send reminder')
-    expect(reminderButtonLabel('2026-12-24T18:00:00.000Z')).toBe('Resend reminder')
   })
 
   it('filters appointments by client, planned style, or notes', () => {

@@ -84,6 +84,23 @@ describe('studio activity and invite labels', () => {
     expect(items.find((item) => item.id === 'sms-9')?.href).toBe('/studio/sms?kind=invite&id=9')
   })
 
+  it('labels automatic reminder texts in the activity feed', () => {
+    const items = buildStudioActivity({
+      messages: [
+        {
+          id: 11,
+          kind: 'reminder',
+          clientId: 1,
+          clientName: 'Leisel',
+          sentAt: '2026-12-25T18:15:00.000Z',
+          status: 'sent',
+          automatic: true,
+        },
+      ],
+    })
+    expect(items.find((item) => item.id === 'sms-11')?.title).toBe('Reminder text sent automatically')
+  })
+
   it('omits opted-out reminder texts from the activity feed', () => {
     const items = buildStudioActivity({
       messages: [

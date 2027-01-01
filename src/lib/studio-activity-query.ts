@@ -104,6 +104,7 @@ async function loadStudioActivityItems(payloadClient?: Payload): Promise<StudioA
         clientName: message.client ? clientNameOf(message.client) : null,
         sentAt: message.sentAt,
         status: message.status,
+        automatic: Boolean(message.automatic),
       }
     }),
   })

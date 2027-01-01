@@ -100,6 +100,7 @@ export const STARTUP_SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "nail_sets_featured_completed_idx" ON "nail_sets" USING btree ("featured_in_lookbook", "completed_at" DESC)`,
   `CREATE INDEX IF NOT EXISTS "nail_sets_client_completed_idx" ON "nail_sets" USING btree ("client_id", "completed_at" DESC)`,
   `CREATE INDEX IF NOT EXISTS "sms_messages_sent_at_idx" ON "sms_messages" USING btree ("sent_at" DESC)`,
+  `ALTER TABLE "sms_messages" ADD COLUMN IF NOT EXISTS "automatic" boolean DEFAULT false`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "appointments_nail_set_id_uidx" ON "appointments" ("nail_set_id") WHERE "nail_set_id" IS NOT NULL`,
   `CREATE UNIQUE INDEX IF NOT EXISTS "nail_sets_appointment_id_uidx" ON "nail_sets" ("appointment_id") WHERE "appointment_id" IS NOT NULL`,
   `DO $$ BEGIN ALTER TABLE ONLY "appointments" ADD CONSTRAINT "appointments_nail_set_id_nail_sets_id_fk" FOREIGN KEY ("nail_set_id") REFERENCES "public"."nail_sets"("id") ON DELETE SET NULL ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN NULL; END $$;`,

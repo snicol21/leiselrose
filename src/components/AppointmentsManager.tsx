@@ -16,12 +16,15 @@ import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
+import {
+  appointmentReminderStatusLine,
+  showManualReminderButton,
+} from '@/lib/appointment-reminders'
 import { reminderResultMessage } from '@/lib/sms-labels'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   appointmentMatchesQuery,
   groupAppointmentsByTime,
-  reminderButtonLabel,
   toDatetimeLocalValue,
 } from '@/lib/studio-appointments-ui'
 import {
@@ -242,7 +245,8 @@ function AppointmentCard({
   const { showToast } = useToast()
   const historical = isHistoricalAppointment(appointment)
   const canceled = appointment.status === 'canceled'
-  const canRemind = !canceled && !historical
+  const reminderLine = appointmentReminderStatusLine(appointment)
+  const canRemind = showManualReminderButton(appointment)
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
   const { mounted: rescheduleMounted } = usePresence(rescheduleOpen && !canceled)
   const [cancelConfirm, setCancelConfirm] = useState(false)
@@ -321,13 +325,7 @@ function AppointmentCard({
           {isSameLocalDay(appointment.scheduledFor) ? <TodayCircle /> : null}
         </span>
       </p>
-      {canceled || historical ? null : (
-        <p className="status-badge">
-          {appointment.reminderSentAt
-            ? `Reminder recorded ${formatDateTime(appointment.reminderSentAt)}`
-            : 'No reminder yet'}
-        </p>
-      )}
+      {reminderLine ? <p className="status-badge">{reminderLine}</p> : null}
       {appointment.notes ? <p className="meta">{appointment.notes}</p> : null}
       {canceled ? (
         <p className="meta">Canceled appointments stay unlinked from nail sets.</p>
@@ -468,7 +466,7 @@ function AppointmentCard({
           </p>
           <div className="chip-row">
             <button className="btn btn-primary" type="button" disabled={sending} onClick={() => void remind()}>
-              {sending ? 'Sending...' : reminderButtonLabel(appointment.reminderSentAt)}
+              {sending ? 'Sending...' : 'Send reminder'}
             </button>
             <button className="btn btn-ghost" type="button" disabled={sending} onClick={() => setRemindConfirm(false)}>
               Not now
@@ -486,7 +484,7 @@ function AppointmentCard({
             setRemindConfirm(true)
           }}
         >
-          {sending ? 'Sending...' : reminderButtonLabel(appointment.reminderSentAt)}
+          {sending ? 'Sending...' : 'Send reminder'}
         </button>
       )}
     </article>
