@@ -25,6 +25,7 @@ import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { StudioNav } from '@/components/StudioNav'
+import { getCurrentUser } from '@/lib/auth'
 import { appleStartupImages } from '@/lib/apple-startup-images'
 import { metadataBaseUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
 import './globals.css'
@@ -100,7 +101,12 @@ export const viewport: Viewport = {
   themeColor: '#0B0A0C',
 }
 
-export default function FrontendLayout({ children }: { children: React.ReactNode }) {
+export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser()
+  const initialUser =
+    user?.role === 'admin' || user?.role === 'co_admin' || user?.role === 'client'
+      ? { role: user.role }
+      : null
   return (
     <html
       lang="en"
@@ -145,7 +151,7 @@ export default function FrontendLayout({ children }: { children: React.ReactNode
             Skip to content
           </a>
           <div className="site-shell">
-            <SiteHeader />
+            <SiteHeader initialUser={initialUser} />
             <div className="site-scroll" data-scroll-root="">
               <div className="scroll-markers" aria-hidden="true">
                 <div data-scroll-marker="header" />

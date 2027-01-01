@@ -30,6 +30,7 @@ describe('client session cache', () => {
     await loadClientSession()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(getClientSessionSnapshot().role).toBe('admin')
+    expect(getClientSessionSnapshot().resolved).toBe(true)
 
     fetchMock.mockImplementation(async () => {
       return new Response(JSON.stringify({ role: null, homeScreenTip: false }), {
@@ -40,6 +41,7 @@ describe('client session cache', () => {
     await refreshClientSession()
     expect(fetchMock).toHaveBeenCalledTimes(2)
     expect(getClientSessionSnapshot().role).toBeNull()
+    expect(getClientSessionSnapshot().resolved).toBe(true)
   })
 
   it('refetches after login, focus, pageshow, and visibility changes', () => {
