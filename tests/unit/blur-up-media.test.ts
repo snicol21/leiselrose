@@ -55,6 +55,7 @@ describe('blur-up media rendering', () => {
           mimeType: 'video/mp4',
           filename: 'shine.mp4',
           thumbUrl: '/media/shine-thumb.jpg',
+          renditionUrl: '/media/shine-rendition.mp4',
           blurDataURL: 'data:image/webp;base64,abc',
           dominantColor: '#C9897A',
         },

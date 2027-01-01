@@ -52,7 +52,14 @@ describe('videoPreviewSrc', () => {
 describe('SetMedia video playback', () => {
   it('autoplays muted inline looping clips on full and card displays', () => {
     for (const display of ['full', 'card'] as const) {
-      const tag = videoTag(renderMedia(display))
+      const html = renderToStaticMarkup(
+        createElement(SetMedia, {
+          media: display === 'card' ? { ...clip, renditionUrl: '/media/shine-rendition.mp4' } : clip,
+          className: 'card-photo',
+          display,
+        }),
+      )
+      const tag = videoTag(html)
       expect(tag).not.toContain('src="/media/shine.mp4#t=0.001"')
       expect(tag).toMatch(/\bmuted\b/)
       expect(tag).toMatch(/\bplaysInline\b|\bplaysinline\b/)
@@ -60,6 +67,20 @@ describe('SetMedia video playback', () => {
       expect(tag).toMatch(/\bautoPlay\b|\bautoplay\b/)
       expect(tag).toContain('preload="none"')
     }
+  })
+
+  it('keeps home and lookbook cards on the poster when a rendition is missing', () => {
+    const html = renderToStaticMarkup(
+      createElement(SetMedia, {
+        media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
+        className: 'card-photo',
+        display: 'card',
+      }),
+    )
+    expect(html).toContain('<img')
+    expect(html).toContain('src="/media/shine-thumb.jpg"')
+    expect(html).not.toContain('<video')
+    expect(html).not.toContain('/media/shine.mp4')
   })
 
   it('keeps tiny thumbnails paused on the first frame', () => {
@@ -105,7 +126,12 @@ describe('SetMedia video playback', () => {
   it('autoplays muted looping card clips with a still poster fallback', () => {
     const html = renderToStaticMarkup(
       createElement(SetMedia, {
-        media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
+        media: {
+          ...clip,
+          cardUrl: '/media/shine-card.jpg',
+          thumbUrl: '/media/shine-thumb.jpg',
+          renditionUrl: '/media/shine-rendition.mp4',
+        },
         className: 'card-photo',
         display: 'card',
       }),
@@ -125,7 +151,12 @@ describe('SetMedia video playback', () => {
   it('paints an eager high priority poster image for above the fold video cards', () => {
     const html = renderToStaticMarkup(
       createElement(SetMedia, {
-        media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
+        media: {
+          ...clip,
+          cardUrl: '/media/shine-card.jpg',
+          thumbUrl: '/media/shine-thumb.jpg',
+          renditionUrl: '/media/shine-rendition.mp4',
+        },
         className: 'card-photo',
         display: 'card',
         loading: 'eager',
@@ -138,7 +169,12 @@ describe('SetMedia video playback', () => {
   it('paints a responsive high priority poster image only for the lookbook LCP card', () => {
     const html = renderToStaticMarkup(
       createElement(SetMedia, {
-        media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
+        media: {
+          ...clip,
+          cardUrl: '/media/shine-card.jpg',
+          thumbUrl: '/media/shine-thumb.jpg',
+          renditionUrl: '/media/shine-rendition.mp4',
+        },
         className: 'card-photo',
         display: 'card',
         loading: 'eager',
