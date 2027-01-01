@@ -15,17 +15,6 @@ function extractViewport(html: string): string | null {
   return match ? match[0] : null
 }
 
-function deferLaunchStylesheets(html: string): string {
-  return html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*>/g, (tag) => {
-    if (/\bmedia=/.test(tag) || tag.includes('data-lr-launch-css')) return tag
-    const deferred = tag.replace(/\/?>$/, (end) => {
-      const closer = end.startsWith('/') ? '/>' : '>'
-      return ` media="print" onload="this.media='all';this.onload=null"${closer}`
-    })
-    return deferred
-  })
-}
-
 export function promoteLaunchHead(html: string): string {
   if (!html.includes('<head>')) return html
 
@@ -50,6 +39,5 @@ export function promoteLaunchHead(html: string): string {
   const open = next.indexOf('<head>')
   if (open < 0) return html
   const at = open + '<head>'.length
-  const promoted = `${next.slice(0, at)}${schemeTag}${viewportTag ?? ''}${styleTag}${scriptTag ?? ''}${next.slice(at)}`
-  return deferLaunchStylesheets(promoted)
+  return `${next.slice(0, at)}${schemeTag}${viewportTag ?? ''}${styleTag}${scriptTag ?? ''}${next.slice(at)}`
 }
