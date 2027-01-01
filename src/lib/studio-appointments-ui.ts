@@ -1,4 +1,13 @@
-import { isSameLocalDay } from '@/lib/rose-draw'
+import {
+  addStudioDays,
+  isSameStudioDay,
+  parseStudioInstant,
+  STUDIO_TZ,
+  studioDayKey,
+  studioToday,
+  studioWeekdayDateTimeParts,
+  toStudioDatetimeLocalValue,
+} from '@/lib/studio-time'
 
 export type GroupableAppointment = {
   scheduledFor: string
@@ -11,10 +20,7 @@ export type AppointmentDayGroup<T extends GroupableAppointment> = {
 }
 
 export function toDatetimeLocalValue(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return toStudioDatetimeLocalValue(iso)
 }
 
 export function groupAppointmentsByTime<T extends GroupableAppointment>(
@@ -36,27 +42,20 @@ export function groupAppointmentsByTime<T extends GroupableAppointment>(
   return { upcoming, past }
 }
 
-function localDayKey(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'unknown'
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
-
 export function appointmentRelativeDayLabel(value: string, now: Date = new Date()): string | null {
-  if (isSameLocalDay(value, now)) return 'Today'
-  const tomorrow = new Date(now)
-  tomorrow.setDate(now.getDate() + 1)
-  if (isSameLocalDay(value, tomorrow)) return 'Tomorrow'
+  if (isSameStudioDay(value, now)) return 'Today'
+  const tomorrow = addStudioDays(studioToday(now), 1)
+  if (tomorrow && studioDayKey(value) === tomorrow) return 'Tomorrow'
   return null
 }
 
 export function formatAppointmentDayLabel(value: string, now: Date = new Date()): string {
   const relative = appointmentRelativeDayLabel(value, now)
   if (relative) return relative
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
+  const date = parseStudioInstant(value)
+  if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: STUDIO_TZ,
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -64,12 +63,9 @@ export function formatAppointmentDayLabel(value: string, now: Date = new Date())
 }
 
 export function formatAppointmentHeadline(value: string): string {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date)
-  const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date)
-  const time = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(date)
-  return `${weekday}, ${monthDay} · ${time}`
+  const parts = studioWeekdayDateTimeParts(value)
+  if (!parts) return ''
+  return `${parts.weekday}, ${parts.monthDay} · ${parts.time}`
 }
 
 export function groupAppointmentsByLocalDay<T extends GroupableAppointment>(
@@ -78,7 +74,7 @@ export function groupAppointmentsByLocalDay<T extends GroupableAppointment>(
 ): AppointmentDayGroup<T>[] {
   const groups: AppointmentDayGroup<T>[] = []
   for (const appointment of appointments) {
-    const key = localDayKey(appointment.scheduledFor)
+    const key = studioDayKey(appointment.scheduledFor) || 'unknown'
     const current = groups[groups.length - 1]
     if (current && current.key === key) {
       current.appointments.push(appointment)

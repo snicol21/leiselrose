@@ -1,3 +1,7 @@
+import { parseStudioInstant, STUDIO_TZ, studioMonthKey } from '@/lib/studio-time'
+
+export { studioMonthKey, studioMonthRange } from '@/lib/studio-time'
+
 export type AnalyticsSet = {
   clientId: string
   completedAt: string
@@ -21,12 +25,6 @@ export type StudioAnalytics = {
 
 export function totalReceivedCents(priceCents?: number | null, tipCents?: number | null): number {
   return Math.max(0, Math.round(priceCents || 0)) + Math.max(0, Math.round(tipCents || 0))
-}
-
-export function studioMonthKey(value: string | Date): string | null {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return null
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
 function monthKey(date: Date): string {
@@ -114,14 +112,14 @@ export function formatStudioSetListMoney(priceCents?: number | null, tipCents?: 
 }
 
 function parseDate(value: string | Date): Date | null {
-  const date = typeof value === 'string' ? new Date(value) : value
-  return Number.isNaN(date.getTime()) ? null : date
+  return parseStudioInstant(value)
 }
 
 export function formatDate(value: string | Date): string {
   const date = parseDate(value)
   if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: STUDIO_TZ,
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -132,6 +130,7 @@ export function formatShortDate(value: string | Date): string {
   const date = parseDate(value)
   if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: STUDIO_TZ,
     month: 'short',
     day: 'numeric',
   }).format(date)
@@ -141,6 +140,7 @@ export function formatDateTime(value: string | Date): string {
   const date = parseDate(value)
   if (!date) return ''
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: STUDIO_TZ,
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -190,14 +190,16 @@ export function formatStudioMonthLabel(monthKeyValue: string): string {
 }
 
 export function formatStudioVisitDay(value: string | Date): { day: string; weekday: string } {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return { day: '', weekday: '' }
+  const date = parseStudioInstant(value)
+  if (!date) return { day: '', weekday: '' }
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: STUDIO_TZ,
+    day: 'numeric',
+    weekday: 'short',
+  }).formatToParts(date)
   return {
-    day: String(date.getUTCDate()),
-    weekday: new Intl.DateTimeFormat('en-US', {
-      weekday: 'short',
-      timeZone: 'UTC',
-    }).format(date),
+    day: parts.find((part) => part.type === 'day')?.value || '',
+    weekday: parts.find((part) => part.type === 'weekday')?.value || '',
   }
 }
 
@@ -233,18 +235,6 @@ export function pageStudioEarningsMonthKeys(
     keys: page,
     nextOffset,
     hasMore: nextOffset < keys.length,
-  }
-}
-
-export function studioMonthUtcRange(monthKeyValue: string): { start: string; end: string } | null {
-  const match = /^(\d{4})-(\d{2})$/.exec(monthKeyValue)
-  if (!match) return null
-  const year = Number(match[1])
-  const month = Number(match[2])
-  if (month < 1 || month > 12) return null
-  return {
-    start: new Date(Date.UTC(year, month - 1, 1)).toISOString(),
-    end: new Date(Date.UTC(year, month, 1)).toISOString(),
   }
 }
 
@@ -301,7 +291,7 @@ export function formatStudioDateTime(value: string | Date): string {
   const date = parseDate(value)
   if (!date) return ''
   const formatted = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Denver',
+    timeZone: STUDIO_TZ,
     month: 'short',
     day: 'numeric',
     year: 'numeric',

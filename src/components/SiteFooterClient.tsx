@@ -6,6 +6,7 @@ import { LeiselRoseLogo } from '@/components/Logo'
 import { NavLink } from '@/components/NavLink'
 import { LEGAL_POLICY_JUMPS, isLegalPolicyHrefActive } from '@/lib/legal-policy'
 import { isStudioPath } from '@/lib/rose-draw'
+import { studioYear } from '@/lib/studio-time'
 
 export function SiteFooterClient({
   client,
@@ -74,7 +75,7 @@ export function SiteFooterClient({
           ) : null}
         </nav>
         <div className="site-footer-legal">
-          <p className="site-footer-copy">© {new Date().getFullYear()} Leisel Rose</p>
+          <p className="site-footer-copy">© {studioYear() || ''} Leisel Rose</p>
           <nav className="site-footer-legal-nav" aria-label="Legal">
             {LEGAL_POLICY_JUMPS.map((jump) => (
               <NavLink

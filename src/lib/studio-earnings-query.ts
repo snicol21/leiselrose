@@ -5,7 +5,7 @@ import {
   pageStudioEarningsMonthKeys,
   studioEarningsMonthKeys,
   studioMonthKey,
-  studioMonthUtcRange,
+  studioMonthRange,
   STUDIO_EARNINGS_MONTH_PAGE_SIZE,
   type StudioAnalytics,
   type StudioEarningsMonth,
@@ -105,8 +105,8 @@ export async function getStudioEarningsMonthPage({
     return { months: [], nextOffset: page.nextOffset, hasMore: false, currentMonthKey }
   }
 
-  const newestRange = studioMonthUtcRange(page.keys[0] || '')
-  const oldestRange = studioMonthUtcRange(page.keys[page.keys.length - 1] || '')
+  const newestRange = studioMonthRange(page.keys[0] || '')
+  const oldestRange = studioMonthRange(page.keys[page.keys.length - 1] || '')
   if (!newestRange || !oldestRange) {
     return { months: [], nextOffset: page.nextOffset, hasMore: page.hasMore, currentMonthKey }
   }

@@ -4,6 +4,7 @@ import { getFullName } from './names'
 import { mediaUrl } from './privacy'
 import { STALE_SET_LINK_ERROR } from './stale-update'
 import { clientNameOf, relationId, studioPhotosOf } from './studio-sets'
+import { studioDayKey } from './studio-time'
 import type { Appointment, Media, NailSet, User } from '@/payload-types'
 import type { Payload, PayloadRequest } from 'payload'
 
@@ -149,7 +150,7 @@ export function setMatchesQuery(set: LinkableSetOption, query: string): boolean 
     set.notes,
     set.clientName || 'unassigned',
     formatDate(set.completedAt),
-    set.completedAt.slice(0, 10),
+    studioDayKey(set.completedAt) || '',
     set.linkedAppointmentLabel || '',
   ]
     .join(' ')

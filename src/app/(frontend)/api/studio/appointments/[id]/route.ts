@@ -3,6 +3,7 @@ import { applyAppointmentSetLink, toStudioAppointmentRecord } from '@/lib/appoin
 import { readAppointmentPatch } from '@/lib/studio-route'
 import { jsonError } from '@/lib/http'
 import { revalidateStudioPaths } from '@/lib/revalidate'
+import { parseStudioInstant } from '@/lib/studio-time'
 import type { Appointment } from '@/payload-types'
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,8 +40,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   if (body.scheduledFor !== undefined) {
-    const scheduled = new Date(String(body.scheduledFor))
-    if (Number.isNaN(scheduled.getTime())) return jsonError('Enter a valid date and time.')
+    const scheduled = parseStudioInstant(String(body.scheduledFor))
+    if (!scheduled) return jsonError('Enter a valid date and time.')
     data.scheduledFor = scheduled.toISOString()
   }
 

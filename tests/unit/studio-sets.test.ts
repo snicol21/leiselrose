@@ -117,7 +117,8 @@ describe('studio set editing helpers', () => {
   })
 
   it('defaults the log date to the local calendar day', () => {
-    expect(todayLocalDateInputValue(new Date(2026, 11, 25, 23, 15))).toBe('2026-12-25')
+    expect(todayLocalDateInputValue(new Date('2026-12-26T06:15:00.000Z'))).toBe('2026-12-25')
+    expect(todayLocalDateInputValue(new Date('2027-01-01T03:30:00.000Z'))).toBe('2026-12-31')
   })
 
   it('blocks receipt SMS when a client has no phone or has opted out', () => {
