@@ -138,6 +138,39 @@ async function assertPinned(
   )
 }
 
+async function assertSetChromePinned(page: import('@playwright/test').Page, label: string) {
+  await page.waitForFunction(() => {
+    const btn = document.querySelector('.back-to-top')
+    if (!(btn instanceof HTMLElement) || !btn.classList.contains('is-visible')) return false
+    if (btn.getAnimations().some((animation) => animation.playState === 'running')) return false
+    return getComputedStyle(btn).opacity === '1'
+  }, undefined, { timeout: 10_000 })
+  const report = await page.evaluate(() => {
+    const header = document.querySelector('.site-header')
+    const back = document.querySelector('.floating-back')
+    const top = document.querySelector('.back-to-top')
+    const headerBox = header instanceof HTMLElement ? header.getBoundingClientRect() : null
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
+    const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
+    return {
+      headerTop: headerBox ? headerBox.top : 999,
+      headerBottom: headerBox ? headerBox.bottom : -1,
+      backGap: backBox ? window.innerHeight - backBox.bottom : 999,
+      topGap: topBox ? window.innerHeight - topBox.bottom : 999,
+      backVisible: back instanceof HTMLElement && back.classList.contains('is-visible') && getComputedStyle(back).display !== 'none',
+    }
+  })
+  if (Math.abs(report.headerTop) > 1) fail(`${label} header top ${report.headerTop.toFixed(1)}px left the viewport top.`)
+  if (report.headerBottom <= 0) fail(`${label} header left the viewport.`)
+  if (!report.backVisible) fail(`${label} floating back stayed hidden.`)
+  if (report.backGap < 0 || report.backGap > 24) {
+    fail(`${label} floating back bottom gap ${report.backGap.toFixed(1)}px was outside 0 to 24px.`)
+  }
+  if (report.topGap < 0 || report.topGap > 24) {
+    fail(`${label} back-to-top bottom gap ${report.topGap.toFixed(1)}px was outside 0 to 24px.`)
+  }
+}
+
 async function openRoute(page: import('@playwright/test').Page, route: string) {
   await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'load' })
   await waitForPaintedPage(page)
@@ -245,6 +278,44 @@ async function main() {
     await publicPage.waitForURL('**/lookbook/*')
     await waitForPaintedPage(publicPage)
     await assertFloatingBackVisible(publicPage, 'public lookbook set')
+    let pinnedScroll = false
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      await publicPage.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+      await publicPage.waitForTimeout(450)
+      if ((await publicPage.evaluate(() => window.scrollY)) > 400) {
+        pinnedScroll = true
+        break
+      }
+    }
+    if (!pinnedScroll) fail('public lookbook set did not stay scrolled past the back-to-top threshold.')
+    await assertSetChromePinned(publicPage, 'public lookbook set bottom')
+    await publicPage.evaluate('window.scrollTo(0, Math.max(420, Math.round(document.documentElement.scrollHeight * 0.45)))')
+    await publicPage.waitForTimeout(200)
+    await assertSetChromePinned(publicPage, 'public lookbook set mid scroll')
+    await publicPage.evaluate(`(async () => {
+      const vv = window.visualViewport
+      const patch = (offsetTop, height) => {
+        if (vv) {
+          Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => offsetTop })
+          Object.defineProperty(vv, 'height', { configurable: true, get: () => height })
+        }
+      }
+      patch(0, 760)
+      vv?.dispatchEvent(new Event('resize'))
+      vv?.dispatchEvent(new Event('scroll'))
+      window.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      patch(36, 800)
+      vv?.dispatchEvent(new Event('scroll'))
+      vv?.dispatchEvent(new Event('resize'))
+      await new Promise((resolve) => setTimeout(resolve, 80))
+      patch(0, window.innerHeight)
+      vv?.dispatchEvent(new Event('resize'))
+      vv?.dispatchEvent(new Event('scroll'))
+      window.dispatchEvent(new Event('resize'))
+    })()`)
+    await publicPage.waitForTimeout(120)
+    await assertSetChromePinned(publicPage, 'public lookbook set after toolbar events')
     await openRoute(publicPage, '/login')
     await assertFloatingBackVisible(publicPage, 'public login')
     await assertPinned(publicPage, 'public login')

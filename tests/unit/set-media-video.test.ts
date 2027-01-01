@@ -188,6 +188,16 @@ describe('SetMedia video playback', () => {
     expect(html).toMatch(/fetchPriority="high"|fetchpriority="high"/)
     expect(html).toContain('decoding="sync"')
     expect(html).toContain('<video')
+    expect(html).toContain('card-photo')
+  })
+
+  it('overlays the lookbook LCP poster on the video box until the clip plays', () => {
+    const globals = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+    expect(globals).toContain('.set-media:has(video):has(img) {\n  aspect-ratio: 3 / 4;\n}')
+    expect(globals).toContain('.set-media:has(video):has(img) img,\n.set-media:has(video):has(img) video {\n  position: absolute;')
+    expect(globals).toContain('.set-media img.is-covered {\n  opacity: 0;')
+    expect(AUTO_PLAY_VIDEO).toContain("clipPlaying ? ' is-covered' : ''")
+    expect(AUTO_PLAY_VIDEO).toContain("video.addEventListener('playing', markPlaying)")
   })
 
   it('autoplays gallery and studio thumbs when playback is auto', () => {

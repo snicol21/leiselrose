@@ -1246,6 +1246,27 @@ a.btn .btn-icon,
 .set-media.is-ready video {
   opacity: 1;
 }
+.set-media:has(video):has(img) {
+  aspect-ratio: 3 / 4;
+}
+.set-media:has(video):has(img) img,
+.set-media:has(video):has(img) video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.set-media:has(video):has(img) img {
+  z-index: 2;
+}
+.set-media:has(video):has(img) video {
+  z-index: 1;
+}
+.set-media img.is-covered {
+  opacity: 0;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .set-media img,
   .set-media video {

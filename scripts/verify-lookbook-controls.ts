@@ -33,6 +33,90 @@ async function main() {
     await page.locator('#lookbook-search').waitFor({ timeout: 15_000 })
     await page.locator('.lookbook-grid .card, .empty-state').first().waitFor({ timeout: 15_000 })
 
+    const cards = (await page.evaluate(`(() => {
+      const nodes = [...document.querySelectorAll('.lookbook-grid .card')];
+      return nodes.map((card, index) => {
+        const media = [...card.querySelectorAll('.card-media img.card-photo, .card-media video.card-photo')];
+        const visible = media.filter((node) => {
+          const style = getComputedStyle(node);
+          const box = node.getBoundingClientRect();
+          return style.visibility !== 'hidden' && box.width > 1 && box.height > 1;
+        }).map((node) => {
+          const box = node.getBoundingClientRect();
+          return { tag: node.tagName.toLowerCase(), top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height };
+        });
+        const clusters = [];
+        for (const box of visible) {
+          const match = clusters.find((cluster) => Math.abs(cluster.top - box.top) <= 2 && Math.abs(cluster.height - box.height) <= 2);
+          if (match) match.count += 1;
+          else clusters.push({ top: box.top, height: box.height, count: 1 });
+        }
+        const poster = card.querySelector('img.card-photo');
+        const video = card.querySelector('video.card-photo');
+        const posterBox = poster instanceof HTMLElement ? poster.getBoundingClientRect() : null;
+        const videoBox = video instanceof HTMLElement ? video.getBoundingClientRect() : null;
+        const cardBox = card.getBoundingClientRect();
+        const mediaBox = card.querySelector('.set-media, .card-photo');
+        return {
+          index,
+          mediaCount: card.querySelectorAll('.set-media').length,
+          visibleBoxes: clusters.length,
+          cardTop: cardBox.top,
+          cardHeight: cardBox.height,
+          mediaHeight: mediaBox instanceof HTMLElement ? mediaBox.getBoundingClientRect().height : 0,
+          poster: posterBox ? { top: posterBox.top, height: posterBox.height, bottom: posterBox.bottom } : null,
+          video: videoBox ? { top: videoBox.top, height: videoBox.height, bottom: videoBox.bottom } : null,
+        };
+      });
+    })()`)) as Array<{
+      index: number
+      mediaCount: number
+      visibleBoxes: number
+      cardTop: number
+      cardHeight: number
+      mediaHeight: number
+      poster: { top: number; height: number; bottom: number } | null
+      video: { top: number; height: number; bottom: number } | null
+    }>
+
+    if (cards.length < 2) fail('Lookbook needs at least two cards to check cover layout.')
+    for (const card of cards) {
+      if (card.mediaCount !== 1) fail(`Lookbook card ${card.index} has ${card.mediaCount} media boxes.`)
+      if (card.visibleBoxes !== 1) fail(`Lookbook card ${card.index} shows ${card.visibleBoxes} visible media boxes.`)
+    }
+    const rows: Array<typeof cards> = []
+    for (const card of cards) {
+      const row = rows.find((entry) => {
+        const lead = entry[0]
+        return lead ? Math.abs(lead.cardTop - card.cardTop) <= 4 : false
+      })
+      if (row) row.push(card)
+      else rows.push([card])
+    }
+    for (const row of rows) {
+      const lead = row[0]
+      if (!lead) fail('Lookbook row was empty.')
+      for (const card of row) {
+        if (Math.abs(card.cardHeight - lead.cardHeight) > 2) {
+          fail(`Lookbook cards in one row differ in height: ${row.map((entry) => entry.cardHeight.toFixed(1)).join(', ')}.`)
+        }
+      }
+    }
+    const first = cards[0]
+    const second = cards[1]
+    if (!first || !second) fail('Lookbook needs at least two cards to check cover layout.')
+    if (Math.abs(first.mediaHeight - second.mediaHeight) > 2) {
+      fail(`First lookbook media height ${first.mediaHeight.toFixed(1)}px differs from the next card ${second.mediaHeight.toFixed(1)}px.`)
+    }
+    if (!first.poster || !first.video) {
+      fail('First lookbook card is missing the LCP poster image or the cover video.')
+    }
+    if (Math.abs(first.poster.top - first.video.top) > 2 || Math.abs(first.poster.height - first.video.height) > 2) {
+      fail(
+        `First lookbook poster box ${first.poster.top.toFixed(1)}/${first.poster.height.toFixed(1)} does not share the video box ${first.video.top.toFixed(1)}/${first.video.height.toFixed(1)}.`,
+      )
+    }
+
     const layout = (await page.evaluate(`(() => {
       const read = (selector) => {
         const node = document.querySelector(selector);
