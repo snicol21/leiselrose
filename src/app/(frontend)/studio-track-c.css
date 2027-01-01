@@ -163,6 +163,80 @@
 .appointment-group h2 {
   margin: 12px 0 0;
 }
+.appointment-day {
+  display: grid;
+  gap: 12px;
+}
+.appointment-day-label {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.appointment-card {
+  gap: 8px;
+}
+.appointment-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.35rem;
+}
+.appointment-relative {
+  color: var(--peach);
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.appointment-who {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.appointment-client {
+  font-weight: 650;
+}
+.appointment-style {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.appointment-card-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.appointment-card-actions:has(> :only-child) {
+  grid-template-columns: 1fr;
+}
+.appointment-card-actions .btn,
+.appointment-card-actions .appointment-set-link,
+.appointment-card-actions .appointment-set-link .btn {
+  width: 100%;
+  justify-content: center;
+}
+.appointment-past-toggle {
+  justify-self: start;
+  width: fit-content;
+}
+.appointment-edit-danger {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.appointment-edit-danger .btn {
+  width: 100%;
+  justify-content: center;
+}
 .activity-item:has(.activity-item-link) {
   grid-template-columns: 1fr;
 }

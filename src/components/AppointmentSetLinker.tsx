@@ -36,6 +36,9 @@ export function AppointmentSetLinker({
   linkedSet,
   sets,
   disabled = false,
+  surface = 'default',
+  triggerLabel,
+  triggerClassName = 'btn btn-ghost',
 }: {
   appointmentId: number
   clientId: number
@@ -43,6 +46,9 @@ export function AppointmentSetLinker({
   linkedSet: LinkedSetSummary | null
   sets: LinkableSetOption[]
   disabled?: boolean
+  surface?: 'default' | 'summary' | 'sheet' | 'trigger'
+  triggerLabel?: string
+  triggerClassName?: string
 }) {
   const router = useRouter()
   const { showToast } = useToast()
@@ -177,51 +183,69 @@ export function AppointmentSetLinker({
     )
   }
 
-  return (
-    <div className="appointment-set-link stack">
-      {linkedSet ? (
-        <div className="linked-set-row">
-          {linkedSet.photoUrl ? (
-            <SetMedia
-              media={{
-                url: linkedSet.photoUrl,
-                alt: linkedSet.photoAlt || linkedSet.title,
-                blurDataURL: linkedSet.photoBlurDataURL,
-                dominantColor: linkedSet.photoDominantColor,
-              }}
-              className="set-picker-thumb"
-              alt={linkedSet.photoAlt || linkedSet.title}
-              compactBadge
-              display="thumb"
-              loading="lazy"
-            />
-          ) : (
-            <span className="set-picker-thumb" aria-hidden="true" />
-          )}
-          <div>
-            <p className="meta">Linked set</p>
-            <p>
-              <strong>{linkedSet.title}</strong>
-            </p>
-            <p className="meta">{formatDate(linkedSet.completedAt)}</p>
-          </div>
-        </div>
+  const linkedSummary = linkedSet ? (
+    <div className="linked-set-row">
+      {linkedSet.photoUrl ? (
+        <SetMedia
+          media={{
+            url: linkedSet.photoUrl,
+            alt: linkedSet.photoAlt || linkedSet.title,
+            blurDataURL: linkedSet.photoBlurDataURL,
+            dominantColor: linkedSet.photoDominantColor,
+          }}
+          className="set-picker-thumb"
+          alt={linkedSet.photoAlt || linkedSet.title}
+          compactBadge
+          display="thumb"
+          loading="lazy"
+        />
       ) : (
-        <p className="meta">No nail set linked yet.</p>
+        <span className="set-picker-thumb" aria-hidden="true" />
       )}
-      {disabled ? null : (
+      <div>
+        <p className="meta">Linked set</p>
+        <p>
+          <strong>{linkedSet.title}</strong>
+        </p>
+        <p className="meta">{formatDate(linkedSet.completedAt)}</p>
+      </div>
+    </div>
+  ) : surface === 'summary' ? null : (
+    <p className="meta">No nail set linked yet.</p>
+  )
+
+  const openPicker = () => {
+    setUnlinkConfirm(false)
+    setPendingSet(null)
+    setOpen(true)
+  }
+
+  const pickerLabel = triggerLabel || (linkedSet ? 'Change set' : 'Link existing set')
+
+  if (surface === 'summary') return linkedSummary
+
+  return (
+    <div className={surface === 'trigger' ? 'appointment-set-link' : 'appointment-set-link stack'}>
+      {surface === 'default' ? linkedSummary : null}
+      {disabled ? null : surface === 'trigger' ? (
+        <button
+          className={triggerClassName}
+          type="button"
+          disabled={pending}
+          aria-label={`${pickerLabel} for ${clientName}`}
+          onClick={openPicker}
+        >
+          {pickerLabel}
+        </button>
+      ) : (
         <div className="chip-row">
           <button
             className="btn btn-ghost"
             type="button"
             disabled={pending}
-            onClick={() => {
-              setUnlinkConfirm(false)
-              setPendingSet(null)
-              setOpen(true)
-            }}
+            onClick={openPicker}
           >
-            {linkedSet ? 'Change set' : 'Link existing set'}
+            {pickerLabel}
           </button>
           {linkedSet && !unlinkConfirm ? (
             <button

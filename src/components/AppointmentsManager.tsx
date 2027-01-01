@@ -1,15 +1,16 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
+import { BottomSheet } from './BottomSheet'
 import { DisclosureChevron } from './DisclosureChevron'
 import { SearchField } from './SearchField'
 import { StudioDisclosure } from './StudioDisclosure'
 import { usePresence } from './usePresence'
 import { EmptyState } from './EmptyState'
 import { DelayedLoading } from './DelayedLoading'
-import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
+import { FetchErrorState, SkeletonScreen, StudioAppointmentCardSkeleton } from './Skeleton'
 import { TodayCircle } from './TodayCircle'
 import { isSameLocalDay } from '@/lib/rose-draw'
 import { useToast } from './ToastProvider'
@@ -24,6 +25,9 @@ import { reminderResultMessage } from '@/lib/sms-labels'
 import { studioClientPickerLabel } from '@/lib/studio-client-flags'
 import {
   appointmentMatchesQuery,
+  appointmentRelativeDayLabel,
+  formatAppointmentHeadline,
+  groupAppointmentsByLocalDay,
   groupAppointmentsByTime,
   toDatetimeLocalValue,
 } from '@/lib/studio-appointments-ui'
@@ -57,14 +61,18 @@ export function AppointmentsManager({
   const [saving, setSaving] = useState(false)
   const [query, setQuery] = useState('')
   const [scheduleOpen, setScheduleOpen] = useState(!appointments.length)
+  const [pastOpen, setPastOpen] = useState(false)
   const { mounted: scheduleMounted } = usePresence(scheduleOpen)
   const visibleAppointments = useMemo(
     () => appointments.filter((appointment) => appointmentMatchesQuery(appointment, query)),
     [appointments, query],
   )
   const grouped = useMemo(() => groupAppointmentsByTime(visibleAppointments), [visibleAppointments])
+  const upcomingDays = useMemo(() => groupAppointmentsByLocalDay(grouped.upcoming), [grouped.upcoming])
   const view = resolveListViewState({ loaded, error: loadError, count: appointments.length })
   const searchEmpty = Boolean(appointments.length && query.trim() && !visibleAppointments.length)
+  const pastVisible = pastOpen || Boolean(query.trim())
+  const { mounted: pastMounted } = usePresence(pastVisible && grouped.past.length > 0)
 
   async function onCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -179,8 +187,8 @@ export function AppointmentsManager({
       {view === 'loading' ? (
         <DelayedLoading active>
           <SkeletonScreen label="Loading appointments">
-            <AppointmentCardSkeleton />
-            <AppointmentCardSkeleton />
+            <StudioAppointmentCardSkeleton />
+            <StudioAppointmentCardSkeleton />
           </SkeletonScreen>
         </DelayedLoading>
       ) : null}
@@ -199,14 +207,19 @@ export function AppointmentsManager({
       {grouped.upcoming.length ? (
         <section className="appointment-group">
           <h2>Upcoming</h2>
-          {grouped.upcoming.map((appointment) => (
-            <AppointmentCard
-              key={appointment.id}
-              appointment={appointment}
-              sets={sets}
-              onMessage={setMessage}
-              onError={setError}
-            />
+          {upcomingDays.map((day) => (
+            <div className="appointment-day" key={day.key}>
+              <h3 className="appointment-day-label">{day.label}</h3>
+              {day.appointments.map((appointment) => (
+                <AppointmentCard
+                  key={appointment.id}
+                  appointment={appointment}
+                  sets={sets}
+                  onMessage={setMessage}
+                  onError={setError}
+                />
+              ))}
+            </div>
           ))}
         </section>
       ) : appointments.length && !searchEmpty ? (
@@ -214,20 +227,46 @@ export function AppointmentsManager({
       ) : null}
       {grouped.past.length ? (
         <section className="appointment-group">
-          <h2>Past</h2>
-          {grouped.past.map((appointment) => (
-            <AppointmentCard
-              key={appointment.id}
-              appointment={appointment}
-              sets={sets}
-              onMessage={setMessage}
-              onError={setError}
-            />
-          ))}
+          <button
+            className={`btn btn-ghost disclosure-toggle appointment-past-toggle${pastVisible ? ' is-open' : ''}`}
+            type="button"
+            aria-expanded={pastVisible}
+            aria-controls="studio-past-appointments"
+            onClick={() => setPastOpen((open) => !open)}
+          >
+            Past
+            <DisclosureChevron />
+          </button>
+          {pastMounted ? (
+            <StudioDisclosure open={pastVisible}>
+              <div id="studio-past-appointments" className="appointment-day">
+                {grouped.past.map((appointment) => (
+                  <AppointmentCard
+                    key={appointment.id}
+                    appointment={appointment}
+                    sets={sets}
+                    onMessage={setMessage}
+                    onError={setError}
+                  />
+                ))}
+              </div>
+            </StudioDisclosure>
+          ) : null}
         </section>
       ) : null}
     </div>
   )
+}
+
+function appointmentCardStatusLine(
+  appointment: StudioAppointmentRecord,
+  reminderLine: string | null,
+): string | null {
+  if (appointment.status === 'canceled') return 'Canceled'
+  if (appointment.status === 'completed') return 'Completed'
+  if (reminderLine) return reminderLine
+  if (isHistoricalAppointment(appointment)) return 'Past appointment'
+  return null
 }
 
 function AppointmentCard({
@@ -243,12 +282,15 @@ function AppointmentCard({
 }) {
   const router = useRouter()
   const { showToast } = useToast()
+  const editButtonRef = useRef<HTMLButtonElement>(null)
   const historical = isHistoricalAppointment(appointment)
   const canceled = appointment.status === 'canceled'
   const reminderLine = appointmentReminderStatusLine(appointment)
+  const statusLine = appointmentCardStatusLine(appointment, reminderLine)
   const canRemind = showManualReminderButton(appointment)
-  const [rescheduleOpen, setRescheduleOpen] = useState(false)
-  const { mounted: rescheduleMounted } = usePresence(rescheduleOpen && !canceled)
+  const canLinkSet = historical && !canceled && !appointment.nailSet
+  const canEdit = !canceled
+  const [editOpen, setEditOpen] = useState(false)
   const [cancelConfirm, setCancelConfirm] = useState(false)
   const [remindConfirm, setRemindConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -261,6 +303,24 @@ function AppointmentCard({
     studioAppointmentEditSnapshot(appointmentBaseline),
     studioAppointmentEditSnapshot(draft),
   )
+  const headline = formatAppointmentHeadline(appointment.scheduledFor)
+  const relativeDay = appointmentRelativeDayLabel(appointment.scheduledFor)
+  const plannedStyle = appointment.plannedStyle || 'Open style'
+
+  function closeEdit() {
+    setEditOpen(false)
+    setCancelConfirm(false)
+    window.requestAnimationFrame(() => {
+      editButtonRef.current?.focus({ preventScroll: true })
+    })
+  }
+
+  function openEdit() {
+    setRemindConfirm(false)
+    setCancelConfirm(false)
+    setDraft(appointmentEditDraftFromRecord(appointment))
+    setEditOpen(true)
+  }
 
   async function patchAppointment(body: Record<string, unknown>, success: string) {
     const response = await fetch(`/api/studio/appointments/${appointment.id}`, {
@@ -308,158 +368,35 @@ function AppointmentCard({
 
   return (
     <article className="panel stack appointment-card">
-      <h3>
-        {appointment.clientName} · {appointment.plannedStyle || 'Open style'}
+      <h3 className="appointment-when today-circle-wrap">
+        {relativeDay ? <span className="appointment-relative">{relativeDay}</span> : null}
+        <span>{headline}</span>
+        {isSameLocalDay(appointment.scheduledFor) ? <TodayCircle /> : null}
       </h3>
-      <p className="status-badge">
-        {appointment.status === 'completed'
-          ? 'Completed'
-          : canceled
-            ? 'Canceled'
-            : historical
-              ? 'Past appointment'
-              : 'Scheduled'}
-        {' · '}
-        <span className="today-circle-wrap">
-          {formatDateTime(appointment.scheduledFor)}
-          {isSameLocalDay(appointment.scheduledFor) ? <TodayCircle /> : null}
-        </span>
+      <p className="appointment-who">
+        <span className="appointment-client">{appointment.clientName}</span>
+        <span className="appointment-style">{plannedStyle}</span>
       </p>
-      {reminderLine ? <p className="status-badge">{reminderLine}</p> : null}
+      {statusLine ? <p className="status-badge">{statusLine}</p> : null}
       {appointment.notes ? <p className="meta">{appointment.notes}</p> : null}
       {canceled ? (
         <p className="meta">Canceled appointments stay unlinked from nail sets.</p>
-      ) : (
+      ) : appointment.nailSet ? (
         <AppointmentSetLinker
           appointmentId={appointment.id}
           clientId={appointment.clientId}
           clientName={appointment.clientName}
           linkedSet={appointment.nailSet}
           sets={sets}
+          surface="summary"
         />
-      )}
-      {canceled ? null : (
-        <div className="chip-row">
-          <button
-            className={`btn btn-ghost disclosure-toggle${rescheduleOpen ? ' is-open' : ''}`}
-            type="button"
-            disabled={saving || canceling}
-            aria-expanded={rescheduleOpen}
-            onClick={() => {
-              setCancelConfirm(false)
-              setRemindConfirm(false)
-              setRescheduleOpen((open) => {
-                const next = !open
-                if (next) setDraft(appointmentEditDraftFromRecord(appointment))
-                return next
-              })
-            }}
-          >
-            {rescheduleOpen ? 'Hide reschedule' : 'Reschedule'}
-            <DisclosureChevron />
-          </button>
-          <button
-            className="btn btn-ghost"
-            type="button"
-            disabled={saving || canceling}
-            onClick={() => {
-              setRescheduleOpen(false)
-              setRemindConfirm(false)
-              setCancelConfirm(true)
-            }}
-          >
-            Cancel appointment
-          </button>
-        </div>
-      )}
-      {rescheduleMounted ? (
-      <StudioDisclosure open={rescheduleOpen && !canceled}>
-        <form
-          className="stack"
-          onSubmit={async (event) => {
-            event.preventDefault()
-            if (saveChangesDisabled(dirty, saving)) return
-            setSaving(true)
-            const ok = await patchAppointment(
-              {
-                scheduledFor: draft.scheduledFor,
-                plannedStyle: draft.plannedStyle,
-                notes: draft.notes,
-              },
-              'Appointment updated.',
-            )
-            setSaving(false)
-            if (ok) setRescheduleOpen(false)
-          }}
-        >
-          <div className="field date-field">
-            <label htmlFor={`reschedule-${appointment.id}`}>Date and time</label>
-            <input
-              id={`reschedule-${appointment.id}`}
-              className="native-date-input"
-              name="scheduledFor"
-              type="datetime-local"
-              required
-              value={draft.scheduledFor}
-              onChange={(event) => setDraft((current) => ({ ...current, scheduledFor: event.target.value }))}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={`style-${appointment.id}`}>Planned style</label>
-            <input
-              id={`style-${appointment.id}`}
-              name="plannedStyle"
-              value={draft.plannedStyle}
-              onChange={(event) => setDraft((current) => ({ ...current, plannedStyle: event.target.value }))}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor={`notes-${appointment.id}`}>Notes</label>
-            <textarea
-              id={`notes-${appointment.id}`}
-              name="notes"
-              rows={3}
-              value={draft.notes}
-              onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))}
-            />
-          </div>
-          <button className="btn btn-primary" type="submit" disabled={saveChangesDisabled(dirty, saving)}>
-            {saving ? 'Saving...' : 'Save changes'}
-          </button>
-        </form>
-      </StudioDisclosure>
-      ) : null}
-      {cancelConfirm && !canceled ? (
-        <div className="inline-confirm">
-          <p>
-            Cancel {appointment.clientName}&apos;s appointment on {formatDateTime(appointment.scheduledFor)}?
-          </p>
-          <div className="chip-row">
-            <button
-              className="btn btn-danger"
-              type="button"
-              disabled={canceling}
-              onClick={async () => {
-                setCanceling(true)
-                const ok = await patchAppointment({ status: 'canceled' }, 'Appointment canceled.')
-                setCanceling(false)
-                if (ok) setCancelConfirm(false)
-              }}
-            >
-              {canceling ? 'Saving...' : 'Cancel appointment'}
-            </button>
-            <button className="btn btn-ghost" type="button" disabled={canceling} onClick={() => setCancelConfirm(false)}>
-              Keep appointment
-            </button>
-          </div>
-        </div>
       ) : null}
       {cardMessage ? (
         <p className="notice" role="status" aria-live="polite">
           {cardMessage}
         </p>
       ) : null}
-      {!canRemind ? null : remindConfirm ? (
+      {remindConfirm && canRemind ? (
         <div className="inline-confirm">
           <p>
             Send a reminder text to {appointment.clientName} for {formatDateTime(appointment.scheduledFor)}?
@@ -473,20 +410,154 @@ function AppointmentCard({
             </button>
           </div>
         </div>
-      ) : (
-        <button
-          className="btn btn-ghost"
-          type="button"
-          disabled={sending}
-          onClick={() => {
-            setRescheduleOpen(false)
-            setCancelConfirm(false)
-            setRemindConfirm(true)
-          }}
+      ) : canRemind || canLinkSet || canEdit ? (
+        <div className="appointment-card-actions">
+          {canRemind ? (
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={sending}
+              onClick={() => {
+                setEditOpen(false)
+                setRemindConfirm(true)
+              }}
+            >
+              {sending ? 'Sending...' : 'Send reminder'}
+            </button>
+          ) : canLinkSet ? (
+            <AppointmentSetLinker
+              appointmentId={appointment.id}
+              clientId={appointment.clientId}
+              clientName={appointment.clientName}
+              linkedSet={appointment.nailSet}
+              sets={sets}
+              surface="trigger"
+              triggerLabel="Link set"
+              triggerClassName="btn btn-primary"
+            />
+          ) : null}
+          {canEdit ? (
+            <button
+              ref={editButtonRef}
+              className="btn btn-ghost"
+              type="button"
+              aria-label={`Edit ${appointment.clientName} appointment`}
+              onClick={openEdit}
+            >
+              Edit
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {canEdit ? (
+        <BottomSheet
+          open={editOpen}
+          onClose={closeEdit}
+          kicker="Appointment"
+          title="Edit appointment"
+          subtitle={`${appointment.clientName} · ${plannedStyle}`}
+          closeLabel="Close edit appointment"
         >
-          {sending ? 'Sending...' : 'Send reminder'}
-        </button>
-      )}
+          <form
+            id={`appointment-edit-${appointment.id}`}
+            className="stack"
+            onSubmit={async (event) => {
+              event.preventDefault()
+              if (saveChangesDisabled(dirty, saving)) return
+              setSaving(true)
+              const ok = await patchAppointment(
+                {
+                  scheduledFor: draft.scheduledFor,
+                  plannedStyle: draft.plannedStyle,
+                  notes: draft.notes,
+                },
+                'Appointment updated.',
+              )
+              setSaving(false)
+              if (ok) closeEdit()
+            }}
+          >
+            <div className="field date-field">
+              <label htmlFor={`reschedule-${appointment.id}`}>Date and time</label>
+              <input
+                id={`reschedule-${appointment.id}`}
+                className="native-date-input"
+                name="scheduledFor"
+                type="datetime-local"
+                required
+                value={draft.scheduledFor}
+                onChange={(event) => setDraft((current) => ({ ...current, scheduledFor: event.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`style-${appointment.id}`}>Planned style</label>
+              <input
+                id={`style-${appointment.id}`}
+                name="plannedStyle"
+                value={draft.plannedStyle}
+                onChange={(event) => setDraft((current) => ({ ...current, plannedStyle: event.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`notes-${appointment.id}`}>Notes</label>
+              <textarea
+                id={`notes-${appointment.id}`}
+                name="notes"
+                rows={3}
+                value={draft.notes}
+                onChange={(event) => setDraft((current) => ({ ...current, notes: event.target.value }))}
+              />
+            </div>
+            <button className="btn btn-primary" type="submit" disabled={saveChangesDisabled(dirty, saving)}>
+              {saving ? 'Saving...' : 'Save changes'}
+            </button>
+          </form>
+          <AppointmentSetLinker
+            appointmentId={appointment.id}
+            clientId={appointment.clientId}
+            clientName={appointment.clientName}
+            linkedSet={appointment.nailSet}
+            sets={sets}
+            surface="sheet"
+          />
+          <div className="appointment-edit-danger">
+            {cancelConfirm ? (
+              <div className="inline-confirm">
+                <p>
+                  Cancel {appointment.clientName}&apos;s appointment on {formatDateTime(appointment.scheduledFor)}?
+                </p>
+                <div className="chip-row">
+                  <button
+                    className="btn btn-danger"
+                    type="button"
+                    disabled={canceling}
+                    onClick={async () => {
+                      setCanceling(true)
+                      const ok = await patchAppointment({ status: 'canceled' }, 'Appointment canceled.')
+                      setCanceling(false)
+                      if (ok) closeEdit()
+                    }}
+                  >
+                    {canceling ? 'Saving...' : 'Cancel appointment'}
+                  </button>
+                  <button className="btn btn-ghost" type="button" disabled={canceling} onClick={() => setCancelConfirm(false)}>
+                    Keep appointment
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                className="btn btn-ghost"
+                type="button"
+                disabled={saving || canceling}
+                onClick={() => setCancelConfirm(true)}
+              >
+                Cancel appointment
+              </button>
+            )}
+          </div>
+        </BottomSheet>
+      ) : null}
     </article>
   )
 }
