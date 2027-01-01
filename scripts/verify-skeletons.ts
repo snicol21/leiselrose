@@ -124,6 +124,57 @@ async function checkRoute(
   return skeleton.marks.card ?? null
 }
 
+async function checkEarningsAfterLoad(page: import('@playwright/test').Page) {
+  await page.goto(`${BASE}/studio/earnings`, { waitUntil: 'domcontentloaded' })
+  await page.locator('.page-enter h1').waitFor({ timeout: STEP_MS })
+  await page.waitForFunction(() => {
+    const sheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    if (sheets.some((link) => link instanceof HTMLLinkElement && link.media === 'print')) return false
+    if (document.querySelector('.route-pending-skeleton, .site-main.is-route-pending, .loading-hold')) return false
+    return Boolean(document.querySelector('.page-enter .stat'))
+  }, { timeout: STEP_MS })
+  const report = await page.evaluate(`(() => {
+    const leftovers = [...document.querySelectorAll('.skeleton-block, .skeleton-screen, .skeleton-stat, .route-pending-skeleton, .loading-hold, .site-main .skeleton-copy')]
+      .filter((node) => {
+        const style = getComputedStyle(node);
+        return style.display !== 'none' && style.visibility !== 'hidden';
+      })
+      .map((node) => String(node.className));
+    const stats = [...document.querySelectorAll('.page-enter .stat')].map((node) => {
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right };
+    });
+    const crossings = [];
+    if (stats.length === 4) {
+      for (const node of document.querySelectorAll('body *')) {
+        if (stats.some((_, index) => {
+          const card = document.querySelectorAll('.page-enter .stat')[index];
+          return card === node || card.contains(node) || node.contains(card);
+        })) continue;
+        const rect = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+        if (style.position === 'fixed' || style.position === 'sticky') continue;
+        if (rect.width < 2 || rect.height < 2) continue;
+        for (const card of stats) {
+          const overlapX = rect.left < card.right - 1 && rect.right > card.left + 1;
+          const overlapY = rect.top < card.bottom - 1 && rect.bottom > card.top + 1;
+          if (!overlapX || !overlapY) continue;
+          const crossesH = (rect.top > card.top + 1 && rect.top < card.bottom - 1) || (rect.bottom > card.top + 1 && rect.bottom < card.bottom - 1);
+          const crossesV = (rect.left > card.left + 1 && rect.left < card.right - 1) || (rect.right > card.left + 1 && rect.right < card.right - 1);
+          if (crossesH || crossesV) {
+            crossings.push(String(node.className) || node.tagName);
+          }
+        }
+      }
+    }
+    return { leftovers, statCount: stats.length, crossings };
+  })()`) as { leftovers: string[]; statCount: number; crossings: string[] }
+  if (report.statCount !== 4) fail(`/studio/earnings loaded ${report.statCount} stat cards, expected 4.`)
+  if (report.leftovers.length) fail(`/studio/earnings still showed skeleton nodes after load: ${report.leftovers[0]}`)
+  if (report.crossings.length) fail(`/studio/earnings had a box edge crossing a stat card: ${report.crossings[0]}`)
+}
+
 async function smsLogState(page: import('@playwright/test').Page) {
   return page.evaluate(() => {
     const card = document.querySelector('.page-enter .sms-card')
@@ -274,6 +325,7 @@ async function main() {
       }
       await checkRoute(staffPage, route, route === '/studio/sms/test' ? '/studio/sms' : start)
     }
+    await checkEarningsAfterLoad(staffPage)
     await closeContext(staffContext)
   } finally {
     await browser.close()

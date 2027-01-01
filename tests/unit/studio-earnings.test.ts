@@ -15,6 +15,7 @@ const CSS = read('src/components/StudioEarnings.module.css')
 const NAV = read('src/components/StudioNav.tsx')
 const QUERY = read('src/lib/studio-earnings-query.ts')
 const ROUTE = read('src/app/(frontend)/api/studio/earnings/route.ts')
+const SKELETON = read('src/components/RouteSkeletons.tsx')
 
 describe('studio earnings', () => {
   it('links the home money tiles and By month header to the earnings page', () => {
@@ -55,5 +56,22 @@ describe('studio earnings', () => {
     expect(QUERY).toContain('depth: 0')
     expect(ROUTE).toContain('requireStaffRequest')
     expect(ROUTE).toContain('studioPrivateJson')
+  })
+
+  it('mirrors the loaded earnings layout in the route skeleton', () => {
+    const start = SKELETON.indexOf('function EarningsMonthSkeleton')
+    const next = SKELETON.indexOf('export function StudioSmsTestPageSkeleton')
+    const block = SKELETON.slice(start, next)
+    expect(EARNINGS).toContain('panel stat')
+    expect(SKELETON).toContain('All-time received')
+    expect(SKELETON).toContain('This month received')
+    expect(SKELETON).toContain('All-time charged')
+    expect(SKELETON).toContain('All-time tips')
+    expect(block).toContain('earningsStyles.tileGrid')
+    expect(block).toContain('earningsStyles.months')
+    expect(block).toContain('EarningsMonthSkeleton')
+    expect(block).not.toContain('skeleton-btn-block')
+    expect(block).not.toContain('StudioSetListSkeleton')
+    expect(block).not.toContain('StatGridSkeleton')
   })
 })
