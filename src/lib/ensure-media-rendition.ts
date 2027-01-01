@@ -1,6 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { findMediaByFilename } from './ensure-media-placeholder'
 import { isVideoMedia, type MediaLike } from './media'
+import { mediaFileExists } from './media-file-exists'
 import { MEDIA_PLACEHOLDER_CONTEXT_KEY } from './media-placeholder'
 import { readMediaBytes } from './read-media-bytes'
 import {
@@ -19,6 +20,8 @@ export type EnsureMediaRenditionResult = {
   keptOriginal: boolean
 }
 
+const RENDITION_STORE_ATTEMPTS = 3
+
 function skipContext() {
   return {
     [MEDIA_PLACEHOLDER_CONTEXT_KEY]: true,
@@ -26,12 +29,32 @@ function skipContext() {
   }
 }
 
+function recordedRenditionFilename(media: Media): string | null {
+  if (media.renditionFilename) return media.renditionFilename
+  const url = media.renditionUrl
+  if (!url) return null
+  return url.split('?')[0]?.split('#')[0]?.split('/').pop() || null
+}
+
 export function mediaNeedsRenditionWork(media: Media): boolean {
   if (!isVideoMedia(media as MediaLike)) return false
   if (isRenditionFilename(media.filename) || isRenditionFilename(media.url)) return false
-  if (media.renditionUrl || media.renditionFilename) return false
   if (media.renditionSkipped) return false
+  if (media.renditionUrl || media.renditionFilename) return false
   return true
+}
+
+export async function mediaRenditionFileMissing(media: Media): Promise<boolean> {
+  if (!isVideoMedia(media as MediaLike)) return false
+  if (isRenditionFilename(media.filename) || isRenditionFilename(media.url)) return false
+  if (media.renditionSkipped) return false
+  const filename = recordedRenditionFilename(media)
+  if (!filename) return false
+  return !(await mediaFileExists(filename))
+}
+
+export async function mediaNeedsRenditionRepair(media: Media): Promise<boolean> {
+  return mediaNeedsRenditionWork(media) || (await mediaRenditionFileMissing(media))
 }
 
 async function attachRendition(
@@ -57,17 +80,81 @@ async function attachRendition(
   })) as Media
 }
 
-async function markRenditionSkipped(payload: Payload, video: Media, req?: PayloadRequest): Promise<Media> {
+async function updateRenditionFields(
+  payload: Payload,
+  video: Media,
+  data: Record<string, unknown>,
+  req?: PayloadRequest,
+): Promise<Media> {
   return (await payload.update({
     collection: 'media',
     id: video.id,
     overrideAccess: true,
     req,
     context: skipContext(),
-    data: {
-      renditionSkipped: true,
-    },
+    data,
   })) as Media
+}
+
+async function clearMissingRendition(payload: Payload, video: Media, req?: PayloadRequest): Promise<Media> {
+  return updateRenditionFields(
+    payload,
+    video,
+    {
+      renditionUrl: null,
+      renditionFilename: null,
+      renditionFilesize: null,
+      renditionWidth: null,
+      renditionHeight: null,
+      renditionSkipped: false,
+    },
+    req,
+  )
+}
+
+async function markRenditionSkipped(payload: Payload, video: Media, req?: PayloadRequest): Promise<Media> {
+  return updateRenditionFields(payload, video, { renditionSkipped: true }, req)
+}
+
+async function storeRenditionFile(
+  payload: Payload,
+  input: Media,
+  filename: string,
+  file: { data: Buffer; mimetype: string; name: string; size: number },
+  existing: Media | null,
+  req?: PayloadRequest,
+): Promise<Media | null> {
+  for (let attempt = 1; attempt <= RENDITION_STORE_ATTEMPTS; attempt += 1) {
+    try {
+      const stored = existing
+        ? ((await payload.update({
+            collection: 'media',
+            id: existing.id,
+            overrideAccess: true,
+            req,
+            context: skipContext(),
+            data: { alt: existing.alt || input.alt || 'Finished nail set by Leisel Rose' },
+            file,
+          })) as Media)
+        : ((await payload.create({
+            collection: 'media',
+            overrideAccess: true,
+            req,
+            context: skipContext(),
+            data: { alt: input.alt || 'Finished nail set by Leisel Rose' },
+            file,
+          })) as Media)
+      const storedName = stored.filename || filename
+      if (await mediaFileExists(storedName)) return stored
+      payload.logger.warn(`Rendition file ${storedName} was not in storage after attempt ${attempt}`)
+    } catch (error) {
+      payload.logger.warn({
+        err: error,
+        msg: `Could not store rendition ${filename} on attempt ${attempt}`,
+      })
+    }
+  }
+  return null
 }
 
 export async function ensureMediaRendition(
@@ -77,28 +164,34 @@ export async function ensureMediaRendition(
 ): Promise<EnsureMediaRenditionResult> {
   const req = options?.req
   const force = Boolean(options?.force)
-  if (!force && !mediaNeedsRenditionWork(input)) {
+  const missingFile = await mediaRenditionFileMissing(input)
+  if (!force && !missingFile && !mediaNeedsRenditionWork(input)) {
     return { media: input, skipped: true, generated: false, keptOriginal: Boolean(input.renditionSkipped) }
   }
-  if (force && (!isVideoMedia(input as MediaLike) || isRenditionFilename(input.filename) || isRenditionFilename(input.url))) {
+  if (
+    (force || missingFile) &&
+    (!isVideoMedia(input as MediaLike) || isRenditionFilename(input.filename) || isRenditionFilename(input.url))
+  ) {
     return { media: input, skipped: true, generated: false, keptOriginal: false }
   }
 
   const filename = renditionFilenameForVideo(input.filename, input.id)
   const existing = await findMediaByFilename(payload, filename, req)
-  if (existing && !force) {
+  if (existing && !force && !missingFile && (await mediaFileExists(existing.filename || filename))) {
     const attached = await attachRendition(payload, input, existing, req)
     return { media: attached, skipped: false, generated: false, keptOriginal: false }
   }
 
   const bytes = await readMediaBytes(input)
   if (!bytes) {
-    return { media: input, skipped: false, generated: false, keptOriginal: false }
+    const media = missingFile ? await clearMissingRendition(payload, input, req) : input
+    return { media, skipped: false, generated: false, keptOriginal: false }
   }
 
   const rendition = await transcodeVideoRendition(bytes, input.filename || 'clip.mp4')
   if (!rendition) {
-    return { media: input, skipped: false, generated: false, keptOriginal: false }
+    const media = missingFile ? await clearMissingRendition(payload, input, req) : input
+    return { media, skipped: false, generated: false, keptOriginal: false }
   }
 
   const originalBytes = input.filesize || bytes.byteLength
@@ -107,30 +200,23 @@ export async function ensureMediaRendition(
     return { media: skipped, skipped: false, generated: false, keptOriginal: true }
   }
 
-  const file = {
-    data: rendition.buffer,
-    mimetype: 'video/mp4',
-    name: filename,
-    size: rendition.filesize,
+  const stored = await storeRenditionFile(
+    payload,
+    input,
+    filename,
+    {
+      data: rendition.buffer,
+      mimetype: 'video/mp4',
+      name: filename,
+      size: rendition.filesize,
+    },
+    existing,
+    req,
+  )
+  if (!stored) {
+    const media = await clearMissingRendition(payload, input, req)
+    return { media, skipped: false, generated: false, keptOriginal: false }
   }
-  const stored = existing
-    ? ((await payload.update({
-        collection: 'media',
-        id: existing.id,
-        overrideAccess: true,
-        req,
-        context: skipContext(),
-        data: { alt: existing.alt || input.alt || 'Finished nail set by Leisel Rose' },
-        file,
-      })) as Media)
-    : ((await payload.create({
-        collection: 'media',
-        overrideAccess: true,
-        req,
-        context: skipContext(),
-        data: { alt: input.alt || 'Finished nail set by Leisel Rose' },
-        file,
-      })) as Media)
 
   const attached = await attachRendition(payload, input, stored, req)
   return { media: attached, skipped: false, generated: true, keptOriginal: false }

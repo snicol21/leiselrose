@@ -20,6 +20,7 @@ describe('video rendition helpers', () => {
     expect(renditionFilenameForVideo('IMG_0515.mov', 516)).toBe('IMG_0515-rendition.mp4')
     expect(isRenditionFilename('IMG_0515-rendition.mp4')).toBe(true)
     expect(isRenditionFilename('/api/media/file/IMG_0515-rendition.mp4')).toBe(true)
+    expect(isRenditionFilename('IMG_0729-rendition-1.mp4')).toBe(true)
     expect(isRenditionFilename('IMG_0515.mov')).toBe(false)
   })
 
@@ -53,6 +54,7 @@ describe('video rendition helpers', () => {
     } as Media
     expect(mediaNeedsRenditionWork(clip)).toBe(true)
     expect(mediaNeedsRenditionWork({ ...clip, renditionUrl: '/api/media/file/clip-rendition.mp4' })).toBe(false)
+    expect(mediaNeedsRenditionWork({ ...clip, renditionFilename: 'clip-rendition.mp4' })).toBe(false)
     expect(mediaNeedsRenditionWork({ ...clip, renditionSkipped: true })).toBe(false)
     expect(mediaNeedsRenditionWork({ ...clip, filename: 'clip-rendition.mp4', mimeType: 'video/mp4' })).toBe(false)
     expect(mediaNeedsRenditionWork({ ...clip, mimeType: 'image/jpeg', filename: 'set.jpg' })).toBe(false)

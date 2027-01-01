@@ -37,6 +37,6 @@ describe('media derivative self-heal', () => {
     expect(counts.remaining).toBe(3)
     expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Media self-heal fixed 3 items'))
     expect(backfillMediaPlaceholders).toHaveBeenCalledWith({ logger }, { limit: 8 })
-    expect(backfillMediaRenditions).toHaveBeenCalledWith({ logger }, { limit: 1 })
+    expect(backfillMediaRenditions).toHaveBeenCalledWith({ logger }, { limit: 4 })
   })
 })

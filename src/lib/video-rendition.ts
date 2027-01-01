@@ -30,7 +30,7 @@ export function isRenditionFilename(filename?: string | null): boolean {
     ?.split('#')[0]
     ?.split('/')
     .pop()
-  return Boolean(value && /-rendition\.mp4$/i.test(value))
+  return Boolean(value && /-rendition(?:-\d+)?\.mp4$/i.test(value))
 }
 
 export function videoRenditionUrl(media?: VideoRenditionLike | null): string | null {
