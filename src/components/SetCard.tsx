@@ -9,7 +9,7 @@ import { SetMedia } from './SetMedia'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { nailTechniqueLabel } from '@/lib/constants'
 import type { PublicLookbookSet } from '@/lib/privacy'
-import { shareImageUrl } from '@/lib/media'
+import { isVideoMedia, shareImageUrl } from '@/lib/media'
 
 export function SetCard({
   set,
@@ -32,6 +32,9 @@ export function SetCard({
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const photo = set.photos[0]
+  const photoLabel = photo && isVideoMedia(photo) ? `View ${set.title}, Video` : `View ${set.title}`
+  const photosLabel =
+    photo && isVideoMedia(photo) ? `View photos for ${set.title}, Video` : `View photos for ${set.title}`
   const [active, setActive] = useState<number | null>(null)
   const details = (
     <>
@@ -58,7 +61,7 @@ export function SetCard({
       <div className="card-media">
         {photo ? (
           href ? (
-            <Link className="photo-open" href={href} aria-label={`View ${set.title}`}>
+            <Link className="photo-open" href={href} aria-label={photoLabel}>
               {photoMedia}
             </Link>
           ) : (
@@ -66,7 +69,7 @@ export function SetCard({
               className="photo-open"
               type="button"
               onClick={() => setActive(0)}
-              aria-label={`View photos for ${set.title}`}
+              aria-label={photosLabel}
             >
               {photoMedia}
             </button>

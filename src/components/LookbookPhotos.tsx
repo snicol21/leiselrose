@@ -53,7 +53,11 @@ export function LookbookPhotos({
             className={layout === 'thumbs' ? 'photo-open history-thumb-open' : 'photo-open'}
             type="button"
             onClick={() => setActive(index)}
-            aria-label={`View photo ${index + 1}`}
+            aria-label={
+              layout !== 'thumbs' && isVideoMedia(photo)
+                ? `View photo ${index + 1}, Video`
+                : `View photo ${index + 1}`
+            }
           >
             <SetMedia
               media={photo}
