@@ -1,5 +1,5 @@
 import { isPeachPixel, isWordmarkPixelVisible } from '@/lib/logo-calligraphy'
-import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from '@/components/logoWritePaths'
+import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from '@/lib/logoWritePaths'
 
 export type LetterKey = 'L' | 'eisel' | 'dot' | 'R' | 'ose'
 type LogoLayerKey = LetterKey | 'vine'

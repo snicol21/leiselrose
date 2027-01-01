@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 import type { User } from '@/payload-types'
 import { isStaff } from './access'
 import { getFullName } from './names'
@@ -9,7 +9,6 @@ import {
   canLinkStudioClient,
   canViewStudioClientHistory,
   filterStudioClientUsers,
-  studioClientsWhereIncluding,
 } from './studio-client-flags'
 
 export type { StudioClientOption }
@@ -17,8 +16,26 @@ export {
   filterStudioClientUsers,
   isAlsoClient,
   parseAdminAlsoClientUpdate,
-  studioClientsWhere,
 } from './studio-client-flags'
+
+export function studioClientsWhere(): Where {
+  return {
+    or: [
+      { role: { equals: 'client' } },
+      {
+        and: [{ role: { in: ['admin', 'co_admin'] } }, { alsoClient: { equals: true } }],
+      },
+    ],
+  }
+}
+
+export function studioClientsWhereIncluding(ids: Array<number | null | undefined> = []): Where {
+  const includeIds = [...new Set(ids.filter((id): id is number => typeof id === 'number' && Number.isFinite(id)))]
+  if (!includeIds.length) return studioClientsWhere()
+  return {
+    or: [studioClientsWhere(), { id: { in: includeIds } }],
+  }
+}
 
 export function toStudioClientSummary(client: User) {
   return {

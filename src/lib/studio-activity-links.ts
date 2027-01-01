@@ -1,4 +1,4 @@
-import type { StudioActivityItem, StudioActivityKind } from './studio-activity'
+import type { StudioActivityItem, StudioActivityKind } from './studio-activity-types'
 import { studioSmsLogHref, type StudioSmsKind } from './studio-sms-log'
 
 export type StudioActivityLinkItem = Pick<StudioActivityItem, 'id' | 'kind'> &

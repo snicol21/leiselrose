@@ -8,9 +8,8 @@ import {
   parseAdminAlsoClientUpdate,
   parseAlsoClientFlag,
   studioClientPickerLabel,
-  studioClientsWhere,
-  studioClientsWhereIncluding,
 } from '../../src/lib/studio-client-flags'
+import { studioClientsWhere, studioClientsWhereIncluding } from '../../src/lib/studio-clients'
 
 describe('alsoClient studio client helpers', () => {
   it('treats null and undefined alsoClient as false', () => {

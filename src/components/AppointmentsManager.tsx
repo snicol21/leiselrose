@@ -17,7 +17,7 @@ import { isSameLocalDay } from '@/lib/rose-draw'
 import { useToast } from './ToastProvider'
 import { formatDateTime } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
-import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
+import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-set-options'
 import {
   appointmentReminderStatusLine,
   showManualReminderButton,

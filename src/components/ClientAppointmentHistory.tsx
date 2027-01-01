@@ -6,7 +6,7 @@ import { DelayedLoading } from './DelayedLoading'
 import { AppointmentCardSkeleton, FetchErrorState, SkeletonScreen } from './Skeleton'
 import { formatDateTime } from '@/lib/analytics'
 import { resolveListViewState } from '@/lib/list-view-state'
-import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-sets'
+import { isHistoricalAppointment, type LinkableSetOption, type StudioAppointmentRecord } from '@/lib/appointment-set-options'
 
 export function ClientAppointmentHistory({
   appointments,

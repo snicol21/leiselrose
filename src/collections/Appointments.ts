@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { isStaff, staffOnlyAccess } from '../lib/access'
+import { isStaff } from '../lib/access'
+import { staffOnlyAccess } from '../lib/staff-access'
 
 export const Appointments: CollectionConfig = {
   slug: 'appointments',
