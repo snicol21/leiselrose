@@ -75,7 +75,7 @@ async function collectReports(page: import('@playwright/test').Page) {
       const xHeight = ctx.measureText('x').actualBoundingBoxAscent;
       const marker = document.createElement('span');
       marker.style.cssText = 'display:inline-block;width:0;height:0;overflow:hidden;vertical-align:baseline';
-      nameNode.appendChild(marker);
+      nameNode.insertBefore(marker, nameNode.firstChild);
       const baseline = marker.getBoundingClientRect().top;
       marker.remove();
       const svg = rose.querySelector('svg') || rose;

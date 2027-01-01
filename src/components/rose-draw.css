@@ -791,11 +791,12 @@ html[data-app-launch-skip] .site-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 0.36em;
-  height: 0.6em;
+  width: 0.38em;
+  height: 0.64em;
   margin: 0;
   flex: none;
   align-self: center;
+  translate: 0 -0.23em;
 }
 
 .client-bud-bloom svg {
