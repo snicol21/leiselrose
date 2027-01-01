@@ -43,6 +43,8 @@ export function HeartButton({
   const [pop, setPop] = useState(false)
   const [bloomId, setBloomId] = useState(0)
   const countLabel = showZeroCount ? String(heartCount) : publicHeartCountLabel(heartCount)
+  const actionLabel = liked ? `Remove heart from ${title}` : `Heart ${title}`
+  const accessibleName = countLabel ? `${actionLabel}, ${countLabel}` : actionLabel
 
   function stopCardNavigation(event: MouseEvent<HTMLButtonElement> | PointerEvent<HTMLButtonElement>) {
     event.preventDefault()
@@ -94,7 +96,7 @@ export function HeartButton({
       className={`heart-toggle${liked ? ' is-hearted' : ''}${pop ? ' is-pop' : ''}${countLabel ? ' has-count' : ''}${className ? ` ${className}` : ''}`}
       type="button"
       aria-pressed={liked}
-      aria-label={liked ? `Remove heart from ${title}` : `Heart ${title}`}
+      aria-label={accessibleName}
       disabled={busy}
       onClick={(event) => void toggle(event)}
       onPointerDown={stopCardNavigation}
