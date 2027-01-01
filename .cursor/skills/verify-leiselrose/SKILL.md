@@ -16,7 +16,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 - Strict lint from PR #203: `pnpm lint` fails on warnings, source comments, explicit `any`, and non-null assertions. Put behavior in names, types, tests, or lint rules.
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
 - Verify against a production build (`next build` then `next start`), never the dev server. Dev compiles on demand and hides production navigation timing.
-- Every check in `pnpm verify` must be targeted and finish in under 2 minutes, except the whole-site nav crawl, which must finish in under 3 minutes.
+- Every check in `pnpm verify` must be targeted and finish in under 2 minutes, except the whole-site nav crawl, which must finish in under 3 minutes. CI verify steps use `timeout-minutes: 4` so a hang fails fast.
 - Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, builds and starts production when needed, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, back-to-top pinning, the targeted nav scroll check, skeleton layout, legal routes, and policy active state. Run `pnpm verify:pwa` separately when a PR touches the shared shell or PWA layout. The whole-site crawl is `pnpm verify:nav-crawl` and stays on demand.
 - Do not edit `src/app/(frontend)/globals.css` in a verification-only change. PR #103 owns the iOS PWA CSS clip fix on that file.
 

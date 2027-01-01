@@ -2,8 +2,14 @@ import 'dotenv/config'
 import { applyVerifyEnv, fail, launchWebkit, waitForAppReady } from './verify-lib'
 import { runNavScrollCheck } from './nav-scroll-check'
 
+const NAV_SCROLL_LIMIT_MS = 120_000
+
 async function main() {
   Object.assign(process.env, applyVerifyEnv())
+  const killer = setTimeout(() => {
+    console.error('Nav scroll check exceeded 120 seconds.')
+    process.exit(1)
+  }, NAV_SCROLL_LIMIT_MS)
   await waitForAppReady()
   const started = Date.now()
   const browser = await launchWebkit()
@@ -16,6 +22,7 @@ async function main() {
     )
   } finally {
     await browser.close()
+    clearTimeout(killer)
   }
 }
 

@@ -73,14 +73,18 @@ jobs:
           echo "Server did not start"
           exit 1
       - name: Legal policy routes and redirects
+        timeout-minutes: 4
         run: pnpm verify:legal-routes
       - name: Policy nav active state
+        timeout-minutes: 4
         run: pnpm verify:nav-active
       - name: Test login stays closed without flags
+        timeout-minutes: 4
         run: |
           code=$(curl -s -o /tmp/test-login.json -w '%{http_code}' -X POST http://localhost:3000/api/test/login -H 'content-type: application/json' -d '{"as":"staff"}')
           test "$code" = "404"
       - name: Restart with test login for the nav scroll check
+        timeout-minutes: 4
         run: |
           pkill -f "next start" || true
           pkill -f "next-server" || true
@@ -107,37 +111,45 @@ jobs:
           done
           echo "Server did not start"
           exit 1
-      - run: pnpm verify:login
+      - timeout-minutes: 4
+        run: pnpm verify:login
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
-      - run: pnpm test:e2e
+      - timeout-minutes: 4
+        run: pnpm test:e2e
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
-      - run: pnpm verify:nav-scroll
+      - timeout-minutes: 4
+        run: pnpm verify:nav-scroll
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
-      - run: pnpm verify:fab
+      - timeout-minutes: 4
+        run: pnpm verify:fab
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
-      - run: pnpm verify:skeletons
+      - timeout-minutes: 4
+        run: pnpm verify:skeletons
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
-      - run: pnpm verify:activity-links
+      - timeout-minutes: 4
+        run: pnpm verify:activity-links
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
           PLAYWRIGHT_BASE_URL: http://localhost:3000
-      - run: pnpm verify:set-card-actions
+      - timeout-minutes: 4
+        run: pnpm verify:set-card-actions
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
           PLAYWRIGHT_BASE_URL: http://localhost:3000
-      - run: pnpm verify:name-rose-align
+      - timeout-minutes: 4
+        run: pnpm verify:name-rose-align
         env:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
