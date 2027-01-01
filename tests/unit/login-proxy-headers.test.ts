@@ -19,6 +19,8 @@ describe('login proxy headers', () => {
     expect(proxy).toContain('isRscRequest')
     expect(proxy).toContain('!isLoginFlightRequest(request)')
     expect(proxy).toContain("pathname === '/login'")
+    expect(proxy).toContain('signedInLoginDestination')
+    expect(proxy).toContain('/api/account/session')
     expect(proxy).toContain('headersForDecodedProxyBody(upstream.headers)')
     expect(readFileSync(path.join(ROOT, 'next.config.ts'), 'utf8')).toContain(
       'skipProxyUrlNormalize: true',
@@ -70,5 +72,32 @@ describe('login proxy headers', () => {
     expect(response.headers.get('content-length')).toBeNull()
     expect(response.headers.get('cache-control')).toContain('no-store')
     expect(await response.text()).toBe(html)
+  })
+
+  it('redirects a signed-in login request to the role destination', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/api/account/session')) {
+        return new Response(JSON.stringify({ role: 'admin', homeScreenTip: false }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return new Response('login', { status: 200 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { proxy } = await import('../../src/proxy')
+    const response = await proxy(
+      new NextRequest('https://leiselrose.com/login', {
+        headers: { cookie: 'payload-token=staff-token' },
+      }),
+    )
+
+    expect(response.status).toBeGreaterThanOrEqual(300)
+    expect(response.status).toBeLessThan(400)
+    expect(response.headers.get('location')).toBe('https://leiselrose.com/studio')
+    expect(response.headers.get('cache-control')).toContain('no-store')
+    expect(fetchMock).toHaveBeenCalledOnce()
   })
 })

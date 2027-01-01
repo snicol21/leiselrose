@@ -37,9 +37,9 @@ import '@/components/section-head.css'
 import '@/components/StudioSetsBrowser.module.css'
 import {
   NAVIGATION_SKELETON_MIN_VISIBLE_MS,
-  NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
   isRouteDestinationReady,
+  navigationSkeletonRecoverMs,
   shouldClearCommittedNavigationSkeleton,
 } from '@/lib/navigation-skeleton'
 import { isSameDocumentHashChange, resolveClickedUrl, routeKey, shouldStartRouteProgress } from '@/lib/route-progress'
@@ -125,6 +125,7 @@ export function NavigationSkeleton() {
   const watchTimerRef = useRef(0)
   const lastHrefRef = useRef('')
   const pendingPathRef = useRef<string | null>(null)
+  const originPathRef = useRef('')
   const shownAtRef = useRef<number | null>(null)
   const minHoldTimerRef = useRef(0)
 
@@ -172,6 +173,8 @@ export function NavigationSkeleton() {
             pendingPath: pendingPathRef.current,
             currentPathname: window.location.pathname,
             destinationReady: isRouteDestinationReady(document),
+            originPathname: originPathRef.current,
+            pendingForMs: shownAtRef.current ? Date.now() - shownAtRef.current : 0,
           })
         ) {
           clearTimers()
@@ -188,6 +191,7 @@ export function NavigationSkeleton() {
 
     function revealPending(nextPath: string) {
       const nextHost = pendingHost()
+      originPathRef.current = window.location.pathname
       shownAtRef.current = Date.now()
       setHost(nextHost)
       setPendingPath(nextPath)
@@ -195,7 +199,7 @@ export function NavigationSkeleton() {
       recoverTimerRef.current = window.setTimeout(() => {
         recoverTimerRef.current = 0
         clearPending()
-      }, NAVIGATION_SKELETON_RECOVER_MS)
+      }, navigationSkeletonRecoverMs(nextPath))
       watchCommittedDestination()
     }
 
@@ -234,6 +238,7 @@ export function NavigationSkeleton() {
       if (!href) return
       const next = resolveClickedUrl(href, window.location.href)
       if (!next) return
+      originPathRef.current = window.location.pathname
       schedulePending(next.pathname)
     }
 
@@ -243,6 +248,7 @@ export function NavigationSkeleton() {
       const previousHref = lastHrefRef.current || nextHref
       lastHrefRef.current = nextHref
       if (isSameDocumentHashChange(previousHref, nextHref)) return
+      originPathRef.current = new URL(previousHref).pathname
       schedulePending(window.location.pathname)
     }
 
@@ -301,6 +307,8 @@ export function NavigationSkeleton() {
           pendingPath,
           currentPathname: window.location.pathname,
           destinationReady: isRouteDestinationReady(document),
+          originPathname: originPathRef.current,
+          pendingForMs: shownAtRef.current ? Date.now() - shownAtRef.current : 0,
         })
       ) {
         const remain = remainingMinVisibleMs(shownAtRef.current, Date.now(), NAVIGATION_SKELETON_MIN_VISIBLE_MS)
@@ -323,7 +331,7 @@ export function NavigationSkeleton() {
       clearPendingClass()
       setPendingPath(null)
       setHost(null)
-    }, NAVIGATION_SKELETON_RECOVER_MS)
+    }, navigationSkeletonRecoverMs(pendingPath))
 
     return () => {
       window.clearInterval(watch)

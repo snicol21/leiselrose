@@ -2,9 +2,11 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  LOGIN_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_RECOVER_MS,
   NAVIGATION_SKELETON_SHOW_DELAY_MS,
   isRouteDestinationReady,
+  navigationSkeletonRecoverMs,
   shouldClearCommittedNavigationSkeleton,
 } from '../../src/lib/navigation-skeleton'
 
@@ -83,4 +85,39 @@ describe('navigation skeleton click safety', () => {
       }),
     ).toBe(false)
   })
+
+  it('clears a login skeleton after a signed-in redirect lands off /login', () => {
+    expect(LOGIN_SKELETON_RECOVER_MS).toBe(2000)
+    expect(navigationSkeletonRecoverMs('/login')).toBe(LOGIN_SKELETON_RECOVER_MS)
+    expect(navigationSkeletonRecoverMs('/lookbook')).toBe(NAVIGATION_SKELETON_RECOVER_MS)
+    expect(
+      shouldClearCommittedNavigationSkeleton({
+        pendingPath: '/login',
+        currentPathname: '/studio',
+        destinationReady: true,
+        originPathname: '/studio',
+        pendingForMs: 400,
+      }),
+    ).toBe(false)
+    expect(
+      shouldClearCommittedNavigationSkeleton({
+        pendingPath: '/login',
+        currentPathname: '/studio',
+        destinationReady: true,
+        originPathname: '/lookbook',
+        pendingForMs: 400,
+      }),
+    ).toBe(true)
+    expect(
+      shouldClearCommittedNavigationSkeleton({
+        pendingPath: '/login',
+        currentPathname: '/studio',
+        destinationReady: true,
+        originPathname: '/studio',
+        pendingForMs: LOGIN_SKELETON_RECOVER_MS,
+      }),
+    ).toBe(true)
+    expect(NAV_SKELETON).toContain('navigationSkeletonRecoverMs(pendingPath)')
+  })
 })
+

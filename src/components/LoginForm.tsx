@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { OtpRoseTrace, OtpSendVine } from '@/components/OtpRoseTrace'
 import { PhoneInput } from '@/components/PhoneInput'
 import { OTP_RESEND_COOLDOWN_MS } from '@/lib/constants'
+import { refreshClientSession } from '@/lib/client-session'
 import { defaultPostLoginPath, safeInternalPath } from '@/lib/safe-path'
 import {
   OTP_REQUEST_TIMEOUT_MS,
@@ -73,6 +74,7 @@ export function LoginForm() {
 
   function finish(role?: string) {
     const fallback = defaultPostLoginPath(role)
+    void refreshClientSession()
     router.push(safeInternalPath(searchParams.get('next'), fallback))
     router.refresh()
   }
