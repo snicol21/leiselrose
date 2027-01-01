@@ -54,7 +54,7 @@ async function main() {
       }
       if (new URL(page.url()).pathname !== '/studio/clients') fail(`Tapping More navigated to ${page.url()}.`)
 
-      await card.locator('.client-history-summary').click()
+      await hit.click()
       await page.waitForURL((url) => HISTORY_PATH.test(url.pathname), { timeout: 15_000 })
       await waitForPaintedPage(page)
       if (!page.url().includes(hitHref)) {
