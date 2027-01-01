@@ -127,20 +127,21 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: stretch;
-  height: 44px;
-  padding: 3px;
+  min-height: 44px;
+  padding: 0;
   border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
   background: #0b0a0c;
+  box-sizing: border-box;
 }
 
 .lookbook-sort-option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
   margin: 0;
   padding: 0 12px;
   border: 0;
@@ -152,6 +153,7 @@
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
+  box-sizing: border-box;
 }
 
 .lookbook-sort-option.is-active {
