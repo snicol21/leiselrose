@@ -2,11 +2,10 @@ import 'dotenv/config'
 import {
   applyVerifyEnv,
   fail,
-  launchWebkit,
-  newPhoneContext,
-  readTestLoginToken,
+  openStaffPhoneSession,
   resolveVerifyBase,
   stopProcess,
+  tapSize,
   waitForPaintedPage,
 } from './verify-lib'
 
@@ -14,26 +13,14 @@ const PORT = process.env.APPOINTMENTS_PORT || '3015'
 const DATE_HEADLINE = /^(Today|Tomorrow)?\s*[A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2} · \d{1,2}:\d{2} (AM|PM)$/
 const CLIENT_HISTORY_HREF = /^\/studio\/clients\/\d+$/
 
-async function tapSize(locator: { boundingBox: () => Promise<{ width: number; height: number } | null> }, label: string) {
-  const box = await locator.boundingBox()
-  if (!box) fail(`${label} had no tap box.`)
-  if (box.height < 44 || box.width < 44) {
-    fail(`${label} tap target was ${Math.round(box.width)}x${Math.round(box.height)}, expected at least 44px.`)
-  }
-}
-
 async function main() {
   const started = Date.now()
   const env = applyVerifyEnv()
   Object.assign(process.env, env)
   const { base, server } = await resolveVerifyBase(env, PORT, 'pnpm build failed before the appointments check.')
   try {
-    const token = await readTestLoginToken(base, 'staff')
-    const browser = await launchWebkit()
+    const { browser, context, page } = await openStaffPhoneSession(base)
     try {
-      const context = await newPhoneContext(browser)
-      await context.addCookies([{ name: 'payload-token', value: token, url: base }])
-      const page = await context.newPage()
       await page.goto(`${base}/studio/appointments`, { waitUntil: 'domcontentloaded' })
       await waitForPaintedPage(page)
       await page.locator('.appointment-card').first().waitFor({ timeout: 15_000 })
