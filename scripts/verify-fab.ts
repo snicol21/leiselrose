@@ -143,6 +143,39 @@ async function openRoute(page: import('@playwright/test').Page, route: string) {
   await waitForPaintedPage(page)
 }
 
+async function assertFloatingBackVisible(page: import('@playwright/test').Page, label: string) {
+  await page.locator('.floating-back').waitFor({ timeout: 10_000 })
+  await page.waitForFunction(() => {
+    const button = document.querySelector('.floating-back')
+    if (!(button instanceof HTMLElement) || !button.classList.contains('is-visible')) return false
+    if (button.getAnimations().some((animation) => animation.playState === 'running')) return false
+    return getComputedStyle(button).opacity === '1'
+  })
+  const report = await page.evaluate(() => {
+    const button = document.querySelector('.floating-back')
+    if (!(button instanceof HTMLElement)) return null
+    const style = getComputedStyle(button)
+    const box = button.getBoundingClientRect()
+    return {
+      display: style.display,
+      opacity: style.opacity,
+      visibleClass: button.classList.contains('is-visible'),
+      inViewport:
+        box.width > 0 &&
+        box.height > 0 &&
+        box.bottom > 0 &&
+        box.top < window.innerHeight &&
+        box.right > 0 &&
+        box.left < window.innerWidth,
+    }
+  })
+  if (!report) fail(`${label} floating back was missing.`)
+  if (report.display === 'none') fail(`${label} floating back stayed display none.`)
+  if (report.opacity !== '1') fail(`${label} floating back opacity was ${report.opacity}.`)
+  if (!report.visibleClass) fail(`${label} floating back lacked is-visible.`)
+  if (!report.inViewport) fail(`${label} floating back was outside the viewport.`)
+}
+
 async function main() {
   const started = Date.now()
   await waitForAppReady()
@@ -151,8 +184,15 @@ async function main() {
   const publicPage = await publicContext.newPage()
   try {
     await openRoute(publicPage, '/lookbook')
+    await assertFloatingBackVisible(publicPage, 'public lookbook')
     await assertPinned(publicPage, 'public lookbook')
+    const lookbookSet = publicPage.locator('a.card-link[href^="/lookbook/"]').first()
+    await lookbookSet.click()
+    await publicPage.waitForURL('**/lookbook/*')
+    await waitForPaintedPage(publicPage)
+    await assertFloatingBackVisible(publicPage, 'public lookbook set')
     await openRoute(publicPage, '/login')
+    await assertFloatingBackVisible(publicPage, 'public login')
     await assertPinned(publicPage, 'public login')
   } finally {
     await publicContext.close()
@@ -168,9 +208,17 @@ async function main() {
   try {
     await openRoute(staffPage, '/studio/sets')
     await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
+    await assertFloatingBackVisible(staffPage, 'studio sets')
     await assertPinned(staffPage, 'studio sets', { studio: true })
+    const studioSet = staffPage.locator('a[href^="/studio/sets/"]:not([href="/studio/sets/new"])').first()
+    await studioSet.click()
+    await staffPage.waitForURL('**/studio/sets/*')
+    await waitForPaintedPage(staffPage)
+    await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
+    await assertFloatingBackVisible(staffPage, 'studio set')
     await openRoute(staffPage, '/studio')
     await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
+    await assertFloatingBackVisible(staffPage, 'studio home')
     await assertPinned(staffPage, 'studio home', { studio: true })
   } finally {
     await staffContext.close()

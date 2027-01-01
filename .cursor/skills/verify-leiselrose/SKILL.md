@@ -124,7 +124,7 @@ Prefer existing harnesses:
 - CLS: `pnpm verify:cls` fails when a mapped public route exceeds 0.05 at 390 or 1280
 - Dividers: `pnpm verify:dividers` checks vine, swash, vine order
 - Standalone chrome: `pnpm verify:chrome` checks edge-pinned header, floating back, and Studio tab bar
-- Back-to-top pin: `pnpm verify:fab` checks `.back-to-top` stays on the viewport after `FloatingBack` and `BackToTop` portal to `document.body`
+- Back-to-top pin: `pnpm verify:fab` checks `.back-to-top` stays on the viewport after `FloatingBack` and `BackToTop` portal to `document.body`, and that standalone `.floating-back` is displayed, opacity 1, `is-visible`, and inside the viewport on lookbook, a lookbook set, studio sets, a studio set, and studio home
 - Fixed bottom chrome: `pnpm verify:fixed-bottom` checks Studio nav stays within 2px of the viewport bottom, and the floating buttons keep their pinned gap, after focusing and blurring Spotlight title, opening and closing Spotlight tag, scrolling to the bottom and back, and history back
 - Skeleton layout: `pnpm verify:skeletons` starts its own production server on port 3011 and compares route skeletons with loaded page spacing
 - Set card actions: `pnpm verify:set-card-actions` opens client history at 390px and checks Venmo QR and Lookbook buttons keep at least 8px gap with and without notes or tip
