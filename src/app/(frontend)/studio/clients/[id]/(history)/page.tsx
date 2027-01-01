@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ActionIcon } from '@/components/ActionIcon'
 import { ClientAppointmentHistory } from '@/components/ClientAppointmentHistory'
+import { ClientBudBloom } from '@/components/ClientBudBloom'
 import { ClientWelcomeActions } from '@/components/ClientWelcomeActions'
 import { EmptyState } from '@/components/EmptyState'
 import { RoleSettings } from '@/components/RoleSettings'
@@ -91,7 +92,10 @@ export default async function StudioClientHistoryPage({
   return (
     <>
       <p className="kicker">Client history</p>
-      <h1 className="page-title">{clientName}</h1>
+      <h1 className="page-title client-name-heading">
+        {clientName}
+        <ClientBudBloom clientId={client.id} createdAt={client.createdAt} />
+      </h1>
       <div className="client-contact">
         <p className="meta">{phone || 'No phone'}</p>
         {email ? <p className="meta">{email}</p> : null}

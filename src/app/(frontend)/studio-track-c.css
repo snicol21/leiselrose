@@ -14,18 +14,10 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.client-name-heading {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  column-gap: 0.28em;
-  row-gap: 0.2em;
-}
 .admin-client-badge {
   margin-left: 0;
-  vertical-align: middle;
-  align-self: center;
-  translate: 0 -0.33em;
+  vertical-align: baseline;
+  align-self: baseline;
 }
 .client-search {
   width: 100%;

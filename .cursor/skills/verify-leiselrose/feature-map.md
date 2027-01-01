@@ -704,7 +704,7 @@ Preconditions: staff session.
 - Welcome invite, with Twilio unset or `SMS_DRY_RUN=true`. Pass: `Enable & send welcome invite` logs a dry-run invite and does not send a live SMS. Fail: live Twilio call or a silent click.
 - Pending referral, if seeded. Pass: approve or decline controls. Fail: queue missing when referrals exist.
 - Open a client. Pass: `/studio/clients/{id}`. Fail: row is inert.
-- Name rose at 390px. Pass: each `.client-bud-bloom` bounding box vertical center is within 2px of the name cap-height center, and the rose does not extend more than 1px below the text baseline. Fail: the stem hangs below the name. `pnpm verify:name-rose-align` is the live check.
+- Name rose at 390px. Pass: the rose stem sits on the text baseline or at most 2px above it, the bloom top lands at or just under cap height, and the rose center stays within 3px of the caps center. Fail: the rose sits high like a superscript. `pnpm verify:name-rose-align` is the live check.
 
 ## Gotchas
 
@@ -742,6 +742,7 @@ Preconditions: staff session and a viewable client id.
 - Priced set card. Pass: `Venmo QR` opens the in-person sheet. Fail: missing QR on a priced set.
 - Lookbook toggle on a set card. Pass: `Add to Lookbook` or `In Lookbook`. Fail: missing one-tap control.
 - Action group at 390px. Pass: `Venmo QR` and the Lookbook button keep at least 8px between them with or without notes and tip, and they do not overlap. Fail: the buttons touch when a set has no description. `pnpm verify:set-card-actions` is the live check.
+- Name rose at 390px. Pass: the rose stem sits on the text baseline or at most 2px above it, the bloom top lands at or just under cap height, and the rose center stays within 3px of the caps center. Fail: the rose sits high like a superscript. `pnpm verify:name-rose-align` is the live check.
 - Staff admin with no client history. Pass: not-found UI. Fail: empty admin profile treated as a client.
 
 ## Gotchas
