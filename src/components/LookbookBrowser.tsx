@@ -1,11 +1,9 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { ColorPickerSheet } from './ColorPickerSheet'
 import { ColorSwatch } from './ColorSwatch'
-import { DisclosureChevron } from './DisclosureChevron'
 import { ChipSwoosh } from './ChipSwoosh'
 import { EmptyState } from './EmptyState'
 import { DelayedLoading } from './DelayedLoading'
@@ -19,6 +17,7 @@ import './public-ux.css'
 import { listVisibleCountStorageKey } from '@/lib/list-visible-count'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { formatTagDisplayLabel, nailSetTagLabel, nailTechniqueLabel } from '@/lib/constants'
+import { groupColorTags, hasFreeformTag, toggleFreeformTag } from '@/lib/set-tags'
 import {
   availableLookbookFilterOptions,
   filterLookbookSets,
@@ -91,14 +90,15 @@ export function LookbookBrowser({
     [sets, viewFilters, colorTags],
   )
   const active = hasActiveLookbookFilters(viewFilters)
-  const panelCount = lookbookPanelFilterCount(viewFilters)
+  const panelCount = lookbookPanelFilterCount(viewFilters) + selectedColors.length
   const pills = lookbookFilterPills(viewFilters)
   const view = resolveListViewState({ loaded, error, count: visible.length })
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [colorsOpen, setColorsOpen] = useState(false)
   const filterToggleRef = useRef<HTMLButtonElement>(null)
-  const colorToggleRef = useRef<HTMLButtonElement>(null)
   const filterPanelRef = useRef<HTMLDivElement>(null)
+  const newestSortRef = useRef<HTMLButtonElement>(null)
+  const lovedSortRef = useRef<HTMLButtonElement>(null)
+  const colorGroups = useMemo(() => groupColorTags(options.colorTags), [options.colorTags])
   const pickActive = isLookbookPickActive(viewFilters)
   const selectedTag = viewFilters.tag?.toLowerCase()
   const selectedVibe = selectedTag
@@ -150,6 +150,24 @@ export function LookbookBrowser({
     update(viewFilters, nextColors)
   }
 
+  function selectSort(nextLoved: boolean) {
+    update({ ...viewFilters, sort: nextLoved ? 'loved' : undefined })
+  }
+
+  function onSortKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown' || event.key === 'End') {
+      event.preventDefault()
+      selectSort(true)
+      lovedSortRef.current?.focus()
+      return
+    }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp' || event.key === 'Home') {
+      event.preventDefault()
+      selectSort(false)
+      newestSortRef.current?.focus()
+    }
+  }
+
   if (view === 'loading') {
     return (
       <DelayedLoading active>
@@ -190,65 +208,75 @@ export function LookbookBrowser({
             ) : null
           }
         />
-        <div className="lookbook-toolbar-actions">
-          {options.colorTags.length || selectedColors.length ? (
-            <button
-              ref={colorToggleRef}
-              className={`lookbook-colors-toggle${selectedColors.length ? ' is-active' : ''}`}
-              type="button"
-              aria-haspopup="dialog"
-              aria-expanded={colorsOpen}
-              onClick={() => setColorsOpen(true)}
-            >
-              {selectedColors.length ? (
-                <span className="lookbook-colors-dots" aria-hidden="true">
-                  {selectedColors.slice(0, 3).map((tag) => (
-                    <ColorSwatch key={tag} tag={tag} />
-                  ))}
-                </span>
-              ) : null}
-              {selectedColors.length ? `Colors (${selectedColors.length})` : 'Colors'}
-            </button>
-          ) : null}
+        <div className="lookbook-controls">
           <button
             ref={filterToggleRef}
-            className={`lookbook-filters-toggle disclosure-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
+            className={`lookbook-filters-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
             type="button"
             aria-expanded={panelState.expanded}
             aria-controls={FILTER_PANEL_ID}
+            aria-label={panelCount ? `Filters, ${panelCount} active` : 'Filters'}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            {panelCount ? `Filters · ${panelCount}` : 'Filters'}
-            <DisclosureChevron className="lookbook-filters-chevron" />
+            <svg
+              className="lookbook-filters-icon"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M2 4h12M4 8h8M6 12h4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            Filters
+            {panelCount ? (
+              <span className="lookbook-filters-badge" aria-hidden="true">
+                {panelCount}
+              </span>
+            ) : null}
           </button>
+          {sets.length ? (
+            <div
+              className="lookbook-sort"
+              role="radiogroup"
+              aria-label="Sort sets"
+              tabIndex={-1}
+              onKeyDown={onSortKeyDown}
+            >
+              <button
+                ref={newestSortRef}
+                className={`lookbook-sort-option${!mostLoved ? ' is-active' : ''}`}
+                type="button"
+                role="radio"
+                aria-checked={!mostLoved}
+                tabIndex={!mostLoved ? 0 : -1}
+                onClick={() => selectSort(false)}
+              >
+                Newest
+              </button>
+              <button
+                ref={lovedSortRef}
+                className={`lookbook-sort-option${mostLoved ? ' is-active' : ''}`}
+                type="button"
+                role="radio"
+                aria-checked={mostLoved}
+                tabIndex={mostLoved ? 0 : -1}
+                onClick={() => selectSort(true)}
+              >
+                Most loved
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      {sets.length ? (
-        <div className="lookbook-sort-row">
-          <p className="lookbook-count">{setCountLabel}</p>
-          <div className="chip-row lookbook-sort" role="group" aria-label="Sort sets">
-            <button
-              className={`chip${!mostLoved ? ' is-active' : ''}`}
-              type="button"
-              aria-pressed={!mostLoved}
-              onClick={() => update({ ...viewFilters, sort: undefined })}
-            >
-              Newest
-              <ChipSwoosh active={!mostLoved} redrawKey={`newest-${mostLoved ? 'off' : 'on'}`} />
-            </button>
-            <button
-              className={`chip${mostLoved ? ' is-active' : ''}`}
-              type="button"
-              aria-pressed={mostLoved}
-              onClick={() => update({ ...viewFilters, sort: 'loved' })}
-            >
-              Most loved
-              <ChipSwoosh active={mostLoved} redrawKey={`loved-${mostLoved ? 'on' : 'off'}`} />
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {sets.length ? <p className="lookbook-count">{setCountLabel}</p> : null}
 
       {pills.length || selectedColors.length ? (
         <div className="lookbook-active-filters" role="list" aria-label="Active filters">
@@ -310,6 +338,38 @@ export function LookbookBrowser({
       >
         <div className="surface-expand-inner lookbook-filter-panel-inner">
         <div className="lookbook-filter-panel-body">
+        {options.colorTags.length || selectedColors.length ? (
+          <section className="lookbook-filter-colors" aria-label="Colors">
+            <p className="lookbook-filter-section-label">Colors</p>
+            {colorGroups.map((group) => (
+              <div key={group.label} className="tag-picker-group">
+                <h3>{group.label}</h3>
+                <div className="tag-picker" role="group" aria-label={`${group.label} colors`}>
+                  {group.options.map((tag) => {
+                    const selected = hasFreeformTag(selectedColors, tag)
+                    return (
+                      <button
+                        key={tag}
+                        className={`chip tag-choice color-choice${selected ? ' is-active' : ''}`}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => updateColors(toggleFreeformTag(selectedColors, tag))}
+                      >
+                        <ColorSwatch tag={tag} />
+                        {selected ? (
+                          <span className="tag-choice-check" aria-hidden="true">
+                            ✓
+                          </span>
+                        ) : null}
+                        {formatTagDisplayLabel(tag)}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </section>
+        ) : null}
         {options.tags.length ? (
           <div className="chip-row lookbook-tags" role="group" aria-label="Studio tags">
             {options.tags.map((tag) => {
@@ -489,18 +549,6 @@ export function LookbookBrowser({
           }
         />
       ) : null}
-      <ColorPickerSheet
-        open={colorsOpen}
-        selected={selectedColors}
-        available={options.colorTags}
-        kicker="Lookbook"
-        title="Colors"
-        onChange={updateColors}
-        onClose={() => {
-          setColorsOpen(false)
-          colorToggleRef.current?.focus()
-        }}
-      />
     </div>
   )
 }

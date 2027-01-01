@@ -115,9 +115,9 @@ describe('LookbookBrowser most loved sort', () => {
     ]
     const html = renderBrowser(sets, 'sort=loved')
 
-    expect(html).toContain('aria-pressed="true"')
-    expect(html).toMatch(/aria-pressed="true"[^>]*>\s*Most loved/)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>\s*Newest/)
+    expect(html).toContain('aria-checked="true"')
+    expect(html).toMatch(/aria-checked="true"[^>]*>\s*Most loved/)
+    expect(html).toMatch(/aria-checked="false"[^>]*>\s*Newest/)
     expect(html.indexOf('Set high')).toBeLessThan(html.indexOf('Set mid'))
     expect(html.indexOf('Set mid')).toBeLessThan(html.indexOf('Set low'))
   })

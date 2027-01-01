@@ -243,6 +243,23 @@ export function AppointmentCardSkeleton() {
   )
 }
 
+export function StudioAppointmentCardSkeleton() {
+  return (
+    <article className="panel stack appointment-card" aria-hidden="true">
+      <h3 className="appointment-when skeleton-copy">Appointment time</h3>
+      <p className="appointment-who">
+        <span className="appointment-client skeleton-copy">Client name</span>
+        <span className="appointment-style skeleton-copy">Planned style</span>
+      </p>
+      <p className="status-badge skeleton-copy">Reminder sends tomorrow</p>
+      <p className="meta skeleton-copy">Appointment notes</p>
+      <div className="appointment-card-actions">
+        <span className="btn btn-ghost skeleton-btn-mirror">Edit</span>
+      </div>
+    </article>
+  )
+}
+
 export function FormSkeleton({ fields = 5 }: { fields?: number }) {
   return (
     <div className="panel stack" aria-hidden="true">
@@ -316,9 +333,12 @@ export function LookbookFiltersSkeleton() {
   return (
     <div className="lookbook-toolbar" aria-hidden="true">
       <Skeleton className="skeleton-input" />
-      <div className="lookbook-toolbar-actions">
-        <span className="lookbook-colors-toggle skeleton-btn-mirror">Colors</span>
+      <div className="lookbook-controls">
         <span className="lookbook-filters-toggle skeleton-btn-mirror">Filters</span>
+        <div className="lookbook-sort">
+          <span className="lookbook-sort-option is-active skeleton-btn-mirror">Newest</span>
+          <span className="lookbook-sort-option skeleton-btn-mirror">Most loved</span>
+        </div>
       </div>
     </div>
   )
