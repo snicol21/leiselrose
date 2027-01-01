@@ -4,6 +4,7 @@ import type { NailSet, User } from '@/payload-types'
 import { getCurrentUser } from './auth'
 import { getFirstName } from './names'
 import { getPayloadClient } from './payload'
+import { omitMissingSetRenditions } from './omit-missing-renditions'
 import { toPublicLookbookSet, type PublicLookbookSet } from './privacy'
 import {
   VISITOR_COOKIE,
@@ -269,7 +270,7 @@ export async function getFavoritedSetsForUser(user: User): Promise<PublicLookboo
     const record = toReactionSet(doc)
     if (!doc.featuredInLookbook) continue
     if (!canReactToSet(record, user)) continue
-    const publicSet = toPublicLookbookSet(doc)
+    const publicSet = await omitMissingSetRenditions(toPublicLookbookSet(doc))
     if (!publicSet.photos.length) continue
     visible.push({ ...publicSet, heartCount: 0, hearted: true })
   }

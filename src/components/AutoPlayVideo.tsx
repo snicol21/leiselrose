@@ -34,6 +34,10 @@ export function AutoPlayVideo({
   blurDataURL,
   dominantColor,
   badge,
+  eagerPoster = false,
+  fetchPriority,
+  posterSrc,
+  posterDesktopSrc,
 }: {
   src?: string
   fallbackSrc?: string
@@ -46,6 +50,10 @@ export function AutoPlayVideo({
   blurDataURL?: string | null
   dominantColor?: string | null
   badge?: ReactNode
+  eagerPoster?: boolean
+  fetchPriority?: 'high' | 'low' | 'auto'
+  posterSrc?: string
+  posterDesktopSrc?: string
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const visibleRef = useRef(false)
@@ -61,7 +69,8 @@ export function AutoPlayVideo({
   }
   const playbackSrc = failedSrc && fallbackSrc ? fallbackSrc : src
   const resolvedSrc = autoPlay ? activeSrc : playbackSrc
-  const ready = Boolean(playbackSrc && readySrc === playbackSrc)
+  const visiblePoster = posterSrc || poster
+  const ready = Boolean((eagerPoster && visiblePoster) || (playbackSrc && readySrc === playbackSrc))
   const resolvedPreload = autoPlay ? (resolvedSrc ? preload : 'none') : 'metadata'
 
   useLayoutEffect(() => {
@@ -221,10 +230,27 @@ export function AutoPlayVideo({
       ready={ready}
       blurDataURL={blurDataURL}
       dominantColor={dominantColor}
-      poster={poster}
+      poster={eagerPoster ? undefined : poster}
       framingStyle={style}
       badge={badge}
     >
+      {eagerPoster && visiblePoster ? (
+        <picture>
+          {posterDesktopSrc && posterDesktopSrc !== visiblePoster ? (
+            <source media="(min-width: 760px)" srcSet={posterDesktopSrc} />
+          ) : null}
+          <img
+            className={className}
+            src={visiblePoster}
+            alt=""
+            loading="eager"
+            decoding="sync"
+            fetchPriority={fetchPriority || 'high'}
+            draggable={false}
+            style={{ ...style, opacity: 1 }}
+          />
+        </picture>
+      ) : null}
       <video
         ref={(node) => {
           videoRef.current = node
@@ -232,7 +258,7 @@ export function AutoPlayVideo({
         }}
         className={className}
         src={resolvedSrc}
-        poster={poster}
+        poster={eagerPoster ? undefined : poster}
         muted
         loop={autoPlay}
         playsInline

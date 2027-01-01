@@ -15,6 +15,11 @@ import { getPayloadClient } from './payload'
 import { LOOKBOOK_CACHE_TAG } from './cache-tags'
 import { attachLookbookReactions } from './set-reaction-store'
 import {
+  omitMissingLookbookRenditions,
+  omitMissingReceiptRendition,
+  omitMissingSetRenditions,
+} from './omit-missing-renditions'
+import {
   toPublicLookbookSet,
   toPublicReceipt,
   toPublicShareSet,
@@ -48,9 +53,10 @@ async function fetchPublicLookbookSets(): Promise<PublicLookbookSet[]> {
     where: { featuredInLookbook: { equals: true } },
   })
 
-  return result.docs
+  const sets = result.docs
     .map((doc) => lookbookCardPhotos(toPublicLookbookSet(doc as NailSet)))
     .filter((set) => set.photos.length > 0)
+  return omitMissingLookbookRenditions(sets)
 }
 
 const getCachedPublicLookbookSets = unstable_cache(fetchPublicLookbookSets, ['public-lookbook-sets'], {
@@ -91,7 +97,9 @@ export const getPublicShareSet = cache(async (
     const token = String(shareToken || '').trim()
     const tokenMatches = Boolean(token) && token === doc.receiptShareToken
     if (!doc.featuredInLookbook && !tokenMatches) return null
-    const set = toPublicShareSet(doc as NailSet, tokenMatches ? `/sets/${doc.id}?share=${token}` : `/sets/${doc.id}`)
+    const set = await omitMissingSetRenditions(
+      toPublicShareSet(doc as NailSet, tokenMatches ? `/sets/${doc.id}?share=${token}` : `/sets/${doc.id}`),
+    )
     if (!set.photos.length) return null
     const [withReactions] = await attachLookbookReactions([set])
     return withReactions || set
@@ -110,7 +118,7 @@ export const getPublicLookbookSet = cache(async (id: string): Promise<PublicLook
       depth: 1,
     })
     if (!doc?.featuredInLookbook) return null
-    const set = toPublicLookbookSet(doc as NailSet)
+    const set = await omitMissingSetRenditions(toPublicLookbookSet(doc as NailSet))
     if (!set.photos.length) return null
     const [withReactions] = await attachLookbookReactions([set])
     return withReactions || set
@@ -170,7 +178,7 @@ export const getPublicReceipt = cache(async (shareToken: string): Promise<Public
   })
   const doc = result.docs[0]
   if (!doc) return null
-  return toPublicReceipt(doc as NailSet, DEFAULT_AFTERCARE)
+  return omitMissingReceiptRendition(toPublicReceipt(doc as NailSet, DEFAULT_AFTERCARE))
 })
 
 export function lookbookColorTags(sets: PublicLookbookSet[]): string[] {

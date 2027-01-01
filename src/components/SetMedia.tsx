@@ -10,7 +10,7 @@ import {
   type MediaLike,
   type MediaSizeName,
 } from '@/lib/media'
-import { videoInlinePlaybackUrl, videoOriginalPlaybackUrl } from '@/lib/video-rendition'
+import { videoInlinePlaybackUrl, videoOriginalPlaybackUrl, videoRenditionUrl } from '@/lib/video-rendition'
 import { photoFramingStyle } from '@/lib/photo-framing'
 
 type SetMediaItem = MediaLike & {
@@ -35,6 +35,7 @@ export function SetMedia({
   loading = 'lazy',
   fetchPriority,
   playback,
+  lcpPoster = false,
 }: {
   media: SetMediaItem
   className?: string
@@ -44,24 +45,28 @@ export function SetMedia({
   loading?: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'low' | 'auto'
   playback?: 'auto' | 'still'
+  lcpPoster?: boolean
 }) {
   const video = isVideoMedia(media)
   const poster = video ? videoPosterUrl(media) : null
+  const renditionUrl = video ? videoRenditionUrl(media) : null
+  const gridCard = display === 'card' && playback == null
+  const posterOnlyCard = Boolean(gridCard && video && poster && !renditionUrl)
   const stillThumb =
     video &&
     Boolean(poster) &&
-    (playback === 'still' || (playback !== 'auto' && display === 'thumb'))
+    (playback === 'still' || posterOnlyCard || (playback !== 'auto' && display === 'thumb'))
   const renderVideo = Boolean(video && !stillThumb)
   const autoPlay = Boolean(renderVideo && (playback === 'auto' || display !== 'thumb'))
   const label = alt ?? media.alt ?? ''
   const framingStyle = photoFramingStyle(media)
-  const inlineUrl = renderVideo ? videoInlinePlaybackUrl(media) : null
+  const inlineUrl = renderVideo ? (gridCard ? renditionUrl : videoInlinePlaybackUrl(media)) : null
   const originalUrl = renderVideo ? videoOriginalPlaybackUrl(media) : null
   const src = renderVideo
     ? videoPreviewSrc(inlineUrl)
     : poster || mediaDisplayUrl(media, display) || undefined
   const fallbackSrc =
-    renderVideo && originalUrl && originalUrl !== inlineUrl ? videoPreviewSrc(originalUrl) : undefined
+    renderVideo && !gridCard && originalUrl && originalUrl !== inlineUrl ? videoPreviewSrc(originalUrl) : undefined
   const srcSet = renderVideo ? undefined : mediaSrcSet(media, display)
   const sizes = renderVideo ? undefined : mediaImageSizes(display)
   const badge = video ? <VideoBadge /> : null
@@ -80,6 +85,10 @@ export function SetMedia({
         blurDataURL={media.blurDataURL}
         dominantColor={media.dominantColor}
         badge={badge}
+        eagerPoster={lcpPoster}
+        fetchPriority={lcpPoster ? 'high' : fetchPriority}
+        posterSrc={lcpPoster ? media.thumbUrl || poster || undefined : undefined}
+        posterDesktopSrc={lcpPoster ? media.cardUrl || media.thumbUrl || poster || undefined : undefined}
       />
     )
   }

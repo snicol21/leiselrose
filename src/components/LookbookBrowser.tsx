@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ColorSwatch } from './ColorSwatch'
 import { ChipSwoosh } from './ChipSwoosh'
 import { EmptyState } from './EmptyState'
@@ -53,17 +53,23 @@ export function LookbookBrowser({
   canEdit = false,
   loaded = true,
   error = null,
+  initialQuery = '',
 }: {
   sets: PublicLookbookSet[]
   colorTags: string[]
   canEdit?: boolean
   loaded?: boolean
   error?: string | null
+  initialQuery?: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const filters = lookbookFiltersFromSearchParams(searchParams)
+  const [queryState, setQueryState] = useState({ initialQuery, queryString: initialQuery })
+  if (queryState.initialQuery !== initialQuery) {
+    setQueryState({ initialQuery, queryString: initialQuery })
+  }
+  const queryString = queryState.initialQuery === initialQuery ? queryState.queryString : initialQuery
+  const filters = lookbookFiltersFromSearchParams(new URLSearchParams(queryString))
   const urlColors = lookbookSelectedColors(filters, sets)
   const [pendingColors, setPendingColors] = useState<string[] | null>(null)
   if (pendingColors && pendingColors.join('\0') === urlColors.join('\0')) {
@@ -138,6 +144,7 @@ export function LookbookBrowser({
     const merged = colors ? withLookbookColors(next, colors, sets) : next
     const query = lookbookSearchParams(merged)
     rememberLookbookQuery(window.sessionStorage, query)
+    setQueryState({ initialQuery, queryString: query.startsWith('?') ? query.slice(1) : '' })
     router.replace(`${pathname}${query}`, { scroll: false })
   }
 
@@ -506,6 +513,7 @@ export function LookbookBrowser({
                 sharePath={`/sets/${set.id}`}
                 headingLevel={2}
                 eager={index < 6}
+                lcpPoster={index === 0}
               />
             ))}
           </div>

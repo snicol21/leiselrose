@@ -18,6 +18,7 @@ export function SetCard({
   sharePath,
   headingLevel = 3,
   eager = false,
+  lcpPoster = false,
   onHeartChange,
   size = 'default',
 }: {
@@ -27,6 +28,7 @@ export function SetCard({
   sharePath?: string
   headingLevel?: 2 | 3
   eager?: boolean
+  lcpPoster?: boolean
   onHeartChange?: (next: { hearted: boolean; count: number }) => void
   size?: 'default' | 'compact'
 }) {
@@ -53,6 +55,7 @@ export function SetCard({
       display="card"
       loading={eager ? 'eager' : 'lazy'}
       fetchPriority={eager ? 'high' : 'auto'}
+      lcpPoster={lcpPoster}
     />
   ) : null
 

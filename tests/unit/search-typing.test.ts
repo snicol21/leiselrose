@@ -98,7 +98,12 @@ describe('search typing', () => {
         applyHref(href)
         setTick((value) => value + 1)
       })
-      return createElement(LookbookBrowser, { sets, colorTags: ['pink', 'chrome'], loaded: true })
+      return createElement(LookbookBrowser, {
+        sets,
+        colorTags: ['pink', 'chrome'],
+        loaded: true,
+        initialQuery: navigation.params.toString(),
+      })
     }
 
     await act(async () => {

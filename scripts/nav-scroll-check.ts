@@ -5,6 +5,7 @@ import {
   VERIFY_BASE_URL,
   clientStoragePath,
   fail,
+  firstPublishedLookbookSetId,
   newPhoneContext,
   staffStoragePath,
 } from './verify-lib'
@@ -42,11 +43,7 @@ function readManifestRoutes(): string[] {
 }
 
 async function fixtureIds() {
-  const lookbook = (await fetch(`${VERIFY_BASE_URL}/api/public/lookbook`).then((res) => res.json())) as {
-    sets?: Array<{ id?: number }>
-  }
-  const setId = lookbook.sets?.[0]?.id
-  if (!setId) fail('Lookbook fixture id was missing.')
+  const setId = await firstPublishedLookbookSetId()
   return { setId }
 }
 
