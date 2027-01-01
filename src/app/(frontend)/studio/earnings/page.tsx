@@ -13,19 +13,19 @@ export default async function StudioEarningsPage() {
       <h1 className="page-title">Earnings</h1>
       <p className="lede">Tap a set to open it.</p>
       <div className={`${styles.tileGrid} section`}>
-        <div className="panel">
+        <div className="panel stat">
           <p className="meta">All-time received</p>
           <h2>{formatDisplayMoney(analytics.revenueAllTimeCents) || 'None'}</h2>
         </div>
-        <div className="panel">
+        <div className="panel stat">
           <p className="meta">This month received</p>
           <h2>{formatDisplayMoney(analytics.revenueThisMonthCents) || 'None'}</h2>
         </div>
-        <div className="panel">
+        <div className="panel stat">
           <p className="meta">All-time charged</p>
           <h2>{formatDisplayMoney(analytics.chargedAllTimeCents) || 'None'}</h2>
         </div>
-        <div className="panel">
+        <div className="panel stat">
           <p className="meta">All-time tips</p>
           <h2>{formatDisplayMoney(analytics.tipsAllTimeCents) || 'None'}</h2>
         </div>
