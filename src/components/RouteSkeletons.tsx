@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import {
   ActivityListSkeleton,
   AppointmentCardSkeleton,
+  StudioAppointmentCardSkeleton,
   ClientListSkeleton,
   DetailPageSkeleton,
   FormSkeleton,
@@ -544,9 +545,15 @@ export function StudioAppointmentsPageSkeleton() {
       </div>
       <section className="appointment-group">
         <h2 className="skeleton-copy">Upcoming</h2>
-        <AppointmentCardSkeleton />
-        <AppointmentCardSkeleton />
-        <AppointmentCardSkeleton />
+        <div className="appointment-day">
+          <h3 className="appointment-day-label skeleton-copy">Today</h3>
+          <StudioAppointmentCardSkeleton />
+        </div>
+        <div className="appointment-day">
+          <h3 className="appointment-day-label skeleton-copy">Tomorrow</h3>
+          <StudioAppointmentCardSkeleton />
+          <StudioAppointmentCardSkeleton />
+        </div>
       </section>
       </div>
     </SkeletonScreen>
