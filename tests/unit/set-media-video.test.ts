@@ -132,8 +132,23 @@ describe('SetMedia video playback', () => {
         fetchPriority: 'high',
       }),
     )
+    expect(html).not.toContain('<img')
+  })
+
+  it('paints a responsive high priority poster image only for the lookbook LCP card', () => {
+    const html = renderToStaticMarkup(
+      createElement(SetMedia, {
+        media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
+        className: 'card-photo',
+        display: 'card',
+        loading: 'eager',
+        fetchPriority: 'high',
+        lcpPoster: true,
+      }),
+    )
     expect(html).toContain('<img')
-    expect(html).toContain('src="/media/shine-card.jpg"')
+    expect(html).toContain('src="/media/shine-thumb.jpg"')
+    expect(html).toMatch(/srcSet="\/media\/shine-card.jpg"|srcset="\/media\/shine-card.jpg"/)
     expect(html).toMatch(/fetchPriority="high"|fetchpriority="high"/)
     expect(html).toContain('decoding="sync"')
     expect(html).toContain('<video')
@@ -184,7 +199,7 @@ describe('SetMedia video playback', () => {
     expect(AUTO_PLAY_VIDEO).toContain('video.play().catch(() => {})')
     expect(AUTO_PLAY_VIDEO).toContain('video.pause()')
     expect(AUTO_PLAY_VIDEO).toContain('prefersReducedMotion()')
-    expect(AUTO_PLAY_VIDEO).toContain('poster={poster}')
+    expect(AUTO_PLAY_VIDEO).toContain('poster={eagerPoster ? undefined : poster}')
   })
 
   it('keeps new video sources free of em dashes', () => {

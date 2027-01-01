@@ -1231,6 +1231,9 @@ a.btn .btn-icon,
   from { background-position: 120% 0, 0 0; }
   to { background-position: -120% 0, 0 0; }
 }
+.set-media picture {
+  display: contents;
+}
 .set-media img,
 .set-media video {
   position: relative;

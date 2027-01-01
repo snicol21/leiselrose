@@ -35,6 +35,7 @@ export function SetMedia({
   loading = 'lazy',
   fetchPriority,
   playback,
+  lcpPoster = false,
 }: {
   media: SetMediaItem
   className?: string
@@ -44,6 +45,7 @@ export function SetMedia({
   loading?: 'eager' | 'lazy'
   fetchPriority?: 'high' | 'low' | 'auto'
   playback?: 'auto' | 'still'
+  lcpPoster?: boolean
 }) {
   const video = isVideoMedia(media)
   const poster = video ? videoPosterUrl(media) : null
@@ -80,9 +82,10 @@ export function SetMedia({
         blurDataURL={media.blurDataURL}
         dominantColor={media.dominantColor}
         badge={badge}
-        eagerPoster={loading === 'eager'}
-        fetchPriority={fetchPriority}
-        posterSrc={loading === 'eager' ? media.cardUrl || poster || undefined : undefined}
+        eagerPoster={lcpPoster}
+        fetchPriority={lcpPoster ? 'high' : fetchPriority}
+        posterSrc={lcpPoster ? media.thumbUrl || poster || undefined : undefined}
+        posterDesktopSrc={lcpPoster ? media.cardUrl || media.thumbUrl || poster || undefined : undefined}
       />
     )
   }

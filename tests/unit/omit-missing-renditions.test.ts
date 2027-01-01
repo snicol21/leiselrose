@@ -3,7 +3,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { resetMediaFileExistsCacheForTests } from '../../src/lib/media-file-exists'
 import { omitMissingPhotoRendition } from '../../src/lib/omit-missing-renditions'
-import { lookbookLcpImageUrl, lookbookQueryFromSearchParams } from '../../src/lib/lookbook-lcp'
+import { lookbookLcpImage, lookbookLcpImageUrl, lookbookQueryFromSearchParams } from '../../src/lib/lookbook-lcp'
 import type { PublicPhoto } from '../../src/lib/privacy'
 
 const MEDIA_DIR = path.resolve(process.cwd(), 'media')
@@ -68,6 +68,35 @@ describe('lookbook LCP helpers', () => {
         },
       ]),
     ).toBe('/api/media/file/IMG_0729-poster-900x1200.jpg')
+    expect(
+      lookbookLcpImage([
+        {
+          id: '177',
+          title: 'Set',
+          shape: 'Almond',
+          length: 'Medium',
+          technique: 'Gel-X',
+          colorTags: [],
+          vibeTags: [],
+          tags: [],
+          completedAt: '2026-12-01T00:00:00.000Z',
+          leiselsPick: false,
+          photos: [
+            {
+              url: '/api/media/file/IMG_0729.mov',
+              alt: 'Clip',
+              mimeType: 'video/quicktime',
+              filename: 'IMG_0729.mov',
+              cardUrl: '/api/media/file/IMG_0729-poster-900x1200.jpg',
+              thumbUrl: '/api/media/file/IMG_0729-poster-480x640.jpg',
+            },
+          ],
+        },
+      ]),
+    ).toEqual({
+      mobileUrl: '/api/media/file/IMG_0729-poster-480x640.jpg',
+      desktopUrl: '/api/media/file/IMG_0729-poster-900x1200.jpg',
+    })
   })
 
   it('serializes page search params for the lookbook browser', () => {

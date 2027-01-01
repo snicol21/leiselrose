@@ -1,13 +1,28 @@
 import { isVideoMedia, mediaDisplayUrl, videoPosterUrl } from './media'
 import type { PublicLookbookSet } from './privacy'
 
-export function lookbookLcpImageUrl(sets: PublicLookbookSet[]): string | null {
+export type LookbookLcpImage = {
+  mobileUrl: string
+  desktopUrl: string
+}
+
+export function lookbookLcpImage(sets: PublicLookbookSet[]): LookbookLcpImage | null {
   const photo = sets[0]?.photos[0]
   if (!photo) return null
   if (isVideoMedia(photo)) {
-    return photo.cardUrl || photo.thumbUrl || videoPosterUrl(photo)
+    const mobileUrl = photo.thumbUrl || videoPosterUrl(photo) || photo.cardUrl || null
+    const desktopUrl = photo.cardUrl || mobileUrl
+    if (!mobileUrl || !desktopUrl) return null
+    return { mobileUrl, desktopUrl }
   }
-  return mediaDisplayUrl(photo, 'card') || photo.url || null
+  const mobileUrl = mediaDisplayUrl(photo, 'thumb') || mediaDisplayUrl(photo, 'card') || photo.url || null
+  const desktopUrl = mediaDisplayUrl(photo, 'card') || mobileUrl
+  if (!mobileUrl || !desktopUrl) return null
+  return { mobileUrl, desktopUrl }
+}
+
+export function lookbookLcpImageUrl(sets: PublicLookbookSet[]): string | null {
+  return lookbookLcpImage(sets)?.desktopUrl || null
 }
 
 export function lookbookQueryFromSearchParams(

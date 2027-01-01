@@ -513,6 +513,7 @@ export function LookbookBrowser({
                 sharePath={`/sets/${set.id}`}
                 headingLevel={2}
                 eager={index < 6}
+                lcpPoster={index === 0}
               />
             ))}
           </div>

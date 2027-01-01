@@ -37,6 +37,7 @@ export function AutoPlayVideo({
   eagerPoster = false,
   fetchPriority,
   posterSrc,
+  posterDesktopSrc,
 }: {
   src?: string
   fallbackSrc?: string
@@ -52,6 +53,7 @@ export function AutoPlayVideo({
   eagerPoster?: boolean
   fetchPriority?: 'high' | 'low' | 'auto'
   posterSrc?: string
+  posterDesktopSrc?: string
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const visibleRef = useRef(false)
@@ -228,21 +230,26 @@ export function AutoPlayVideo({
       ready={ready}
       blurDataURL={blurDataURL}
       dominantColor={dominantColor}
-      poster={poster}
+      poster={eagerPoster ? undefined : poster}
       framingStyle={style}
       badge={badge}
     >
       {eagerPoster && visiblePoster ? (
-        <img
-          className={className}
-          src={visiblePoster}
-          alt=""
-          loading="eager"
-          decoding="sync"
-          fetchPriority={fetchPriority || 'high'}
-          draggable={false}
-          style={{ ...style, opacity: 1 }}
-        />
+        <picture>
+          {posterDesktopSrc && posterDesktopSrc !== visiblePoster ? (
+            <source media="(min-width: 760px)" srcSet={posterDesktopSrc} />
+          ) : null}
+          <img
+            className={className}
+            src={visiblePoster}
+            alt=""
+            loading="eager"
+            decoding="sync"
+            fetchPriority={fetchPriority || 'high'}
+            draggable={false}
+            style={{ ...style, opacity: 1 }}
+          />
+        </picture>
       ) : null}
       <video
         ref={(node) => {
@@ -251,7 +258,7 @@ export function AutoPlayVideo({
         }}
         className={className}
         src={resolvedSrc}
-        poster={poster}
+        poster={eagerPoster ? undefined : poster}
         muted
         loop={autoPlay}
         playsInline
