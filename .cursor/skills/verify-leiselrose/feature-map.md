@@ -101,6 +101,7 @@ Drive this once per live pass, then reuse the same auth states on mapped routes.
 - `pnpm verify:nav-scroll` is the targeted nav check: discover routes, collect each role's nav once, tap each unique href once from a page scrolled to the bottom, and restore one drill-down per list type. It must finish in under 2 minutes.
 - `pnpm verify:nav-crawl` is the on-demand whole-site crawl and must finish in under 3 minutes.
 - `.back-to-top` appears after scrolling past 400px. It portals to `document.body`. Wait until opacity is 1 before comparing it with floating back. `pnpm verify:fab` is the pin check.
+- Save toasts portal to `document.body`, sit just below the sticky header and safe-area top, and stay in the top 20% of the viewport. They must not overlap `.floating-back`, `.back-to-top`, or `.studio-nav`. Tap, swipe up, or Escape dismisses them. `pnpm verify:toast` is the live check.
 - Studio bottom chrome stays pinned after Spotlight title, Spotlight tag, scroll, and history back. `pnpm verify:fixed-bottom` is the pin check.
 - Wait until deferred stylesheets leave `media="print"` and standalone launch is `done` or skipped before judging layout.
 - Kickers paint uppercase through CSS. Source copy stays sentence case.
@@ -664,6 +665,7 @@ Preconditions: staff session and a real set id.
 - Open a valid id. Pass: `Edit` plus the set title. Fail: not-found UI.
 - Open a bogus id. Pass: not-found UI. Fail: empty editor.
 - Unchanged form. Pass: `Save changes` disabled. Fail: save enabled with no edits.
+- Save a dirty set at 390px. Pass: the toast sits under the header in the top 20% of the viewport, does not overlap floating back, back-to-top, or Studio nav, a tap on the title field still focuses it, and a tap on the toast dismisses it. Fail: the toast covers bottom chrome or stays after a tap. `pnpm verify:toast` is the live check.
 - Assigned client. Pass: `Client history` to `/studio/clients/{id}`. Fail: missing link.
 - Priced set. Pass: `Venmo QR` opens a sheet with `Ask the client to scan this code in Venmo.` and `Open Venmo`. Fail: missing QR on a priced set.
 - Assigned opted-in client. Pass: secondary `Send receipt` asks `Text the receipt to {First name}?` and then shows `Receipt sent to` plus the formatted phone. A blocked client shows the receipt SMS reason instead of the button. After a send, the control reads `Resend receipt`. Fail: missing control, primary styling, or a send with no confirm.

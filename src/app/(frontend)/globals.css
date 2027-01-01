@@ -2437,7 +2437,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .toast-stack {
   position: fixed;
   left: 50%;
-  bottom: calc(24px + var(--safe-area-bottom));
+  top: calc(var(--safe-area-top) + var(--header-row-height) + 8px);
   transform: translateX(-50%);
   z-index: 80;
   display: grid;
@@ -2447,12 +2447,18 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 }
 .toast {
   pointer-events: auto;
+  width: 100%;
   padding: 14px 16px;
   border-radius: 18px;
   border: 1px solid var(--line);
   background: rgb(20 20 24 / 0.96);
   box-shadow: var(--shadow), var(--glow);
-  animation: page-enter 240ms var(--ease);
+  animation: toast-enter 240ms var(--ease);
+  cursor: pointer;
+  touch-action: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
 .toast.is-leaving {
   animation: toast-exit 200ms var(--ease) both;
@@ -2619,11 +2625,6 @@ body.has-studio-nav .floating-back,
 .site-shell:has(.studio-nav) .floating-back {
   bottom: calc(96px + var(--safe-area-bottom));
 }
-body.has-studio-nav .toast-stack,
-.site-shell:has(.studio-nav) .toast-stack {
-  bottom: calc(96px + var(--safe-area-bottom));
-}
-
 @keyframes fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -2632,6 +2633,16 @@ body.has-studio-nav .toast-stack,
   from { opacity: 1; }
   to { opacity: 0; }
 }
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @keyframes toast-exit {
   from {
     opacity: 1;
@@ -2639,7 +2650,7 @@ body.has-studio-nav .toast-stack,
   }
   to {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(-8px);
   }
 }
 @keyframes studio-more-in {
@@ -2802,9 +2813,6 @@ body.has-studio-nav .toast-stack,
     opacity: 0;
     pointer-events: none;
   }
-  .site-shell:has(.sticky-save) .toast-stack {
-    bottom: calc(var(--studio-tabbar-height) + var(--studio-savebar-height) + 12px);
-  }
 }
 
 @media (max-width: 768px), (display-mode: standalone) {
@@ -2912,13 +2920,6 @@ body.has-studio-nav .toast-stack,
   .site-shell:has(.sticky-save) .floating-back {
     opacity: 0;
     pointer-events: none;
-  }
-  .toast-stack {
-    position: fixed;
-  }
-  body.has-studio-nav .toast-stack,
-  .site-shell:has(.studio-nav) .toast-stack {
-    bottom: calc(74px + max(10px, var(--safe-area-bottom)));
   }
 }
 

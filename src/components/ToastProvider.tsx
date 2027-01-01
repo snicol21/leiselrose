@@ -1,6 +1,16 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import { createPortal } from 'react-dom'
 import { SavedCheckSprout } from '@/components/SavedCheckSprout'
 import { formatDateTime } from '@/lib/analytics'
 import { isSuccessToastMessage } from '@/lib/rose-draw'
@@ -22,8 +32,11 @@ const ToastContext = createContext<ToastContextValue>({
 })
 
 const STORAGE_KEY = 'leiselrose-studio-toast'
-const TOAST_MS = 5200
+const TOAST_MS = 3000
+const TOAST_ERROR_MS = 6000
 const TOAST_EXIT_MS = 200
+const SWIPE_UP_PX = 36
+const SWIPE_SIDE_PX = 48
 
 export function persistToast(message: string) {
   if (typeof window === 'undefined') return
@@ -32,6 +45,10 @@ export function persistToast(message: string) {
 
 export function useToast() {
   return useContext(ToastContext)
+}
+
+function toastDurationMs(message: string) {
+  return isSuccessToastMessage(message) ? TOAST_MS : TOAST_ERROR_MS
 }
 
 function readPersistedToast(): ToastItem[] {
@@ -52,10 +69,62 @@ function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function subscribeNoop() {
+  return () => undefined
+}
+
+function useIsClient() {
+  return useSyncExternalStore(subscribeNoop, () => true, () => false)
+}
+
+function ToastCard({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastItem
+  onDismiss: (id: number) => void
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null)
+
+  return (
+    <button
+      className={`toast${toast.leaving ? ' is-leaving' : ''}`}
+      type="button"
+      onClick={() => onDismiss(toast.id)}
+      onPointerDown={(event) => {
+        start.current = { x: event.clientX, y: event.clientY }
+      }}
+      onPointerUp={(event) => {
+        const origin = start.current
+        start.current = null
+        if (!origin) return
+        const dx = event.clientX - origin.x
+        const dy = event.clientY - origin.y
+        if (dy <= -SWIPE_UP_PX || Math.abs(dx) >= SWIPE_SIDE_PX) onDismiss(toast.id)
+      }}
+    >
+      {toast.success ? <SavedCheckSprout /> : null}
+      <span>
+        <p>{toast.message}</p>
+        <p className="meta">{formatDateTime(toast.at)}</p>
+      </span>
+    </button>
+  )
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const timers = useRef(new Map<number, number>())
+  const isClient = useIsClient()
+
+  const clearTimer = useCallback((id: number) => {
+    const handle = timers.current.get(id)
+    if (handle) window.clearTimeout(handle)
+    timers.current.delete(id)
+  }, [])
 
   const dismissToast = useCallback((id: number) => {
+    clearTimer(id)
     if (prefersReducedMotion()) {
       setToasts((current) => current.filter((toast) => toast.id !== id))
       return
@@ -64,13 +133,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => {
       setToasts((current) => current.filter((toast) => toast.id !== id))
     }, TOAST_EXIT_MS)
-  }, [])
+  }, [clearTimer])
+
+  const scheduleDismiss = useCallback((id: number, message: string) => {
+    clearTimer(id)
+    const handle = window.setTimeout(() => dismissToast(id), toastDurationMs(message))
+    timers.current.set(id, handle)
+  }, [clearTimer, dismissToast])
 
   const showToast = useCallback((message: string) => {
     const item = { id: Date.now() + Math.random(), message, at: new Date().toISOString(), success: isSuccessToastMessage(message) }
     setToasts((current) => [...current.slice(-2), item])
-    window.setTimeout(() => dismissToast(item.id), TOAST_MS)
-  }, [dismissToast])
+    scheduleDismiss(item.id, message)
+  }, [scheduleDismiss])
 
   useEffect(() => {
     const persisted = readPersistedToast()
@@ -78,31 +153,36 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const frame = window.requestAnimationFrame(() => {
       setToasts((current) => [...persisted, ...current].slice(-3))
     })
-    const timeout = window.setTimeout(() => {
-      if (persisted[0]) dismissToast(persisted[0].id)
-    }, TOAST_MS)
+    if (persisted[0]) scheduleDismiss(persisted[0].id, persisted[0].message)
     return () => {
       window.cancelAnimationFrame(frame)
-      window.clearTimeout(timeout)
     }
-  }, [dismissToast])
+  }, [scheduleDismiss])
+
+  useEffect(() => {
+    if (!toasts.length) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      for (const toast of toasts) dismissToast(toast.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [dismissToast, toasts])
 
   const value = useMemo(() => ({ showToast }), [showToast])
+
+  const stack = (
+    <div className="toast-stack" aria-live="polite" aria-relevant="additions">
+      {toasts.map((toast) => (
+        <ToastCard toast={toast} onDismiss={dismissToast} key={toast.id} />
+      ))}
+    </div>
+  )
 
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-stack" aria-live="polite" aria-relevant="additions">
-        {toasts.map((toast) => (
-          <div className={`toast${toast.leaving ? ' is-leaving' : ''}`} role="status" key={toast.id}>
-            {toast.success ? <SavedCheckSprout /> : null}
-            <div>
-              <p>{toast.message}</p>
-              <p className="meta">{formatDateTime(toast.at)}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {isClient ? createPortal(stack, document.body) : stack}
     </ToastContext.Provider>
   )
 }

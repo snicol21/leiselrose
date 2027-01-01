@@ -134,14 +134,15 @@ describe('floating chrome spacing rules', () => {
     expect(drawer).not.toContain('margin: 0 auto 12px;')
   })
 
-  it('lifts studio back-to-top and toasts above the mobile tab bar', () => {
+  it('lifts studio back-to-top above the mobile tab bar and pins toasts under the header', () => {
     const mobile = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
     expect(mobile).toContain(
       'body.has-studio-nav .back-to-top,\n  .site-shell:has(.studio-nav) .back-to-top,\n  body.has-studio-nav .floating-back,\n  .site-shell:has(.studio-nav) .floating-back {\n    bottom: calc(74px + max(10px, var(--safe-area-bottom)));\n  }',
     )
-    expect(mobile).toContain(
-      'body.has-studio-nav .toast-stack,\n  .site-shell:has(.studio-nav) .toast-stack {\n    bottom: calc(74px + max(10px, var(--safe-area-bottom)));\n  }',
+    expect(GLOBALS).toContain(
+      'top: calc(var(--safe-area-top) + var(--header-row-height) + 8px);',
     )
+    expect(GLOBALS).not.toContain('body.has-studio-nav .toast-stack')
     expect(mobile).not.toContain('bottom: calc(64px + max(10px, var(--safe-area-bottom)));')
   })
 
