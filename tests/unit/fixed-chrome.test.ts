@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   FIXED_CHROME_SELECTOR,
   fieldRaisesKeyboard,
+  keyboardInsetPx,
   recommitFixedChrome,
   shouldHealStuckViewport,
+  shouldIgnoreViewportChromeSync,
   visualViewportOffsetTop,
 } from '../../src/lib/fixed-chrome'
 
@@ -95,5 +97,22 @@ describe('iOS keyboard viewport restore', () => {
         visualViewport: { offsetTop: 24 },
       } as unknown as Window),
     ).toBe(24)
+  })
+
+  it('clamps a negative rubber-band offset to zero', () => {
+    expect(
+      visualViewportOffsetTop({
+        visualViewport: { offsetTop: -48 },
+      } as unknown as Window),
+    ).toBe(0)
+  })
+
+  it('ignores viewport chrome sync when no field is focused and the inset is small', () => {
+    expect(keyboardInsetPx(844, 780, 780)).toBe(64)
+    expect(shouldIgnoreViewportChromeSync(false, false, 64)).toBe(true)
+    expect(shouldIgnoreViewportChromeSync(false, false, 40)).toBe(true)
+    expect(shouldIgnoreViewportChromeSync(true, false, 300)).toBe(false)
+    expect(shouldIgnoreViewportChromeSync(false, true, 0)).toBe(false)
+    expect(shouldIgnoreViewportChromeSync(false, false, 120)).toBe(false)
   })
 })

@@ -132,6 +132,16 @@ jobs:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
       - timeout-minutes: 4
+        run: pnpm verify:fixed-bottom
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+      - timeout-minutes: 4
+        run: pnpm verify:overscroll
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+      - timeout-minutes: 4
         run: pnpm verify:skeletons
         env:
           TEST_LOGIN: "true"

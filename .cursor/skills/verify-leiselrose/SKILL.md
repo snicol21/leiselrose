@@ -126,6 +126,7 @@ Prefer existing harnesses:
 - Standalone chrome: `pnpm verify:chrome` checks edge-pinned header, floating back, and Studio tab bar
 - Back-to-top pin: `pnpm verify:fab` checks `.back-to-top` stays on the viewport after `FloatingBack` and `BackToTop` portal to `document.body`, and that standalone `.floating-back` is displayed, opacity 1, `is-visible`, and inside the viewport on lookbook, a lookbook set, studio sets, a studio set, and studio home
 - Fixed bottom chrome: `pnpm verify:fixed-bottom` checks Studio nav stays within 2px of the viewport bottom, and the floating buttons keep their pinned gap, after focusing and blurring Spotlight title, opening and closing Spotlight tag, scrolling to the bottom and back, and history back
+- Overscroll chrome: `pnpm verify:overscroll` opens signed-in `/my-nails` at 390x844 standalone, scrolls down, returns to the top, dispatches rubber-band visualViewport resize and scroll values, scrolls down again, and checks the header keeps its safe-area padding and the floating buttons stay within 40px of the viewport bottom
 - Skeleton layout: `pnpm verify:skeletons` starts its own production server on port 3011 and compares route skeletons with loaded page spacing
 - Set card actions: `pnpm verify:set-card-actions` opens client history at 390px and checks Venmo QR and Lookbook buttons keep at least 8px gap with and without notes or tip
 - Name rose align: `pnpm verify:name-rose-align` opens Studio clients at 390px and checks each name rose sits on the heading cap-height center without dropping past the baseline
@@ -232,6 +233,7 @@ pnpm verify:dividers
 pnpm verify:chrome
 pnpm verify:fab
 pnpm verify:fixed-bottom
+pnpm verify:overscroll
 pnpm verify:nav-scroll
 pnpm verify:nav-crawl
 pnpm verify:skeletons
@@ -279,6 +281,7 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Standalone launch stays dark and matches the splash | `pnpm verify:launch` |
 | Back-to-top stays pinned to the viewport | `pnpm verify:fab` |
 | Studio nav and floating buttons stay pinned after keyboard, select, scroll, and history back | `pnpm verify:fixed-bottom` |
+| Header safe-area padding and floating buttons stay pinned after standalone rubber-band overscroll | `pnpm verify:overscroll` |
 | Route skeletons match loaded page spacing | `pnpm verify:skeletons` |
 | Client history set card actions keep at least 8px gap | `pnpm verify:set-card-actions` |
 | Studio name roses share the heading cap-height centerline | `pnpm verify:name-rose-align` |
