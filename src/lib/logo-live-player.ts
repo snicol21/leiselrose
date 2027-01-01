@@ -1,5 +1,5 @@
 
-import { LOGO_HEIGHT, LOGO_WIDTH } from '@/components/logoWritePaths'
+import { LOGO_HEIGHT, LOGO_WIDTH } from '@/lib/logoWritePaths'
 import { LOGO_ANIMATION_MS } from './logo-calligraphy'
 import { loadLogoArtwork } from './logo-layers'
 import { createPaintSurfaces, paintLogoFrame, prepareLogoPaint, releaseLogoPaint } from './logo-paint'

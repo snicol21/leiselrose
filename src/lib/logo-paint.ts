@@ -21,7 +21,7 @@ import {
   LOGO_ROSEBUD,
   LOGO_STROKES,
   LOGO_WIDTH,
-} from '@/components/logoWritePaths'
+} from '@/lib/logoWritePaths'
 
 export type StrokeCue = {
   id: string

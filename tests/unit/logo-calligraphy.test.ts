@@ -19,7 +19,7 @@ import {
   strokeProgress,
 } from '../../src/lib/logo-calligraphy'
 import { STROKE_CUES } from '../../src/lib/logo-paint'
-import { LOGO_LEAVES, LOGO_ROSEBUD, LOGO_STROKES, LOGO_VIEWBOX } from '../../src/components/logoWritePaths'
+import { LOGO_LEAVES, LOGO_ROSEBUD, LOGO_STROKES, LOGO_VIEWBOX } from '../../src/lib/logoWritePaths'
 
 const ROOT = path.resolve(__dirname, '../..')
 const GLOBALS = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')

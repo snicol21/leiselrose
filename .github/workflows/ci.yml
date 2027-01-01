@@ -45,7 +45,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm generate:types
-      - name: Hygiene (knip, jscpd, copy, structure)
+      - name: Hygiene (knip, jscpd, copy, structure, deps)
         run: pnpm check:hygiene
       - run: pnpm typecheck
       - run: pnpm seed:admins

@@ -8,7 +8,7 @@ import {
   calligraphyPhaseAt,
   shouldPlayCalligraphy,
 } from '@/lib/logo-calligraphy'
-import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from './logoWritePaths'
+import { LOGO_HEIGHT, LOGO_WIDTH, LOGO_WORDMARK_SRC } from '@/lib/logoWritePaths'
 
 const LOGO_WRITE_ON_SRC = '/brand/logo-write-on.avif'
 const WRITE_ON_CROP = { x: 24, y: 20, width: 1612, height: 596 }

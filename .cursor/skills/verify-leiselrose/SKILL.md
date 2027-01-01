@@ -15,6 +15,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 - Follow [ui-consistency.md](./ui-consistency.md) for primary create CTAs, button hierarchy, search fields, and sentence case.
 - Strict lint from PR #203: `pnpm lint` fails on warnings, source comments, explicit `any`, and non-null assertions. Put behavior in names, types, tests, or lint rules.
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
+- Import boundaries are enforced by `pnpm check:deps`.
 - Verify against a production build (`next build` then `next start`), never the dev server. Dev compiles on demand and hides production navigation timing.
 - Every check in `pnpm verify` must be targeted and finish in under 2 minutes, except the whole-site nav crawl, which must finish in under 3 minutes. CI verify steps use `timeout-minutes: 4` so a hang fails fast.
 - Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, builds and starts production when needed, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, back-to-top pinning, the targeted nav scroll check, skeleton layout, legal routes, and policy active state. Run `pnpm verify:pwa` separately when a PR touches the shared shell or PWA layout. The whole-site crawl is `pnpm verify:nav-crawl` and stays on demand.
@@ -105,7 +106,7 @@ Service worker registration runs only when `NODE_ENV=production` (`src/lib/pwa-s
 
 Read-only checks, in order:
 
-1. `pnpm check:hygiene` exits 0 (knip, jscpd, zero U+2014, structure invariants).
+1. `pnpm check:hygiene` exits 0 (knip, jscpd, zero U+2014, structure invariants, import boundaries).
 2. `pnpm test` exits 0. Live Studio card checks in that suite need a warm `http://localhost:3000`. If they fail on a cold start, launch the app, wait until `/studio/sets` compiles, and re-run.
 3. If a live instance is in scope: `curl -sf http://localhost:3000` returns HTML that includes `site-shell` and `data-scroll-root`.
 4. `public/brand/leisel-rose-wordmark.png` and `public/icons/icon-512.png` exist and are non-empty.
@@ -247,6 +248,7 @@ pnpm verify:name-rose-align
 pnpm verify:toast
 pnpm verify:auto-reminders
 pnpm check:hygiene
+pnpm check:deps
 pnpm test
 pnpm verify:pwa
 pnpm verify:integration
@@ -256,7 +258,7 @@ PLAYWRIGHT_BASE_URL=https://leiselrose.com pnpm verify:pwa
 node scripts/check-copy.mjs
 ```
 
-`scripts/check-copy.mjs` fails when any scanned text file contains U+2014. `pnpm check:hygiene` runs knip, jscpd, that copy scan, and `pnpm check:structure`.
+`scripts/check-copy.mjs` fails when any scanned text file contains U+2014. `pnpm check:hygiene` runs knip, jscpd, that copy scan, `pnpm check:structure`, and `pnpm check:deps`. Import boundaries are enforced by `pnpm check:deps`.
 
 ## Automated invariants
 
@@ -278,6 +280,7 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | --- | --- |
 | Zero U+2014 | `scripts/check-copy.mjs` via `pnpm check:hygiene` |
 | No source comments, sentence case, brand hashes, SMS greeting, skip-link, sticky legal headings | `scripts/check-structure.mjs` via `pnpm check:structure` |
+| Import boundaries (client vs server, lib layering, cycles, route segments) | `pnpm check:deps` via `pnpm check:hygiene` |
 | Strict lint with zero warnings | `pnpm lint` (`eslint . --max-warnings 0`) |
 | Test login stays closed in production and without flags | `src/lib/test-mode.ts`, `src/app/(frontend)/api/test/login/route.ts`, `tests/unit/test-mode.test.ts`, CI curl |
 | Heading dividers alternate vine then swash | `pnpm verify:dividers`, `tests/e2e/heading-divider.spec.ts` |

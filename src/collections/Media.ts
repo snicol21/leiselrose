@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { staffOnlyAccess } from '../lib/access'
+import { staffOnlyAccess } from '../lib/staff-access'
 import {
   MEDIA_FILE_REPLACED_CONTEXT_KEY,
   clearedMediaDerivativeFields,

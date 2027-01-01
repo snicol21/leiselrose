@@ -1,12 +1,25 @@
-import { formatDate } from './analytics'
+import {
+  type LinkableSetOption,
+  type LinkedSetSummary,
+  type StudioAppointmentRecord,
+} from './appointment-set-options'
 import { withLockedRows } from './db-lock'
 import { getFullName } from './names'
 import { mediaUrl } from './privacy'
 import { STALE_SET_LINK_ERROR } from './stale-update'
 import { clientNameOf, relationId, studioPhotosOf } from './studio-sets'
-import { studioDayKey } from './studio-time'
 import type { Appointment, Media, NailSet, User } from '@/payload-types'
 import type { Payload, PayloadRequest } from 'payload'
+
+export type {
+  LinkableSetOption,
+  StudioAppointmentRecord,
+} from './appointment-set-options'
+export {
+  groupLinkableSets,
+  isHistoricalAppointment,
+  setMatchesQuery,
+} from './appointment-set-options'
 
 export type AppointmentLinkState = {
   id: number
@@ -27,43 +40,6 @@ export type AppointmentSetPatchPlan = {
   setPatches: Array<{ id: number; appointmentId: number | null; clientId?: number | null }>
 }
 
-export type LinkableSetOption = {
-  id: number
-  title: string
-  notes: string
-  completedAt: string
-  clientId: number | null
-  clientName: string | null
-  appointmentId: number | null
-  linkedAppointmentLabel: string | null
-  photoUrl: string | null
-  photoAlt: string | null
-  photoBlurDataURL?: string | null
-  photoDominantColor?: string | null
-}
-
-export type LinkedSetSummary = {
-  id: number
-  title: string
-  completedAt: string
-  photoUrl: string | null
-  photoAlt: string | null
-  photoBlurDataURL?: string | null
-  photoDominantColor?: string | null
-}
-
-export type StudioAppointmentRecord = {
-  id: number
-  clientId: number
-  clientName: string
-  scheduledFor: string
-  plannedStyle: string | null
-  status: Appointment['status']
-  reminderSentAt: string | null
-  notes: string | null
-  nailSet: LinkedSetSummary | null
-}
-
 function appointmentClientId(appointment: Pick<Appointment, 'client'>): number | null {
   return relationId(appointment.client)
 }
@@ -73,16 +49,6 @@ function appointmentClientName(appointment: Pick<Appointment, 'client'>): string
     return getFullName(appointment.client as User) || 'Client'
   }
   return 'Client'
-}
-
-export function isHistoricalAppointment(
-  appointment: { scheduledFor: string; status: string },
-  now: Date = new Date(),
-): boolean {
-  if (appointment.status === 'completed') return true
-  if (appointment.status === 'canceled') return false
-  const scheduled = new Date(appointment.scheduledFor)
-  return !Number.isNaN(scheduled.getTime()) && scheduled.getTime() < now.getTime()
 }
 
 function linkedSetSummary(set: NailSet | number | null | undefined): LinkedSetSummary | null {
@@ -139,39 +105,6 @@ export function toLinkableSetOption(
     photoAlt: photo?.alt || set.title,
     photoBlurDataURL: photo?.blurDataURL || fallback?.blurDataURL || null,
     photoDominantColor: photo?.dominantColor || fallback?.dominantColor || null,
-  }
-}
-
-export function setMatchesQuery(set: LinkableSetOption, query: string): boolean {
-  const needle = query.trim().toLowerCase()
-  if (!needle) return true
-  const haystack = [
-    set.title,
-    set.notes,
-    set.clientName || 'unassigned',
-    formatDate(set.completedAt),
-    studioDayKey(set.completedAt) || '',
-    set.linkedAppointmentLabel || '',
-  ]
-    .join(' ')
-    .toLowerCase()
-  return haystack.includes(needle)
-}
-
-export function groupLinkableSets(
-  sets: LinkableSetOption[],
-  appointmentClientId: number,
-  query = '',
-): {
-  unassigned: LinkableSetOption[]
-  thisClient: LinkableSetOption[]
-  otherClients: LinkableSetOption[]
-} {
-  const visible = sets.filter((set) => setMatchesQuery(set, query))
-  return {
-    unassigned: visible.filter((set) => set.clientId == null),
-    thisClient: visible.filter((set) => set.clientId === appointmentClientId),
-    otherClients: visible.filter((set) => set.clientId != null && set.clientId !== appointmentClientId),
   }
 }
 

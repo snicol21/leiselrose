@@ -1,5 +1,6 @@
 import { AuthenticationError, type CollectionConfig } from 'payload'
-import { isStaff, staffOnlyFieldAccess } from '../lib/access'
+import { isStaff } from '../lib/access'
+import { staffOnlyFieldAccess } from '../lib/staff-access'
 import { canClientSignIn } from '../lib/invite-status'
 import { syncUserNameFields } from '../lib/names'
 import { normalizePhoneToE164, placeholderEmailForPhone } from '../lib/phone'

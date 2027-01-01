@@ -1,4 +1,3 @@
-import type { Where } from 'payload'
 import { isStaff } from './access'
 import { getFullName, type NamedPerson } from './names'
 
@@ -39,25 +38,6 @@ export function canViewStudioClientHistory(
   if (user.role === 'client') return true
   if (!isStaff(user)) return false
   return isAlsoClient(user.alsoClient) || hasLinkedRecords
-}
-
-export function studioClientsWhere(): Where {
-  return {
-    or: [
-      { role: { equals: 'client' } },
-      {
-        and: [{ role: { in: ['admin', 'co_admin'] } }, { alsoClient: { equals: true } }],
-      },
-    ],
-  }
-}
-
-export function studioClientsWhereIncluding(ids: Array<number | null | undefined> = []): Where {
-  const includeIds = [...new Set(ids.filter((id): id is number => typeof id === 'number' && Number.isFinite(id)))]
-  if (!includeIds.length) return studioClientsWhere()
-  return {
-    or: [studioClientsWhere(), { id: { in: includeIds } }],
-  }
 }
 
 export function filterStudioClientUsers<T extends StudioClientUser>(

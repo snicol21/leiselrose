@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { staffOnlyAccess } from '../lib/access'
+import { staffOnlyAccess } from '../lib/staff-access'
 
 export const NailSetReactions: CollectionConfig = {
   slug: 'nail-set-reactions',

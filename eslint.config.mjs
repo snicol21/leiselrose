@@ -100,6 +100,7 @@ const eslintConfig = [
   {
     ignores: [
       '.next/',
+      '.dependency-cruiser.cjs',
       'src/payload-types.ts',
       'src/payload-generated-schema.ts',
       'src/app/(payload)/**',

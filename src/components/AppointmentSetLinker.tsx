@@ -11,7 +11,7 @@ import { useOverlayScrollLock } from './useOverlayScrollLock'
 import { usePresence } from './usePresence'
 import { presenceClassName } from '@/lib/surface-transition'
 import { formatDate } from '@/lib/analytics'
-import { groupLinkableSets, type LinkableSetOption, type LinkedSetSummary } from '@/lib/appointment-sets'
+import { groupLinkableSets, type LinkableSetOption, type LinkedSetSummary } from '@/lib/appointment-set-options'
 import '@/app/(frontend)/studio-track-c.css'
 
 function setNeedsMoveConfirm(
