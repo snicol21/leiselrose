@@ -33,6 +33,17 @@ export function fail(message: string): never {
   throw new Error(message)
 }
 
+export async function tapSize(
+  locator: { boundingBox: () => Promise<{ width: number; height: number } | null> },
+  label: string,
+) {
+  const box = await locator.boundingBox()
+  if (!box) fail(`${label} had no tap box.`)
+  if (box.height < 44 || box.width < 44) {
+    fail(`${label} tap target was ${Math.round(box.width)}x${Math.round(box.height)}, expected at least 44px.`)
+  }
+}
+
 export function runOrExit(command: string, args: string[], env: NodeJS.ProcessEnv = process.env) {
   const result = spawnSync(command, args, { stdio: 'inherit', env, shell: false })
   if (result.status !== 0) fail(`${command} ${args.join(' ')} exited ${result.status ?? 1}`)
@@ -144,6 +155,15 @@ export async function launchChromium() {
 
 export async function launchWebkit() {
   return webkit.launch()
+}
+
+export async function openStaffPhoneSession(base: string) {
+  const token = await readTestLoginToken(base, 'staff')
+  const browser = await launchWebkit()
+  const context = await newPhoneContext(browser)
+  await context.addCookies([{ name: 'payload-token', value: token, url: base }])
+  const page = await context.newPage()
+  return { browser, context, page }
 }
 
 export async function newPhoneContext(

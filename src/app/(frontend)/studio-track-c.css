@@ -26,10 +26,40 @@
   gap: 10px;
 }
 .client-card {
+  position: relative;
   gap: 8px;
   padding: 14px 14px 12px;
   min-width: 0;
   max-width: 100%;
+}
+.client-card:has(.client-card-hit) {
+  cursor: pointer;
+  transition: border-color 200ms var(--ease), background-color 200ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .client-card:has(.client-card-hit):hover {
+    border-color: var(--peach);
+  }
+}
+.client-card:has(.client-card-hit:active) {
+  border-color: var(--peach);
+  background: linear-gradient(180deg, rgb(244 178 161 / 0.1), transparent 42%), var(--bg-elev);
+}
+.client-card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  min-width: var(--tap);
+  min-height: var(--tap);
+}
+.client-card-hit:focus-visible {
+  outline: 2px solid #f4b2a1;
+  outline-offset: 2px;
+}
+.client-card :is(a:not(.client-card-hit), button, input, textarea, select, label, form, .client-more-panel, .client-set-thumbs, .client-card-actions, .client-card-action-row) {
+  position: relative;
+  z-index: 2;
 }
 .client-card h2 {
   margin: 0;

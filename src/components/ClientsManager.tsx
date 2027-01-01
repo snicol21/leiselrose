@@ -21,6 +21,7 @@ import { clientInviteStatusLabel } from '@/lib/invite-status'
 import { referredCountLabel } from '@/lib/referral-share'
 import { composeFullName, getFullName, nameFormDefaults } from '@/lib/names'
 import { clientMatchesQuery, copyTextToClipboard } from '@/lib/studio-client-search'
+import { studioClientHistoryHref } from '@/lib/studio-appointments-ui'
 import {
   emptyClientNailHistory,
   formatClientNailHistorySummary,
@@ -313,14 +314,20 @@ export function ClientsManager({
           const clientName = getFullName(client) || client.displayName
           const canSendWelcome = hasWelcomeInviteContact(client)
           const contactHintId = `welcome-contact-hint-${client.id}`
+          const historyHref = studioClientHistoryHref(client.id) || `/studio/clients/${client.id}`
           const overflowHref =
             nailHistory.recentSets[0] != null
               ? `/studio/sets?clientId=${client.id}`
-              : `/studio/clients/${client.id}`
+              : historyHref
           return (
           <article className="panel stack client-card" key={client.id}>
+            <Link
+              className="client-card-hit"
+              href={historyHref}
+              aria-label={`Open history for ${clientName}`}
+            />
             <h2 className="client-name-heading">
-              <Link className="client-history-link" href={`/studio/clients/${client.id}`}>
+              <Link className="client-history-link" href={historyHref}>
                 {clientName}
               </Link>
               <ClientBudBloom clientId={client.id} createdAt={client.createdAt} />
@@ -410,7 +417,7 @@ export function ClientsManager({
             ) : null}
             {client.isStudioAdmin ? (
               <div className="client-card-action-row">
-                <Link className="btn btn-ghost" href={`/studio/clients/${client.id}`}>
+                <Link className="btn btn-ghost" href={historyHref}>
                   <ActionIcon name="history" />
                   History
                 </Link>
@@ -426,7 +433,10 @@ export function ClientsManager({
                     className="btn btn-ghost"
                     type="button"
                     aria-label={`Edit ${clientName}`}
-                    onClick={() => setEditingId(client.id)}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      setEditingId(client.id)
+                    }}
                   >
                     <ActionIcon name="edit" />
                     Edit
@@ -449,7 +459,10 @@ export function ClientsManager({
                   disabled={sendingId != null || !canSendWelcome}
                   title={canSendWelcome ? undefined : WELCOME_INVITE_CONTACT_HINT}
                   aria-describedby={canSendWelcome ? undefined : contactHintId}
-                  onClick={() => sendWelcomeInvite(client.id, clientName, canSendWelcome)}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    void sendWelcomeInvite(client.id, clientName, canSendWelcome)
+                  }}
                 >
                   {sendingId === client.id
                     ? 'Sending...'
@@ -505,7 +518,10 @@ function ClientMoreMenu({
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`More actions for ${clientName}`}
-        onClick={onToggle}
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggle()
+        }}
       >
         More
         <DisclosureChevron />
@@ -518,15 +534,18 @@ function ClientMoreMenu({
                 className="btn btn-ghost"
                 type="button"
                 disabled={copyDisabled}
-                onClick={onCopy}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onCopy()
+                }}
               >
                 {copying ? 'Copying...' : 'Copy login link'}
               </button>
-              <Link className="btn btn-ghost" href={`/studio/clients/${clientId}`}>
-                <ActionIcon name="history" />
-                View history
-              </Link>
-              <Link className="btn btn-ghost" href={`/studio/clients/${clientId}/preview`}>
+              <Link
+                className="btn btn-ghost"
+                href={`/studio/clients/${clientId}/preview`}
+                onClick={(event) => event.stopPropagation()}
+              >
                 <ActionIcon name="preview" />
                 Preview as client
               </Link>
