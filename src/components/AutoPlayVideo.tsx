@@ -221,6 +221,7 @@ export function AutoPlayVideo({
       ready={ready}
       blurDataURL={blurDataURL}
       dominantColor={dominantColor}
+      poster={poster}
       framingStyle={style}
       badge={badge}
     >

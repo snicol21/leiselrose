@@ -48,6 +48,7 @@ export function BlurUpFrame({
   ready,
   blurDataURL,
   dominantColor,
+  poster,
   framingStyle,
   badge,
   children,
@@ -57,15 +58,27 @@ export function BlurUpFrame({
   ready: boolean
   blurDataURL?: string | null
   dominantColor?: string | null
+  poster?: string | null
   framingStyle?: CSSProperties
   badge?: ReactNode
   children: ReactNode
 }) {
+  const placeholderStyle = {
+    ...mediaPlaceholderStyle({ blurDataURL, dominantColor }),
+    ...(poster
+      ? {
+          backgroundImage: `url("${poster}")`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }
+      : {}),
+    ...framingStyle,
+  }
   return (
     <span className={`set-media${compactBadge ? ' is-compact' : ''}${ready ? ' is-ready' : ''}${className ? ` ${className}` : ''}`}>
       <span
-        className={mediaPlaceholderClass({ blurDataURL, dominantColor })}
-        style={{ ...mediaPlaceholderStyle({ blurDataURL, dominantColor }), ...framingStyle }}
+        className={poster ? 'set-media-placeholder' : mediaPlaceholderClass({ blurDataURL, dominantColor })}
+        style={placeholderStyle}
         aria-hidden="true"
       />
       {children}

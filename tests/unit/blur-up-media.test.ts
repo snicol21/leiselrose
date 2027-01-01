@@ -65,6 +65,7 @@ describe('blur-up media rendering', () => {
     expect(html).toContain('<video')
     expect(html).toContain('poster="/media/shine-thumb.jpg"')
     expect(html).toContain('set-media-placeholder')
+    expect(html).toContain('url(&quot;/media/shine-thumb.jpg&quot;)')
     expect(html).toContain('video-badge')
   })
 
