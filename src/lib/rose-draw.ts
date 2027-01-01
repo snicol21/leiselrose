@@ -1,3 +1,5 @@
+import { isSameStudioDay } from '@/lib/studio-time'
+
 export const FOOTER_SIGNOFF_SESSION_KEY = 'lr-footer-signoff'
 export const RECEIPT_THANKS_SESSION_KEY = 'lr-receipt-thanks'
 export const INVITE_WELCOME_SESSION_KEY = 'lr-invite-welcome'
@@ -96,13 +98,7 @@ export function clientBudStorageKey(clientId: number | string): string {
 }
 
 export function isSameLocalDay(value: string | Date, now = new Date()): boolean {
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return false
-  return (
-    date.getFullYear() === now.getFullYear() &&
-    date.getMonth() === now.getMonth() &&
-    date.getDate() === now.getDate()
-  )
+  return isSameStudioDay(value, now)
 }
 
 export function highestMonthKey(months: Array<{ key: string; receivedCents: number }>): string | null {

@@ -1,4 +1,12 @@
-const REMINDER_TIME_ZONE = 'America/Denver'
+import {
+  addStudioDays,
+  parseStudioInstant,
+  studioDateParts,
+  studioDayKey,
+  studioWallTimeUtc,
+  studioWeekdayDateTimeParts,
+} from '@/lib/studio-time'
+
 const REMINDER_LEAD_MS = 24 * 60 * 60 * 1000
 export const REMINDER_MIN_LEAD_MS = 2 * 60 * 60 * 1000
 const REMINDER_QUIET_START_HOUR = 20
@@ -11,81 +19,27 @@ export type ReminderAppointment = {
   reminderSentAt?: string | null
 }
 
-type DenverParts = {
-  year: number
-  month: number
-  day: number
-  hour: number
-  minute: number
-  second: number
-}
-
-function denverParts(date: Date): DenverParts {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: REMINDER_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)
-  const read = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value || '0')
-  return {
-    year: read('year'),
-    month: read('month'),
-    day: read('day'),
-    hour: read('hour'),
-    minute: read('minute'),
-    second: read('second'),
-  }
-}
-
-function denverWallTimeUtc(
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number,
-): Date {
-  const utcGuess = Date.UTC(year, month - 1, day, hour, minute, 0)
-  const asDenver = denverParts(new Date(utcGuess))
-  const denverAsUtc = Date.UTC(
-    asDenver.year,
-    asDenver.month - 1,
-    asDenver.day,
-    asDenver.hour,
-    asDenver.minute,
-    asDenver.second,
-  )
-  return new Date(utcGuess - (denverAsUtc - utcGuess))
-}
-
 function parseDate(value: string | Date): Date | null {
-  const date = value instanceof Date ? value : new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
+  return parseStudioInstant(value)
 }
 
 export function isReminderQuietHours(now: Date): boolean {
-  const hour = denverParts(now).hour
-  return hour >= REMINDER_QUIET_START_HOUR || hour < REMINDER_QUIET_END_HOUR
+  const parts = studioDateParts(now)
+  if (!parts) return false
+  return parts.hour >= REMINDER_QUIET_START_HOUR || parts.hour < REMINDER_QUIET_END_HOUR
 }
 
 function nextQuietHoursEnd(from: Date): Date {
-  const parts = denverParts(from)
+  const parts = studioDateParts(from)
+  if (!parts) return from
   if (parts.hour < REMINDER_QUIET_END_HOUR) {
-    return denverWallTimeUtc(parts.year, parts.month, parts.day, REMINDER_QUIET_END_HOUR, 0)
+    return studioWallTimeUtc(parts.year, parts.month, parts.day, REMINDER_QUIET_END_HOUR, 0)
   }
-  const nextDay = new Date(Date.UTC(parts.year, parts.month - 1, parts.day + 1))
-  return denverWallTimeUtc(
-    nextDay.getUTCFullYear(),
-    nextDay.getUTCMonth() + 1,
-    nextDay.getUTCDate(),
-    REMINDER_QUIET_END_HOUR,
-    0,
-  )
+  const today = studioDayKey(from)
+  const tomorrow = today ? addStudioDays(today, 1) : null
+  const nextParts = tomorrow ? studioDateParts(`${tomorrow}T12:00:00`) : null
+  if (!nextParts) return studioWallTimeUtc(parts.year, parts.month, parts.day + 1, REMINDER_QUIET_END_HOUR, 0)
+  return studioWallTimeUtc(nextParts.year, nextParts.month, nextParts.day, REMINDER_QUIET_END_HOUR, 0)
 }
 
 export function automaticReminderSendAt(scheduledFor: string | Date): Date | null {
@@ -97,23 +51,9 @@ export function automaticReminderSendAt(scheduledFor: string | Date): Date | nul
 }
 
 export function formatReminderClock(value: string | Date): string {
-  const date = parseDate(value)
-  if (!date) return ''
-  const weekday = new Intl.DateTimeFormat('en-US', {
-    timeZone: REMINDER_TIME_ZONE,
-    weekday: 'short',
-  }).format(date)
-  const monthDay = new Intl.DateTimeFormat('en-US', {
-    timeZone: REMINDER_TIME_ZONE,
-    month: 'short',
-    day: 'numeric',
-  }).format(date)
-  const time = new Intl.DateTimeFormat('en-US', {
-    timeZone: REMINDER_TIME_ZONE,
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
-  return `${weekday}, ${monthDay} at ${time}`
+  const parts = studioWeekdayDateTimeParts(value)
+  if (!parts) return ''
+  return `${parts.weekday}, ${parts.monthDay} at ${parts.time}`
 }
 
 export function isAutomaticReminderDue(

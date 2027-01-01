@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { jsonError, requireStaffRequest } from '@/lib/http'
 import { getPayloadClient } from '@/lib/payload'
 import { requireLinkableStudioClient } from '@/lib/studio-clients'
+import { parseStudioInstant } from '@/lib/studio-time'
 
 export async function GET() {
   const auth = await requireStaffRequest()
@@ -22,6 +23,8 @@ export async function POST(request: Request) {
   if (auth.error) return auth.error
   const body = await request.json().catch(() => ({}))
   if (!body.clientId || !body.scheduledFor) return jsonError('Client and date/time are required.')
+  const scheduled = parseStudioInstant(String(body.scheduledFor))
+  if (!scheduled) return jsonError('Enter a valid date and time.')
   const payload = await getPayloadClient()
   const clientId = Number(body.clientId)
   if (!clientId || Number.isNaN(clientId)) return jsonError('Choose a valid client.')
@@ -32,7 +35,7 @@ export async function POST(request: Request) {
     overrideAccess: true,
     data: {
       client: clientId,
-      scheduledFor: new Date(body.scheduledFor).toISOString(),
+      scheduledFor: scheduled.toISOString(),
       plannedStyle: body.plannedStyle || '',
       estimatedMinutes: body.estimatedMinutes || undefined,
       notes: body.notes || '',

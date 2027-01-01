@@ -12,6 +12,7 @@ import { freeformTagsOf } from './freeform-tags'
 import { getFullName } from './names'
 import { attachVideoPosters } from './media'
 import { mediaUrl, type PublicPhoto } from './privacy'
+import { studioDayKey, studioToday } from './studio-time'
 import type { Media, NailSet, User } from '@/payload-types'
 
 export { freeformTagsOf }
@@ -79,16 +80,11 @@ export function centsToDollarsInput(cents: number | null | undefined): string {
 
 export function toDateInputValue(value: string | Date | null | undefined): string {
   if (!value) return ''
-  const date = typeof value === 'string' ? new Date(value) : value
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toISOString().slice(0, 10)
+  return studioDayKey(value) || ''
 }
 
 export function todayLocalDateInputValue(now = new Date()): string {
-  const year = now.getFullYear()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return studioToday(now)
 }
 
 export function parseFreeformTags(value: unknown): { tag: string }[] {

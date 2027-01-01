@@ -12,7 +12,7 @@ import {
   pageStudioEarningsMonthKeys,
   studioEarningsMonthKeys,
   studioMonthKey,
-  studioMonthUtcRange,
+  studioMonthRange,
   totalReceivedCents,
 } from '../../src/lib/analytics'
 
@@ -104,7 +104,7 @@ describe('studio analytics', () => {
     expect(formatStudioDateTime('2026-12-25T03:43:00.000Z')).toBe('Dec 24, 2026, 8:43 PM MT')
   })
 
-  it('groups earnings by the same UTC visit month analytics uses', () => {
+  it('groups earnings by the same Denver visit month analytics uses', () => {
     const grouped = groupStudioEarningsByMonth(
       [
         {
@@ -172,9 +172,9 @@ describe('studio analytics', () => {
       nextOffset: 3,
       hasMore: false,
     })
-    expect(studioMonthUtcRange('2026-12')).toEqual({
-      start: '2026-12-01T00:00:00.000Z',
-      end: '2027-01-01T00:00:00.000Z',
+    expect(studioMonthRange('2026-12')).toEqual({
+      start: '2026-12-01T07:00:00.000Z',
+      end: '2027-01-01T07:00:00.000Z',
     })
   })
 })
