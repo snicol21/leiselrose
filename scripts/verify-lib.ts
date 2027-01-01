@@ -316,3 +316,16 @@ export function writeJson(file: string, value: unknown) {
   ensureDir(path.dirname(file))
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`)
 }
+
+export async function firstPublishedLookbookSetId(base = VERIFY_BASE_URL): Promise<string> {
+  const lookbook = (await fetch(`${base}/api/public/lookbook`).then((res) => res.json())) as {
+    sets?: Array<{ id?: string | number }>
+  }
+  const setId = lookbook.sets?.[0]?.id
+  if (setId == null || setId === '') fail('Lookbook fixture id was missing.')
+  return String(setId)
+}
+
+export async function firstPublishedLookbookSetPath(base = VERIFY_BASE_URL): Promise<string> {
+  return `/lookbook/${await firstPublishedLookbookSetId(base)}`
+}

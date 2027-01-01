@@ -34,6 +34,9 @@ export function AutoPlayVideo({
   blurDataURL,
   dominantColor,
   badge,
+  eagerPoster = false,
+  fetchPriority,
+  posterSrc,
 }: {
   src?: string
   fallbackSrc?: string
@@ -46,6 +49,9 @@ export function AutoPlayVideo({
   blurDataURL?: string | null
   dominantColor?: string | null
   badge?: ReactNode
+  eagerPoster?: boolean
+  fetchPriority?: 'high' | 'low' | 'auto'
+  posterSrc?: string
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const visibleRef = useRef(false)
@@ -61,7 +67,8 @@ export function AutoPlayVideo({
   }
   const playbackSrc = failedSrc && fallbackSrc ? fallbackSrc : src
   const resolvedSrc = autoPlay ? activeSrc : playbackSrc
-  const ready = Boolean(playbackSrc && readySrc === playbackSrc)
+  const visiblePoster = posterSrc || poster
+  const ready = Boolean((eagerPoster && visiblePoster) || (playbackSrc && readySrc === playbackSrc))
   const resolvedPreload = autoPlay ? (resolvedSrc ? preload : 'none') : 'metadata'
 
   useLayoutEffect(() => {
@@ -225,6 +232,18 @@ export function AutoPlayVideo({
       framingStyle={style}
       badge={badge}
     >
+      {eagerPoster && visiblePoster ? (
+        <img
+          className={className}
+          src={visiblePoster}
+          alt=""
+          loading="eager"
+          decoding="async"
+          fetchPriority={fetchPriority || 'high'}
+          draggable={false}
+          style={{ ...style, opacity: 1 }}
+        />
+      ) : null}
       <video
         ref={(node) => {
           videoRef.current = node

@@ -122,6 +122,22 @@ describe('SetMedia video playback', () => {
     expect(html).not.toContain('<img')
   })
 
+  it('paints an eager high priority poster image for above the fold video cards', () => {
+    const html = renderToStaticMarkup(
+      createElement(SetMedia, {
+        media: { ...clip, cardUrl: '/media/shine-card.jpg', thumbUrl: '/media/shine-thumb.jpg' },
+        className: 'card-photo',
+        display: 'card',
+        loading: 'eager',
+        fetchPriority: 'high',
+      }),
+    )
+    expect(html).toContain('<img')
+    expect(html).toContain('src="/media/shine-card.jpg"')
+    expect(html).toContain('fetchPriority="high"')
+    expect(html).toContain('<video')
+  })
+
   it('autoplays gallery and studio thumbs when playback is auto', () => {
     const html = renderToStaticMarkup(
       createElement(SetMedia, {

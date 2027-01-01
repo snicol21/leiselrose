@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import type { Browser, BrowserContext } from '@playwright/test'
 import { getPayload } from 'payload'
 import config from '../src/payload.config'
-import { applyVerifyEnv, fail, launchWebkit, staffStoragePath, clientStoragePath } from './verify-lib'
+import { applyVerifyEnv, fail, firstPublishedLookbookSetPath, launchWebkit, staffStoragePath, clientStoragePath } from './verify-lib'
 
 const STEP_MS = 8_000
 const PORT = 3011
@@ -280,17 +280,14 @@ async function main() {
   const server = await startProduction(env)
   const browser = await launchWebkit()
   try {
-    const lookbook = (await fetch(`${BASE}/api/public/lookbook`).then((res) => res.json())) as {
-      sets?: Array<{ id?: number }>
-    }
-    const setId = lookbook.sets?.[0]?.id
-    if (!setId) fail('Lookbook fixture id was missing.')
+    const lookbookSetPath = await firstPublishedLookbookSetPath(BASE)
+    const setId = lookbookSetPath.slice('/lookbook/'.length)
 
     const publicContext = await openPhoneContext(browser)
     const publicPage = await publicContext.newPage()
     await checkRoute(publicPage, '/', '/lookbook')
     await checkRoute(publicPage, '/lookbook', '/')
-    await checkRoute(publicPage, `/lookbook/${setId}`, '/lookbook')
+    await checkRoute(publicPage, lookbookSetPath, '/lookbook')
     await checkRoute(publicPage, '/about', '/')
     await checkRoute(publicPage, '/privacy', '/')
     await checkRoute(publicPage, '/login', '/')

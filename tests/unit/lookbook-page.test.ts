@@ -47,7 +47,7 @@ function makeSet(id: number, overrides: Partial<PublicLookbookSet> = {}): Public
 function renderBrowser(sets: PublicLookbookSet[], query = '') {
   searchState.query = query
   return renderToStaticMarkup(
-    createElement(LookbookBrowser, { sets, colorTags: ['peachy'], loaded: true }),
+    createElement(LookbookBrowser, { sets, colorTags: ['peachy'], loaded: true, initialQuery: searchState.query }),
   )
 }
 

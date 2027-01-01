@@ -1,11 +1,9 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import { DelayedLoadingHold } from '@/components/DelayedLoading'
 import { LookbookBrowser } from '@/components/LookbookBrowser'
-import { LookbookBrowserSkeleton } from '@/components/RouteSkeletons'
 import { PageHeading } from '@/components/SectionHeading'
 import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
+import { lookbookLcpImageUrl, lookbookQueryFromSearchParams } from '@/lib/lookbook-lcp'
 import { getPublicLookbook, lookbookColorTags } from '@/lib/queries'
 import { SITE_NAME } from '@/lib/site'
 import '@/components/public-ux.css'
@@ -29,26 +27,31 @@ export const metadata: Metadata = {
   },
 }
 
-export default async function LookbookPage() {
-  const [sets, user] = await Promise.all([getPublicLookbook(), getCurrentUser()])
+export default async function LookbookPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [sets, user, params] = await Promise.all([getPublicLookbook(), getCurrentUser(), searchParams])
   const tags = lookbookColorTags(sets)
+  const lcpImage = lookbookLcpImageUrl(sets)
+  const initialQuery = lookbookQueryFromSearchParams(params)
 
   return (
     <div className="lookbook-page">
+      {lcpImage ? <link rel="preload" as="image" href={lcpImage} fetchPriority="high" /> : null}
       <PageHeading
         kicker="Public lookbook"
         title="Finished sets"
         lede="Search by shape, length, technique, color, or vibe. Client names stay private."
       />
-      <Suspense
-        fallback={
-          <DelayedLoadingHold>
-            <LookbookBrowserSkeleton />
-          </DelayedLoadingHold>
-        }
-      >
-        <LookbookBrowser sets={sets} colorTags={tags} canEdit={isStaff(user)} loaded />
-      </Suspense>
+      <LookbookBrowser
+        sets={sets}
+        colorTags={tags}
+        canEdit={isStaff(user)}
+        loaded
+        initialQuery={initialQuery}
+      />
     </div>
   )
 }

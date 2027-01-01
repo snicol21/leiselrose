@@ -80,6 +80,9 @@ export function SetMedia({
         blurDataURL={media.blurDataURL}
         dominantColor={media.dominantColor}
         badge={badge}
+        eagerPoster={loading === 'eager'}
+        fetchPriority={fetchPriority}
+        posterSrc={loading === 'eager' ? media.cardUrl || poster || undefined : undefined}
       />
     )
   }
