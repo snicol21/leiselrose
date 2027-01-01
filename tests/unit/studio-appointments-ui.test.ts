@@ -4,6 +4,7 @@ import {
   formatAppointmentDayLabel,
   formatAppointmentHeadline,
   groupAppointmentsByLocalDay,
+  studioClientHistoryHref,
 } from '../../src/lib/studio-appointments-ui'
 
 describe('studio appointment date labels', () => {
@@ -32,5 +33,12 @@ describe('studio appointment date labels', () => {
     expect(groups.map((group) => group.label)).toEqual(['Today', 'Tomorrow'])
     expect(groups[0]?.appointments).toHaveLength(2)
     expect(groups[1]?.appointments).toHaveLength(1)
+  })
+
+  it('builds a client history href only when the appointment has a linked client', () => {
+    expect(studioClientHistoryHref(12)).toBe('/studio/clients/12')
+    expect(studioClientHistoryHref(null)).toBeNull()
+    expect(studioClientHistoryHref(undefined)).toBeNull()
+    expect(studioClientHistoryHref(0)).toBeNull()
   })
 })

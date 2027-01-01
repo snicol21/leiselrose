@@ -730,6 +730,7 @@ Client history hub: contact, welcome, appointments, sets, preview.
 
 - Tap a client on `/studio/clients`
 - `Client history` from a set editor
+- Client name or `Client history` from `/studio/appointments`
 
 ## Driving it with verify-leiselrose
 
@@ -786,6 +787,7 @@ Schedule, remind, edit, and link sets to visits.
 - `appts-empty`: add form opens when there are no appointments
 - `appts-remind`: reminder result is visible
 - `appts-link`: non-canceled visits can link a set
+- `appts-client-history`: client name on the card and `Client history` in the edit sheet open `/studio/clients/{id}`
 
 ## How to get to it (user POV)
 
@@ -800,6 +802,9 @@ Preconditions: staff session.
 - Non-staff `POST /api/studio/appointments`. Pass: 401. Fail: 200.
 - Reminder schedule. Pass: upcoming visits with no reminder show `Reminder sends` plus the shared send clock. After a send, the line reads `Reminder sent` and that clock. Fail: missing schedule line, or a Resend control.
 - Reminder action. Pass: `Send reminder` appears only when the visit is within 24 hours and `reminderSentAt` is empty. Toast or status matching the SMS outcome. With Twilio unset or `SMS_DRY_RUN=true`, expect `Logged only in test mode for {client}`. Fail: a default Send or Resend button, a silent click, or a live send.
+- Client history from a card. Pass: the client name is a link to `/studio/clients/{id}` with a 44px tap target, Edit still opens the sheet, and Back restores Appointments scroll. Fail: missing href, a tap under 44px, or Back landing at the top.
+- Client history from the edit sheet. Pass: `Client history` sits near the client info and opens `/studio/clients/{id}`. Fail: missing link when the visit has a client.
+- Visit with no linked client. Pass: the name stays plain text. Fail: a history link with no client id.
 
 ## Gotchas
 

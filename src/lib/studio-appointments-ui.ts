@@ -101,3 +101,8 @@ export function appointmentMatchesQuery(
     .toLowerCase()
     .includes(needle)
 }
+
+export function studioClientHistoryHref(clientId: number | null | undefined): string | null {
+  if (typeof clientId !== 'number' || !Number.isFinite(clientId) || clientId <= 0) return null
+  return `/studio/clients/${clientId}`
+}
