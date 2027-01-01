@@ -59,6 +59,7 @@ export type ActivitySms = {
   clientName?: string | null
   sentAt: string
   status: string
+  automatic?: boolean | null
 }
 
 function isStudioSmsKind(value: string): value is StudioSmsKind {
@@ -191,8 +192,10 @@ export function buildStudioActivity(input: {
             : `Welcome text sent to ${who}`
           : loggedOnly
             ? `Reminder logged for ${who}`
-            : `Reminder text sent to ${who}`,
-      detail: loggedOnly ? 'Logged only in test mode' : 'Text sent',
+            : message.automatic
+              ? 'Reminder text sent automatically'
+              : `Reminder text sent to ${who}`,
+      detail: loggedOnly ? 'Logged only in test mode' : message.automatic ? `Automatic reminder for ${who}` : 'Text sent',
       at: message.sentAt,
       clientId: message.clientId,
       smsMessageId: message.id,

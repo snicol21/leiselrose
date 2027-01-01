@@ -16,7 +16,7 @@ Primary surface: mobile-first Next.js web UI, including standalone PWA. Secondar
 - Strict lint from PR #203: `pnpm lint` fails on warnings, source comments, explicit `any`, and non-null assertions. Put behavior in names, types, tests, or lint rules.
 - Lean proof for this repo: `pnpm check:hygiene` and `pnpm test`. Do not add multi-minute E2E jobs that hang.
 - Verify against a production build (`next build` then `next start`), never the dev server. Dev compiles on demand and hides production navigation timing.
-- Every check in `pnpm verify` must be targeted and finish in under 2 minutes, except the whole-site nav crawl, which must finish in under 3 minutes.
+- Every check in `pnpm verify` must be targeted and finish in under 2 minutes, except the whole-site nav crawl, which must finish in under 3 minutes. CI verify steps use `timeout-minutes: 4` so a hang fails fast.
 - Full live proof, when a PR needs a seeded drive: `pnpm verify`. That command seeds fixtures, builds and starts production when needed, opens test login, and runs shots, launch frames, CLS, dividers, standalone chrome, back-to-top pinning, the targeted nav scroll check, skeleton layout, legal routes, and policy active state. Run `pnpm verify:pwa` separately when a PR touches the shared shell or PWA layout. The whole-site crawl is `pnpm verify:nav-crawl` and stays on demand.
 - Do not edit `src/app/(frontend)/globals.css` in a verification-only change. PR #103 owns the iOS PWA CSS clip fix on that file.
 
@@ -130,6 +130,7 @@ Prefer existing harnesses:
 - Set card actions: `pnpm verify:set-card-actions` opens client history at 390px and checks Venmo QR and Lookbook buttons keep at least 8px gap with and without notes or tip
 - Name rose align: `pnpm verify:name-rose-align` opens Studio clients at 390px and checks each name rose sits on the heading cap-height center without dropping past the baseline
 - Save toast: `pnpm verify:toast` saves a Studio set at 390px in WebKit and checks the toast sits in the top 20% of the viewport, stays clear of `.floating-back`, `.back-to-top`, and `.studio-nav`, leaves a nearby page control tappable, and dismisses on tap
+- Automatic reminders: `pnpm verify:auto-reminders` unit-tests the 24 hour send window, Mountain Time quiet hours, fallback button visibility, and the secured hourly cron route with Twilio mocked. It must finish in under 2 minutes.
 - Legal routes: `pnpm verify:legal-routes` checks `/privacy`, `/sms-policy`, `/terms`, legacy redirects, and the sitemap
 - Policy active state: `pnpm verify:nav-active` checks footer and `.legal-jump` `aria-current="page"` on the current policy page
 - Nav scroll intent: `pnpm verify:nav-scroll` is the targeted check. It uses one WebKit browser at 390x844 standalone against `next start`, discovers routes from the Next.js manifest plus seeded ids, collects nav links once per role, taps each unique href once from a page scrolled to the bottom, and checks one drill-down per list type. Each drill-down asserts the new page starts at `scrollY` 0 and Back restores the saved offset for that history entry. Roles run in parallel. It must finish in under 2 minutes and prints timing. Client navigation has one loading owner: the destination skeleton from the target href. The current page stays until that skeleton or the new page is ready, and the old page does not return after it hides.
@@ -239,6 +240,7 @@ pnpm verify:nav-active
 pnpm verify:set-card-actions
 pnpm verify:name-rose-align
 pnpm verify:toast
+pnpm verify:auto-reminders
 pnpm check:hygiene
 pnpm test
 pnpm verify:pwa

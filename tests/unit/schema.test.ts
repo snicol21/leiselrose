@@ -78,6 +78,7 @@ describe('startup schema compatibility', () => {
     expect(joined).toContain(
       'CREATE INDEX IF NOT EXISTS "sms_messages_sent_at_idx" ON "sms_messages" USING btree ("sent_at" DESC)',
     )
+    expect(joined).toContain('ALTER TABLE "sms_messages" ADD COLUMN IF NOT EXISTS "automatic" boolean DEFAULT false')
   })
 
   it('opts invited clients into SMS without touching STOP rows or admins', () => {

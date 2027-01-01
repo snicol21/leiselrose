@@ -371,6 +371,7 @@ export interface SmsMessage {
   status: 'sent' | 'dry_run' | 'failed' | 'skipped_opt_out';
   providerSid?: string | null;
   errorMessage?: string | null;
+  automatic?: boolean | null;
   sentAt: string;
   updatedAt: string;
   createdAt: string;
@@ -676,6 +677,7 @@ export interface SmsMessagesSelect<T extends boolean = true> {
   status?: T;
   providerSid?: T;
   errorMessage?: T;
+  automatic?: T;
   sentAt?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -51,6 +51,7 @@ export const SmsMessages: CollectionConfig = {
     },
     { name: 'providerSid', type: 'text' },
     { name: 'errorMessage', type: 'textarea' },
+    { name: 'automatic', type: 'checkbox', defaultValue: false },
     { name: 'sentAt', type: 'date', required: true },
   ],
 }
