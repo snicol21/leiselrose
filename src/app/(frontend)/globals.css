@@ -808,7 +808,6 @@ a.btn .btn-icon,
 .client-set-actions,
 .preview-banner,
 .activity-filters,
-.studio-set-filters,
 .set-tags-head {
   display: flex;
   align-items: center;
@@ -1416,8 +1415,7 @@ form:has(.sticky-save) {
 }
 
 .filters { display: grid; gap: 14px; margin: 22px 0 24px; }
-.studio-list-toolbar,
-.client-toolbar {
+.studio-list-toolbar {
   display: grid;
   gap: 10px;
   min-width: 0;
@@ -1735,12 +1733,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   padding: 40px 22px;
 }
 .empty-state h2 { margin: 8px 0 0; font-size: 1.35rem; }
-.empty-state-mark {
-  width: 48px;
-  height: 48px;
-  color: var(--peach);
-  filter: drop-shadow(0 0 12px rgba(244, 178, 161, 0.28));
-}
 
 .client-set-actions {
   display: flex;
@@ -2490,8 +2482,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   align-items: center;
   gap: 8px;
 }
-.activity-filters,
-.studio-set-filters {
+.activity-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2500,8 +2491,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   margin: -4px -10px 4px;
   overflow: visible;
 }
-.activity-filters .chip.is-active,
-.studio-set-filters .chip.is-active {
+.activity-filters .chip.is-active {
   box-shadow: 0 0 18px rgba(244, 178, 161, 0.42);
 }
 .activity-list {
@@ -3588,12 +3578,6 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
   border: 1px solid rgba(244, 178, 161, 0.35);
   color: #f4b2a1;
   font-size: 0.8rem;
-}
-.studio-heart-summary {
-  margin: 12px 0 18px;
-}
-.studio-heart-summary h2 {
-  margin: 4px 0 8px;
 }
 @keyframes heart-pop {
   0% { transform: scale(1); }
