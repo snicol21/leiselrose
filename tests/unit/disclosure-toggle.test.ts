@@ -102,7 +102,7 @@ describe('disclosure toggle wiring', () => {
     expect(CLIENTS).not.toContain('client-more[open]')
     expect(CLIENTS).not.toContain('<details className="client-more">')
     expect(APPOINTMENTS).toContain('disclosure-toggle')
-    expect(LOOKBOOK).toContain('DisclosureChevron')
+    expect(LOOKBOOK).toContain('lookbook-filters-toggle')
     expect(ROLE_SETTINGS).toContain('DisclosureChevron')
     expect(LOG_SET).toContain('DisclosureChevron')
     expect(EDIT_SET).toContain('DisclosureChevron')

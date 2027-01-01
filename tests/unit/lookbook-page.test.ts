@@ -108,6 +108,9 @@ describe('LookbookBrowser batching', () => {
     expect(html).toContain('Set 24')
     expect(html).not.toContain('Set 25')
     expect(html).toContain('Colors')
+    expect(html).toContain('lookbook-controls')
+    expect(html).toContain('lookbook-sort')
+    expect(html).not.toContain('lookbook-colors-toggle')
     expect(html).not.toContain('Color or vibe')
   })
 
@@ -144,7 +147,8 @@ describe('LookbookBrowser batching', () => {
     expect(html).toContain('Picked Almond')
     expect(html).not.toContain('Everyday Square')
     expect(html).toContain('1 of 2 sets')
-    expect(html).toContain('Filters · 1')
+    expect(html).toContain('lookbook-filters-badge')
+    expect(html).toContain('Filters, 1 active')
   })
 
   it('uses a secondary Clear filters button when filters match nothing', () => {

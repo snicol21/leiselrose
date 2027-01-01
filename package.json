@@ -39,6 +39,7 @@
     "verify:set-card-actions": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-set-card-actions.ts",
     "verify:name-rose-align": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-name-rose-align.ts",
     "verify:toast": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-toast.ts",
+    "verify:lookbook-controls": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-lookbook-controls.ts",
     "verify:auto-reminders": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts tests/unit/appointment-reminders.test.ts tests/unit/cron-appointment-reminders-route.test.ts tests/unit/appointment-reminder-ui.test.ts",
     "verify": "node scripts/verify-boot.mjs scripts/verify.ts",
     "seed:integration": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-integration-test.ts",

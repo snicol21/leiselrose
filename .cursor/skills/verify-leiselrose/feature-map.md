@@ -193,7 +193,7 @@ Public catalog of featured sets with search and filters.
 - `lookbook-browse`: heading `Finished sets` and search
 - `lookbook-filter`: query string updates the grid
 - `lookbook-sort`: `Newest` and `Most loved`. `?sort=loved` selects Most loved.
-- `lookbook-colors`: compact `Colors` swatch picker with five shade families
+- `lookbook-colors`: `Colors` section inside the Filters panel, with five shade families
 - `lookbook-more`: `Show 24 more sets (N left)` or `Show remaining N sets` keeps the expanded count after returning from a detail page
 - `lookbook-open`: card opens `/lookbook/[id]`
 - `lookbook-privacy`: public payload has no client PII
@@ -213,7 +213,7 @@ Preconditions: none for the empty catalog. Filters need at least one featured se
 - Open `/lookbook`. Pass: `h1` `Finished sets` and `#lookbook-search`. Fail: missing search or heading.
 - Type a query. Pass: the field keeps every typed character, including spaces in `pink chrome`, then the URL gains `?q=` after a short debounce and the grid updates or shows `No sets match those filters`. Fail: search drops spaces or letters while typing. Opening `/lookbook?q=almond` is a valid direct check.
 - Tap `Most loved`. Pass: `?sort=loved` and the control is pressed. Fail: sort ignored.
-- Open `Colors` when featured sets have color tags. Pass: sheet title `Colors` and families `Pinks and reds`, `Neutrals and whites`, `Greens and blues`, `Purples and warm`, `Metallics and finishes`. Fail: missing picker or families.
+- Open `Filters` when featured sets have color tags. Pass: the panel shows a `Colors` section and families `Pinks and reds`, `Neutrals and whites`, `Greens and blues`, `Purples and warm`, `Metallics and finishes`. Fail: missing Colors section or families.
 - If more than 24 matching sets exist, tap the show-more button, open a set, then go back. Pass: the expanded count is still showing and `window.scrollY` restores. Fail: the list collapses to the first page or jumps to the top. Demo plus integration seed currently has fewer than 24 featured sets, so this control can be absent.
 - Open a card. Pass: `/lookbook/{id}`. Fail: stays on the list.
 - `GET /api/public/lookbook`. Pass: 200 JSON with no client email or phone. Fail: PII in the payload.
