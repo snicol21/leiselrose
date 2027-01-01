@@ -1,21 +1,25 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { loadClientSession, type ClientSession } from '@/lib/client-session'
-
-const SIGNED_OUT: ClientSession = { role: null, homeScreenTip: false }
+import { useEffect, useSyncExternalStore } from 'react'
+import {
+  getClientSessionSnapshot,
+  getServerClientSessionSnapshot,
+  loadClientSession,
+  subscribeClientSession,
+  watchClientSessionRefresh,
+  type ClientSession,
+} from '@/lib/client-session'
 
 export function useClientSession(): ClientSession {
-  const [session, setSession] = useState<ClientSession>(SIGNED_OUT)
+  const session = useSyncExternalStore(
+    subscribeClientSession,
+    getClientSessionSnapshot,
+    getServerClientSessionSnapshot,
+  )
 
   useEffect(() => {
-    let cancelled = false
-    void loadClientSession().then((next) => {
-      if (!cancelled) setSession(next)
-    })
-    return () => {
-      cancelled = true
-    }
+    watchClientSessionRefresh()
+    void loadClientSession()
   }, [])
 
   return session

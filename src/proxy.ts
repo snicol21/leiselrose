@@ -5,6 +5,7 @@ import { promoteLaunchHead } from '@/lib/launch-head-order'
 import { applyPrivateNoStore, shouldApplyApiNoStore } from '@/lib/pwa-cache-headers'
 import { isRscRequest } from '@/lib/pwa-request-policy'
 import { isPreviewImagePath } from '@/lib/preview-path'
+import { defaultPostLoginPath } from '@/lib/safe-path'
 import { SHARE_SEARCH_HEADER } from '@/lib/share-search'
 
 const PROTECTED_PREFIXES = ['/studio', '/my-nails']
@@ -17,6 +18,31 @@ function needsAuth(pathname: string) {
 
 const LOGIN_HEADER_PASS = 'x-leisel-final-headers'
 const LAUNCH_HEADER_PASS = 'x-leisel-launch-head'
+const LOGIN_SESSION_TIMEOUT_MS = 1500
+
+async function signedInLoginDestination(request: NextRequest): Promise<string | null> {
+  if (!request.cookies.get('payload-token')?.value) return null
+  try {
+    const sessionUrl = new URL('/api/account/session', request.url)
+    const response = await fetch(sessionUrl, {
+      method: 'GET',
+      headers: {
+        cookie: request.headers.get('cookie') || '',
+      },
+      cache: 'no-store',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(LOGIN_SESSION_TIMEOUT_MS),
+    })
+    if (!response.ok) return null
+    const body = (await response.json()) as { role?: unknown }
+    if (body.role === 'admin' || body.role === 'co_admin' || body.role === 'client') {
+      return defaultPostLoginPath(body.role)
+    }
+    return null
+  } catch {
+    return null
+  }
+}
 
 function isLoginFlightRequest(request: NextRequest) {
   if (
@@ -35,6 +61,19 @@ function isLoginFlightRequest(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  if (
+    pathname === '/login' &&
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    !isPreviewImagePath(pathname)
+  ) {
+    const destination = await signedInLoginDestination(request)
+    if (destination) {
+      const redirect = NextResponse.redirect(new URL(destination, request.url))
+      applyPrivateNoStore(redirect.headers)
+      return redirect
+    }
+  }
 
   if (needsAuth(pathname) && !isPreviewImagePath(pathname)) {
     const token = request.cookies.get('payload-token')?.value

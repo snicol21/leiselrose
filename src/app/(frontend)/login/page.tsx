@@ -11,6 +11,24 @@ import { isStaff } from '@/lib/access'
 import { getCurrentUser } from '@/lib/auth'
 import { invitationPreviewMetadata, isStudioReturnPath, studioPreviewMetadata } from '@/lib/og-share'
 
+const LOGIN_USER_TIMEOUT_MS = 2500
+
+async function currentUserForLogin() {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      getCurrentUser(),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), LOGIN_USER_TIMEOUT_MS)
+      }),
+    ])
+  } catch {
+    return null
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 export async function generateMetadata({
   searchParams,
 }: {
@@ -26,7 +44,7 @@ export async function generateMetadata({
 }
 
 export default async function LoginPage() {
-  const user = await getCurrentUser()
+  const user = await currentUserForLogin()
   if (user) redirect(isStaff(user) ? '/studio' : '/my-nails')
 
   return (
