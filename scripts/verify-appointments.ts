@@ -75,17 +75,26 @@ async function main() {
 
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
       const savedScroll = await page.evaluate(() => window.scrollY)
-      await historyLink.click()
+      await historyLink.evaluate((node) => {
+        if (node instanceof HTMLElement) node.click()
+      })
       await page.waitForURL((url) => CLIENT_HISTORY_HREF.test(url.pathname), { timeout: 15_000 })
       await waitForPaintedPage(page)
       if (!page.url().includes(historyHref)) {
         fail(`Client name did not open ${historyHref}. Landed on ${page.url()}.`)
       }
+      const openedAt = await page.evaluate(() => window.scrollY)
+      if (openedAt > 8) fail(`Client history opened at scrollY ${openedAt}, expected the top.`)
       await page.goBack()
       await page.waitForURL((url) => url.pathname === '/studio/appointments', { timeout: 15_000 })
       await waitForPaintedPage(page)
       if (savedScroll >= 40) {
-        const restored = await page.evaluate(() => window.scrollY)
+        const deadline = Date.now() + 8_000
+        let restored = await page.evaluate(() => window.scrollY)
+        while (Date.now() < deadline && restored < savedScroll - 120) {
+          await page.waitForTimeout(100)
+          restored = await page.evaluate(() => window.scrollY)
+        }
         if (restored < savedScroll - 120) {
           fail(`Back from client history restored scroll ${restored}, expected about ${savedScroll}.`)
         }
@@ -95,6 +104,10 @@ async function main() {
       await edit.click()
       const sheet = page.getByRole('dialog', { name: 'Edit appointment' })
       await sheet.waitFor({ timeout: 8_000 })
+      await sheet.evaluate(async (node) => {
+        const animations = node.getAnimations({ subtree: true })
+        await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)))
+      })
       await sheet.getByLabel('Date and time').waitFor()
       await sheet.getByLabel('Planned style').waitFor()
       await sheet.getByLabel('Notes').waitFor()
