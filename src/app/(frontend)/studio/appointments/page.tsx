@@ -36,7 +36,7 @@ export default async function StudioAppointmentsPage() {
     <>
       <h1 className="page-title">Appointments</h1>
       <p className="lede">
-        Add visits, review automatic reminder times, and link a finished nail set to a past appointment.
+        Add visits, send reminder texts, and link a finished nail set to a past appointment.
       </p>
       <AppointmentsManager
         clients={clients.map((client) => ({
