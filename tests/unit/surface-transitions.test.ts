@@ -67,7 +67,7 @@ function fixtureHtml() {
           <input class="search lookbook-search" />
           <button class="lookbook-filters-toggle" type="button" aria-expanded="false" aria-controls="lookbook-filter-panel">
             Filters
-            <svg class="lookbook-filters-chevron" viewBox="0 0 16 16" width="14" height="14"></svg>
+            <svg class="lookbook-filters-icon" viewBox="0 0 16 16" width="16" height="16"></svg>
           </button>
         </div>
         <p class="lookbook-count">2 sets</p>
@@ -135,8 +135,8 @@ describe('surface transition wiring', () => {
     expect(LOOKBOOK).toContain('inert={panelState.inert}')
     expect(LOOKBOOK).toContain('lookbook-filter-panel-inner')
     expect(LOOKBOOK).toContain('lookbook-filter-panel-body')
-    expect(LOOKBOOK).toContain('DisclosureChevron')
-    expect(LOOKBOOK).toContain('lookbook-filters-chevron')
+    expect(LOOKBOOK).toContain('lookbook-filters-icon')
+    expect(LOOKBOOK).toContain('lookbook-filters-badge')
     expect(LOOKBOOK).toContain('filterToggleRef.current?.focus()')
     expect(LOOKBOOK).not.toContain('\u2014')
   })
@@ -145,7 +145,7 @@ describe('surface transition wiring', () => {
     expect(PUBLIC_UX).toContain('grid-template-rows: 0fr')
     expect(PUBLIC_UX).toContain('grid-template-rows: 1fr')
     expect(PUBLIC_UX).toContain('.lookbook-filters-toggle.is-open')
-    expect(TRANSITIONS).toContain('.lookbook-filters-toggle.is-open .lookbook-filters-chevron')
+    expect(PUBLIC_UX).toContain('.lookbook-sort-option.is-active')
     expect(TRANSITIONS).toContain('rotate(180deg)')
     expect(PUBLIC_UX).toContain('lookbook-pill-in')
     expect(PUBLIC_UX).toContain('@media (prefers-reduced-motion: reduce)')
@@ -229,7 +229,6 @@ describe('lookbook filters at 390x844', () => {
     const opened = await page.evaluate(() => {
       const panel = document.getElementById('lookbook-filter-panel') as HTMLElement
       const inner = document.querySelector('.lookbook-filter-panel-inner') as HTMLElement
-      const chevron = document.querySelector('.lookbook-filters-chevron') as HTMLElement
       const toggle = document.querySelector('.lookbook-filters-toggle') as HTMLButtonElement
       return {
         height: panel.getBoundingClientRect().height,
@@ -237,7 +236,6 @@ describe('lookbook filters at 390x844', () => {
         expanded: toggle.getAttribute('aria-expanded'),
         hidden: panel.getAttribute('aria-hidden'),
         inert: panel.hasAttribute('inert'),
-        chevron: getComputedStyle(chevron).transform,
         overflowX: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       }
     })
@@ -247,7 +245,6 @@ describe('lookbook filters at 390x844', () => {
     expect(opened.expanded).toBe('true')
     expect(opened.hidden).toBe('false')
     expect(opened.inert).toBe(false)
-    expect(opened.chevron).not.toBe('none')
     expect(opened.overflowX).toBeLessThanOrEqual(1)
 
     await page.evaluate(() => {

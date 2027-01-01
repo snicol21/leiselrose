@@ -333,9 +333,12 @@ export function LookbookFiltersSkeleton() {
   return (
     <div className="lookbook-toolbar" aria-hidden="true">
       <Skeleton className="skeleton-input" />
-      <div className="lookbook-toolbar-actions">
-        <span className="lookbook-colors-toggle skeleton-btn-mirror">Colors</span>
+      <div className="lookbook-controls">
         <span className="lookbook-filters-toggle skeleton-btn-mirror">Filters</span>
+        <div className="lookbook-sort">
+          <span className="lookbook-sort-option is-active skeleton-btn-mirror">Newest</span>
+          <span className="lookbook-sort-option skeleton-btn-mirror">Most loved</span>
+        </div>
       </div>
     </div>
   )

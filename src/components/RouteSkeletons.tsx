@@ -109,13 +109,7 @@ export function LookbookBrowserSkeleton() {
   return (
     <div className="lookbook-browser">
       <LookbookFiltersSkeleton />
-      <div className="lookbook-sort-row">
-        <p className="lookbook-count skeleton-copy">Showing 24 of 76 sets</p>
-        <div className="chip-row lookbook-sort">
-          <span className="chip skeleton-btn-mirror">Newest</span>
-          <span className="chip skeleton-btn-mirror">Most loved</span>
-        </div>
-      </div>
+      <p className="lookbook-count skeleton-copy">Showing 24 of 76 sets</p>
       <SetCardGridSkeleton />
     </div>
   )

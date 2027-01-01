@@ -184,7 +184,8 @@ Stable handles:
 - Header: logo `Leisel Rose home`, `Lookbook`, signed-in `My nails`, logged-out `Sign in`, phone `Menu`
 - Lookbook search: `#lookbook-search`. The field keeps local keystrokes, including spaces. After a short debounce, wait for `?q=`. SMS search `#sms-search` uses the same `useUrlSearchInput` debounce.
 - Studio list search: `#set-search`, `#client-search`, `#appointment-search`. These filter locally and do not write `?q=`.
-- Lookbook and Studio colors: button `Colors` or `+ Colors`, sheet title `Colors`
+- Lookbook filters: button `Filters` opens the filter panel. Colors live in that panel as a `Colors` section. Studio colors stay button `Colors` or `+ Colors`, sheet title `Colors`
+- Lookbook sort: radiogroup `Sort sets` with `Newest` and `Most loved`
 - Legal jumps: `.legal-jump` links named `Privacy`, `SMS policy`, `Terms`. Prefer the in-page `Legal sections` nav when the footer repeats those names.
 - Floating back: button `Go back` (`.floating-back`). Visible only in standalone PWA.
 - Receipt pay: button `Pay with Venmo`, tip field label `Add a tip`, placeholder `e.g. $10`, link `Continue to Venmo`
