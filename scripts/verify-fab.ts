@@ -138,13 +138,17 @@ async function assertPinned(
   )
 }
 
-async function assertSetChromePinned(page: import('@playwright/test').Page, label: string) {
+async function waitForBackToTopReady(page: import('@playwright/test').Page) {
   await page.waitForFunction(() => {
     const btn = document.querySelector('.back-to-top')
     if (!(btn instanceof HTMLElement) || !btn.classList.contains('is-visible')) return false
     if (btn.getAnimations().some((animation) => animation.playState === 'running')) return false
     return getComputedStyle(btn).opacity === '1'
   }, undefined, { timeout: 10_000 })
+}
+
+async function assertSetChromePinned(page: import('@playwright/test').Page, label: string) {
+  await waitForBackToTopReady(page)
   const report = await page.evaluate(() => {
     const header = document.querySelector('.site-header')
     const back = document.querySelector('.floating-back')
@@ -261,12 +265,7 @@ async function assertLookbookGridChrome(
     }
   }
   if (report.scrollY > 400) {
-    await page.waitForFunction(() => {
-      const btn = document.querySelector('.back-to-top')
-      if (!(btn instanceof HTMLElement) || !btn.classList.contains('is-visible')) return false
-      if (btn.getAnimations().some((animation) => animation.playState === 'running')) return false
-      return getComputedStyle(btn).opacity === '1'
-    }, undefined, { timeout: 10_000 })
+    await waitForBackToTopReady(page)
     const topGap = await page.evaluate(() => {
       const top = document.querySelector('.back-to-top')
       return top instanceof HTMLElement ? window.innerHeight - top.getBoundingClientRect().bottom : 999
