@@ -62,10 +62,12 @@ export function AutoPlayVideo({
   const [activeSrc, setActiveSrc] = useState<string | undefined>(undefined)
   const [preload, setPreload] = useState<'none' | 'metadata' | 'auto'>('none')
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const [clipPlaying, setClipPlaying] = useState(false)
   const [seenSrc, setSeenSrc] = useState(src)
   if (src !== seenSrc) {
     setSeenSrc(src)
     setFailedSrc(null)
+    setClipPlaying(false)
   }
   const playbackSrc = failedSrc && fallbackSrc ? fallbackSrc : src
   const resolvedSrc = autoPlay ? activeSrc : playbackSrc
@@ -94,8 +96,16 @@ export function AutoPlayVideo({
         void video.play().catch(() => {})
       }
     }
+    const markPlaying = () => {
+      setClipPlaying(true)
+    }
+    const markPaused = () => {
+      if (!video.ended) setClipPlaying(false)
+    }
     video.addEventListener('loadeddata', markReady)
     video.addEventListener('canplay', markReady)
+    video.addEventListener('playing', markPlaying)
+    video.addEventListener('pause', markPaused)
     const useFallback = () => {
       releaseHeldDownload()
       if (!fallbackSrc || !src || fallbackSrc === src) return
@@ -114,6 +124,8 @@ export function AutoPlayVideo({
       return () => {
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
+        video.removeEventListener('playing', markPlaying)
+        video.removeEventListener('pause', markPaused)
         video.removeEventListener('error', useFallback)
         releaseHeldDownload()
       }
@@ -219,6 +231,8 @@ export function AutoPlayVideo({
       for (const observer of observers) observer.disconnect()
       video.removeEventListener('loadeddata', markReady)
       video.removeEventListener('canplay', markReady)
+      video.removeEventListener('playing', markPlaying)
+      video.removeEventListener('pause', markPaused)
       video.removeEventListener('error', useFallback)
       releaseHeldDownload()
     }
@@ -240,14 +254,14 @@ export function AutoPlayVideo({
             <source media="(min-width: 760px)" srcSet={posterDesktopSrc} />
           ) : null}
           <img
-            className={className}
+            className={`${className ?? ''}${clipPlaying ? ' is-covered' : ''}`.trim()}
             src={visiblePoster}
             alt=""
             loading="eager"
             decoding="sync"
             fetchPriority={fetchPriority || 'high'}
             draggable={false}
-            style={{ ...style, opacity: 1 }}
+            style={style}
           />
         </picture>
       ) : null}

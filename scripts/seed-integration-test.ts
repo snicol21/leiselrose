@@ -375,14 +375,24 @@ async function main() {
     'video/mp4',
     'ITEST lookbook clip by Leisel Rose',
   )
-  if (posterMedia.sizes) {
-    await payload.update({
-      collection: 'media',
-      id: videoMedia.id,
-      overrideAccess: true,
-      data: { sizes: posterMedia.sizes },
-    })
-  }
+  const renditionMedia = await ensureMedia(
+    payload,
+    'itest-lookbook-clip-rendition.mp4',
+    await tinyMp4Buffer(),
+    'video/mp4',
+    'ITEST lookbook clip rendition by Leisel Rose',
+  )
+  await payload.update({
+    collection: 'media',
+    id: videoMedia.id,
+    overrideAccess: true,
+    data: {
+      ...(posterMedia.sizes ? { sizes: posterMedia.sizes } : {}),
+      renditionUrl: renditionMedia.url || '/api/media/file/itest-lookbook-clip-rendition.mp4',
+      renditionFilename: renditionMedia.filename || 'itest-lookbook-clip-rendition.mp4',
+      renditionFilesize: renditionMedia.filesize || null,
+    },
+  })
 
   const lookbookSet = await ensureSet(payload, {
     title: INTEGRATION_LOOKBOOK_TITLE,
