@@ -157,8 +157,13 @@ describe('floating back overlay and chrome wiring', () => {
     expect(STANDALONE_SCRIPT).toContain("setAttribute('data-pwa-standalone','true')")
     expect(STANDALONE_SCRIPT).not.toContain('\u2014')
     expect(GLOBALS).toContain('.floating-back { display: none; }')
-    expect(GLOBALS).toContain('@media (display-mode: standalone) {\n  .floating-back { display: inline-flex; }\n}')
+    expect(GLOBALS).toContain('@media (display-mode: standalone) {\n  html .floating-back { display: inline-flex; }\n}')
     expect(GLOBALS).toContain('html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }')
+    const critical = readFileSync(path.join(ROOT, 'src/components/CriticalLaunchHead.tsx'), 'utf8')
+    expect(critical).not.toContain('.back-to-top,.floating-back{opacity:0;pointer-events:none}')
+    expect(critical).not.toContain('\n.floating-back{display:none}')
+    expect(critical).toContain('html[data-app-launch="1"] .floating-back')
+    expect(critical).toContain('html[data-pwa-standalone="true"]:not([data-app-launch-skip]):not([data-app-launch="fade"]):not([data-app-launch="done"]) .floating-back{display:none}')
     expect(GLOBALS).toContain(
       '.fixed-chrome-heal {\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  visibility: hidden;\n  display: none;\n}',
     )

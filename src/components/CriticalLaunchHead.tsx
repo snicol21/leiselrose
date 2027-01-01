@@ -5,8 +5,8 @@ const CRITICAL_LAUNCH_CSS = `html,body{background:#0B0A0C!important;background-c
 .scroll-markers{position:absolute;inset:0 auto auto 0;width:1px;height:100%;pointer-events:none}
 .scroll-markers [data-scroll-marker]{position:absolute;left:0;width:1px;height:1px}
 .route-progress{opacity:0;height:0;overflow:hidden;pointer-events:none}
-.back-to-top,.floating-back{opacity:0;pointer-events:none}
-.floating-back{display:none}
+html[data-app-launch="1"] .back-to-top,html[data-app-launch="1"] .floating-back,html[data-pwa-standalone="true"]:not([data-app-launch-skip]):not([data-app-launch="fade"]):not([data-app-launch="done"]) .back-to-top,html[data-pwa-standalone="true"]:not([data-app-launch-skip]):not([data-app-launch="fade"]):not([data-app-launch="done"]) .floating-back{opacity:0;pointer-events:none}
+html[data-app-launch="1"] .floating-back,html[data-pwa-standalone="true"]:not([data-app-launch-skip]):not([data-app-launch="fade"]):not([data-app-launch="done"]) .floating-back{display:none}
 .toast-stack:empty{display:none}
 .app-launch-loader-boot{position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:80;display:none;width:100%;width:var(--lr-launch-screen-width,100%);height:100%;height:var(--lr-launch-screen-height,100lvh);min-height:100%;min-height:100lvh;min-height:100vh;min-height:-webkit-fill-available;min-height:var(--lr-launch-screen-height,100%);background:#0B0A0C;opacity:1;place-items:center;padding:0;transition:opacity 300ms ease;pointer-events:none}
 @media (display-mode:standalone){html:not([data-app-launch-skip]) .app-launch-loader-boot{display:grid}html:not([data-app-launch-skip]):not([data-app-launch="fade"]):not([data-app-launch="done"]) .site-shell{visibility:hidden}}

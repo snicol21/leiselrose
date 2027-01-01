@@ -2574,7 +2574,7 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
 .floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }
 .floating-back { display: none; }
 @media (display-mode: standalone) {
-  .floating-back { display: inline-flex; }
+  html .floating-back { display: inline-flex; }
 }
 html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }
 .back-to-top svg,

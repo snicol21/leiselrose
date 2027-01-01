@@ -143,6 +143,57 @@ async function openRoute(page: import('@playwright/test').Page, route: string) {
   await waitForPaintedPage(page)
 }
 
+async function assertStandaloneMediaPath(page: import('@playwright/test').Page, label: string) {
+  const boot = await page.evaluate(() => ({
+    standalone: (window.navigator as Navigator & { standalone?: boolean }).standalone === true,
+    attr: document.documentElement.getAttribute('data-pwa-standalone'),
+    overlayOpen: document.documentElement.classList.contains('is-overlay-open'),
+  }))
+  if (!boot.standalone) fail(`${label} navigator.standalone was not true.`)
+  if (boot.attr !== 'true') fail(`${label} data-pwa-standalone was ${boot.attr ?? 'missing'}.`)
+  if (boot.overlayOpen) fail(`${label} html.is-overlay-open stayed on after launch.`)
+
+  const report = await page.evaluate(() => {
+    const sheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+    const critical = document.getElementById('lr-critical-launch')
+    const head = Array.from(document.head.querySelectorAll('style#lr-critical-launch, link[rel="stylesheet"]'))
+    const criticalIndex = head.findIndex((node) => node.id === 'lr-critical-launch')
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules: CSSRuleList
+      try {
+        rules = sheet.cssRules
+      } catch {
+        continue
+      }
+      for (const rule of Array.from(rules)) {
+        if (!(rule instanceof CSSMediaRule)) continue
+        if (!/display-mode:\s*standalone/.test(rule.conditionText)) continue
+        if (/\band\b/.test(rule.conditionText)) continue
+        try {
+          rule.media.mediaText = 'all'
+        } catch {
+          void 0
+        }
+      }
+    }
+    document.documentElement.removeAttribute('data-pwa-standalone')
+    const button = document.querySelector('.floating-back')
+    const display = button instanceof HTMLElement ? getComputedStyle(button).display : 'missing'
+    return {
+      display,
+      printSheets: sheets.filter((link) => link instanceof HTMLLinkElement && link.media === 'print').length,
+      criticalAfterStylesheets: criticalIndex === head.length - 1 && Boolean(critical),
+    }
+  })
+  if (report.printSheets > 0) fail(`${label} stylesheets stayed media=print after paint.`)
+  if (report.display === 'none' || report.display === 'missing') {
+    fail(
+      `${label} standalone CSS media path left floating back display ${report.display}` +
+        `${report.criticalAfterStylesheets ? ' with critical launch CSS after globals' : ''}.`,
+    )
+  }
+}
+
 async function assertFloatingBackVisible(page: import('@playwright/test').Page, label: string) {
   await page.locator('.floating-back').waitFor({ timeout: 10_000 })
   await page.waitForFunction(() => {
@@ -183,8 +234,11 @@ async function main() {
   const publicContext = await newPhoneContext(browser, { standalone: true })
   const publicPage = await publicContext.newPage()
   try {
+    await openRoute(publicPage, '/')
     await openRoute(publicPage, '/lookbook')
     await assertFloatingBackVisible(publicPage, 'public lookbook')
+    await assertStandaloneMediaPath(publicPage, 'public lookbook')
+    await openRoute(publicPage, '/lookbook')
     await assertPinned(publicPage, 'public lookbook')
     const lookbookSet = publicPage.locator('a.card-link[href^="/lookbook/"]').first()
     await lookbookSet.click()
