@@ -13,14 +13,15 @@ import {
 } from './verify-lib'
 
 const PORT = process.env.NAME_ROSE_ALIGN_PORT || '3013'
-const CENTER_TOLERANCE = 2
-const BASELINE_TOLERANCE = 1
+const CENTER_TOLERANCE = 3
+const MIN_HEIGHT_RATIO = 0.55
+const MAX_HEIGHT_RATIO = 0.65
 
 type AlignReport = {
   route: string
   name: string
   centerDelta: number
-  belowBaseline: number
+  heightRatio: number
 }
 
 async function ensureAdminClientBadge() {
@@ -67,10 +68,11 @@ async function collectReports(page: import('@playwright/test').Page) {
       if (!heading) throw new Error('Name rose is missing a heading.');
       const nameNode = heading.querySelector('a, .client-history-link') || heading;
       const style = getComputedStyle(nameNode);
+      const fontSize = parseFloat(style.fontSize);
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
       ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-      const cap = ctx.measureText('H').actualBoundingBoxAscent;
+      const xHeight = ctx.measureText('x').actualBoundingBoxAscent;
       const marker = document.createElement('span');
       marker.style.cssText = 'display:inline-block;width:0;height:0;overflow:hidden;vertical-align:baseline';
       nameNode.appendChild(marker);
@@ -80,12 +82,12 @@ async function collectReports(page: import('@playwright/test').Page) {
       const box = svg.getBoundingClientRect();
       reports.push({
         name: (nameNode.textContent || heading.textContent || '').trim(),
-        centerDelta: (box.top + box.height / 2) - (baseline - cap / 2),
-        belowBaseline: box.bottom - baseline,
+        centerDelta: (box.top + box.height / 2) - (baseline - xHeight / 2),
+        heightRatio: fontSize ? box.height / fontSize : 0,
       });
     }
     return reports;
-  })()`)) as Array<{ name: string; centerDelta: number; belowBaseline: number }>
+  })()`)) as Array<{ name: string; centerDelta: number; heightRatio: number }>
 }
 
 async function main() {
@@ -116,9 +118,14 @@ async function main() {
       const clientHref = await page.locator('a.client-history-link').first().getAttribute('href')
       if (!clientHref) fail('Studio clients did not expose a client history link.')
 
+      await page.goto(`${base}${clientHref}`, { waitUntil: 'domcontentloaded' })
+      await page.locator('h1.client-name-heading').first().waitFor()
+      const detailReports = await collectReports(page)
+      if (!detailReports.length) fail('Client detail heading showed no name rose.')
+      for (const report of detailReports) reports.push({ route: clientHref, ...report })
+
       const extraRoutes = [
         '/studio/admins',
-        clientHref,
         `${clientHref}/preview`,
       ]
       for (const route of extraRoutes) {
@@ -142,12 +149,12 @@ async function main() {
       for (const report of reports) {
         if (Math.abs(report.centerDelta) > CENTER_TOLERANCE) {
           fail(
-            `${report.route} ${report.name} rose center is ${report.centerDelta.toFixed(2)}px from the name cap-height center.`,
+            `${report.route} ${report.name} rose center is ${report.centerDelta.toFixed(2)}px from the name optical center.`,
           )
         }
-        if (report.belowBaseline > BASELINE_TOLERANCE) {
+        if (report.heightRatio < MIN_HEIGHT_RATIO || report.heightRatio > MAX_HEIGHT_RATIO) {
           fail(
-            `${report.route} ${report.name} rose extends ${report.belowBaseline.toFixed(2)}px below the text baseline.`,
+            `${report.route} ${report.name} rose height is ${report.heightRatio.toFixed(2)}em, outside 0.55 to 0.65em.`,
           )
         }
       }

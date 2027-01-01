@@ -36,10 +36,10 @@ export function ClientBudBloom({ clientId, createdAt }: { clientId: number; crea
   return (
     <span className={roseDrawClass(phase === 'idle' ? 'complete' : phase, 'client-bud-bloom')} aria-hidden="true">
       <RoseDrawSvg viewBox="16.2 18 25.8 49.8" width="100%" height="100%" phase={phase === 'idle' ? 'complete' : phase}>
-        <RoseStroke d={BLOOM_STEM_PATH} width={1.5} delay={0} duration={360} />
-        <RoseStroke d={BLOOM_LEAF_PATH} width={1.4} delay={180} duration={320} />
+        <RoseStroke d={BLOOM_STEM_PATH} width={2.2} delay={0} duration={360} />
+        <RoseStroke d={BLOOM_LEAF_PATH} width={2.1} delay={180} duration={320} />
         <g className="bud-rose">
-          <RoseStroke d={SPIRAL_ROSE_PATH} width={1.6} delay={360} duration={420} />
+          <RoseStroke d={SPIRAL_ROSE_PATH} width={2.3} delay={360} duration={420} />
         </g>
       </RoseDrawSvg>
     </span>
