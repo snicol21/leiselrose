@@ -129,6 +129,7 @@ Prefer existing harnesses:
 - Skeleton layout: `pnpm verify:skeletons` starts its own production server on port 3011 and compares route skeletons with loaded page spacing
 - Set card actions: `pnpm verify:set-card-actions` opens client history at 390px and checks Venmo QR and Lookbook buttons keep at least 8px gap with and without notes or tip
 - Name rose align: `pnpm verify:name-rose-align` opens Studio clients at 390px and checks each name rose sits on the heading cap-height center without dropping past the baseline
+- Save toast: `pnpm verify:toast` saves a Studio set at 390px in WebKit and checks the toast sits in the top 20% of the viewport, stays clear of `.floating-back`, `.back-to-top`, and `.studio-nav`, leaves a nearby page control tappable, and dismisses on tap
 - Legal routes: `pnpm verify:legal-routes` checks `/privacy`, `/sms-policy`, `/terms`, legacy redirects, and the sitemap
 - Policy active state: `pnpm verify:nav-active` checks footer and `.legal-jump` `aria-current="page"` on the current policy page
 - Nav scroll intent: `pnpm verify:nav-scroll` is the targeted check. It uses one WebKit browser at 390x844 standalone against `next start`, discovers routes from the Next.js manifest plus seeded ids, collects nav links once per role, taps each unique href once from a page scrolled to the bottom, and checks one drill-down per list type. Each drill-down asserts the new page starts at `scrollY` 0 and Back restores the saved offset for that history entry. Roles run in parallel. It must finish in under 2 minutes and prints timing. Client navigation has one loading owner: the destination skeleton from the target href. The current page stays until that skeleton or the new page is ready, and the old page does not return after it hides.
@@ -237,6 +238,7 @@ pnpm verify:legal-routes
 pnpm verify:nav-active
 pnpm verify:set-card-actions
 pnpm verify:name-rose-align
+pnpm verify:toast
 pnpm check:hygiene
 pnpm test
 pnpm verify:pwa
@@ -278,6 +280,7 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Route skeletons match loaded page spacing | `pnpm verify:skeletons` |
 | Client history set card actions keep at least 8px gap | `pnpm verify:set-card-actions` |
 | Studio name roses share the heading cap-height centerline | `pnpm verify:name-rose-align` |
+| Studio save toasts sit at the top and dismiss on tap | `pnpm verify:toast` |
 | Policy pages, redirects, and sitemap stay current | `pnpm verify:legal-routes` |
 | Current policy links expose `aria-current="page"` | `pnpm verify:nav-active` |
 | Public CLS stays under 0.05 at 390 and 1280 | `pnpm verify:cls` |
