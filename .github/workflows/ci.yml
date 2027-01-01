@@ -176,3 +176,19 @@ jobs:
           TEST_LOGIN: "true"
           INTEGRATION_TEST_MODE: "true"
           PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - timeout-minutes: 4
+        run: pnpm verify:appointments
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - timeout-minutes: 4
+        run: pnpm verify:toast
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - timeout-minutes: 4
+        run: pnpm verify:launch
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
