@@ -194,7 +194,9 @@ export async function emulateStandalone(context: BrowserContext) {
     try {
       Object.defineProperty(window.navigator, 'standalone', {
         configurable: true,
-        get: () => true,
+        enumerable: false,
+        writable: false,
+        value: true,
       })
     } catch {
       void 0
