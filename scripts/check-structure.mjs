@@ -3,6 +3,11 @@ import { createHash } from 'node:crypto'
 import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { walkRepo } from './walk-repo.mjs'
+import {
+  criticalChromeCssViolations,
+  extractCriticalLaunchCss,
+  formatCriticalChromeCssViolations,
+} from './critical-chrome-css.mjs'
 import { collectTsCommentRanges, scriptKind } from './ts-comments.mjs'
 import ts from 'typescript'
 import {
@@ -294,10 +299,22 @@ if (!smsPolicyPage.includes('title="SMS policy"')) {
   fail('src/app/(frontend)/sms-policy/page.tsx must keep the SMS policy heading.')
 }
 
+const criticalLaunchSource = readFileSync(path.join(ROOT, 'src/components/CriticalLaunchHead.tsx'), 'utf8')
+const criticalLaunchCss = extractCriticalLaunchCss(criticalLaunchSource)
+if (!criticalLaunchCss) {
+  fail('src/components/CriticalLaunchHead.tsx must keep the CRITICAL_LAUNCH_CSS template.')
+} else {
+  for (const message of formatCriticalChromeCssViolations(criticalChromeCssViolations(criticalLaunchCss))) {
+    fail(message)
+  }
+}
+
 if (failures.length) {
   console.error('check-structure failed:')
   for (const item of failures) console.error(`  ${item}`)
   process.exit(1)
 }
 
-console.log('check-structure: comments, copy, brand hashes, SMS, skip-link, and sticky-header invariants hold')
+console.log(
+  'check-structure: comments, copy, brand hashes, SMS, skip-link, sticky-header, and critical chrome CSS invariants hold',
+)

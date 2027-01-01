@@ -1,6 +1,6 @@
 const CRITICAL_LAUNCH_CSS = `html,body{background:#0B0A0C!important;background-color:#0B0A0C!important;color-scheme:dark;margin:0;min-height:100%;min-height:100lvh;min-height:100vh;min-height:-webkit-fill-available;min-height:var(--lr-launch-screen-height,100%)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.skip-link{position:fixed;left:16px;top:12px;z-index:200;display:inline-flex;align-items:center;width:1px;height:1px;min-width:0;min-height:0;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;opacity:0;pointer-events:none}
+.skip-link{position:fixed;left:16px;top:12px;z-index:200;align-items:center;width:1px;height:1px;min-width:0;min-height:0;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;opacity:0;pointer-events:none}
 .skip-link:focus-visible{width:auto;height:auto;min-width:auto;min-height:44px;padding:0 16px;margin:0;overflow:visible;clip:auto;clip-path:none;opacity:1;pointer-events:auto}
 .scroll-markers{position:absolute;inset:0 auto auto 0;width:1px;height:100%;pointer-events:none}
 .scroll-markers [data-scroll-marker]{position:absolute;left:0;width:1px;height:1px}
