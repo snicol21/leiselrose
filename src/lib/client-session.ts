@@ -1,9 +1,10 @@
 export type ClientSession = {
   role: 'admin' | 'co_admin' | 'client' | null
   homeScreenTip: boolean
+  resolved: boolean
 }
 
-const SIGNED_OUT: ClientSession = { role: null, homeScreenTip: false }
+const SIGNED_OUT: ClientSession = { role: null, homeScreenTip: false, resolved: false }
 
 let sessionRequest: Promise<ClientSession> | null = null
 let current: ClientSession = SIGNED_OUT
@@ -30,6 +31,7 @@ async function fetchClientSession(): Promise<ClientSession> {
   return {
     role: isRole(body.role) ? body.role : null,
     homeScreenTip: body.homeScreenTip === true,
+    resolved: true,
   }
 }
 
@@ -63,8 +65,9 @@ export function loadClientSession(options?: { refresh?: boolean }): Promise<Clie
       })
       .catch(() => {
         if (requestGeneration !== generation) return current
-        publish(SIGNED_OUT)
-        return SIGNED_OUT
+        const signedOut = { ...SIGNED_OUT, resolved: true }
+        publish(signedOut)
+        return signedOut
       })
   }
   return sessionRequest
