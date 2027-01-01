@@ -17,7 +17,7 @@ export async function selfHealMediaDerivatives(
     limit: options?.placeholderLimit ?? 8,
   })
   const renditions = await backfillMediaRenditions(payload, {
-    limit: options?.renditionLimit ?? 1,
+    limit: options?.renditionLimit ?? 4,
   })
   const fixed =
     placeholders.placeholdersGenerated +

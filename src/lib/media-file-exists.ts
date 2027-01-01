@@ -16,7 +16,7 @@ async function localMediaExists(filename: string): Promise<boolean> {
   if (!filePath) return false
   try {
     const info = await stat(filePath)
-    return info.isFile()
+    return info.isFile() && info.size > 0
   } catch {
     return false
   }
@@ -36,8 +36,7 @@ async function blobMediaExists(filename: string): Promise<boolean | null> {
 export async function mediaFileExists(filename?: string | null): Promise<boolean> {
   const safe = sanitizeMediaFilename(filename)
   if (!safe) return false
-  const cached = existenceCache.get(safe)
-  if (cached != null) return cached
+  if (existenceCache.get(safe) === true) return true
   const local = await localMediaExists(safe)
   if (local) {
     existenceCache.set(safe, true)
@@ -45,7 +44,7 @@ export async function mediaFileExists(filename?: string | null): Promise<boolean
   }
   const blob = await blobMediaExists(safe)
   const exists = blob === true
-  existenceCache.set(safe, exists)
+  if (exists) existenceCache.set(safe, true)
   return exists
 }
 

@@ -1,5 +1,5 @@
 import type { Payload } from 'payload'
-import { ensureMediaRendition, mediaNeedsRenditionWork } from './ensure-media-rendition'
+import { ensureMediaRendition, mediaNeedsRenditionRepair } from './ensure-media-rendition'
 import type { Media } from '@/payload-types'
 
 export type MediaRenditionBackfillCounts = {
@@ -29,7 +29,9 @@ async function videoDocs(payload: Payload): Promise<Media[]> {
 }
 
 export async function countMediaMissingRenditions(payload: Payload): Promise<number> {
-  return (await videoDocs(payload)).filter((doc) => mediaNeedsRenditionWork(doc)).length
+  const docs = await videoDocs(payload)
+  const flags = await Promise.all(docs.map((doc) => mediaNeedsRenditionRepair(doc)))
+  return flags.filter(Boolean).length
 }
 
 export async function backfillMediaRenditions(
@@ -48,7 +50,7 @@ export async function backfillMediaRenditions(
   }
 
   for (const doc of docs) {
-    if (!mediaNeedsRenditionWork(doc)) {
+    if (!(await mediaNeedsRenditionRepair(doc))) {
       counts.skipped += 1
       continue
     }
@@ -67,7 +69,7 @@ export async function backfillMediaRenditions(
         counts.failed += 1
         payload.logger.warn(`Could not build a rendition for media ${doc.id}`)
       }
-      if (mediaNeedsRenditionWork(ensured.media)) counts.remaining += 1
+      if (await mediaNeedsRenditionRepair(ensured.media)) counts.remaining += 1
     } catch (error) {
       counts.failed += 1
       payload.logger.warn({
