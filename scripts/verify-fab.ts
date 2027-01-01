@@ -171,6 +171,139 @@ async function assertSetChromePinned(page: import('@playwright/test').Page, labe
   }
 }
 
+async function scrollFirstLookbookCardToMid(page: import('@playwright/test').Page) {
+  await page.locator('.lookbook-grid .card').first().waitFor({ timeout: 10_000 })
+  await page.evaluate(() => {
+    const card = document.querySelector('.lookbook-grid .card')
+    if (!(card instanceof HTMLElement)) return
+    const box = card.getBoundingClientRect()
+    const target = window.scrollY + box.top + box.height / 2 - window.innerHeight / 2
+    window.scrollTo(0, Math.max(0, Math.round(target)))
+  })
+  await page.waitForTimeout(250)
+}
+
+async function playFirstLookbookVideo(page: import('@playwright/test').Page) {
+  await page.evaluate(() => {
+    const video = document.querySelector('.lookbook-grid .card video')
+    if (!(video instanceof HTMLVideoElement)) return
+    video.muted = true
+    void video.play().catch(() => undefined)
+  })
+  await page.waitForTimeout(400)
+}
+
+async function simulateToolbarCollapse(page: import('@playwright/test').Page) {
+  await page.evaluate(`(async () => {
+    const vv = window.visualViewport
+    const patch = (offsetTop, height) => {
+      if (vv) {
+        Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => offsetTop })
+        Object.defineProperty(vv, 'height', { configurable: true, get: () => height })
+      }
+    }
+    patch(0, 760)
+    vv?.dispatchEvent(new Event('resize'))
+    vv?.dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new Event('resize'))
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    patch(36, 800)
+    vv?.dispatchEvent(new Event('scroll'))
+    vv?.dispatchEvent(new Event('resize'))
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    patch(0, window.innerHeight)
+    vv?.dispatchEvent(new Event('resize'))
+    vv?.dispatchEvent(new Event('scroll'))
+    window.dispatchEvent(new Event('resize'))
+  })()`)
+  await page.waitForTimeout(120)
+}
+
+async function assertLookbookGridChrome(
+  page: import('@playwright/test').Page,
+  label: string,
+  standalone: boolean,
+) {
+  const report = await page.evaluate(() => {
+    const header = document.querySelector('.site-header')
+    const back = document.querySelector('.floating-back')
+    const top = document.querySelector('.back-to-top')
+    const card = document.querySelector('.lookbook-grid .card')
+    const headerBox = header instanceof HTMLElement ? header.getBoundingClientRect() : null
+    const backBox = back instanceof HTMLElement ? back.getBoundingClientRect() : null
+    const topBox = top instanceof HTMLElement ? top.getBoundingClientRect() : null
+    const cardBox = card instanceof HTMLElement ? card.getBoundingClientRect() : null
+    const topVisible =
+      top instanceof HTMLElement &&
+      top.classList.contains('is-visible') &&
+      getComputedStyle(top).opacity === '1'
+    return {
+      headerTop: headerBox ? headerBox.top : 999,
+      headerBottom: headerBox ? headerBox.bottom : -1,
+      backGap: backBox ? window.innerHeight - backBox.bottom : 999,
+      topGap: topBox ? window.innerHeight - topBox.bottom : 999,
+      backVisible:
+        back instanceof HTMLElement &&
+        back.classList.contains('is-visible') &&
+        getComputedStyle(back).display !== 'none',
+      topVisible,
+      cardOnScreen: Boolean(cardBox && cardBox.bottom > 0 && cardBox.top < window.innerHeight),
+      scrollY: window.scrollY,
+    }
+  })
+  if (Math.abs(report.headerTop) > 1) fail(`${label} header top ${report.headerTop.toFixed(1)}px left the viewport top.`)
+  if (report.headerBottom <= 0) fail(`${label} header left the viewport.`)
+  if (!report.cardOnScreen) fail(`${label} first lookbook card left the viewport.`)
+  if (standalone) {
+    if (!report.backVisible) fail(`${label} floating back stayed hidden.`)
+    if (report.backGap < 0 || report.backGap > 24) {
+      fail(`${label} floating back bottom gap ${report.backGap.toFixed(1)}px was outside 0 to 24px.`)
+    }
+  }
+  if (report.scrollY > 400) {
+    await page.waitForFunction(() => {
+      const btn = document.querySelector('.back-to-top')
+      if (!(btn instanceof HTMLElement) || !btn.classList.contains('is-visible')) return false
+      if (btn.getAnimations().some((animation) => animation.playState === 'running')) return false
+      return getComputedStyle(btn).opacity === '1'
+    }, undefined, { timeout: 10_000 })
+    const topGap = await page.evaluate(() => {
+      const top = document.querySelector('.back-to-top')
+      return top instanceof HTMLElement ? window.innerHeight - top.getBoundingClientRect().bottom : 999
+    })
+    if (topGap < 0 || topGap > 24) {
+      fail(`${label} back-to-top bottom gap ${topGap.toFixed(1)}px was outside 0 to 24px.`)
+    }
+  } else if (report.topVisible && (report.topGap < 0 || report.topGap > 24)) {
+    fail(`${label} back-to-top bottom gap ${report.topGap.toFixed(1)}px was outside 0 to 24px.`)
+  }
+}
+
+async function checkLookbookGrid(
+  browser: import('@playwright/test').Browser,
+  standalone: boolean,
+) {
+  const context = await newPhoneContext(browser, { standalone })
+  const page = await context.newPage()
+  const mode = standalone ? 'standalone' : 'browser'
+  try {
+    await openRoute(page, '/lookbook')
+    await scrollFirstLookbookCardToMid(page)
+    await playFirstLookbookVideo(page)
+    await assertLookbookGridChrome(page, `public lookbook ${mode} mid card`, standalone)
+    await simulateToolbarCollapse(page)
+    await assertLookbookGridChrome(page, `public lookbook ${mode} after toolbar events`, standalone)
+    if ((await page.evaluate(() => window.scrollY)) <= 400) {
+      await page.evaluate('window.scrollTo(0, 420)')
+      await page.waitForTimeout(250)
+      await playFirstLookbookVideo(page)
+      await assertLookbookGridChrome(page, `public lookbook ${mode} past back-to-top`, standalone)
+    }
+  } finally {
+    await context.close()
+  }
+}
+
 async function openRoute(page: import('@playwright/test').Page, route: string) {
   await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'load' })
   await waitForPaintedPage(page)
@@ -264,6 +397,8 @@ async function main() {
   const started = Date.now()
   await waitForAppReady()
   const browser = await launchWebkit()
+  await checkLookbookGrid(browser, false)
+  await checkLookbookGrid(browser, true)
   const publicContext = await newPhoneContext(browser, { standalone: true })
   const publicPage = await publicContext.newPage()
   try {
