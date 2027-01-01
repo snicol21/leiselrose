@@ -238,7 +238,7 @@ export function AutoPlayVideo({
           src={visiblePoster}
           alt=""
           loading="eager"
-          decoding="async"
+          decoding="sync"
           fetchPriority={fetchPriority || 'high'}
           draggable={false}
           style={{ ...style, opacity: 1 }}

@@ -134,7 +134,8 @@ describe('SetMedia video playback', () => {
     )
     expect(html).toContain('<img')
     expect(html).toContain('src="/media/shine-card.jpg"')
-    expect(html).toContain('fetchPriority="high"')
+    expect(html).toMatch(/fetchPriority="high"|fetchpriority="high"/)
+    expect(html).toContain('decoding="sync"')
     expect(html).toContain('<video')
   })
 
