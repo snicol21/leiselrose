@@ -3,6 +3,7 @@ const VIEWPORT_HEAL_GAP_PX = 40
 const BROWSER_TOOLBAR_GAP_PX = 120
 const CHROME_UNPIN_GAP_PX = 8
 const VIEWPORT_HEAL_SELECTOR = '.fixed-chrome-heal'
+const KEYBOARD_INSET_IGNORE_PX = 100
 
 const PHONE_PWA_MEDIA = '(max-width: 768px), (display-mode: standalone)'
 const NON_KEYBOARD_INPUT =
@@ -44,6 +45,29 @@ export function shouldHealStuckViewport(
   return standalone ? gap > VIEWPORT_HEAL_GAP_PX : gap > BROWSER_TOOLBAR_GAP_PX
 }
 
+export function keyboardInsetPx(
+  maxHeight: number,
+  innerHeight: number,
+  visualHeight?: number | null,
+): number {
+  const layoutGap =
+    Number.isFinite(maxHeight) && Number.isFinite(innerHeight) ? maxHeight - innerHeight : 0
+  const visualGap =
+    typeof visualHeight === 'number' && Number.isFinite(visualHeight) && Number.isFinite(maxHeight)
+      ? maxHeight - visualHeight
+      : 0
+  return Math.max(0, layoutGap, visualGap)
+}
+
+export function shouldIgnoreViewportChromeSync(
+  fieldFocused: boolean,
+  keyboardSession: boolean,
+  keyboardInset: number,
+): boolean {
+  if (fieldFocused || keyboardSession) return false
+  return keyboardInset < KEYBOARD_INSET_IGNORE_PX
+}
+
 function standaloneShell(): boolean {
   if (typeof document === 'undefined' || typeof window === 'undefined') return false
   if (document.documentElement.getAttribute('data-pwa-standalone') === 'true') return true
@@ -68,7 +92,8 @@ function chromeLooksUnpinned(doc: Document | null | undefined): boolean {
 
 export function visualViewportOffsetTop(view: Window | null | undefined): number {
   const offset = view?.visualViewport?.offsetTop
-  return typeof offset === 'number' && Number.isFinite(offset) ? offset : 0
+  if (typeof offset !== 'number' || !Number.isFinite(offset)) return 0
+  return Math.max(0, offset)
 }
 
 function restoreWindowScroll(view: Window, top: number, left: number): void {
@@ -78,6 +103,12 @@ function restoreWindowScroll(view: Window, top: number, left: number): void {
   } catch {
     view.scrollTo(left, top)
   }
+}
+
+function resetIdleChromeOffsets(doc: Document | null | undefined): void {
+  if (!doc) return
+  const healer = doc.querySelector(VIEWPORT_HEAL_SELECTOR)
+  if (healer instanceof HTMLElement) healer.style.display = 'none'
 }
 
 function healStuckViewport(doc: Document | null | undefined, maxHeight: number): boolean {
@@ -129,10 +160,13 @@ export function recommitFixedChrome(root: ParentNode | null | undefined): number
 export function syncFixedChrome(
   doc: Document | null | undefined,
   maxHeight: number,
+  allowHeal = false,
 ): { healed: boolean; resetOffset: boolean; chrome: number } {
   if (!doc) return { healed: false, resetOffset: false, chrome: 0 }
-  const healed = healStuckViewport(doc, maxHeight)
-  const resetOffset = resetStuckVisualViewport(doc)
+  const fieldFocused = fieldRaisesKeyboard(doc.activeElement)
+  if (!allowHeal && !fieldFocused) resetIdleChromeOffsets(doc)
+  const healed = allowHeal ? healStuckViewport(doc, maxHeight) : false
+  const resetOffset = allowHeal ? resetStuckVisualViewport(doc) : false
   const chrome = recommitFixedChrome(doc)
   return { healed, resetOffset, chrome }
 }
