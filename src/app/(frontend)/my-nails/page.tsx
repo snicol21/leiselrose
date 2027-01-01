@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ClientBudBloom } from '@/components/ClientBudBloom'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { FavoritedSetsStrip } from '@/components/FavoritedSetsStrip'
 import { ReferralShareCard } from '@/components/ReferralShareCard'
@@ -45,7 +46,12 @@ export default async function MyNailsPage() {
     <>
       <PageHeading
         kicker="Your Leisel Rose sets"
-        title={`Hi ${greeting}`}
+        title={
+          <span className="client-name-heading">
+            Hi {greeting}
+            <ClientBudBloom clientId={user.id} createdAt={user.createdAt} />
+          </span>
+        }
         lede={
           isStaff(user)
             ? 'Your own finished sets live here, even while you are signed in as studio staff. Share a set, or browse the lookbook for the next idea.'

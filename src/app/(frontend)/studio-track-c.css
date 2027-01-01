@@ -16,9 +16,8 @@
 }
 .admin-client-badge {
   margin-left: 0;
-  vertical-align: middle;
-  align-self: center;
-  translate: 0 -0.23em;
+  vertical-align: baseline;
+  align-self: baseline;
 }
 .client-search {
   width: 100%;

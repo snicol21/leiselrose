@@ -781,7 +781,7 @@ html[data-app-launch-skip] .site-shell {
 
 .client-name-heading {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   flex-wrap: wrap;
   column-gap: 0.28em;
   row-gap: 0.2em;
@@ -789,14 +789,13 @@ html[data-app-launch-skip] .site-shell {
 
 .client-bud-bloom {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   width: 0.38em;
   height: 0.64em;
   margin: 0;
   flex: none;
-  align-self: center;
-  translate: 0 -0.23em;
+  align-self: baseline;
 }
 
 .client-bud-bloom svg {

@@ -129,7 +129,7 @@ Prefer existing harnesses:
 - Overscroll chrome: `pnpm verify:overscroll` opens signed-in `/my-nails` at 390x844 standalone, scrolls down, returns to the top, dispatches rubber-band visualViewport resize and scroll values, scrolls down again, and checks the header keeps its safe-area padding and the floating buttons stay within 40px of the viewport bottom
 - Skeleton layout: `pnpm verify:skeletons` starts its own production server on port 3011 and compares route skeletons with loaded page spacing
 - Set card actions: `pnpm verify:set-card-actions` opens client history at 390px and checks Venmo QR and Lookbook buttons keep at least 8px gap with and without notes or tip
-- Name rose align: `pnpm verify:name-rose-align` opens Studio clients and a client detail heading at 390px and checks each name rose sits on the name optical center, with height between 0.55em and 0.65em
+- Name rose align: `pnpm verify:name-rose-align` opens Studio clients, a client detail heading, preview, and My nails at 390px and checks each name rose stem sits on the text baseline, the bloom stays at or under cap height, and the rose center stays within 3px of the caps center
 - Save toast: `pnpm verify:toast` saves a Studio set at 390px in WebKit and checks the toast sits in the top 20% of the viewport, stays clear of `.floating-back`, `.back-to-top`, and `.studio-nav`, leaves a nearby page control tappable, and dismisses on tap
 - Automatic reminders: `pnpm verify:auto-reminders` unit-tests the 24 hour send window, Mountain Time quiet hours, fallback button visibility, and the secured hourly cron route with Twilio mocked. It must finish in under 2 minutes.
 - Legal routes: `pnpm verify:legal-routes` checks `/privacy`, `/sms-policy`, `/terms`, legacy redirects, and the sitemap
@@ -285,7 +285,7 @@ Phone and standalone PWA use native document scrolling. The unit test fails if a
 | Header safe-area padding and floating buttons stay pinned after standalone rubber-band overscroll | `pnpm verify:overscroll` |
 | Route skeletons match loaded page spacing | `pnpm verify:skeletons` |
 | Client history set card actions keep at least 8px gap | `pnpm verify:set-card-actions` |
-| Studio name roses share the name optical center and scale with the heading | `pnpm verify:name-rose-align` |
+| Studio name roses stand on the baseline with the bloom at cap height | `pnpm verify:name-rose-align` |
 | Studio save toasts sit at the top and dismiss on tap | `pnpm verify:toast` |
 | Policy pages, redirects, and sitemap stay current | `pnpm verify:legal-routes` |
 | Current policy links expose `aria-current="page"` | `pnpm verify:nav-active` |

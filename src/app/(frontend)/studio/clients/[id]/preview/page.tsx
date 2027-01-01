@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation'
+import { ClientBudBloom } from '@/components/ClientBudBloom'
 import { ClientNailsBoard } from '@/components/ClientNailsBoard'
 import { PageHeading } from '@/components/SectionHeading'
 import { getPayloadClient } from '@/lib/payload'
@@ -44,7 +45,12 @@ export default async function PreviewClientPage({
       </div>
       <PageHeading
         kicker="Your Leisel Rose sets"
-        title={`Hi ${greetingFirstName(client)}`}
+        title={
+          <span className="client-name-heading">
+            Hi {greetingFirstName(client)}
+            <ClientBudBloom clientId={client.id} createdAt={client.createdAt} />
+          </span>
+        }
         lede={`This is the same history ${getFullName(client)} sees after signing in.`}
       />
       <ClientNailsBoard
