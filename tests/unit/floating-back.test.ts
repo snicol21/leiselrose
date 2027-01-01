@@ -159,5 +159,8 @@ describe('floating back overlay and chrome wiring', () => {
     expect(GLOBALS).toContain('.floating-back { display: none; }')
     expect(GLOBALS).toContain('@media (display-mode: standalone) {\n  .floating-back { display: inline-flex; }\n}')
     expect(GLOBALS).toContain('html[data-pwa-standalone="true"] .floating-back { display: inline-flex; }')
+    expect(GLOBALS).toContain(
+      '.fixed-chrome-heal {\n  position: fixed;\n  inset: 0;\n  pointer-events: none;\n  visibility: hidden;\n  display: none;\n}',
+    )
   })
 })

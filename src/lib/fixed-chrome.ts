@@ -94,10 +94,9 @@ function healStuckViewport(doc: Document | null | undefined, maxHeight: number):
   if (!(healer instanceof HTMLElement)) return false
   const top = window.scrollY
   const left = window.scrollX
-  const previous = healer.style.display
-  healer.style.display = 'none'
+  healer.style.display = 'block'
   void healer.offsetHeight
-  healer.style.display = previous
+  healer.style.display = 'none'
   restoreWindowScroll(window, top, left)
   return true
 }
