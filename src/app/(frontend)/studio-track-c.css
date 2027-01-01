@@ -199,7 +199,31 @@
   margin: 0;
 }
 .appointment-client {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  min-height: var(--tap);
   font-weight: 650;
+}
+a.appointment-client-link {
+  min-width: var(--tap);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: rgb(244 178 161 / 0.5);
+}
+.appointment-history-link {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: rgb(244 178 161 / 0.5);
 }
 .appointment-style {
   display: -webkit-box;

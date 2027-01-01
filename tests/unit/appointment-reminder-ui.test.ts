@@ -46,8 +46,25 @@ describe('studio appointment reminder UI', () => {
       }),
     )
     expect(html).toContain('Reminder sends Sat, Jan 2 at 11:00 AM')
+    expect(html).toContain('href="/studio/clients/2"')
+    expect(html).toContain('appointment-client-link')
     expect(html).not.toContain('Send reminder')
     expect(html).not.toContain('Resend reminder')
+  })
+
+  it('keeps the client name as plain text when the appointment has no linked client', () => {
+    vi.setSystemTime(new Date('2027-01-01T18:00:00.000Z'))
+    const html = renderToStaticMarkup(
+      createElement(AppointmentsManager, {
+        clients: [],
+        appointments: [{ ...upcoming, clientId: 0 }],
+        sets: [],
+        loaded: true,
+      }),
+    )
+    expect(html).toContain('Avery Stone')
+    expect(html).not.toContain('href="/studio/clients/')
+    expect(html).not.toContain('appointment-client-link')
   })
 
   it('shows the fallback Send reminder button inside 24 hours when none was sent', () => {

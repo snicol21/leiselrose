@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
@@ -29,6 +30,7 @@ import {
   formatAppointmentHeadline,
   groupAppointmentsByLocalDay,
   groupAppointmentsByTime,
+  studioClientHistoryHref,
   toDatetimeLocalValue,
 } from '@/lib/studio-appointments-ui'
 import {
@@ -306,6 +308,7 @@ function AppointmentCard({
   const headline = formatAppointmentHeadline(appointment.scheduledFor)
   const relativeDay = appointmentRelativeDayLabel(appointment.scheduledFor)
   const plannedStyle = appointment.plannedStyle || 'Open style'
+  const historyHref = studioClientHistoryHref(appointment.clientId)
 
   function closeEdit() {
     setEditOpen(false)
@@ -374,7 +377,17 @@ function AppointmentCard({
         {isSameLocalDay(appointment.scheduledFor) ? <TodayCircle /> : null}
       </h3>
       <p className="appointment-who">
-        <span className="appointment-client">{appointment.clientName}</span>
+        {historyHref ? (
+          <Link
+            className="appointment-client appointment-client-link"
+            href={historyHref}
+            onClick={(event) => event.stopPropagation()}
+          >
+            {appointment.clientName}
+          </Link>
+        ) : (
+          <span className="appointment-client">{appointment.clientName}</span>
+        )}
         <span className="appointment-style">{plannedStyle}</span>
       </p>
       {statusLine ? <p className="status-badge">{statusLine}</p> : null}
@@ -458,6 +471,13 @@ function AppointmentCard({
           subtitle={`${appointment.clientName} · ${plannedStyle}`}
           closeLabel="Close edit appointment"
         >
+          {historyHref ? (
+            <Link className="appointment-history-link" href={historyHref}>
+              Client history
+            </Link>
+          ) : (
+            <p className="appointment-client">{appointment.clientName}</p>
+          )}
           <form
             id={`appointment-edit-${appointment.id}`}
             className="stack"
