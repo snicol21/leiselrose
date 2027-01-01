@@ -75,7 +75,7 @@ async function collectReports(page: import('@playwright/test').Page) {
       const xHeight = ctx.measureText('x').actualBoundingBoxAscent;
       const marker = document.createElement('span');
       marker.style.cssText = 'display:inline-block;width:0;height:0;overflow:hidden;vertical-align:baseline';
-      nameNode.insertBefore(marker, nameNode.firstChild);
+      rose.parentElement.insertBefore(marker, rose);
       const baseline = marker.getBoundingClientRect().top;
       marker.remove();
       const svg = rose.querySelector('svg') || rose;
@@ -115,7 +115,10 @@ async function main() {
       }
       for (const report of clientReports) reports.push({ route: '/studio/clients', ...report })
 
-      const clientHref = await page.locator('a.client-history-link').first().getAttribute('href')
+      await page.locator('#client-search').fill('Test Client')
+      const testClientLink = page.getByRole('link', { name: 'Test Client', exact: true })
+      await testClientLink.first().waitFor()
+      const clientHref = await testClientLink.first().getAttribute('href')
       if (!clientHref) fail('Studio clients did not expose a client history link.')
 
       await page.goto(`${base}${clientHref}`, { waitUntil: 'domcontentloaded' })
