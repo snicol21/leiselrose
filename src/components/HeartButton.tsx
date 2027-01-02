@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { SET_FAVORITE_EVENT } from '@/lib/motion'
 import { publicHeartCountLabel } from '@/lib/set-reaction-sort'
+import { FavoriteRoseBloom } from './FavoriteRoseBloom'
 
 type HeartButtonProps = {
   setId: string | number
@@ -43,6 +44,7 @@ export function HeartButton({
   const [busy, setBusy] = useState(false)
   const [pop, setPop] = useState(false)
   const [roll, setRoll] = useState(false)
+  const [bloomId, setBloomId] = useState(0)
   const likedRef = useRef(liked)
   const countRef = useRef(heartCount)
   const busyRef = useRef(busy)
@@ -64,6 +66,8 @@ export function HeartButton({
     setLiked(nextLiked)
     setHeartCount(nextCount)
     setPop(true)
+    if (nextLiked) setBloomId((current) => current + 1)
+    if (!nextLiked) setBloomId(0)
     if (nextCount !== previous.count) setRoll(true)
     setBusy(true)
     onChange?.({ hearted: nextLiked, count: nextCount })
@@ -88,6 +92,7 @@ export function HeartButton({
       setLiked(previous.hearted)
       setHeartCount(previous.count)
       onChange?.(previous)
+      if (!previous.hearted) setBloomId(0)
     } finally {
       setBusy(false)
       window.setTimeout(() => setPop(false), 280)
@@ -136,6 +141,7 @@ export function HeartButton({
       onClick={(event) => void toggle(event)}
       onPointerDown={stopCardNavigation}
     >
+      <FavoriteRoseBloom playId={bloomId} />
       <HeartIcon filled={liked} />
       {countLabel ? (
         <span className="heart-count-clip">
