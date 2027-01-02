@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
 import { CardTagRow } from './CardTagRow'
 import { PhotoViewer } from './PhotoViewer'
@@ -10,8 +10,14 @@ import { SetMedia } from './SetMedia'
 import { SetMediaTap } from './SetMediaTap'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { nailTechniqueLabel } from '@/lib/constants'
+import { RETURNING_COVER_EVENT, getReturningCoverSetId } from '@/lib/motion'
 import type { PublicLookbookSet } from '@/lib/privacy'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
+
+function subscribeReturningCover(onStoreChange: () => void) {
+  window.addEventListener(RETURNING_COVER_EVENT, onStoreChange)
+  return () => window.removeEventListener(RETURNING_COVER_EVENT, onStoreChange)
+}
 
 export function SetCard({
   set,
@@ -40,6 +46,11 @@ export function SetCard({
   const photosLabel =
     photo && isVideoMedia(photo) ? `View photos for ${set.title}, Video` : `View photos for ${set.title}`
   const [active, setActive] = useState<number | null>(null)
+  const returningCover = useSyncExternalStore(
+    subscribeReturningCover,
+    () => getReturningCoverSetId() === String(set.id),
+    () => false,
+  )
   const details = (
     <>
       <Heading>{set.title}</Heading>
@@ -55,9 +66,10 @@ export function SetCard({
       className="card-photo"
       alt={photo.alt}
       display="card"
-      loading={eager ? 'eager' : 'lazy'}
-      fetchPriority={eager ? 'high' : 'auto'}
-      lcpPoster={lcpPoster}
+      loading={eager || returningCover ? 'eager' : 'lazy'}
+      fetchPriority={eager || returningCover ? 'high' : 'auto'}
+      playback={returningCover ? 'still' : undefined}
+      lcpPoster={lcpPoster || returningCover}
     />
   ) : null
   const cover = href && photoMedia ? <SetCoverMark setId={set.id}>{photoMedia}</SetCoverMark> : photoMedia

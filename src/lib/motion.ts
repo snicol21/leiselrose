@@ -5,6 +5,20 @@ const SET_SWIPE_AXIS_LOCK_PX = 12
 const SET_SWIPE_THRESHOLD_PX = 56
 export const TAB_SHIFT_MS = 180
 export const SET_FAVORITE_EVENT = 'lr-set-favorite'
+export const RETURNING_COVER_EVENT = 'lr-returning-cover'
+
+let returningCoverSetId: string | null = null
+
+export function setReturningCoverSetId(id: string | null) {
+  returningCoverSetId = id
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(RETURNING_COVER_EVENT))
+  }
+}
+
+export function getReturningCoverSetId() {
+  return returningCoverSetId
+}
 
 export function motionPrefersReduced(
   media: Pick<MediaQueryList, 'matches'> | null | undefined = typeof window === 'undefined'

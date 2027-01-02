@@ -151,6 +151,63 @@ async function assertChromePinned(
   }
 }
 
+async function coverClipStats(page: import('@playwright/test').Page) {
+  const box = await page.locator('[data-set-cover]').first().boundingBox()
+  if (!box || box.width < 8 || box.height < 8) return null
+  const buf = await page.screenshot({
+    clip: {
+      x: Math.max(0, box.x),
+      y: Math.max(0, box.y),
+      width: Math.min(box.width, 390),
+      height: Math.min(box.height, 500),
+    },
+    animations: 'allow',
+  })
+  const stats = await sharp(buf).stats()
+  const mean = stats.channels.slice(0, 3).reduce((sum, channel) => sum + channel.mean, 0) / 3
+  const stdev = Math.max(...stats.channels.slice(0, 3).map((channel) => channel.stdev))
+  return { mean, stdev }
+}
+
+async function assertBackCoverPainted(page: import('@playwright/test').Page, fabWasVisible: boolean) {
+  let sampling = true
+  const frames: Array<{ mean: number; stdev: number }> = []
+  const fabSamples: ChromeSample[] = []
+  const sampler = (async () => {
+    while (sampling && !page.isClosed()) {
+      try {
+        const cover = await coverClipStats(page)
+        if (cover) frames.push(cover)
+        fabSamples.push(await readChrome(page))
+      } catch {
+        break
+      }
+      await page.waitForTimeout(32)
+    }
+  })()
+  try {
+    await page.goBack()
+    await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
+    await page.waitForTimeout(420)
+  } finally {
+    sampling = false
+    await sampler
+  }
+  if (!frames.length) fail('Back transition never showed a cover to sample.')
+  for (const frame of frames) {
+    if (frame.stdev < 4 && (frame.mean > 245 || frame.mean < 8)) {
+      fail(`Back morph frame was a uniform ${frame.mean > 245 ? 'white' : 'black'} box`)
+    }
+  }
+  if (fabWasVisible) {
+    for (const sample of fabSamples) {
+      if (sample.fabTop == null || (sample.fabOpacity ?? 0) < 1) {
+        fail('Scroll-to-top button disappeared during the back transition')
+      }
+    }
+  }
+}
+
 async function waitForLookbook(page: import('@playwright/test').Page) {
   await page.goto(`${VERIFY_BASE_URL}/lookbook`, { waitUntil: 'domcontentloaded' })
   await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
@@ -235,9 +292,9 @@ async function main() {
       fail('Shared cover transition did not run.')
     }
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'feature-1-set-page-390.png') })
+    const fabWasVisible = (await readChrome(page)).fabTop != null || restoredFrom > 400
     await assertChromePinned(page, 'Shared cover back', async () => {
-      await page.goBack()
-      await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
+      await assertBackCoverPainted(page, Boolean(fabWasVisible))
     })
     await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
     await page.waitForTimeout(200)

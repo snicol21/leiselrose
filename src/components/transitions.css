@@ -344,6 +344,14 @@ details[open] > summary .disclosure-chevron,
   pointer-events: none;
 }
 
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+  filter: none;
+}
+
 ::view-transition-group(set-cover-morph),
 ::view-transition-group(.set-cover-morph) {
   animation-duration: 340ms;

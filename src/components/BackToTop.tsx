@@ -20,7 +20,22 @@ export function BackToTop() {
   const isClient = useIsClient()
 
   useEffect(() => {
-    return subscribeScrollThreshold(BACK_TO_TOP_THRESHOLD, setVisible)
+    return subscribeScrollThreshold(BACK_TO_TOP_THRESHOLD, (next) => {
+      if (document.documentElement.dataset.fabHold === '1') {
+        setVisible(true)
+        return
+      }
+      setVisible(next)
+    })
+  }, [])
+
+  useEffect(() => {
+    const syncHold = () => {
+      if (document.documentElement.dataset.fabHold === '1') setVisible(true)
+    }
+    const observer = new MutationObserver(syncHold)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fab-hold'] })
+    return () => observer.disconnect()
   }, [])
 
   function scrollToTop() {
