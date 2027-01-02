@@ -15,7 +15,7 @@ export default defineConfig({
           name: 'node',
           environment: 'node',
           include: ['tests/unit/**/*.test.ts', 'tests/int/**/*.int.spec.ts'],
-          exclude: ['tests/unit/search-typing.test.ts'],
+          exclude: ['tests/unit/search-typing.test.ts', 'tests/unit/fixed-chrome-idle.test.ts'],
         },
       },
       {
@@ -23,7 +23,7 @@ export default defineConfig({
         test: {
           name: 'happy-dom',
           environment: 'happy-dom',
-          include: ['tests/unit/search-typing.test.ts'],
+          include: ['tests/unit/search-typing.test.ts', 'tests/unit/fixed-chrome-idle.test.ts'],
         },
       },
     ],

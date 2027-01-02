@@ -1,13 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import {
+  CHROME_PIN_VERIFY_PX,
+  CHROME_UNPIN_GAP_PX,
   FIXED_CHROME_SELECTOR,
+  SCROLL_IDLE_MS,
+  chromePinnedWithin,
   fieldRaisesKeyboard,
   keyboardInsetPx,
   recommitFixedChrome,
+  shouldHealIdleUnpinnedChrome,
   shouldHealStuckViewport,
   shouldIgnoreViewportChromeSync,
+  shouldRunIdleUnpinnedCheck,
   visualViewportOffsetTop,
 } from '../../src/lib/fixed-chrome'
+
+const ROOT = path.resolve(__dirname, '../..')
+const FIXED_CHROME_SYNC = readFileSync(path.join(ROOT, 'src/components/FixedChromeSync.tsx'), 'utf8')
 
 type FakeChromeNode = {
   classList: { contains: (name: string) => boolean }
@@ -114,5 +125,57 @@ describe('iOS keyboard viewport restore', () => {
     expect(shouldIgnoreViewportChromeSync(true, false, 300)).toBe(false)
     expect(shouldIgnoreViewportChromeSync(false, true, 0)).toBe(false)
     expect(shouldIgnoreViewportChromeSync(false, false, 120)).toBe(false)
+  })
+})
+
+describe('idle unpinned chrome heal triggers', () => {
+  it('runs the idle check only when no field is focused and the gesture is idle', () => {
+    expect(shouldRunIdleUnpinnedCheck(false, false, false)).toBe(true)
+    expect(shouldRunIdleUnpinnedCheck(true, false, false)).toBe(false)
+    expect(shouldRunIdleUnpinnedCheck(false, true, false)).toBe(false)
+    expect(shouldRunIdleUnpinnedCheck(false, false, true)).toBe(false)
+    expect(shouldRunIdleUnpinnedCheck(false, true, true)).toBe(false)
+  })
+
+  it('heals only when chrome is unpinned and no keyboard field is focused', () => {
+    expect(shouldHealIdleUnpinnedChrome(false, true)).toBe(true)
+    expect(shouldHealIdleUnpinnedChrome(false, false)).toBe(false)
+    expect(shouldHealIdleUnpinnedChrome(true, true)).toBe(false)
+    expect(shouldHealIdleUnpinnedChrome(true, false)).toBe(false)
+  })
+
+  it('treats chrome as pinned within 2px and unpinned past the existing gap', () => {
+    expect(CHROME_UNPIN_GAP_PX).toBe(8)
+    expect(CHROME_PIN_VERIFY_PX).toBe(2)
+    expect(SCROLL_IDLE_MS).toBe(120)
+    expect(chromePinnedWithin(844, 844)).toBe(true)
+    expect(chromePinnedWithin(844, 842)).toBe(true)
+    expect(chromePinnedWithin(844, 841)).toBe(false)
+    expect(844 - 836 > CHROME_UNPIN_GAP_PX).toBe(false)
+    expect(844 - 835 > CHROME_UNPIN_GAP_PX).toBe(true)
+  })
+
+  it('keeps idle listeners passive and skips layout reads inside the scroll handler', () => {
+    expect(FIXED_CHROME_SYNC).toContain("window.addEventListener('scroll', onWindowScroll, PASSIVE_LISTENER)")
+    expect(FIXED_CHROME_SYNC).toContain("window.addEventListener('scrollend', onScrollEnd, PASSIVE_LISTENER)")
+    expect(FIXED_CHROME_SYNC).toContain("window.addEventListener('touchend', onTouchEnd, PASSIVE_LISTENER)")
+    expect(FIXED_CHROME_SYNC).toContain(
+      "window.visualViewport?.addEventListener('scroll', onVisualViewportIdle, PASSIVE_LISTENER)",
+    )
+    expect(FIXED_CHROME_SYNC).toContain(
+      "window.visualViewport?.addEventListener('resize', onVisualViewportIdle, PASSIVE_LISTENER)",
+    )
+    expect(FIXED_CHROME_SYNC).toContain('const PASSIVE_LISTENER = { passive: true } as const')
+    const scrollHandler = FIXED_CHROME_SYNC.slice(
+      FIXED_CHROME_SYNC.indexOf('const onWindowScroll'),
+      FIXED_CHROME_SYNC.indexOf('const onScrollEnd'),
+    )
+    expect(scrollHandler).toContain('scrollActive = true')
+    expect(scrollHandler).toContain('scheduleIdleUnpinnedCheck()')
+    expect(scrollHandler).not.toContain('getBoundingClientRect')
+    expect(scrollHandler).not.toContain('chromeLooksUnpinned')
+    expect(scrollHandler).not.toContain('healIdleUnpinnedChrome')
+    expect(FIXED_CHROME_SYNC).toContain('shouldIgnoreViewportChromeSync(fieldFocused, keyboardSession, currentInset())')
+    expect(FIXED_CHROME_SYNC).toContain('syncFixedChrome(document, maxHeight, keyboardSession && !fieldFocused)')
   })
 })
