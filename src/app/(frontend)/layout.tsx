@@ -141,6 +141,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
           aria-hidden="true"
           style={{
             backgroundColor: '#0B0A0C',
+            backgroundImage: 'none',
           }}
         >
           <div className="app-launch-rose">

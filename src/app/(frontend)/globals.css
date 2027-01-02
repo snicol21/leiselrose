@@ -3691,6 +3691,8 @@ html.studio-app-shell body {
   max-height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  background-color: #0b0a0c;
+  background-image: none;
 }
 html.studio-app-shell body {
   min-height: 100dvh;
@@ -3706,6 +3708,7 @@ html.studio-app-shell .site-shell {
   flex-direction: column;
   transform: none;
   filter: none;
+  background-color: #0b0a0c;
 }
 html.studio-app-shell .site-header {
   position: relative;
@@ -3724,6 +3727,7 @@ html.studio-app-shell .site-scroll {
   overscroll-behavior: contain;
   position: relative;
   z-index: 1;
+  background-color: #0b0a0c;
 }
 html.studio-app-shell .studio-nav {
   position: relative;

@@ -87,19 +87,23 @@ export async function proxy(request: NextRequest) {
   }
 
   if (
-    pathname === '/' &&
+    (pathname === '/' || pathname === '/studio' || pathname.startsWith('/studio/')) &&
     (request.method === 'GET' || request.method === 'HEAD') &&
     request.headers.get(LAUNCH_HEADER_PASS) !== '1' &&
     !isLoginFlightRequest(request)
   ) {
     const passHeaders = new Headers(request.headers)
     passHeaders.set(LAUNCH_HEADER_PASS, '1')
+    passHeaders.set('x-leisel-pathname', pathname)
     const upstream = await fetch(request.nextUrl, {
       method: request.method,
       headers: passHeaders,
       redirect: 'manual',
     })
     const headers = headersForDecodedProxyBody(upstream.headers)
+    if (needsAuth(pathname) || shouldApplyApiNoStore(pathname)) {
+      applyPrivateNoStore(headers)
+    }
     const contentType = headers.get('content-type') || ''
     if (request.method === 'HEAD' || !contentType.includes('text/html')) {
       return new NextResponse(upstream.body, {
