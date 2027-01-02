@@ -4,7 +4,8 @@ import {
   applyVerifyEnv,
   ensureDir,
   fail,
-  openStaffPhoneSession,
+  launchWebkit,
+  readTestLoginToken,
   resolveVerifyBase,
   screenshotPage,
   stopProcess,
@@ -30,17 +31,21 @@ async function captureSkeleton(
 ) {
   await page.goto(`${base}/studio`, { waitUntil: 'domcontentloaded' })
   await waitForPaintedPage(page)
-  await page.evaluate((nextHref) => {
-    const link = document.createElement('a')
-    link.href = nextHref
-    link.setAttribute('data-nav-link', '')
-    link.textContent = 'Earnings preview'
-    document.body.appendChild(link)
-  }, href)
-  const link = page.getByRole('link', { name: 'Earnings preview' })
-  await link.evaluate((node) => {
-    if (node instanceof HTMLElement) node.click()
+  await page.waitForFunction(() => {
+    const anchor = document.querySelector('a[data-nav-link]')
+    if (!anchor) return false
+    return Object.keys(anchor).some((key) => key.startsWith('__reactFiber') || key.startsWith('__reactProps'))
   })
+  await page.route('**/studio/earnings**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 900))
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'More' }).click()
+  await page.locator('a[href="/studio/earnings"]').first().evaluate((node, nextHref) => {
+    if (!(node instanceof HTMLAnchorElement)) return
+    node.setAttribute('href', nextHref)
+    node.click()
+  }, href)
   await page.locator('.route-pending-skeleton').waitFor({ timeout: 8_000 })
   const skeletonLayout = await page.locator('[data-earnings-skeleton]').getAttribute('data-earnings-skeleton')
   if (skeletonLayout !== expected) {
@@ -63,6 +68,7 @@ async function captureSkeleton(
     if (Math.abs(barWidth - 24) > 2) fail(`Bars skeleton bar width was ${barWidth}px, expected about 24px.`)
   }
   await page.locator('.route-pending-skeleton').waitFor({ state: 'detached', timeout: 15_000 })
+  await page.unroute('**/studio/earnings**')
   await waitForEarnings(page)
 }
 
@@ -73,7 +79,18 @@ async function main() {
   const { base, server } = await resolveVerifyBase(env, PORT, 'pnpm build failed before the earnings chart check.')
   const artifacts = ensureDir(ARTIFACT_DIR)
   try {
-    const { browser, context, page } = await openStaffPhoneSession(base)
+    const token = await readTestLoginToken(base, 'staff')
+    const browser = await launchWebkit()
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      colorScheme: 'dark',
+      serviceWorkers: 'block',
+    })
+    await context.addCookies([{ name: 'payload-token', value: token, url: base }])
+    const page = await context.newPage()
     try {
       await page.goto(`${base}/studio/earnings`, { waitUntil: 'domcontentloaded' })
       await waitForEarnings(page)
