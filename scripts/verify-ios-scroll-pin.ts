@@ -163,6 +163,13 @@ async function flick(browser: WdioBrowser) {
   ])
   await browser.releaseActions()
   await browser.execute(`
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) {
+      const max = Math.max(0, root.scrollHeight - root.clientHeight)
+      root.scrollTo({ top: Math.round(Math.min(max, root.scrollTop + 520)), behavior: 'smooth' })
+      return
+    }
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
     window.scrollTo({ top: Math.round(Math.min(max, window.scrollY + 520)), behavior: 'smooth' })
   `)
@@ -205,7 +212,15 @@ async function openAndPin(browser: WdioBrowser, spec: ScrollPinRoute) {
     }
   }
   await browser.execute(
-    'window.scrollTo(0, Math.min(520, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)))',
+    `(() => {
+      const studio = document.documentElement.classList.contains('studio-app-shell')
+      const root = document.querySelector('[data-scroll-root]')
+      if (studio && root instanceof HTMLElement) {
+        root.scrollTo(0, Math.min(520, Math.max(0, root.scrollHeight - root.clientHeight)))
+        return
+      }
+      window.scrollTo(0, Math.min(520, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)))
+    })()`,
   )
   await browser.pause(280)
   const primed = await measure(browser)
@@ -221,7 +236,15 @@ async function openAndPin(browser: WdioBrowser, spec: ScrollPinRoute) {
       fail(failures.join(' '))
     }
   }
-  await browser.execute('window.scrollTo(0, 0)')
+  await browser.execute(`(() => {
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) {
+      root.scrollTo(0, 0)
+      return
+    }
+    window.scrollTo(0, 0)
+  })()`)
   await browser.pause(80)
   await sampleRoute(browser, spec, baseline)
 }

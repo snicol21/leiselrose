@@ -81,10 +81,11 @@ describe('studio nav viewport pinning', () => {
     )
   })
 
-  it('keeps body from becoming a scroll container that can unpin sticky and fixed chrome', () => {
+  it('keeps public body from becoming a scroll container that can unpin sticky and fixed chrome', () => {
     expect(GLOBALS).toContain('body {\n  overflow-x: visible;\n  overflow-y: visible;')
     expect(GLOBALS).toContain('html {\n  overflow-x: clip;\n  overflow-y: auto;')
     expect(GLOBALS).not.toContain('body {\n  overflow-x: clip;')
+    expect(GLOBALS).toContain('html.studio-app-shell .site-scroll {')
   })
 
   it('stacks the desktop sticky save bar above the pinned studio tab bar', () => {

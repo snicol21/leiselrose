@@ -7,6 +7,8 @@ import {
   fail,
   firstPublishedLookbookSetId,
   newPhoneContext,
+  readActiveScrollY,
+  scrollActiveTo,
   staffStoragePath,
 } from './verify-lib'
 
@@ -78,18 +80,11 @@ async function scrollY(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => resolve())
   }))
-  return page.evaluate(() => window.scrollY)
+  return readActiveScrollY(page)
 }
 
 async function scrollToBottom(page: Page) {
-  await page.evaluate(() => {
-    const max = Math.max(
-      0,
-      Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight,
-    )
-    window.scrollTo(0, max)
-    window.dispatchEvent(new Event('scroll'))
-  })
+  await scrollActiveTo(page, 'bottom')
   return scrollY(page)
 }
 

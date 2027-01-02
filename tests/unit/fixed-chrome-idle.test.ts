@@ -27,6 +27,18 @@ describe('idle chrome pin reads', () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 
+  it('skips idle heal on Studio app shell routes', () => {
+    document.documentElement.classList.add('studio-app-shell')
+    const healer = document.createElement('div')
+    healer.className = 'fixed-chrome-heal'
+    document.body.append(healer)
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    const result = healIdleUnpinnedChrome(document, 844)
+    expect(result).toEqual({ healed: false, resetOffset: false, chrome: 0 })
+    expect(scrollTo).not.toHaveBeenCalled()
+    document.documentElement.classList.remove('studio-app-shell')
+  })
+
   it('does not restore scroll when a keyboard field is focused', () => {
     const field = document.createElement('input')
     field.type = 'text'

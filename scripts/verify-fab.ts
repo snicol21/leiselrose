@@ -5,6 +5,7 @@ import {
   fail,
   launchWebkit,
   newPhoneContext,
+  scrollActiveTo,
   staffStoragePath,
   waitForAppReady,
   waitForPaintedPage,
@@ -94,7 +95,11 @@ async function assertFixedChromeAncestors(
     for (const selector of selectors) {
       const node = document.querySelector(selector)
       if (!(node instanceof HTMLElement)) continue
-      if (node.parentElement !== document.body) {
+      if (selector === '.studio-nav') {
+        if (!node.closest('.site-shell') && node.parentElement !== document.body) {
+          problems.push(`${selector} parent is ${node.parentElement?.tagName || 'none'}, expected the Studio shell`)
+        }
+      } else if (node.parentElement !== document.body) {
         problems.push(`${selector} parent is ${node.parentElement?.tagName || 'none'}, expected BODY`)
       }
       let current: HTMLElement | null = node.parentElement
@@ -125,7 +130,7 @@ async function assertPinned(
   label: string,
   opts: { studio?: boolean } = {},
 ) {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await scrollActiveTo(page, 'bottom')
   await assertFixedChromeAncestors(page, label)
   await page.locator('.back-to-top.is-visible').waitFor({ timeout: 10_000 })
   await page.waitForFunction(() => {
@@ -140,11 +145,18 @@ async function assertPinned(
     fail(`${label} back-to-top containing block ${atBottom.containingBlock} can unpin the button.`)
   }
   if (atBottom.overlapsFooterLink) fail(`${label} back-to-top overlaps a footer link.`)
-  if (Math.abs(atBottom.footerGap) > 8) {
+  if (!opts.studio && Math.abs(atBottom.footerGap) > 8) {
     fail(`${label} footer gap ${atBottom.footerGap.toFixed(1)}px left blank space below the footer.`)
   }
   if (opts.studio) {
     if (atBottom.navTop == null) fail(`${label} studio tabs were missing.`)
+    const footer = await page.evaluate(() => {
+      const node = document.querySelector('.site-footer')
+      return node instanceof HTMLElement ? node.getBoundingClientRect().bottom : 0
+    })
+    if (footer > (atBottom.navTop ?? 0) + 1) {
+      fail(`${label} studio footer bottom ${footer.toFixed(1)}px overlapped the tab bar top ${(atBottom.navTop ?? 0).toFixed(1)}px.`)
+    }
     if (atBottom.btnBottom > (atBottom.navTop ?? 0) + 0.5) {
       fail(`${label} back-to-top overlapped the studio tabs.`)
     }
@@ -157,7 +169,15 @@ async function assertPinned(
     }
   }
 
-  await page.evaluate(() => window.scrollBy(0, -Math.min(360, window.scrollY)))
+  await page.evaluate(() => {
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) {
+      root.scrollBy(0, -Math.min(360, root.scrollTop))
+      return
+    }
+    window.scrollBy(0, -Math.min(360, window.scrollY))
+  })
   await page.waitForTimeout(150)
   const mid = await measurePin(page)
   if (opts.studio) {
@@ -511,7 +531,7 @@ async function main() {
       await openRoute(staffPage, route)
       await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
       await assertFixedChromeAncestors(staffPage, `${route} top`)
-      await staffPage.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)))
+      await scrollActiveTo(staffPage, 'middle')
       await staffPage.waitForTimeout(150)
       await assertFixedChromeAncestors(staffPage, `${route} mid`)
     }
@@ -525,7 +545,7 @@ async function main() {
     await waitForPaintedPage(staffPage)
     await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
     await assertFixedChromeAncestors(staffPage, 'studio set top')
-    await staffPage.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)))
+    await scrollActiveTo(staffPage, 'middle')
     await staffPage.waitForTimeout(150)
     await assertFixedChromeAncestors(staffPage, 'studio set mid')
     await assertFloatingBackVisible(staffPage, 'studio set')

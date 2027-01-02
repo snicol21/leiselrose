@@ -1,3 +1,5 @@
+import { isStudioAppShellActive } from '@/lib/studio-app-shell'
+
 export const FIXED_CHROME_SELECTOR = '.studio-nav, .back-to-top, .floating-back'
 const VIEWPORT_HEAL_GAP_PX = 40
 const BROWSER_TOOLBAR_GAP_PX = 120
@@ -140,6 +142,7 @@ function healStuckViewport(
   alreadyUnpinned = false,
 ): boolean {
   if (!doc || typeof window === 'undefined') return false
+  if (isStudioAppShellActive(doc.documentElement)) return false
   const fieldFocused = fieldRaisesKeyboard(doc.activeElement)
   const stuckHeight = shouldHealStuckViewport(
     maxHeight,
@@ -161,6 +164,7 @@ function healStuckViewport(
 
 function resetStuckVisualViewport(doc: Document | null | undefined): boolean {
   if (!doc || typeof window === 'undefined') return false
+  if (isStudioAppShellActive(doc.documentElement)) return false
   if (fieldRaisesKeyboard(doc.activeElement)) return false
   if (visualViewportOffsetTop(window) <= 1) return false
   restoreWindowScroll(window, window.scrollY, window.scrollX)
@@ -169,6 +173,7 @@ function resetStuckVisualViewport(doc: Document | null | undefined): boolean {
 
 export function recommitFixedChrome(root: ParentNode | null | undefined): number {
   if (!root) return 0
+  if (typeof document !== 'undefined' && isStudioAppShellActive(document.documentElement)) return 0
   const keepStudioNavUntransformed = phoneOrPwaShell()
   const nodes = root.querySelectorAll<HTMLElement>(FIXED_CHROME_SELECTOR)
   for (const node of nodes) {
@@ -184,12 +189,22 @@ export function recommitFixedChrome(root: ParentNode | null | undefined): number
   return nodes.length
 }
 
+function skipStudioShellHeal(
+  doc: Document | null | undefined,
+): { healed: boolean; resetOffset: boolean; chrome: number } | null {
+  if (!doc || !isStudioAppShellActive(doc.documentElement)) return null
+  resetIdleChromeOffsets(doc)
+  return { healed: false, resetOffset: false, chrome: 0 }
+}
+
 export function syncFixedChrome(
   doc: Document | null | undefined,
   maxHeight: number,
   allowHeal = false,
 ): { healed: boolean; resetOffset: boolean; chrome: number } {
   if (!doc) return { healed: false, resetOffset: false, chrome: 0 }
+  const skipped = skipStudioShellHeal(doc)
+  if (skipped) return skipped
   const fieldFocused = fieldRaisesKeyboard(doc.activeElement)
   if (!allowHeal && !fieldFocused) resetIdleChromeOffsets(doc)
   const healed = allowHeal ? healStuckViewport(doc, maxHeight) : false
@@ -203,6 +218,8 @@ export function healIdleUnpinnedChrome(
   maxHeight: number,
 ): { healed: boolean; resetOffset: boolean; chrome: number } {
   if (!doc) return { healed: false, resetOffset: false, chrome: 0 }
+  const skipped = skipStudioShellHeal(doc)
+  if (skipped) return skipped
   const fieldFocused = fieldRaisesKeyboard(doc.activeElement)
   if (!shouldHealIdleUnpinnedChrome(fieldFocused, true)) {
     return { healed: false, resetOffset: false, chrome: 0 }

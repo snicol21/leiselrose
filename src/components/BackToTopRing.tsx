@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { scrollProgress } from '@/lib/rose-draw'
-import { getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
+import { getScrollClientHeight, getScrollHeight, getScrollTop, subscribeActiveScroll } from '@/lib/scroll-root'
 import './rose-draw.css'
 
 function readProgress() {
   if (typeof window === 'undefined') return 0
-  const root = document.documentElement
-  return scrollProgress(getScrollTop(), root.scrollHeight, window.innerHeight)
+  return scrollProgress(getScrollTop(), getScrollHeight(), getScrollClientHeight())
 }
 
 export function BackToTopRing() {

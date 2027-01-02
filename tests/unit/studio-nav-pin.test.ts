@@ -20,7 +20,7 @@ function mediaBlock(css: string, query: string) {
 }
 
 describe('studio nav pin CSS', () => {
-  it('keeps the studio tab bar position fixed at every width', () => {
+  it('keeps the default studio tab bar position fixed and the Studio shell in flow', () => {
     expect(GLOBALS).toContain('.studio-nav {\n  position: fixed;')
     expect(GLOBALS).not.toContain('.studio-nav {\n    position: static;')
     expect(GLOBALS).not.toMatch(/\.studio-nav\s*\{[^}]*position:\s*static/)
@@ -32,9 +32,10 @@ describe('studio nav pin CSS', () => {
     const phone = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
     expect(phone).toContain('.studio-nav {\n    position: fixed;')
     expect(phone).toContain('bottom: 0;')
+    expect(GLOBALS).toContain('html.studio-app-shell .studio-nav {\n  position: relative;')
   })
 
-  it('keeps body overflow from clipping so sticky and fixed chrome stay pinned', () => {
+  it('keeps public body overflow from clipping and locks Studio html and body', () => {
     expect(GLOBALS).toContain('body {\n  overflow-x: visible;\n  overflow-y: visible;')
     expect(GLOBALS).toContain('html {\n  overflow-x: clip;\n  overflow-y: auto;')
     expect(GLOBALS).not.toContain('body {\n  overflow-x: clip;')
@@ -42,6 +43,11 @@ describe('studio nav pin CSS', () => {
     const phone = mediaBlock(GLOBALS, '@media (max-width: 768px), (display-mode: standalone)')
     expect(phone).toContain('body {\n    overflow-x: visible;\n    overflow-y: visible;')
     expect(phone).not.toContain('body {\n    overflow-x: clip;')
+    expect(GLOBALS).toContain('html.studio-app-shell,\nhtml.studio-app-shell body {\n  height: 100dvh;')
+    expect(GLOBALS).toContain('overflow-y: auto;\n  -webkit-overflow-scrolling: touch;')
+    expect(GLOBALS).toContain(
+      'padding-bottom: calc(var(--studio-tabbar-height) + var(--tap) + var(--safe-area-bottom));',
+    )
   })
 
   it('keeps the studio tab bar and save bar padding variables', () => {

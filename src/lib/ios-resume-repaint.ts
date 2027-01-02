@@ -1,3 +1,4 @@
+import { getScrollTop, getStudioScrollRoot, scrollActiveRootTo } from '@/lib/scroll-root'
 import { scheduleScrollTileNudge, type ScrollTileNudgeHandle } from '@/lib/scroll-tile-nudge'
 
 export type IosResumeRepaintHandle = {
@@ -5,7 +6,12 @@ export type IosResumeRepaintHandle = {
 }
 
 function restoreWindowScroll(top: number, left: number): void {
-  if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') return
+  if (typeof window === 'undefined') return
+  if (getStudioScrollRoot()) {
+    scrollActiveRootTo(top, 'instant')
+    return
+  }
+  if (typeof window.scrollTo !== 'function') return
   try {
     window.scrollTo({ top, left, behavior: 'instant' })
   } catch {
@@ -28,7 +34,7 @@ export function startIosResumeRepaint(): IosResumeRepaintHandle {
   const idle: IosResumeRepaintHandle = { cancel() {} }
   if (typeof window === 'undefined' || typeof document === 'undefined') return idle
 
-  const currentY = window.scrollY
+  const currentY = getScrollTop()
   const currentX = window.scrollX
 
   let cancelled = false

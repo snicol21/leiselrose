@@ -1,3 +1,5 @@
+import { getStudioScrollRoot } from '@/lib/scroll-root'
+
 const USER_INTENT_EVENTS = ['wheel', 'touchstart', 'touchmove', 'pointerdown', 'keydown'] as const
 const NUDGE_PX = 1
 
@@ -22,8 +24,16 @@ function idleHandle(): ScrollTileNudgeHandle {
   return { cancel() {} }
 }
 
+function studioScrollSurface(): ScrollSurface | null {
+  const root = getStudioScrollRoot()
+  if (!root) return null
+  return root
+}
+
 function windowScrollSurface(): ScrollSurface | null {
   if (typeof document === 'undefined' || typeof window === 'undefined') return null
+  const studio = studioScrollSurface()
+  if (studio) return studio
   const doc = document.documentElement
   if (!doc) return null
   return {

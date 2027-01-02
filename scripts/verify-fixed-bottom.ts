@@ -5,6 +5,7 @@ import {
   fail,
   launchWebkit,
   newPhoneContext,
+  scrollActiveTo,
   staffStoragePath,
   waitForAppReady,
   waitForPaintedPage,
@@ -81,8 +82,12 @@ async function main() {
     await page.locator('.back-to-top').waitFor({ timeout: 10_000 })
 
     const baseline = await measurePin(page)
-    if (baseline.navParent !== 'body.has-studio-nav' && baseline.navParent !== 'body') {
-      fail(`Studio nav parent was ${baseline.navParent}, expected body.`)
+    if (
+      baseline.navParent !== 'div.site-shell' &&
+      baseline.navParent !== 'body.has-studio-nav' &&
+      baseline.navParent !== 'body'
+    ) {
+      fail(`Studio nav parent was ${baseline.navParent}, expected the Studio shell.`)
     }
     if (baseline.backParent !== 'body.has-studio-nav' && baseline.backParent !== 'body') {
       fail(`Floating back parent was ${baseline.backParent}, expected body.`)
@@ -105,10 +110,10 @@ async function main() {
     await page.waitForTimeout(200)
     assertPinned(await measurePin(page), baseline, 'after opening and closing Spotlight tag')
 
-    await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+    await scrollActiveTo(page, 'bottom')
     await page.waitForTimeout(150)
     assertPinned(await measurePin(page), baseline, 'after scrolling to the bottom')
-    await page.evaluate('window.scrollTo(0, 0)')
+    await scrollActiveTo(page, 0)
     await page.waitForTimeout(150)
     assertPinned(await measurePin(page), baseline, 'after scrolling back to the top')
 

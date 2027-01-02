@@ -23,6 +23,8 @@ import { RouteProgress } from '@/components/RouteProgress'
 import { SafeAreaInsets } from '@/components/SafeAreaInsets'
 import { ScrollToTopOnRouteChange } from '@/components/ScrollToTopOnRouteChange'
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
+import { StudioAppShellSync } from '@/components/StudioAppShellSync'
+import { StudioFieldScroll } from '@/components/StudioFieldScroll'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -32,6 +34,7 @@ import { resolveAppBuildId } from '@/lib/app-build-id'
 import { getCurrentUser } from '@/lib/auth'
 import { appleStartupImages } from '@/lib/apple-startup-images'
 import { metadataBaseUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
+import { STUDIO_PATHNAME_HEADER, studioAppShellClassName } from '@/lib/studio-app-shell'
 import './globals.css'
 import '@/components/transitions.css'
 
@@ -116,11 +119,13 @@ export default async function FrontendLayout({ children }: { children: React.Rea
     user?.role === 'admin' || user?.role === 'co_admin' || user?.role === 'client'
       ? { role: user.role }
       : null
+  const pathname = headerStore.get(STUDIO_PATHNAME_HEADER)
+  const studioShellClass = studioAppShellClassName(pathname)
   return (
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${display.variable} ${sans.variable} ${script.variable}`}
+      className={`${display.variable} ${sans.variable} ${script.variable}${studioShellClass ? ` ${studioShellClass}` : ''}`}
       style={{ backgroundColor: '#0B0A0C', colorScheme: 'dark' }}
       suppressHydrationWarning
     >
@@ -147,6 +152,8 @@ export default async function FrontendLayout({ children }: { children: React.Rea
         <Suspense fallback={null}>
           <RouteProgress />
         </Suspense>
+        <StudioAppShellSync />
+        <StudioFieldScroll />
         <ScrollToTopOnRouteChange />
         <IosResumeRepaint />
         <RoutePaintRecovery />

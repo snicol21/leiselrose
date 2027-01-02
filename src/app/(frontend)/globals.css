@@ -3685,3 +3685,86 @@ html[data-pwa-standalone="true"] .home-screen-tip { display: none; }
   100% { transform: scale(1); }
 }
 
+html.studio-app-shell,
+html.studio-app-shell body {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.studio-app-shell body {
+  min-height: 100dvh;
+  position: relative;
+}
+html.studio-app-shell .site-shell {
+  position: relative;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transform: none;
+  filter: none;
+}
+html.studio-app-shell .site-header {
+  position: relative;
+  top: auto;
+  flex-shrink: 0;
+}
+html.studio-app-shell .site-scroll {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  position: relative;
+  z-index: 1;
+}
+html.studio-app-shell .studio-nav {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  top: auto;
+  inset-inline: auto;
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0;
+  transform: none;
+  z-index: 46;
+}
+html.studio-app-shell .back-to-top,
+html.studio-app-shell .floating-back {
+  position: absolute;
+  z-index: 45;
+}
+html.studio-app-shell .site-shell > .sticky-save,
+html.studio-app-shell .sticky-save {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--studio-tabbar-height);
+}
+html.studio-app-shell .studio-shell {
+  padding-bottom: 24px;
+}
+html.studio-app-shell .site-scroll {
+  padding-bottom: calc(var(--studio-tabbar-height) + var(--tap) + var(--safe-area-bottom));
+  scroll-padding-bottom: calc(var(--studio-tabbar-height) + var(--tap) + var(--safe-area-bottom));
+}
+html.studio-app-shell .site-footer,
+html.studio-app-shell body.has-studio-nav .site-footer,
+html.studio-app-shell .site-shell:has(.studio-nav) .site-footer {
+  padding-bottom: calc(var(--tap) + 16px);
+}
+html.studio-app-shell .site-main,
+html.studio-app-shell body.has-studio-nav .site-main,
+html.studio-app-shell .site-shell:has(.studio-nav) .site-main {
+  padding-bottom: 20px;
+}
+

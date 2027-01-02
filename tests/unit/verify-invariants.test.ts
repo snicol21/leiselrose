@@ -48,6 +48,8 @@ describe('shared scroll shell invariants', () => {
     expect(layout).toContain('className="site-shell"')
     expect(layout).toContain('className="site-scroll"')
     expect(layout).toContain('data-scroll-root=""')
+    expect(layout).toContain('studioAppShellClassName')
+    expect(layout).toContain('StudioAppShellSync')
     expect(template).toContain('className="page-enter"')
     expect(studioLayout).toContain('className="studio-shell"')
 
