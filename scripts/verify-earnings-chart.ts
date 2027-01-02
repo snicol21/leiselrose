@@ -149,7 +149,7 @@ async function main() {
         const barHeights = await page.locator('[data-earnings-bar]').evaluateAll((nodes) =>
           nodes.map((node) => node.getBoundingClientRect().height),
         )
-        if (barHeights.some((height) => height < 4)) {
+        if (barHeights.some((height) => height <= 0) || Math.max(...barHeights) < 80) {
           fail(`Chart bars were too short: ${barHeights.join(', ')}.`)
         }
         await page.locator('[data-earnings-chart]').scrollIntoViewIfNeeded()

@@ -5,14 +5,13 @@ import {
   earningsBarAmountLabel,
   earningsBarScale,
   earningsChartMonths,
-  earningsMonthReceivedCents,
   studioMonthShortLabel,
 } from '@/lib/earnings-motion'
 import styles from './StudioEarnings.module.css'
 
 export function StudioEarningsChart({ months }: { months: StudioEarningsMonth[] }) {
   const chartMonths = earningsChartMonths(months)
-  const chartMax = Math.max(0, ...chartMonths.map((month) => earningsMonthReceivedCents(month)))
+  const chartMax = Math.max(0, ...chartMonths.map((month) => month.receivedCents))
 
   if (!chartMonths.length) return null
 
@@ -24,7 +23,7 @@ export function StudioEarningsChart({ months }: { months: StudioEarningsMonth[] 
       data-earnings-chart="bars"
     >
       {chartMonths.map((month) => {
-        const receivedCents = earningsMonthReceivedCents(month)
+        const receivedCents = month.receivedCents
         const scale = earningsBarScale(receivedCents, chartMax)
         return (
           <div className={styles.chartCol} key={month.key}>

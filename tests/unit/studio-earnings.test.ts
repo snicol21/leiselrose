@@ -67,6 +67,10 @@ describe('studio earnings', () => {
     expect(BOARD).toContain('/api/studio/earnings?offset=')
     expect(BOARD).toContain('bestMonthKey')
     expect(BOARD).toContain('Best month')
+    expect(BOARD).toContain('monthCount')
+    expect(CHART).toContain('month.receivedCents')
+    expect(CHART).not.toContain('chargedCents')
+    expect(MOTION).not.toContain('chargedCents')
     expect(BOARD).not.toContain('highestMonthKey(months)')
     expect(EARNINGS).toContain('bestMonthKey={earnings.bestMonthKey}')
     expect(QUERY).toContain('getStudioEarningsPageData')
@@ -79,6 +83,7 @@ describe('studio earnings', () => {
     expect(CSS).toContain('.bestMonthLabel')
     expect(CSS).toContain('font-size: 12px')
     expect(CSS).toContain('white-space: nowrap')
+    expect(CSS).toContain('.monthName {\n  min-width: 0;\n  white-space: nowrap;\n}')
   })
 
   it('mirrors the loaded earnings layout in the route skeleton', () => {

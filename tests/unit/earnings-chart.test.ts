@@ -3,7 +3,6 @@ import {
   earningsBarAmountLabel,
   earningsChartLayout,
   earningsChartMonths,
-  earningsMonthReceivedCents,
   previousStudioMonthKey,
   studioMonthShortLabel,
 } from '@/lib/earnings-motion'
@@ -63,7 +62,7 @@ describe('earnings chart layout', () => {
       'Dec',
       'Jan',
     ])
-    expect(chartMonths.map((entry) => earningsBarAmountLabel(earningsMonthReceivedCents(entry)))).toEqual([
+    expect(chartMonths.map((entry) => earningsBarAmountLabel(entry.receivedCents))).toEqual([
       '$80',
       '$90',
       '$110',
@@ -72,13 +71,25 @@ describe('earnings chart layout', () => {
       '$170',
       '$40',
     ])
-    expect(chartMonths.every((entry) => earningsMonthReceivedCents(entry) > 0)).toBe(true)
-    expect(
-      earningsMonthReceivedCents({
-        receivedCents: 0,
-        chargedCents: 15000,
-        tipsCents: 2000,
-      }),
-    ).toBe(17000)
+    expect(chartMonths.every((entry) => entry.receivedCents > 0)).toBe(true)
+  })
+
+  it('uses the same received total on the chart as each month row', () => {
+    const months = [
+      { ...month('2027-01', 4000), chargedCents: 3500, tipsCents: 500 },
+      { ...month('2026-12', 17000), chargedCents: 1000, tipsCents: 0 },
+      { ...month('2026-11', 13000), chargedCents: 12000, tipsCents: 1000 },
+    ]
+    const chartMonths = earningsChartMonths(months)
+    expect(chartMonths).toHaveLength(3)
+    for (const chartMonth of chartMonths) {
+      const row = months.find((entry) => entry.key === chartMonth.key)
+      expect(row).toBeDefined()
+      expect(chartMonth.receivedCents).toBe(row?.receivedCents)
+      expect(earningsBarAmountLabel(chartMonth.receivedCents)).toBe(
+        earningsBarAmountLabel(row?.receivedCents || 0),
+      )
+    }
+    expect(chartMonths.find((entry) => entry.key === '2026-12')?.receivedCents).toBe(17000)
   })
 })

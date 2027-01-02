@@ -136,32 +136,49 @@ async function main() {
       if ((await labeled.getAttribute('data-best-month')) !== 'true') {
         fail('The older history month did not keep the Best month mark after it loaded.')
       }
-      const label = labeled.locator('h2')
-      const labelText = ((await label.innerText()) || '').replace(/\s+/g, ' ').trim()
-      if (!labelText.includes('Best month')) fail(`Labeled month heading was "${labelText}".`)
+      const rowText = ((await labeled.innerText()) || '').replace(/\s+/g, ' ').trim()
+      if (!rowText.includes('Best month')) fail(`Labeled month row was "${rowText}".`)
       const layout = await labeled.evaluate((node) => {
         const heading = node.querySelector('h2')
         const mark = node.querySelector('[class*="bestMonthLabel"]')
-        if (!(heading instanceof HTMLElement) || !(mark instanceof HTMLElement)) {
+        const count = node.querySelector('[class*="monthCount"]')
+        if (!(heading instanceof HTMLElement) || !(mark instanceof HTMLElement) || !(count instanceof HTMLElement)) {
           return null
         }
-        const headingBox = heading.getBoundingClientRect()
-        const markStyle = getComputedStyle(mark)
+        const headingStyle = getComputedStyle(heading)
         const name = heading.querySelector('span')
-        const nameBox = name instanceof HTMLElement ? name.getBoundingClientRect() : headingBox
+        const nameStyle = name instanceof HTMLElement ? getComputedStyle(name) : headingStyle
+        const markStyle = getComputedStyle(mark)
         return {
-          headingHeight: headingBox.height,
-          nameHeight: nameBox.height,
+          headingScrollWidth: heading.scrollWidth,
+          headingClientWidth: heading.clientWidth,
+          nameScrollWidth: name instanceof HTMLElement ? name.scrollWidth : heading.scrollWidth,
+          nameClientWidth: name instanceof HTMLElement ? name.clientWidth : heading.clientWidth,
+          headingOverflow: headingStyle.overflow,
+          nameOverflow: nameStyle.overflow,
+          textOverflow: nameStyle.textOverflow,
+          headingText: heading.textContent || '',
+          countWhiteSpace: getComputedStyle(count).whiteSpace,
+          countScrollWidth: count.scrollWidth,
+          countClientWidth: count.clientWidth,
           fontFamily: markStyle.fontFamily,
           fontSize: markStyle.fontSize,
           color: markStyle.color,
           whiteSpace: markStyle.whiteSpace,
-          headingWhiteSpace: getComputedStyle(heading).whiteSpace,
+          headingWhiteSpace: headingStyle.whiteSpace,
         }
       })
       if (!layout) fail('Best month label layout could not be measured.')
-      if (layout.headingHeight > layout.nameHeight + 4) {
-        fail(`Month heading wrapped to ${layout.headingHeight}px at 390px.`)
+      if (layout.headingScrollWidth > layout.headingClientWidth || layout.nameScrollWidth > layout.nameClientWidth) {
+        fail(
+          `Month heading truncated at 390px: scrollWidth ${layout.headingScrollWidth}/${layout.nameScrollWidth}, clientWidth ${layout.headingClientWidth}/${layout.nameClientWidth}.`,
+        )
+      }
+      if (layout.textOverflow === 'ellipsis' || layout.headingText.includes('...') || layout.headingText.includes('…')) {
+        fail(`Month heading used ellipsis: "${layout.headingText}".`)
+      }
+      if (layout.countScrollWidth > layout.countClientWidth || layout.countWhiteSpace !== 'nowrap') {
+        fail('Best month count line wrapped or truncated at 390px.')
       }
       if (!/outfit/i.test(layout.fontFamily)) fail(`Best month font was ${layout.fontFamily}, expected Outfit.`)
       if (layout.fontSize !== '12px') fail(`Best month size was ${layout.fontSize}, expected 12px.`)

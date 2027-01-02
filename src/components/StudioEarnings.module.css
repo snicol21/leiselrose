@@ -208,14 +208,12 @@
   font-weight: 560;
   letter-spacing: -0.03em;
   line-height: 1.1;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
   white-space: nowrap;
 }
 
 .monthName {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -242,9 +240,13 @@
 }
 
 .monthCount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .money {

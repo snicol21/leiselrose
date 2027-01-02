@@ -80,14 +80,6 @@ export function studioMonthName(monthKey: string): string {
   return index == null ? monthKey : STUDIO_MONTH_LONG[index] || monthKey
 }
 
-export function earningsMonthReceivedCents(
-  month: Pick<StudioEarningsMonth, 'receivedCents' | 'chargedCents' | 'tipsCents'>,
-): number {
-  const received = Math.max(0, Math.round(month.receivedCents || 0))
-  if (received) return received
-  return Math.max(0, Math.round(month.chargedCents || 0)) + Math.max(0, Math.round(month.tipsCents || 0))
-}
-
 export function earningsChartMonths(months: StudioEarningsMonth[]): StudioEarningsMonth[] {
   if (months.length < EARNINGS_CHART_MIN_MONTHS) return []
   return months.slice(0, EARNINGS_CHART_MAX_MONTHS).slice().reverse()

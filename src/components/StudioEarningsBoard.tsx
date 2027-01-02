@@ -100,15 +100,17 @@ export function StudioEarningsBoard({
               <div className={styles.monthCopy}>
                 <h2 className={styles.monthLabel}>
                   <span className={styles.monthName}>{month.label}</span>
+                </h2>
+                <p className={styles.monthCount}>
+                  <span>
+                    {month.setCount} {month.setCount === 1 ? 'set' : 'sets'}
+                  </span>
                   {topMonth ? (
                     <span className={styles.bestMonth} aria-label="Best month">
                       <TinyRoseMark />
                       <span className={styles.bestMonthLabel}>Best month</span>
                     </span>
                   ) : null}
-                </h2>
-                <p className={styles.monthCount}>
-                  {month.setCount} {month.setCount === 1 ? 'set' : 'sets'}
                 </p>
               </div>
               <div className={styles.money}>
