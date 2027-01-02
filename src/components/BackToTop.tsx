@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { BACK_TO_TOP_THRESHOLD, prefersReducedMotion } from '@/lib/back-to-top'
-import { scrollActiveRootTo } from '@/lib/scroll-root'
+import { getScrollTop, scrollActiveRootTo, subscribeActiveScroll } from '@/lib/scroll-root'
 import { BackToTopRing } from '@/components/BackToTopRing'
 
 function subscribeNoop() {
@@ -16,13 +16,13 @@ function useIsClient() {
 
 function subscribeFab(onStoreChange: () => void) {
   const notify = () => onStoreChange()
-  window.addEventListener('scroll', notify, { passive: true })
+  const unsubscribeScroll = subscribeActiveScroll(notify)
   window.addEventListener('resize', notify)
   window.addEventListener('popstate', notify)
   const observer = new MutationObserver(notify)
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fab-hold'] })
   return () => {
-    window.removeEventListener('scroll', notify)
+    unsubscribeScroll()
     window.removeEventListener('resize', notify)
     window.removeEventListener('popstate', notify)
     observer.disconnect()
@@ -31,7 +31,7 @@ function subscribeFab(onStoreChange: () => void) {
 
 function fabIsVisible() {
   if (document.documentElement.dataset.fabHold === '1') return true
-  return window.scrollY > BACK_TO_TOP_THRESHOLD
+  return getScrollTop() > BACK_TO_TOP_THRESHOLD
 }
 
 export function BackToTop() {
