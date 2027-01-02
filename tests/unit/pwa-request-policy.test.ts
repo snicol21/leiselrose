@@ -108,8 +108,10 @@ describe('PWA shell files', () => {
     expect(sw).toContain('/offline.html')
     expect(sw).toContain('STATIC_CACHE_LIMIT')
     expect(sw).toContain('shouldNetworkOnly')
-    expect(sw).toContain('staleWhileRevalidateLaunch')
+    expect(sw).toContain('networkFirstLaunch')
+    expect(sw).toContain('LAUNCH_NETWORK_TIMEOUT_MS = 3000')
     expect(sw).toContain("LAUNCH_DOCUMENT = '/'")
+    expect(sw).not.toContain('staleWhileRevalidateLaunch')
     for (const url of PWA_PRECACHE_URLS) {
       expect(sw).toContain(url)
     }
@@ -122,6 +124,8 @@ describe('PWA shell files', () => {
     const nextConfig = readFileSync(path.join(ROOT, 'next.config.ts'), 'utf8')
     expect(layout).toContain('<ServiceWorkerRegister />')
     expect(layout).toContain('<ChunkLoadRecovery />')
+    expect(layout).toContain('<BuildSkewRecovery />')
+    expect(layout).toContain('APP_BUILD_META_NAME')
     expect(layout).toContain('<RoutePaintRecovery />')
     expect(layout).toContain('<OfflineBanner />')
     expect(manifest).toContain("id: '/'")

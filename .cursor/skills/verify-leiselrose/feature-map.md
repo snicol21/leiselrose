@@ -12,7 +12,7 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 - Phone proof viewport: 390x844
 - Desktop proof viewport: 1280x800 for `pnpm verify:shots` and `pnpm verify:cls`. `pnpm verify:pwa` desktop remains 1440x900.
 - Shared shell on every frontend route: `src/app/(frontend)/layout.tsx` (`.site-shell`, `.site-scroll[data-scroll-root]`, `FloatingBack`, `BackBreadcrumbPathMemory`, `BackToTop`), `src/app/(frontend)/template.tsx` (`.page-enter`), `src/app/(frontend)/globals.css`, `src/components/NavigationSkeleton.tsx`, `src/components/LoadingHold.tsx`, `src/components/CriticalLaunchHead.tsx`, `src/components/AppLaunchLoader.tsx`, `src/lib/launch-head-order.ts`, `src/components/IosResumeRepaint.tsx`, `src/components/RoutePaintRecovery.tsx`, `src/components/ChunkLoadRecovery.tsx`, `src/components/ServiceWorkerRegister.tsx`, `src/components/OfflineBanner.tsx`, `src/components/SiteHeaderClient.tsx`
-- Service worker files: `public/sw.js`, `public/offline.html`. Registration is production-only. Current cache name is `leiselrose-pwa-v3`.
+- Service worker files: `public/sw.js`, `public/offline.html`. Registration is production-only. Current cache name is `leiselrose-pwa-v4`.
 - Manifest: `src/app/manifest.ts` with `id: '/'` and `scope: '/'`
 - Studio routes also use `src/app/(frontend)/studio/layout.tsx`
 - Never drive an instance this run did not start
@@ -49,9 +49,10 @@ This file is the maintained source for verifying user-facing and Studio routes. 
 | `src/components/IosResumeRepaint.tsx` | Repaints iOS PWA tiles on resume without resetting scroll |
 | `src/components/RoutePaintRecovery.tsx` | Recovers a blank route paint |
 | `src/components/ChunkLoadRecovery.tsx` | Reloads after a chunk load failure |
+| `src/components/BuildSkewRecovery.tsx` | Reloads once when the running build id differs from `/api/public/build` |
 | `src/components/ServiceWorkerRegister.tsx` | Registers `/sw.js` in production |
 | `src/components/OfflineBanner.tsx` | In-app offline banner |
-| `public/sw.js` | Service worker lifecycle. Cache name `leiselrose-pwa-v3`. Network-only for documents, RSC, API, auth, and media. Precaches `/offline.html`. |
+| `public/sw.js` | Service worker lifecycle. Cache name `leiselrose-pwa-v4`. Launch `/` is network-first with a 3 second timeout, then cached `/`, then `/offline.html`. Other documents, RSC, API, auth, and media stay network-only. Precaches `/offline.html`. |
 | `public/offline.html` | Static offline fallback served by the service worker. Not a Next.js route. |
 | `src/app/manifest.ts` | Web app manifest with `id: '/'` and `scope: '/'` |
 | `src/app/(frontend)/studio/layout.tsx` | Staff gate and `.studio-shell` |
@@ -988,7 +989,7 @@ Static PWA offline fallback.
 Preconditions: production server so the service worker can register.
 
 - `GET /offline.html`. Pass: 200 HTML. Fail: 404.
-- `GET /sw.js`. Pass: JavaScript, body includes `leiselrose-pwa-v3`, `Cache-Control` includes `no-store` or `no-cache`. Fail: missing worker or stale cache name.
+- `GET /sw.js`. Pass: JavaScript, body includes `leiselrose-pwa-v4`, `Cache-Control` includes `no-store` or `no-cache`. Fail: missing worker or stale cache name.
 
 ## Gotchas
 

@@ -1,4 +1,4 @@
-export const PWA_CACHE_VERSION = 'leiselrose-pwa-v3'
+export const PWA_CACHE_VERSION = 'leiselrose-pwa-v4'
 export const PWA_SW_CACHE_CONTROL = 'no-cache, no-store, must-revalidate'
 export const PWA_PRIVATE_CACHE_CONTROL = 'private, no-store, max-age=0, must-revalidate'
 

@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from 'next'
 import { Allura, Fraunces, Outfit } from 'next/font/google'
+import { cookies, headers } from 'next/headers'
 import { Suspense } from 'react'
 import { BackBreadcrumbPathMemory } from '@/components/BackBreadcrumbPathMemory'
 import { BackToTop } from '@/components/BackToTop'
 import { FloatingBack } from '@/components/FloatingBack'
 import { HomeScreenTipGate } from '@/components/HomeScreenTipGate'
+import { BuildSkewRecovery } from '@/components/BuildSkewRecovery'
 import { ChunkLoadRecovery } from '@/components/ChunkLoadRecovery'
 import { FixedChromeSync } from '@/components/FixedChromeSync'
 import { IosResumeRepaint } from '@/components/IosResumeRepaint'
@@ -25,6 +27,8 @@ import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { StudioNav } from '@/components/StudioNav'
+import { APP_BUILD_META_NAME, APP_BUILD_TEST_COOKIE, APP_BUILD_TEST_HEADER } from '@/lib/app-build'
+import { resolveAppBuildId } from '@/lib/app-build-id'
 import { getCurrentUser } from '@/lib/auth'
 import { appleStartupImages } from '@/lib/apple-startup-images'
 import { metadataBaseUrl, SITE_DESCRIPTION, SITE_NAME } from '@/lib/site'
@@ -103,6 +107,11 @@ export const viewport: Viewport = {
 
 export default async function FrontendLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser()
+  const headerStore = await headers()
+  const cookieStore = await cookies()
+  const buildId = resolveAppBuildId(
+    headerStore.get(APP_BUILD_TEST_HEADER) || cookieStore.get(APP_BUILD_TEST_COOKIE)?.value,
+  )
   const initialUser =
     user?.role === 'admin' || user?.role === 'co_admin' || user?.role === 'client'
       ? { role: user.role }
@@ -117,6 +126,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
     >
       <head>
         <CriticalLaunchHead />
+        <meta name={APP_BUILD_META_NAME} content={buildId} />
         <LogoPlayScript />
       </head>
       <body style={{ backgroundColor: '#0B0A0C', colorScheme: 'dark' }}>
@@ -141,6 +151,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
         <IosResumeRepaint />
         <RoutePaintRecovery />
         <ChunkLoadRecovery />
+        <BuildSkewRecovery />
         <ServiceWorkerRegister />
         <OfflineBanner />
         <Suspense fallback={null}>

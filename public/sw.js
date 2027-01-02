@@ -1,9 +1,10 @@
 
-const CACHE_VERSION = 'leiselrose-pwa-v3'
+const CACHE_VERSION = 'leiselrose-pwa-v4'
 const SHELL_CACHE = CACHE_VERSION + '-shell'
 const STATIC_CACHE = CACHE_VERSION + '-static'
 const STATIC_CACHE_LIMIT = 64
 const LAUNCH_DOCUMENT = '/'
+const LAUNCH_NETWORK_TIMEOUT_MS = 3000
 const PRECACHE_URLS = [
   '/offline.html',
   '/icons/icon-192.png',
@@ -98,29 +99,7 @@ function canCacheLaunchDocument(response) {
   return contentType.indexOf('text/html') !== -1
 }
 
-async function staleWhileRevalidateLaunch(request) {
-  const cache = await caches.open(SHELL_CACHE)
-  const cached = await cache.match(LAUNCH_DOCUMENT)
-  const networked = fetch(request)
-    .then(function (response) {
-      if (canCacheLaunchDocument(response)) {
-        cache.put(LAUNCH_DOCUMENT, response.clone())
-      }
-      return response
-    })
-    .catch(function () {
-      return null
-    })
-  if (cached) {
-    networked.catch(function () {
-      return null
-    })
-    return cached
-  }
-  const fresh = await networked
-  if (fresh) return fresh
-  const fallback = await caches.match('/offline.html')
-  if (fallback) return fallback
+function launchOfflineResponse() {
   return new Response(
     '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#0B0A0C"><style>html,body{margin:0;min-height:100%;background:#0B0A0C;color-scheme:dark}</style></head><body style="background:#0B0A0C"></body></html>',
     {
@@ -128,6 +107,42 @@ async function staleWhileRevalidateLaunch(request) {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
     },
   )
+}
+
+async function fallbackLaunchDocument(cache) {
+  const cached = await cache.match(LAUNCH_DOCUMENT)
+  if (cached) return cached
+  const fallback = await caches.match('/offline.html')
+  if (fallback) return fallback
+  return launchOfflineResponse()
+}
+
+async function networkFirstLaunch(request) {
+  const cache = await caches.open(SHELL_CACHE)
+  const networked = fetch(request).then(function (response) {
+    if (canCacheLaunchDocument(response)) {
+      cache.put(LAUNCH_DOCUMENT, response.clone())
+    }
+    return response
+  })
+  networked.catch(function () {
+    return null
+  })
+  let timer = 0
+  const timeout = new Promise(function (_resolve, reject) {
+    timer = setTimeout(function () {
+      reject(new Error('launch-timeout'))
+    }, LAUNCH_NETWORK_TIMEOUT_MS)
+  })
+  try {
+    const fresh = await Promise.race([networked, timeout])
+    clearTimeout(timer)
+    if (fresh) return fresh
+    return fallbackLaunchDocument(cache)
+  } catch (_error) {
+    clearTimeout(timer)
+    return fallbackLaunchDocument(cache)
+  }
 }
 
 async function networkOnlyNavigation(request) {
@@ -218,7 +233,7 @@ self.addEventListener('fetch', function (event) {
   if (url.origin !== self.location.origin) return
 
   if (isLaunchDocument(request, url)) {
-    event.respondWith(staleWhileRevalidateLaunch(request))
+    event.respondWith(networkFirstLaunch(request))
     return
   }
 

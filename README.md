@@ -123,6 +123,12 @@ To mark it required before merge, after the Safari session is reliable:
 
 Until that check is required, treat a simulator failure as a signal to inspect the uploaded screenshots and Appium log.
 
+## PWA updates
+
+The installed app fetches `/` from the network first, with a 3 second timeout, then falls back to the cached launch document and `/offline.html`. After a deploy, `/api/public/build` reports the current build id so a stale shell can reload once.
+
+Vercel Skew Protection keeps clients on one deployment while a new build rolls out. Enable it in the Vercel project dashboard under Settings, Advanced, Skew Protection. This repo does not change that project setting.
+
 ## Privacy & safety
 
 - No public sign-up
