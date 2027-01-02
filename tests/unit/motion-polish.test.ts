@@ -80,6 +80,8 @@ describe('motion polish helpers', () => {
     expect(read('src/components/transitions.css')).toContain('mix-blend-mode: normal !important')
     expect(read('src/components/transitions.css')).toContain('view-transition-name: page-content')
     expect(read('src/components/transitions.css')).toContain('mix-blend-mode: normal')
+    expect(read('src/components/transitions.css')).toContain('@keyframes tab-page-shift {\n  from {\n    opacity: 0.92;\n  }\n  to {\n    opacity: 1;\n  }\n}')
+    expect(read('src/components/transitions.css')).not.toContain('translateX(8px)')
     expect(read('src/components/BackToTop.tsx')).toContain("viewTransitionName: 'scroll-top-fab'")
     expect(read('src/app/(frontend)/globals.css')).toContain('view-transition-name: scroll-top-fab')
     expect(read('src/components/SetMediaTap.tsx')).not.toContain('startViewTransition')
