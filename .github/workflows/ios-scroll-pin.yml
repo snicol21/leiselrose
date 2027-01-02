@@ -69,7 +69,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Appium XCUITest and WebdriverIO
         run: |
-          mkdir -p /tmp/ios-tools /tmp/wda
+          mkdir -p /tmp/ios-tools
           cd /tmp/ios-tools
           npm init -y
           npm install webdriverio appium
@@ -79,10 +79,12 @@ jobs:
       - name: Download preinstalled simulator WebDriverAgent
         run: |
           cd /tmp/ios-tools
-          if [ ! -d /tmp/wda/WebDriverAgentRunner-Runner.app ] && [ -z "$(find /tmp/wda -name 'WebDriverAgentRunner-Runner.app' -print -quit)" ]; then
+          APP=$(find /tmp/wda -name 'WebDriverAgentRunner-Runner.app' -print -quit 2>/dev/null || true)
+          if [ -z "$APP" ]; then
+            rm -rf /tmp/wda
             npx appium driver run xcuitest download-wda -- --outdir=/tmp/wda --kind=sim --platform=ios
+            APP=$(find /tmp/wda -name 'WebDriverAgentRunner-Runner.app' -print -quit)
           fi
-          APP=$(find /tmp/wda -name 'WebDriverAgentRunner-Runner.app' -print -quit)
           test -n "$APP"
           echo "PREBUILT_WDA_PATH=$APP" >> "$GITHUB_ENV"
       - name: Start Postgres
