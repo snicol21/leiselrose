@@ -66,7 +66,7 @@ function EarningsBarsSkeleton({ barCount }: { barCount: number }) {
               style={{
                 ['--bar-scale' as string]: String(0.45 + (index % 3) * 0.2),
                 animation: 'none',
-                height: `calc(${0.45 + (index % 3) * 0.2} * 100%)`,
+                height: `max(2px, calc(${0.45 + (index % 3) * 0.2} * 100%))`,
               }}
             />
           </div>
