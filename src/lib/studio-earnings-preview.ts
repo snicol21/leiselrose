@@ -12,7 +12,7 @@ function monthFromKey(
   receivedCents: number,
   setCount: number,
 ): StudioEarningsMonth {
-  const chargedCents = Math.max(0, receivedCents - 500)
+  const chargedCents = receivedCents > 0 ? Math.max(0, receivedCents - 500) : 0
   const tipsCents = receivedCents - chargedCents
   return {
     key,
@@ -21,18 +21,34 @@ function monthFromKey(
     chargedCents,
     tipsCents,
     receivedCents,
-    sets: [
-      {
-        id: Number(key.replace('-', '')),
-        title: 'Preview set',
-        completedAt: `${key}-15T18:00:00.000Z`,
-        clientFirstName: 'Preview',
-        chargedCents,
-        tipCents: tipsCents,
-        receivedCents,
-      },
-    ],
+    sets:
+      setCount > 0
+        ? [
+            {
+              id: Number(key.replace('-', '')),
+              title: 'Preview set',
+              completedAt: `${key}-15T18:00:00.000Z`,
+              clientFirstName: 'Preview',
+              chargedCents,
+              tipCents: tipsCents,
+              receivedCents,
+            },
+          ]
+        : [],
   }
+}
+
+const PREVIEW_RECEIVED_CENTS = [4000, 17000, 13000, 12000, 11000, 9000, 0, 0, 0, 0, 0, 0]
+const PREVIEW_SET_COUNTS = [1, 3, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0]
+
+function previewMonthKeys(currentMonthKey: string): string[] {
+  const keys = [currentMonthKey]
+  while (keys.length < PREVIEW_RECEIVED_CENTS.length) {
+    const previous = previousStudioMonthKey(keys[keys.length - 1] || currentMonthKey)
+    if (!previous) break
+    keys.push(previous)
+  }
+  return keys
 }
 
 export function studioEarningsBarsPreview(now: Date = new Date()): {
@@ -40,15 +56,9 @@ export function studioEarningsBarsPreview(now: Date = new Date()): {
   earnings: StudioEarningsMonthPage
 } {
   const currentMonthKey = studioMonthKey(now) || '2027-01'
-  const previousKey = previousStudioMonthKey(currentMonthKey) || '2026-12'
-  const olderKey = previousStudioMonthKey(previousKey) || '2026-11'
-  const oldestKey = previousStudioMonthKey(olderKey) || '2026-10'
-  const months = [
-    monthFromKey(currentMonthKey, 18000, 3),
-    monthFromKey(previousKey, 12000, 2),
-    monthFromKey(olderKey, 9000, 2),
-    monthFromKey(oldestKey, 15000, 2),
-  ]
+  const months = previewMonthKeys(currentMonthKey).map((key, index) =>
+    monthFromKey(key, PREVIEW_RECEIVED_CENTS[index] || 0, PREVIEW_SET_COUNTS[index] || 0),
+  )
   const thisMonth = months[0]
   const analytics: StudioAnalytics = {
     chargedAllTimeCents: months.reduce((sum, month) => sum + month.chargedCents, 0),

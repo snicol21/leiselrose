@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   earningsBarAmountLabel,
+  EARNINGS_CHART_PHONE_MONTHS,
   earningsChartLayout,
   earningsChartMonths,
+  earningsPhoneChartMonths,
   previousStudioMonthKey,
   studioMonthShortLabel,
 } from '@/lib/earnings-motion'
@@ -91,5 +93,45 @@ describe('earnings chart layout', () => {
       )
     }
     expect(chartMonths.find((entry) => entry.key === '2026-12')?.receivedCents).toBe(17000)
+  })
+
+  it('shows the latest six phone months from August through January', () => {
+    const months = [
+      month('2027-01', 4000),
+      month('2026-12', 17000),
+      month('2026-11', 13000),
+      month('2026-10', 12000),
+      month('2026-09', 11000),
+      month('2026-08', 9000),
+      month('2026-07', 0),
+      month('2026-06', 0),
+      month('2026-05', 0),
+      month('2026-04', 0),
+      month('2026-03', 0),
+      month('2026-02', 0),
+      month('2026-01', 0),
+    ]
+    expect(months).toHaveLength(13)
+    expect(EARNINGS_CHART_PHONE_MONTHS).toBe(6)
+    const phoneMonths = earningsPhoneChartMonths(months)
+    expect(phoneMonths.map((entry) => studioMonthShortLabel(entry.key))).toEqual([
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+      'Jan',
+    ])
+    expect(phoneMonths.map((entry) => earningsBarAmountLabel(entry.receivedCents))).toEqual([
+      '$90',
+      '$110',
+      '$120',
+      '$130',
+      '$170',
+      '$40',
+    ])
+    expect(earningsChartMonths(months)).toHaveLength(12)
+    expect(earningsChartMonths(months)[0]?.key).toBe('2026-02')
+    expect(earningsChartMonths(months).at(-1)?.key).toBe('2027-01')
   })
 })

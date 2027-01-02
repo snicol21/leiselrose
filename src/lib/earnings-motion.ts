@@ -3,6 +3,7 @@ import { formatDisplayMoney, type StudioEarningsMonth } from '@/lib/analytics'
 export const EARNINGS_COUNT_MS = 600
 const EARNINGS_CHART_MIN_MONTHS = 3
 const EARNINGS_CHART_MAX_MONTHS = 12
+export const EARNINGS_CHART_PHONE_MONTHS = 6
 export const EARNINGS_LAYOUT_STORAGE_KEY = 'lr-earnings-layout'
 
 export type EarningsChartLayout = 'bars' | 'plain' | 'empty'
@@ -83,6 +84,10 @@ export function studioMonthName(monthKey: string): string {
 export function earningsChartMonths(months: StudioEarningsMonth[]): StudioEarningsMonth[] {
   if (months.length < EARNINGS_CHART_MIN_MONTHS) return []
   return months.slice(0, EARNINGS_CHART_MAX_MONTHS).slice().reverse()
+}
+
+export function earningsPhoneChartMonths(months: StudioEarningsMonth[]): StudioEarningsMonth[] {
+  return earningsChartMonths(months).slice(-EARNINGS_CHART_PHONE_MONTHS)
 }
 
 export function earningsChartLayout(monthCount: number): EarningsChartLayout {

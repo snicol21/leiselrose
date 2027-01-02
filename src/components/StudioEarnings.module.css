@@ -99,6 +99,22 @@
   min-width: 44px;
 }
 
+@media (max-width: 599px) {
+  .chart {
+    gap: 4px;
+    overflow-x: hidden;
+  }
+
+  .chartCol {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .chartCol:nth-last-child(n + 7) {
+    display: none;
+  }
+}
+
 .chartAmount {
   color: var(--muted);
   font-family: var(--font-sans), "Avenir Next", sans-serif;
@@ -134,7 +150,7 @@
     height: 0;
   }
   to {
-    height: calc(var(--bar-scale, 1) * 100%);
+    height: max(2px, calc(var(--bar-scale, 1) * 100%));
   }
 }
 
@@ -405,6 +421,6 @@
   .chartBar,
   .chartReady .chartBar {
     animation: none;
-    height: calc(var(--bar-scale, 1) * 100%);
+    height: max(2px, calc(var(--bar-scale, 1) * 100%));
   }
 }
