@@ -61,6 +61,7 @@ describe('build skew recovery', () => {
     expect(recovery).toContain('visibilitychange')
     expect(recovery).toContain('shouldDeferBuildReload')
     expect(recovery).toContain('upload-progress-meter')
+    expect(recovery).toContain('data-app-launch')
     expect(recovery).toContain('INPUT')
     expect(sw).toContain("PRIVATE_PATH_PREFIXES = ['/studio', '/my-nails', '/login', '/admin', '/api/']")
     expect(sw).toContain("pathname.indexOf('/api/media/') === 0")

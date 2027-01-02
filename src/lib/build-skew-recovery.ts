@@ -23,10 +23,15 @@ function isUploadInProgress(doc: Pick<Document, 'querySelector'> = document): bo
   return Boolean(doc.querySelector('.upload-progress-meter'))
 }
 
+function isLaunchBlockingReload(doc: Pick<Document, 'documentElement'> = document): boolean {
+  const launch = doc.documentElement.getAttribute('data-app-launch')
+  return launch === '1' || launch === 'fade'
+}
+
 function shouldDeferBuildReload(
-  doc: Pick<Document, 'activeElement' | 'querySelector'> = document,
+  doc: Pick<Document, 'activeElement' | 'querySelector' | 'documentElement'> = document,
 ): boolean {
-  return isFormEntryActive(doc) || isUploadInProgress(doc)
+  return isFormEntryActive(doc) || isUploadInProgress(doc) || isLaunchBlockingReload(doc)
 }
 
 export function shouldReloadForBuildSkew(
@@ -47,6 +52,7 @@ export function bindBuildSkewRecovery(
   if (typeof window === 'undefined') return () => undefined
 
   let checking = false
+  let launchRetry = 0
 
   const readReloadGuard = () => {
     try {
@@ -88,7 +94,15 @@ export function bindBuildSkewRecovery(
         clearReloadGuard()
         return
       }
-      if (shouldDeferBuildReload(doc)) return
+      if (shouldDeferBuildReload(doc)) {
+        if (isLaunchBlockingReload(doc)) {
+          window.clearTimeout(launchRetry)
+          launchRetry = window.setTimeout(() => {
+            void checkBuild()
+          }, 300)
+        }
+        return
+      }
       if (!shouldReloadForBuildSkew(runningBuildId, serverBuildId, readReloadGuard())) return
       writeReloadGuard(serverBuildId)
       target.location.reload()
@@ -107,6 +121,7 @@ export function bindBuildSkewRecovery(
   void checkBuild()
 
   return () => {
+    window.clearTimeout(launchRetry)
     doc.removeEventListener('visibilitychange', onVisible)
   }
 }
