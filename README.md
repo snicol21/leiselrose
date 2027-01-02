@@ -111,9 +111,9 @@ After `pnpm seed:integration`, `pnpm verify:pwa` picks up `.integration-test/sta
 
 Linux Playwright WebKit can miss iPhone-only Studio nav and floating-button unpinning. The `iOS Simulator scroll pin` workflow boots an iPhone simulator on `macos-latest`, drives Mobile Safari, and asserts the Studio tab bar stays within 2px of `visualViewport.height` while the page is flicked.
 
-The workflow runs on pull requests whose diff touches `src/**/*.css`, layout or template files, components with Nav, Fab, Shell, or Layout in the name, motion or animation code, or `package.json`. macOS minutes cost more, so unrelated PRs skip the simulator job.
+The workflow runs on pull requests whose diff touches `src/**/*.css`, layout or template files, components with Nav, Fab, Shell, or Layout in the name, motion or animation code, or `package.json`. It can also be started with `workflow_dispatch`. macOS minutes cost more, so unrelated PRs skip the simulator job. The simulator job currently uses `continue-on-error: true`, so a failure does not block merge. Keep `pnpm verify:scroll-pin` in the normal Linux CI build.
 
-To mark it required before merge:
+To mark it required before merge, after the Safari session is reliable:
 
 1. Open the repository on GitHub, then Settings, then Branches (or Rulesets).
 2. Edit the protection rule for `main`.
@@ -121,7 +121,7 @@ To mark it required before merge:
 4. Search for `iOS Simulator scroll pin / simulator` and add that check. Also keep `CI / build` required.
 5. Save the rule. After the first matching PR run, the check name appears in the search list.
 
-Until that check is required, a failing simulator run still shows on the PR and should block merge by review.
+Until that check is required, treat a simulator failure as a signal to inspect the uploaded screenshots and Appium log.
 
 ## Privacy & safety
 

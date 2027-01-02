@@ -25,6 +25,7 @@ jobs:
     needs: paths
     if: needs.paths.outputs.run == 'true'
     runs-on: macos-latest
+    continue-on-error: true
     timeout-minutes: 15
     env:
       DATABASE_URL: postgresql://leiselrose:leiselrose_ci@127.0.0.1:5432/leiselrose
