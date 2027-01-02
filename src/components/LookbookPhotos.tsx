@@ -64,6 +64,7 @@ export function LookbookPhotos({
               playback="auto"
               loading={index < 4 ? 'eager' : 'lazy'}
               fetchPriority={index < 4 ? 'high' : 'auto'}
+              lcpPoster={index === 0}
             />
           )
           const button = (

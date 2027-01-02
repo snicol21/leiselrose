@@ -26,23 +26,8 @@ function favoriteRoot(node: HTMLElement | null) {
   return node?.closest('article, .share-set') ?? node
 }
 
-function waitForDestination() {
-  return new Promise<void>((resolve) => {
-    const started = Date.now()
-    const tick = () => {
-      if (document.querySelector('.share-set [data-set-cover]') || Date.now() - started > 700) {
-        resolve()
-        return
-      }
-      window.requestAnimationFrame(tick)
-    }
-    tick()
-  })
-}
-
 export function SetMediaTap({
   setId,
-  href,
   onSingleActivate,
   children,
 }: {
@@ -82,21 +67,7 @@ export function SetMediaTap({
   }
 
   function activateSingle() {
-    const reduced = motionPrefersReduced()
-    if (!href || reduced || typeof document.startViewTransition !== 'function') {
-      runSingleActivate()
-      return
-    }
-    document.documentElement.dataset.coverTransition = 'running'
-    const transition = document.startViewTransition(async () => {
-      runSingleActivate()
-      await waitForDestination()
-    })
-    void transition.finished.finally(() => {
-      if (document.documentElement.dataset.coverTransition === 'running') {
-        delete document.documentElement.dataset.coverTransition
-      }
-    })
+    runSingleActivate()
   }
 
   function favoriteFromTap(x: number, y: number) {

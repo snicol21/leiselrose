@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ColorSwatch } from './ColorSwatch'
@@ -15,6 +15,7 @@ import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
 import { useUrlSearchInput } from './useUrlSearchInput'
 import './public-ux.css'
 import { listVisibleCountStorageKey } from '@/lib/list-visible-count'
+import { restoreRouteScroll } from '@/lib/route-scroll'
 import { resolveListViewState } from '@/lib/list-view-state'
 import { formatTagDisplayLabel, nailSetTagLabel, nailTechniqueLabel } from '@/lib/constants'
 import { groupColorTags, hasFreeformTag, toggleFreeformTag } from '@/lib/set-tags'
@@ -124,6 +125,20 @@ export function LookbookBrowser({
   const shownSets = lookbookVisibleSlice(visible, visibleCount)
   const remaining = Math.max(0, visible.length - shownSets.length)
   const setCountLabel = lookbookPagedCountLabel(shownSets.length, visible.length, sets.length, active)
+
+  useLayoutEffect(() => {
+    const restoreIfNeeded = () => {
+      const top = Number(document.documentElement.dataset.scrollRestore || 0)
+      if (top > 0) restoreRouteScroll(top)
+      document.documentElement.dataset.scrollReady = '1'
+    }
+    restoreIfNeeded()
+    window.addEventListener('popstate', restoreIfNeeded)
+    return () => {
+      window.removeEventListener('popstate', restoreIfNeeded)
+      delete document.documentElement.dataset.scrollReady
+    }
+  }, [])
 
   useEffect(() => {
     urlFiltersRef.current = urlFilters

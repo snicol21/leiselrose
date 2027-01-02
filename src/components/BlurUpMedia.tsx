@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -13,6 +14,7 @@ import {
   prefersConstrainedMediaNetwork,
 } from '@/lib/clip-preload'
 import { isBlurDataURL, isDominantColor } from '@/lib/media-placeholder-shared'
+import { mediaAlreadyReady, mediaFrame, rememberReadyMedia } from '@/lib/media-ready-cache'
 
 export function mediaPlaceholderStyle(input: {
   blurDataURL?: string | null
@@ -46,9 +48,11 @@ export function BlurUpFrame({
   className,
   compactBadge = false,
   ready,
+  instant = false,
   blurDataURL,
   dominantColor,
   poster,
+  holdSrc,
   framingStyle,
   badge,
   children,
@@ -56,13 +60,17 @@ export function BlurUpFrame({
   className?: string
   compactBadge?: boolean
   ready: boolean
+  instant?: boolean
   blurDataURL?: string | null
   dominantColor?: string | null
   poster?: string | null
+  holdSrc?: string | null
   framingStyle?: CSSProperties
   badge?: ReactNode
   children: ReactNode
 }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const held = mediaFrame(holdSrc, poster)
   const placeholderStyle = {
     ...mediaPlaceholderStyle({ blurDataURL, dominantColor }),
     ...(poster
@@ -74,13 +82,29 @@ export function BlurUpFrame({
       : {}),
     ...framingStyle,
   }
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    const frame = mediaFrame(holdSrc, poster)
+    if (!canvas || !frame) return
+    canvas.width = frame.width
+    canvas.height = frame.height
+    canvas.getContext('2d')?.drawImage(frame, 0, 0)
+  }, [holdSrc, poster, ready])
   return (
-    <span className={`set-media${compactBadge ? ' is-compact' : ''}${ready ? ' is-ready' : ''}${className ? ` ${className}` : ''}`}>
+    <span className={`set-media${compactBadge ? ' is-compact' : ''}${ready ? ' is-ready' : ''}${instant ? ' is-instant' : ''}${className ? ` ${className}` : ''}`}>
       <span
         className={poster ? 'set-media-placeholder' : mediaPlaceholderClass({ blurDataURL, dominantColor })}
         style={placeholderStyle}
         aria-hidden="true"
       />
+      {held ? (
+        <canvas
+          ref={canvasRef}
+          className="set-media-placeholder"
+          style={framingStyle}
+          aria-hidden="true"
+        />
+      ) : null}
       {children}
       {badge}
     </span>
@@ -104,19 +128,20 @@ export function BlurUpImage({
   badge?: ReactNode
 }) {
   const imageRef = useRef<HTMLImageElement | null>(null)
-  const [readySrc, setReadySrc] = useState<string | null>(null)
   const src = typeof imgProps.src === 'string' ? imgProps.src : ''
+  const [readySrc, setReadySrc] = useState<string | null>(() => (mediaAlreadyReady(src) ? src : null))
+  const [instant, setInstant] = useState(() => mediaAlreadyReady(src))
   const ready = Boolean(src && readySrc === src)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const image = imageRef.current
-    if (!image || !src || !image.complete || image.naturalWidth <= 0) return
-    const markReady = () => setReadySrc(src)
-    if (typeof image.decode === 'function') {
-      void image.decode().then(markReady).catch(markReady)
-      return
+    if (!image || !src) return
+    if (mediaAlreadyReady(src) || mediaAlreadyReady(image.currentSrc) || (image.complete && image.naturalWidth > 0)) {
+      rememberReadyMedia(src, image)
+      rememberReadyMedia(image.currentSrc, image)
+      setInstant(true)
+      setReadySrc(src)
     }
-    markReady()
   }, [src])
 
   useEffect(() => {
@@ -143,8 +168,10 @@ export function BlurUpImage({
     <BlurUpFrame
       compactBadge={compactBadge}
       ready={ready}
+      instant={instant}
       blurDataURL={blurDataURL}
       dominantColor={dominantColor}
+      holdSrc={src || undefined}
       framingStyle={framingStyle}
       badge={badge}
     >
@@ -154,13 +181,28 @@ export function BlurUpImage({
         alt={imgProps.alt ?? ''}
         ref={imageRef}
         className={className}
+        loading={
+          typeof document !== 'undefined' && document.documentElement.dataset.mediaRestore === '1'
+            ? 'eager'
+            : imgProps.loading
+        }
+        decoding={
+          typeof document !== 'undefined' && document.documentElement.dataset.mediaRestore === '1'
+            ? 'sync'
+            : imgProps.decoding
+        }
         style={{ ...framingStyle, ...imgProps.style }}
         onLoad={(event) => {
           const image = event.currentTarget
           const markReady = () => {
             if (src) setReadySrc(src)
           }
-          if (typeof image.decode === 'function') {
+          rememberReadyMedia(src, image)
+          rememberReadyMedia(image.currentSrc, image)
+          if (image.complete && image.naturalWidth > 0) {
+            setInstant(true)
+            markReady()
+          } else if (typeof image.decode === 'function') {
             void image.decode().then(markReady).catch(markReady)
           } else {
             markReady()

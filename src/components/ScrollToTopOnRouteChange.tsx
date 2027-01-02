@@ -2,6 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { BACK_TO_TOP_THRESHOLD } from '@/lib/back-to-top'
 import {
   consumeHistoryTraversal,
   consumeNavScrollToTop,
@@ -55,6 +56,10 @@ export function ScrollToTopOnRouteChange() {
       if (top === 0 && lastKnownTop.current > 40 && readRouteScroll(key) > 0) return
       lastKnownTop.current = top
       rememberRouteScroll(key, top)
+      try {
+        sessionStorage.setItem(`lr-entry-height:${key}`, String(document.documentElement.scrollHeight))
+      } catch {
+      }
     }
 
     const saveBeforeNavigate = (event: Event) => {
@@ -68,20 +73,82 @@ export function ScrollToTopOnRouteChange() {
       lastKnownTop.current = top
       rememberRouteScroll(key, top)
       navigatingRef.current = true
+      try {
+        sessionStorage.setItem(`lr-entry-height:${key}`, String(document.documentElement.scrollHeight))
+      } catch {
+      }
     }
 
     const onHistoryNav = () => {
       markHistoryTraversal()
+      delete document.documentElement.dataset.scrollReady
+      document.documentElement.dataset.mediaRestore = '1'
+      window.setTimeout(() => {
+        delete document.documentElement.dataset.mediaRestore
+      }, 900)
+      const key = currentScrollEntryKey()
+      const top = key ? readRouteScroll(key) : 0
+      if (top > BACK_TO_TOP_THRESHOLD) {
+        document.documentElement.dataset.fabHold = '1'
+        const fab = document.querySelector('.back-to-top')
+        if (fab instanceof HTMLElement) {
+          fab.classList.add('is-visible')
+          fab.style.opacity = '1'
+        }
+        window.setTimeout(() => {
+          delete document.documentElement.dataset.fabHold
+        }, 900)
+      }
+      if (top <= 0) return
+      document.documentElement.dataset.scrollRestore = String(top)
+      try {
+        const height = Number(sessionStorage.getItem(`lr-entry-height:${key}`) || 0)
+        if (height > window.innerHeight) document.documentElement.style.minHeight = `${height}px`
+      } catch {
+      }
+      const restoreWhenReady = () => {
+        if (window.location.pathname === '/lookbook' && !document.querySelector('.lookbook-grid')) {
+          return false
+        }
+        restoreRouteScroll(top, { nudge: false })
+        return Math.abs(getActiveScrollTop() - top) <= 2
+      }
+      const pinRestore = () => {
+        if (document.documentElement.dataset.scrollRestore !== String(top)) return
+        restoreWhenReady()
+      }
+      if (!restoreWhenReady()) {
+        const observer = new MutationObserver(() => {
+          if (!restoreWhenReady()) return
+          observer.disconnect()
+        })
+        observer.observe(document.body, { childList: true, subtree: true })
+        window.setTimeout(() => observer.disconnect(), 900)
+      }
+      window.addEventListener('scroll', pinRestore, true)
+      const holdRestore = () => {
+        if (document.documentElement.dataset.scrollRestore !== String(top)) {
+          window.removeEventListener('scroll', pinRestore, true)
+          return
+        }
+        pinRestore()
+        window.requestAnimationFrame(holdRestore)
+      }
+      window.requestAnimationFrame(holdRestore)
+      window.setTimeout(() => {
+        delete document.documentElement.dataset.scrollRestore
+        document.documentElement.style.minHeight = ''
+      }, 900)
     }
 
     window.addEventListener('scroll', saveIfIdle, { passive: true })
-    window.addEventListener('popstate', onHistoryNav)
+    window.addEventListener('popstate', onHistoryNav, true)
     document.addEventListener('pointerdown', saveBeforeNavigate, true)
     document.addEventListener('touchstart', saveBeforeNavigate, true)
     document.addEventListener('click', saveBeforeNavigate, true)
     return () => {
       window.removeEventListener('scroll', saveIfIdle)
-      window.removeEventListener('popstate', onHistoryNav)
+      window.removeEventListener('popstate', onHistoryNav, true)
       document.removeEventListener('pointerdown', saveBeforeNavigate, true)
       document.removeEventListener('touchstart', saveBeforeNavigate, true)
       document.removeEventListener('click', saveBeforeNavigate, true)
@@ -91,7 +158,7 @@ export function ScrollToTopOnRouteChange() {
   useLayoutEffect(() => {
     const previous = previousPathname.current
     previousPathname.current = pathname
-    const historyTraversal = consumeHistoryTraversal()
+    const historyTraversal = consumeHistoryTraversal() || Boolean(document.documentElement.dataset.scrollRestore)
     const destinationKey = currentScrollEntryKey()
     committedKey.current = destinationKey
     const navDestinationKey = routeScrollKey(window.location.pathname, window.location.search)
@@ -121,7 +188,9 @@ export function ScrollToTopOnRouteChange() {
     let holdTimer = 0
     let observer: MutationObserver | null = null
     const holdUntil = Date.now() + RESTORE_HOLD_MS
-    const restoreTarget = historyTraversal && destinationKey ? readRouteScroll(destinationKey) : 0
+    const restoreTarget = historyTraversal
+      ? Number(document.documentElement.dataset.scrollRestore || (destinationKey ? readRouteScroll(destinationKey) : 0))
+      : 0
 
     const stopWatching = () => {
       observer?.disconnect()
@@ -190,9 +259,22 @@ export function ScrollToTopOnRouteChange() {
         applyingRef.current = false
         return
       }
+      if (historyTraversal && target > 0 && window.location.pathname === '/lookbook' && !document.querySelector('.lookbook-grid')) {
+        applyingRef.current = false
+        return
+      }
       restored = true
       applyingRef.current = false
       stopWatching()
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (historyTraversal && restoreTarget > 0 && Math.abs(getActiveScrollTop() - restoreTarget) > 8) {
+            restoreRouteScroll(restoreTarget, { nudge: false })
+          }
+          delete document.documentElement.dataset.scrollRestore
+          document.documentElement.style.minHeight = ''
+        })
+      })
       holdRestore()
     }
 

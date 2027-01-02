@@ -5,20 +5,6 @@ const SET_SWIPE_AXIS_LOCK_PX = 12
 const SET_SWIPE_THRESHOLD_PX = 56
 export const TAB_SHIFT_MS = 180
 export const SET_FAVORITE_EVENT = 'lr-set-favorite'
-export const RETURNING_COVER_EVENT = 'lr-returning-cover'
-
-let returningCoverSetId: string | null = null
-
-export function setReturningCoverSetId(id: string | null) {
-  returningCoverSetId = id
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new Event(RETURNING_COVER_EVENT))
-  }
-}
-
-export function getReturningCoverSetId() {
-  return returningCoverSetId
-}
 
 export function motionPrefersReduced(
   media: Pick<MediaQueryList, 'matches'> | null | undefined = typeof window === 'undefined'
@@ -35,10 +21,6 @@ export function setCoverTransitionName(id: string | number): string {
 export function lookbookSetPath(id: string | number, query = ''): string {
   const trimmed = query.startsWith('?') ? query.slice(1) : query
   return trimmed ? `/lookbook/${id}?${trimmed}` : `/lookbook/${id}`
-}
-
-export function isLookbookSetPath(pathname: string): boolean {
-  return /^\/lookbook\/[^/]+$/.test(pathname)
 }
 
 export function isMainTabPath(pathname: string): boolean {

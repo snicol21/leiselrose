@@ -15,6 +15,13 @@ import {
   startClipDownloadNow,
 } from '@/lib/clip-preload'
 import { prefersReducedMotion } from '@/lib/surface-transition'
+import {
+  mediaAlreadyReady,
+  mediaFrame,
+  rememberReadyMedia,
+  rememberVideoFrame,
+  rememberVisibleVideoFrames,
+} from '@/lib/media-ready-cache'
 
 function muteInline(video: HTMLVideoElement) {
   video.defaultMuted = true
@@ -56,6 +63,7 @@ export function AutoPlayVideo({
   posterDesktopSrc?: string
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null)
+  const posterRef = useRef<HTMLImageElement | null>(null)
   const visibleRef = useRef(false)
   const downloadHeldRef = useRef(false)
   const [readySrc, setReadySrc] = useState<string | null>(null)
@@ -72,10 +80,23 @@ export function AutoPlayVideo({
   const playbackSrc = failedSrc && fallbackSrc ? fallbackSrc : src
   const resolvedSrc = autoPlay ? activeSrc : playbackSrc
   const visiblePoster = posterSrc || poster
-  const ready = Boolean((eagerPoster && visiblePoster) || (playbackSrc && readySrc === playbackSrc))
+  const heldFrame = mediaFrame(playbackSrc, visiblePoster, poster, posterSrc)
+  const ready = Boolean(
+    heldFrame ||
+      mediaAlreadyReady(visiblePoster) ||
+      mediaAlreadyReady(poster) ||
+      mediaAlreadyReady(posterSrc) ||
+      (eagerPoster && visiblePoster) ||
+      (playbackSrc && readySrc === playbackSrc),
+  )
   const resolvedPreload = autoPlay ? (resolvedSrc ? preload : 'none') : 'metadata'
 
   useLayoutEffect(() => {
+    const posterImage = posterRef.current
+    if (visiblePoster && posterImage?.complete && posterImage.naturalWidth > 0) {
+      rememberReadyMedia(visiblePoster, posterImage)
+      rememberReadyMedia(posterImage.currentSrc, posterImage)
+    }
     const video = videoRef.current
     if (!video) return
 
@@ -90,14 +111,21 @@ export function AutoPlayVideo({
 
     const markReady = () => {
       if (playbackSrc) setReadySrc(playbackSrc)
+      holdFrame()
       releaseHeldDownload()
       if (autoPlay && visibleRef.current && !prefersReducedMotion() && video.getAttribute('src')) {
         muteInline(video)
         void video.play().catch(() => {})
       }
     }
+    const holdFrame = () => {
+      rememberVideoFrame([playbackSrc, visiblePoster, poster, video.currentSrc], video)
+    }
     const markPlaying = () => {
-      setClipPlaying(true)
+      if (video.videoWidth > 0) {
+        holdFrame()
+        setClipPlaying(true)
+      }
     }
     const markPaused = () => {
       if (!video.ended) setClipPlaying(false)
@@ -106,6 +134,11 @@ export function AutoPlayVideo({
     video.addEventListener('canplay', markReady)
     video.addEventListener('playing', markPlaying)
     video.addEventListener('pause', markPaused)
+    video.addEventListener('seeked', holdFrame)
+    const holdVisibleFrames = () => rememberVisibleVideoFrames()
+    document.addEventListener('pointerdown', holdVisibleFrames, true)
+    document.addEventListener('click', holdVisibleFrames, true)
+    window.addEventListener('popstate', holdVisibleFrames, true)
     const useFallback = () => {
       releaseHeldDownload()
       if (!fallbackSrc || !src || fallbackSrc === src) return
@@ -122,11 +155,16 @@ export function AutoPlayVideo({
     if (!autoPlay || prefersReducedMotion()) {
       video.pause()
       return () => {
+        holdFrame()
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
         video.removeEventListener('playing', markPlaying)
         video.removeEventListener('pause', markPaused)
+        video.removeEventListener('seeked', holdFrame)
         video.removeEventListener('error', useFallback)
+        document.removeEventListener('pointerdown', holdVisibleFrames, true)
+        document.removeEventListener('click', holdVisibleFrames, true)
+        window.removeEventListener('popstate', holdVisibleFrames, true)
         releaseHeldDownload()
       }
     }
@@ -177,9 +215,16 @@ export function AutoPlayVideo({
     if (typeof IntersectionObserver === 'undefined') {
       playMuted()
       return () => {
+        holdFrame()
         video.removeEventListener('loadeddata', markReady)
         video.removeEventListener('canplay', markReady)
+        video.removeEventListener('playing', markPlaying)
+        video.removeEventListener('pause', markPaused)
+        video.removeEventListener('seeked', holdFrame)
         video.removeEventListener('error', useFallback)
+        document.removeEventListener('pointerdown', holdVisibleFrames, true)
+        document.removeEventListener('click', holdVisibleFrames, true)
+        window.removeEventListener('popstate', holdVisibleFrames, true)
         releaseHeldDownload()
       }
     }
@@ -226,6 +271,7 @@ export function AutoPlayVideo({
     }
 
     return () => {
+      holdFrame()
       cancelIdle()
       cancelQueued()
       for (const observer of observers) observer.disconnect()
@@ -233,18 +279,25 @@ export function AutoPlayVideo({
       video.removeEventListener('canplay', markReady)
       video.removeEventListener('playing', markPlaying)
       video.removeEventListener('pause', markPaused)
+      video.removeEventListener('seeked', holdFrame)
       video.removeEventListener('error', useFallback)
+      document.removeEventListener('pointerdown', holdVisibleFrames, true)
+      document.removeEventListener('click', holdVisibleFrames, true)
+      window.removeEventListener('popstate', holdVisibleFrames, true)
       releaseHeldDownload()
     }
-  }, [autoPlay, fallbackSrc, playbackSrc, src])
+  }, [autoPlay, fallbackSrc, playbackSrc, poster, posterSrc, src, visiblePoster])
 
   return (
     <BlurUpFrame
+      className={heldFrame ? 'has-held-frame' : undefined}
       compactBadge={compactBadge}
       ready={ready}
+      instant={ready}
       blurDataURL={blurDataURL}
       dominantColor={dominantColor}
       poster={eagerPoster ? undefined : poster}
+      holdSrc={playbackSrc || visiblePoster || undefined}
       framingStyle={style}
       badge={badge}
     >
@@ -254,6 +307,7 @@ export function AutoPlayVideo({
             <source media="(min-width: 760px)" srcSet={posterDesktopSrc} />
           ) : null}
           <img
+            ref={posterRef}
             className={`${className ?? ''}${clipPlaying ? ' is-covered' : ''}`.trim()}
             src={visiblePoster}
             alt=""
@@ -262,6 +316,10 @@ export function AutoPlayVideo({
             fetchPriority={fetchPriority || 'high'}
             draggable={false}
             style={style}
+            onLoad={(event) => {
+              rememberReadyMedia(visiblePoster, event.currentTarget)
+              rememberReadyMedia(event.currentTarget.currentSrc, event.currentTarget)
+            }}
           />
         </picture>
       ) : null}

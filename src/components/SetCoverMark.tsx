@@ -13,7 +13,7 @@ export function SetCoverMark({
     <span
       className="set-cover-frame"
       data-set-cover={name}
-      style={{ viewTransitionName: name } as CSSProperties}
+      style={{ viewTransitionName: 'none' } as CSSProperties}
     >
       {children}
     </span>
