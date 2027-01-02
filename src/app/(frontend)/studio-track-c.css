@@ -215,18 +215,21 @@
 .appointment-swipe.is-open .appointment-swipe-actions {
   visibility: visible;
 }
-.appointment-swipe-action {
+.appointment-swipe .appointment-swipe-action {
   width: 92px;
+  height: auto;
   min-height: 100%;
+  align-self: stretch;
   border-radius: 0;
+  border-color: transparent;
   padding: 8px;
   white-space: normal;
 }
-.appointment-swipe-action-primary {
+.appointment-swipe .appointment-swipe-action-primary {
   background: var(--peach);
   color: #1a1210;
 }
-.appointment-swipe-action-done {
+.appointment-swipe .appointment-swipe-action-done {
   background: rgb(155 231 196 / 0.88);
   color: #102018;
 }

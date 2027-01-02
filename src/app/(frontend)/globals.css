@@ -2487,6 +2487,8 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   align-items: center;
   gap: 10px;
   cursor: default;
+  opacity: 1;
+  animation: toast-enter 240ms var(--ease) both;
 }
 .toast-body {
   display: flex;

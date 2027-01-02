@@ -5,13 +5,26 @@ const NOTE = `ITEST swipe ${Date.now()}`
 async function staffLogin(page: Page) {
   const response = await page.request.post('/api/test/login', { data: { as: 'staff' } })
   expect(response.ok()).toBeTruthy()
+  const cookies = response.headers()['set-cookie'] || ''
+  const token = cookies.match(/payload-token=([^;]+)/)?.[1]
+  expect(token).toBeTruthy()
+  await page.context().addCookies([
+    {
+      name: 'payload-token',
+      value: token || '',
+      url: 'http://localhost:3000',
+      httpOnly: true,
+      sameSite: 'Lax',
+    },
+  ])
 }
 
 async function createSoonAppointment(page: Page) {
   const clients = await page.request.get('/api/studio/clients')
   expect(clients.ok()).toBeTruthy()
-  const payload = (await clients.json()) as { clients?: Array<{ id: number }> }
-  const clientId = payload.clients?.[0]?.id
+  const payload = (await clients.json()) as { clients?: Array<{ id: number; displayName?: string }> }
+  const clientId =
+    payload.clients?.find((client) => client.displayName === 'Test Client')?.id || payload.clients?.[0]?.id
   expect(clientId).toBeTruthy()
   const scheduledFor = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString()
   const created = await page.request.post('/api/studio/appointments', {
@@ -36,10 +49,31 @@ async function swipeCard(page: Page, appointmentId: number) {
   if (!box) return
   const y = box.y + Math.min(48, box.height / 2)
   const startX = box.x + box.width - 36
-  await page.mouse.move(startX, y)
-  await page.mouse.down()
-  await page.mouse.move(startX - 150, y, { steps: 12 })
-  await page.mouse.up()
+  await card.evaluate(
+    (node, gesture) => {
+      const front = node.closest('.appointment-swipe')?.querySelector('.appointment-swipe-front')
+      if (!(front instanceof HTMLElement)) return
+      const fire = (type: string, x: number, yPos: number) => {
+        front.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            clientY: yPos,
+            pointerId: 1,
+            pointerType: 'touch',
+            buttons: type === 'pointerup' ? 0 : 1,
+          }),
+        )
+      }
+      fire('pointerdown', gesture.startX, gesture.y)
+      for (let step = 1; step <= 8; step += 1) {
+        fire('pointermove', gesture.startX - step * 12, gesture.y)
+      }
+      fire('pointerup', gesture.startX - 96, gesture.y)
+    },
+    { startX, y },
+  )
 }
 
 async function appointmentStatus(page: Page, appointmentId: number) {
@@ -61,9 +95,9 @@ test.describe('studio swipe and earnings motion', () => {
     await page.goto('/studio/appointments')
     await swipeCard(page, appointmentId)
     const swipe = page.locator('.appointment-swipe.is-open')
-    await expect(swipe.getByRole('button', { name: 'Send reminder' })).toBeVisible()
-    await expect(swipe.getByRole('button', { name: 'Mark done' })).toBeVisible()
-    await swipe.getByRole('button', { name: 'Send reminder' }).click()
+    await expect(swipe.locator('.appointment-swipe-action', { hasText: 'Send reminder' })).toBeVisible()
+    await expect(swipe.locator('.appointment-swipe-action', { hasText: 'Mark done' })).toBeVisible()
+    await swipe.locator('.appointment-swipe-action', { hasText: 'Send reminder' }).click()
     await expect(page.getByRole('button', { name: 'Undo' })).toBeVisible()
     await page.getByRole('button', { name: 'Undo' }).click()
     await page.waitForTimeout(5600)

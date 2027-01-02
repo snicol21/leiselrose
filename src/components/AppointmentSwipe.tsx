@@ -51,6 +51,49 @@ export function AppointmentSwipe({
 
   if (!actions.length) return children
 
+  function beginSwipe(clientX: number, clientY: number) {
+    if (swipeStartsOnEdge(clientX)) return
+    start.current = { x: clientX, y: clientY, offset: open ? -actionsWidth : 0 }
+    axis.current = null
+  }
+
+  function moveSwipe(
+    clientX: number,
+    clientY: number,
+    event: { preventDefault: () => void },
+  ) {
+    const origin = start.current
+    if (!origin) return
+    const deltaX = clientX - origin.x
+    const deltaY = clientY - origin.y
+    if (axis.current == null) {
+      const locked = swipeLocksHorizontal(deltaX, deltaY)
+      if (locked == null) return
+      axis.current = locked ? 'x' : 'y'
+      if (locked) setDragging(true)
+    }
+    if (axis.current !== 'x') return
+    event.preventDefault()
+    writeOffset(swipeOffsetPx(origin.offset + deltaX, actionsWidth))
+  }
+
+  function endSwipe() {
+    const origin = start.current
+    const locked = axis.current
+    start.current = null
+    axis.current = null
+    setDragging(false)
+    if (!origin || locked !== 'x') return
+    settle(offsetRef.current)
+  }
+
+  function cancelSwipe() {
+    start.current = null
+    axis.current = null
+    setDragging(false)
+    writeOffset(open ? -actionsWidth : 0)
+  }
+
   function settle(nextOffset: number) {
     if (swipeShouldCommit(nextOffset, actionsWidth)) {
       const primary = actions[0]
@@ -88,42 +131,29 @@ export function AppointmentSwipe({
         style={{ transform: `translateX(${open && !dragging ? -actionsWidth : offset}px)` }}
         onPointerDown={(event) => {
           if (event.pointerType === 'mouse' && event.button !== 0) return
-          if (swipeStartsOnEdge(event.clientX)) return
-          start.current = { x: event.clientX, y: event.clientY, offset: open ? -actionsWidth : 0 }
-          axis.current = null
+          beginSwipe(event.clientX, event.clientY)
         }}
         onPointerMove={(event) => {
-          const origin = start.current
-          if (!origin) return
-          const deltaX = event.clientX - origin.x
-          const deltaY = event.clientY - origin.y
-          if (axis.current == null) {
-            const locked = swipeLocksHorizontal(deltaX, deltaY)
-            if (locked == null) return
-            axis.current = locked ? 'x' : 'y'
-            if (locked) {
-              setDragging(true)
-              event.currentTarget.setPointerCapture(event.pointerId)
-            }
-          }
-          if (axis.current !== 'x') return
-          event.preventDefault()
-          writeOffset(swipeOffsetPx(origin.offset + deltaX, actionsWidth))
+          moveSwipe(event.clientX, event.clientY, event)
         }}
         onPointerUp={() => {
-          const origin = start.current
-          const locked = axis.current
-          start.current = null
-          axis.current = null
-          setDragging(false)
-          if (!origin || locked !== 'x') return
-          settle(offsetRef.current)
+          endSwipe()
         }}
         onPointerCancel={() => {
-          start.current = null
-          axis.current = null
-          setDragging(false)
-          writeOffset(open ? -actionsWidth : 0)
+          cancelSwipe()
+        }}
+        onTouchStart={(event) => {
+          const touch = event.changedTouches[0]
+          if (!touch) return
+          beginSwipe(touch.clientX, touch.clientY)
+        }}
+        onTouchMove={(event) => {
+          const touch = event.changedTouches[0]
+          if (!touch) return
+          moveSwipe(touch.clientX, touch.clientY, event)
+        }}
+        onTouchEnd={() => {
+          endSwipe()
         }}
       >
         {children}
