@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from 'react'
 import { PhotoViewer } from './PhotoViewer'
-import { SetCoverMark } from './SetCoverMark'
 import { SetMedia } from './SetMedia'
 import { SetMediaTap } from './SetMediaTap'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
@@ -79,7 +78,7 @@ export function LookbookPhotos({
                   : `View photo ${index + 1}`
               }
             >
-              {coverSetId && index === 0 ? <SetCoverMark setId={coverSetId}>{media}</SetCoverMark> : media}
+              {media}
             </button>
           )
           if (!coverSetId) return button

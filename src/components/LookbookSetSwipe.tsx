@@ -3,42 +3,10 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef } from 'react'
 import {
-  motionPrefersReduced,
   setSwipeAxis,
   setSwipeDirection,
   shouldIgnoreSetSwipeStart,
 } from '@/lib/motion'
-
-function waitForSetPage() {
-  return new Promise<void>((resolve) => {
-    const started = Date.now()
-    const tick = () => {
-      if (document.querySelector('.share-set') || Date.now() - started > 700) {
-        resolve()
-        return
-      }
-      window.requestAnimationFrame(tick)
-    }
-    tick()
-  })
-}
-
-function navigateToSet(router: { push: (href: string) => void }, href: string, direction: 'prev' | 'next') {
-  if (motionPrefersReduced() || typeof document.startViewTransition !== 'function') {
-    router.push(href)
-    return
-  }
-  document.documentElement.dataset.setSwipe = direction
-  const transition = document.startViewTransition(async () => {
-    router.push(href)
-    await waitForSetPage()
-  })
-  void transition.finished.finally(() => {
-    if (document.documentElement.dataset.setSwipe === direction) {
-      delete document.documentElement.dataset.setSwipe
-    }
-  })
-}
 
 export function LookbookSetSwipe({
   prevHref,
@@ -82,8 +50,8 @@ export function LookbookSetSwipe({
       if (!origin || axis.current !== 'horizontal') return
       if (document.querySelector('.photo-viewer')) return
       const direction = setSwipeDirection(event.clientX - origin.x)
-      if (direction === 'next' && nextHref) navigateToSet(router, nextHref, 'next')
-      if (direction === 'prev' && prevHref) navigateToSet(router, prevHref, 'prev')
+      if (direction === 'next' && nextHref) router.push(nextHref)
+      if (direction === 'prev' && prevHref) router.push(prevHref)
     }
 
     window.addEventListener('pointerdown', onStart)

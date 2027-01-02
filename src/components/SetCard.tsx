@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { CardPhotoActions } from './CardPhotoActions'
 import { CardTagRow } from './CardTagRow'
 import { PhotoViewer } from './PhotoViewer'
-import { SetCoverMark } from './SetCoverMark'
 import { SetMedia } from './SetMedia'
 import { SetMediaTap } from './SetMediaTap'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
@@ -60,8 +59,6 @@ export function SetCard({
       lcpPoster={lcpPoster}
     />
   ) : null
-  const cover = href && photoMedia ? <SetCoverMark setId={set.id}>{photoMedia}</SetCoverMark> : photoMedia
-
   return (
     <article className={size === 'compact' ? 'card card-compact' : 'card'}>
       <div className="card-media">
@@ -69,7 +66,7 @@ export function SetCard({
           href ? (
             <SetMediaTap setId={set.id} href={href}>
               <Link className="photo-open" href={href} aria-label={photoLabel}>
-                {cover}
+                {photoMedia}
               </Link>
             </SetMediaTap>
           ) : (

@@ -14,10 +14,6 @@ export function motionPrefersReduced(
   return Boolean(media?.matches)
 }
 
-export function setCoverTransitionName(id: string | number): string {
-  return `set-cover-${id}`
-}
-
 export function lookbookSetPath(id: string | number, query = ''): string {
   const trimmed = query.startsWith('?') ? query.slice(1) : query
   return trimmed ? `/lookbook/${id}?${trimmed}` : `/lookbook/${id}`

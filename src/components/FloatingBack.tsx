@@ -94,7 +94,6 @@ export function FloatingBack() {
   return createPortal(
     <button
       className={`floating-back${visible ? ' is-visible' : ''}`}
-      style={{ viewTransitionName: 'floating-back' }}
       type="button"
       aria-label="Go back"
       aria-hidden={!visible}

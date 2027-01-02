@@ -208,7 +208,7 @@ export function StudioNav() {
           </div>
         </div>
       ) : null}
-      <nav className="studio-nav" aria-label="Studio" style={{ viewTransitionName: 'studio-nav' }}>
+      <nav className="studio-nav" aria-label="Studio">
         <div className="studio-nav-links studio-nav-links-desktop">
           {STUDIO_NAV_LINKS.map((link) => (
             <StudioNavItem

@@ -972,7 +972,6 @@ a.btn .btn-icon,
   border-radius: var(--radius) var(--radius) 0 0;
 }
 .card .photo-open,
-.card .photo-open .set-cover-frame,
 .card .photo-open .set-media {
   overflow: hidden;
   isolation: isolate;
@@ -2660,7 +2659,6 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   transition: border-color 160ms var(--ease);
 }
 .back-to-top { right: max(var(--floating-chrome-edge-inset), var(--safe-area-right)); }
-.back-to-top { view-transition-name: scroll-top-fab; }
 .floating-back { left: max(var(--floating-chrome-edge-inset), var(--safe-area-left)); }
 .floating-back { display: none; }
 @media (display-mode: standalone) {

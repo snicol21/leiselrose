@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
@@ -46,7 +46,6 @@ type FrameStats = {
   fabMatch: number | null
   coverWhiteRatio: number | null
   coverMean: { red: number; green: number; blue: number } | null
-  activeTransition: boolean
 }
 
 async function readChrome(page: import('@playwright/test').Page): Promise<ChromeSample> {
@@ -67,9 +66,7 @@ async function readChrome(page: import('@playwright/test').Page): Promise<Chrome
       fabLeft: fabBox ? fabBox.left : null,
       fabOpacity: fabVisible && fab instanceof HTMLElement ? Number(getComputedStyle(fab).opacity) : null,
       transitioning:
-        document.documentElement.dataset.coverTransition === 'running' ||
-        Boolean(document.documentElement.dataset.setSwipe) ||
-        document.documentElement.dataset.tabShift === '1',
+        Boolean(document.documentElement.dataset.setSwipe),
     }
   })
 }
@@ -184,7 +181,7 @@ function fabInnerClip(sample: ChromeSample) {
 }
 
 async function coverClip(page: import('@playwright/test').Page) {
-  const box = await page.locator('[data-set-cover]').first().boundingBox()
+  const box = await page.locator('.lookbook-grid .card-media').first().boundingBox()
   if (!box || box.width < 8 || box.height < 8) return null
   return {
     left: Math.max(0, Math.round(box.x)),
@@ -235,15 +232,11 @@ async function analyzeFrame(
       scaledCoverWhite = null
     }
   }
-  const activeTransition = await page
-    .evaluate(() => Boolean((document as Document & { activeViewTransition?: unknown }).activeViewTransition))
-    .catch(() => false)
   return {
     whiteRatio: full.whiteRatio,
     fabMatch,
     coverWhiteRatio: scaledCoverWhite,
     coverMean,
-    activeTransition,
   }
 }
 
@@ -392,9 +385,6 @@ async function sampleViewportFrames(
         (fabMode === 'after-lookbook' && frame.lookbook))
     if (requireFab && (frame.fabMatch ?? 0) < FAB_MATCH_LIMIT) {
       fail(`${label} frame ${frameIndex + 1} lost the scroll-to-top button, match ${frame.fabMatch}`)
-    }
-    if (frame.activeTransition) {
-      fail(`${label} frame ${frameIndex + 1} started a view transition.`)
     }
     if (fabMode === 'after-lookbook' && frame.lookbook && fabWasVisible && frame.scrollY < 400) {
       fail(`${label} frame ${frameIndex + 1} showed the lookbook before scroll restore, scroll ${frame.scrollY}`)
@@ -629,10 +619,6 @@ async function main() {
     await assertChromePinned(page, 'Set open', async () => {
       await page.waitForTimeout(40)
     })
-    const forwardTransition = await page.evaluate(() =>
-      Boolean((document as Document & { activeViewTransition?: unknown }).activeViewTransition),
-    )
-    if (forwardTransition) fail('Opening a set started a view transition.')
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'feature-1-set-page-390.png') })
     const setPageShot = await viewportShot(page)
     await sampleViewportFrames(
@@ -647,10 +633,8 @@ async function main() {
       fabBaselineChrome,
       fabBaselineShot,
     )
-    const backTransition = await page.evaluate(() =>
-      Boolean((document as Document & { activeViewTransition?: unknown }).activeViewTransition),
-    )
-    if (backTransition) fail('Going back started a view transition.')
+    await page.getByRole('searchbox', { name: 'Search sets' }).waitFor()
+    await page.getByRole('button', { name: 'Filters' }).waitFor()
     await page.locator('.back-to-top.is-visible').waitFor({ timeout: 4000 })
     const backFab = await readChrome(page)
     if (backFab.fabTop == null || (backFab.fabOpacity ?? 0) < 1) {
@@ -665,14 +649,15 @@ async function main() {
     await page.close()
     const videoPath = recorded ? await recorded.path() : ''
     await context.close()
-    if (!videoPath) fail('Feature 1 did not record a video.')
+    if (!videoPath) fail('Lookbook tap and Back did not record a video.')
+    copyFileSync(videoPath, path.join(ARTIFACT_DIR, 'lookbook-tap-back.webm'))
     const paintedFrames = await extractVideoFrames(videoPath, path.join(ARTIFACT_DIR, 'feature-1-video-frames'))
     await assertPaintedFeature1Frames(paintedFrames, {
       lookbookTop: lookbookTopShot,
       lookbookScrolled: fabBaselineShot,
       setPage: setPageShot,
     })
-    context = await newPhoneContext(browser)
+    context = await phoneVideoContext(browser, path.join(ARTIFACT_DIR, 'swipe-video'))
     page = await context.newPage()
 
     await page.goto(`${VERIFY_BASE_URL}/lookbook?shape=Almond`, { waitUntil: 'domcontentloaded' })
@@ -695,7 +680,15 @@ async function main() {
       await page.waitForURL(new RegExp(second.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
     })
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'feature-2-swipe-neighbor-390.png') })
+    const swipeRecorded = page.video()
+    await page.close()
+    const swipeVideoPath = swipeRecorded ? await swipeRecorded.path() : ''
+    await context.close()
+    if (!swipeVideoPath) fail('Set swipe did not record a video.')
+    copyFileSync(swipeVideoPath, path.join(ARTIFACT_DIR, 'lookbook-swipe.webm'))
 
+    context = await phoneVideoContext(browser, path.join(ARTIFACT_DIR, 'double-tap-video'))
+    page = await context.newPage()
     await waitForLookbook(page)
     const heart = page.locator('.lookbook-grid .heart-toggle').first()
     const before = await heart.getAttribute('aria-pressed')
@@ -713,7 +706,15 @@ async function main() {
       await heart.click()
       await page.waitForTimeout(300)
     }
+    const favoriteRecorded = page.video()
+    await page.close()
+    const favoriteVideoPath = favoriteRecorded ? await favoriteRecorded.path() : ''
+    await context.close()
+    if (!favoriteVideoPath) fail('Double tap favorite did not record a video.')
+    copyFileSync(favoriteVideoPath, path.join(ARTIFACT_DIR, 'lookbook-double-tap.webm'))
 
+    context = await newPhoneContext(browser)
+    page = await context.newPage()
     await waitForLookbook(page)
     const singleHeart = page.locator('.lookbook-grid .heart-toggle').nth(1)
     const singleBefore = await singleHeart.getAttribute('aria-pressed')
@@ -724,19 +725,6 @@ async function main() {
     await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
     const singleAfter = await page.locator('.lookbook-grid .heart-toggle').nth(1).getAttribute('aria-pressed')
     if (singleAfter !== singleBefore) fail('Single tap changed the favorite state.')
-
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await waitForLookbook(page)
-    await tapPhoto(page)
-    await page.waitForTimeout(360)
-    await page.waitForURL(/\/lookbook\/[^/?#]+/)
-    const reduced = await page.evaluate(() => {
-      return (
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        !(document as Document & { activeViewTransition?: unknown }).activeViewTransition
-      )
-    })
-    if (!reduced) fail('Reduced motion still started a view transition.')
 
     await waitForLookbook(page)
     await assertChromePinned(page, 'Tab shift', async () => {
