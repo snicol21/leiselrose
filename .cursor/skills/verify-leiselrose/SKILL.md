@@ -36,6 +36,7 @@ Any PR that touches a shared shell file, UI layout, or PWA chrome must verify ph
 - `src/components/IosResumeRepaint.tsx`
 - `src/components/RoutePaintRecovery.tsx`
 - `src/components/ChunkLoadRecovery.tsx`
+- `src/components/BuildSkewRecovery.tsx`
 - `src/components/ServiceWorkerRegister.tsx`
 - `src/components/OfflineBanner.tsx`
 - `src/components/SiteHeaderClient.tsx`
