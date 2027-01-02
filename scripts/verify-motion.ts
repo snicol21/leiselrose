@@ -14,6 +14,53 @@ const ARTIFACT_DIR = process.env.VERIFY_MOTION_ARTIFACT_DIR || '/opt/cursor/arti
 const WHITE_RATIO_LIMIT = 0.05
 const FAB_MATCH_LIMIT = 0.88
 
+async function stillPhotoIndex(page: import('@playwright/test').Page) {
+  const index = await page.locator('.lookbook-grid article.card').evaluateAll((cards) =>
+    cards.findIndex((card) => !card.querySelector('video')),
+  )
+  if (index < 0) fail('Lookbook needs a still photo card for the favorite pill check.')
+  return index
+}
+
+async function heartBandShot(
+  page: import('@playwright/test').Page,
+  box: { x: number; y: number; width: number; height: number },
+) {
+  const shot = await viewportShot(page)
+  const scale = await shotScale(shot)
+  const meta = await sharp(shot).metadata()
+  const clip = scaleClip(
+    {
+      left: box.x,
+      top: Math.max(0, box.y - 20),
+      width: box.width,
+      height: Math.min(20, box.y),
+    },
+    scale,
+    meta.width || 390,
+    meta.height || 844,
+  )
+  return { clip, raw: await regionRaw(shot, clip) }
+}
+
+async function assertHeartPillClearAbove(page: import('@playwright/test').Page, index: number) {
+  const heart = page.locator('.lookbook-grid .heart-toggle').nth(index)
+  const box = await heart.boundingBox()
+  if (!box) fail('Heart pill bounding box missing.')
+  const before = await heartBandShot(page, box)
+  await tapPhoto(page, index)
+  await page.waitForTimeout(40)
+  await tapPhoto(page, index)
+  await page.waitForTimeout(400)
+  if ((await heart.getAttribute('aria-pressed')) !== 'true') fail('Double tap did not favorite the set.')
+  if (await page.locator('.favorite-rose-bloom').count()) fail('Favorite rose stem stayed above the heart pill.')
+  const after = await heartBandShot(page, box)
+  const match = regionMatch(before.raw, after.raw)
+  if (match < 0.98) {
+    fail(`Pixels within 20px above the heart pill changed after favorite, match ${match.toFixed(3)}.`)
+  }
+}
+
 async function tapPhoto(page: import('@playwright/test').Page, index = 0) {
   await page.locator('.lookbook-grid a.photo-open').nth(index).evaluate((node) => {
     const rect = (node as HTMLElement).getBoundingClientRect()
@@ -690,22 +737,25 @@ async function main() {
     context = await phoneVideoContext(browser, path.join(ARTIFACT_DIR, 'double-tap-video'))
     page = await context.newPage()
     await waitForLookbook(page)
-    const heart = page.locator('.lookbook-grid .heart-toggle').first()
+    const favoriteIndex = await stillPhotoIndex(page)
+    const heart = page.locator('.lookbook-grid .heart-toggle').nth(favoriteIndex)
+    await heart.scrollIntoViewIfNeeded()
+    await page.waitForTimeout(200)
     const before = await heart.getAttribute('aria-pressed')
-    await tapPhoto(page)
-    await page.waitForTimeout(40)
-    await tapPhoto(page)
-    await page.waitForTimeout(500)
+    if (before === 'true') {
+      await heart.click()
+      await page.waitForTimeout(300)
+    }
+    await assertHeartPillClearAbove(page, favoriteIndex)
     if (!page.url().includes('/lookbook') || /\/lookbook\/[^/?#]+/.test(new URL(page.url()).pathname)) {
       fail(`Double tap navigated to ${page.url()}`)
     }
     const afterDouble = await heart.getAttribute('aria-pressed')
-    if (before !== 'true' && afterDouble !== 'true') fail('Double tap did not favorite the set.')
+    if (afterDouble !== 'true') fail('Double tap did not favorite the set.')
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'feature-3-double-tap-favorite-390.png') })
-    if (before !== 'true' && afterDouble === 'true') {
-      await heart.click()
-      await page.waitForTimeout(300)
-    }
+    await page.waitForTimeout(700)
+    await heart.click()
+    await page.waitForTimeout(300)
     const favoriteRecorded = page.video()
     await page.close()
     const favoriteVideoPath = favoriteRecorded ? await favoriteRecorded.path() : ''
