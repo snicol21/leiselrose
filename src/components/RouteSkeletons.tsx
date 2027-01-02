@@ -33,7 +33,8 @@ import '@/components/public-ux.css'
 import '@/components/section-head.css'
 import '@/components/rose-draw.css'
 import setsStyles from './StudioSetsBrowser.module.css'
-import earningsStyles from './StudioEarnings.module.css'
+
+export { StudioEarningsPageSkeleton } from './StudioEarningsPageSkeleton'
 
 function HomeSectionSkeleton({
   title,
@@ -613,89 +614,6 @@ export function StudioSmsPageSkeleton() {
           <Skeleton className="skeleton-line" />
           <Skeleton className="skeleton-line" />
         </article>
-      </div>
-    </SkeletonScreen>
-  )
-}
-
-const EARNINGS_STAT_LABELS = [
-  'All-time received',
-  'This month received',
-  'All-time charged',
-  'All-time tips',
-] as const
-
-function EarningsMonthSkeleton({ open = false }: { open?: boolean }) {
-  return (
-    <section className={`panel ${earningsStyles.month}`} aria-hidden="true">
-      <div className={earningsStyles.summary}>
-        <div className={earningsStyles.monthCopy}>
-          <h2 className={`${earningsStyles.monthLabel} skeleton-copy`}>December 2026</h2>
-          <p className={`${earningsStyles.monthCount} skeleton-copy`}>0 sets</p>
-        </div>
-        <div className={earningsStyles.money}>
-          <p className={`${earningsStyles.total} skeleton-copy`}>$000</p>
-          <p className={`${earningsStyles.tips} skeleton-copy`}>$0 tips</p>
-        </div>
-        <span className={earningsStyles.glyph} aria-hidden="true" />
-      </div>
-      {open ? (
-        <div className={earningsStyles.sets}>
-          <div className={earningsStyles.row}>
-            <span className={earningsStyles.date}>
-              <span className={`${earningsStyles.day} skeleton-copy`}>1</span>
-              <span className={`${earningsStyles.weekday} skeleton-copy`}>Fri</span>
-            </span>
-            <span className={earningsStyles.copy}>
-              <span className={`${earningsStyles.client} skeleton-copy`}>Client</span>
-              <span className={`${earningsStyles.setName} skeleton-copy`}>Finished set</span>
-            </span>
-            <span className={earningsStyles.money}>
-              <span className={`${earningsStyles.charge} skeleton-copy`}>$000</span>
-              <span className={`${earningsStyles.tip} skeleton-copy`}>+$0 tip</span>
-            </span>
-            <span className={earningsStyles.glyph} aria-hidden="true" />
-          </div>
-        </div>
-      ) : null}
-    </section>
-  )
-}
-
-export function StudioEarningsPageSkeleton() {
-  return (
-    <SkeletonScreen label="Loading earnings" className="studio-route-skeleton skeleton-page">
-      <h1 className="page-title skeleton-copy">Earnings</h1>
-      <p className="lede skeleton-copy">Tap a set to open it.</p>
-      <div className={`${earningsStyles.tileGrid} section`}>
-        {EARNINGS_STAT_LABELS.map((label) => (
-          <div className="panel stat" key={label} aria-hidden="true">
-            <p className="meta skeleton-copy">{label}</p>
-            <h2 className="skeleton-copy">
-              <span className={earningsStyles.count}>
-                <span className={earningsStyles.countSizer}>$000</span>
-                <span className={earningsStyles.countLive}>$000</span>
-              </span>
-            </h2>
-          </div>
-        ))}
-      </div>
-      <div className={earningsStyles.chart} aria-hidden="true">
-        {['July', 'August', 'September', 'October', 'November', 'December'].map((label) => (
-          <div className={earningsStyles.chartCol} key={label}>
-            <div className={earningsStyles.chartTrack}>
-              <span
-                className={earningsStyles.chartBar}
-                style={{ ['--bar-scale' as string]: '1', animation: 'none' }}
-              />
-            </div>
-            <span className={`${earningsStyles.chartLabel} skeleton-copy`}>{label}</span>
-          </div>
-        ))}
-      </div>
-      <div className={earningsStyles.months}>
-        <EarningsMonthSkeleton open />
-        <EarningsMonthSkeleton />
       </div>
     </SkeletonScreen>
   )

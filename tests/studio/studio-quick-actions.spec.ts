@@ -154,6 +154,7 @@ test.describe('studio swipe and earnings motion', () => {
     for (const label of labels) {
       expect(label.live).toBe(label.final)
     }
-    await expect(page.locator('[data-earnings-bar]').first()).toBeVisible()
+    await expect(page.locator('[data-earnings-chip]')).toBeVisible()
+    await expect(page.locator('[data-earnings-bar]')).toHaveCount(0)
   })
 })

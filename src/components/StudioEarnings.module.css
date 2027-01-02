@@ -33,6 +33,31 @@
   gap: 16px;
 }
 
+.statCell {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.statCell .panel {
+  flex: 1 1 auto;
+}
+
+.monthChip {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 8px 0 0;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgb(244 178 161 / 0.14);
+  color: #f4b2a1;
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
+  font-size: 0.72rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
 .tileGrid h2 {
   font-variant-numeric: tabular-nums;
 }
@@ -54,36 +79,52 @@
 }
 
 .chart {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  align-items: end;
-  gap: 8px;
-  height: 112px;
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
   margin-top: 8px;
+  padding: 4px 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .chartCol {
   display: grid;
-  grid-template-rows: 1fr auto;
+  justify-items: center;
   gap: 6px;
-  min-width: 0;
-  height: 100%;
+  flex: 0 0 auto;
+  min-width: 44px;
+}
+
+.chartAmount {
+  color: var(--muted);
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .chartTrack {
   display: flex;
   align-items: flex-end;
-  min-height: 0;
+  justify-content: center;
+  width: 24px;
+  height: 96px;
 }
 
 .chartBar {
   display: block;
-  width: 100%;
+  width: 24px;
   height: 100%;
-  border-radius: 8px 8px 4px 4px;
-  background: rgb(244 178 161 / 0.72);
-  transform: scaleY(var(--bar-scale, 1));
+  border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(180deg, #f4b2a1 0%, #c98474 100%);
+  transform: scaleY(0);
   transform-origin: bottom center;
+}
+
+.chartReady .chartBar {
   animation: earnings-bar-grow 600ms ease-out both;
 }
 
@@ -98,6 +139,7 @@
 
 .chartLabel {
   color: var(--muted);
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.04em;
@@ -323,7 +365,8 @@
   .panel,
   .panelInner,
   .glyph :global(.disclosure-chevron),
-  .chartBar {
+  .chartBar,
+  .chartReady .chartBar {
     animation: none;
     transform: scaleY(var(--bar-scale, 1));
   }
