@@ -8,8 +8,10 @@ import {
   fail,
   firstPublishedLookbookSetPath,
   launchWebkit,
+  readActiveScrollY,
   readTestLoginToken,
   screenshotPage,
+  scrollActiveTo,
   staffStoragePath,
   verifyArtifactDir,
   waitForAppReady,
@@ -87,6 +89,13 @@ async function wheelFlick(page: Page) {
     await page.mouse.wheel(0, 920)
   } catch {
     await page.evaluate(`(() => {
+      const studio = document.documentElement.classList.contains('studio-app-shell')
+      const root = document.querySelector('[data-scroll-root]')
+      if (studio && root instanceof HTMLElement) {
+        root.dispatchEvent(new WheelEvent('wheel', { deltaY: 920, bubbles: true, cancelable: true }))
+        root.scrollBy(0, 920)
+        return
+      }
       const target = document.scrollingElement || document.documentElement
       target.dispatchEvent(new WheelEvent('wheel', { deltaY: 920, bubbles: true, cancelable: true }))
       window.scrollBy(0, 920)
@@ -96,6 +105,13 @@ async function wheelFlick(page: Page) {
 
 async function smoothScroll(page: Page) {
   await page.evaluate(`(() => {
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) {
+      const max = Math.max(0, root.scrollHeight - root.clientHeight)
+      root.scrollTo({ top: Math.round(max * 0.62), behavior: 'smooth' })
+      return
+    }
     const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
     window.scrollTo({ top: Math.round(max * 0.62), behavior: 'smooth' })
   })()`)
@@ -108,7 +124,7 @@ async function openRoute(page: Page, route: string) {
 
 async function captureBaseline(page: Page, studio: boolean, label: string): Promise<ScrollPinBaseline> {
   if (studio) await page.locator('.studio-nav').waitFor({ timeout: 10_000 })
-  await page.evaluate('window.scrollTo(0, Math.min(520, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)))')
+  await scrollActiveTo(page, 520)
   await page.waitForTimeout(280)
   const report = await measure(page)
   if (studio && (!report.navPresent || report.navBottom == null)) {
@@ -120,7 +136,7 @@ async function captureBaseline(page: Page, studio: boolean, label: string): Prom
       `${label} studio nav bottom ${report.navBottom.toFixed(1)}px was more than 2px from visualViewport.height ${report.visualHeight.toFixed(1)} before the flick. Screenshot: ${shot}`,
     )
   }
-  await page.evaluate('window.scrollTo(0, 0)')
+  await scrollActiveTo(page, 0)
   await page.waitForTimeout(80)
   return {
     studio,
@@ -129,11 +145,136 @@ async function captureBaseline(page: Page, studio: boolean, label: string): Prom
   }
 }
 
+async function assertStudioShellGuards(page: Page) {
+  await openRoute(page, '/studio/earnings')
+  await page.locator('.studio-nav').waitFor({ timeout: 10_000 })
+  const shell = await page.evaluate(`(() => {
+    const root = document.querySelector('[data-scroll-root]')
+    const html = document.documentElement
+    return {
+      shellClass: html.classList.contains('studio-app-shell'),
+      htmlOverflow: getComputedStyle(html).overflowY,
+      bodyOverflow: getComputedStyle(document.body).overflowY,
+      rootOverflow: root instanceof HTMLElement ? getComputedStyle(root).overflowY : '',
+      windowY: window.scrollY,
+    }
+  })()`) as {
+    shellClass: boolean
+    htmlOverflow: string
+    bodyOverflow: string
+    rootOverflow: string
+    windowY: number
+  }
+  if (!shell.shellClass) fail('Studio earnings missed the server html.studio-app-shell class.')
+  if (shell.rootOverflow !== 'auto' && shell.rootOverflow !== 'scroll') {
+    fail(`Studio scroll root overflow-y was ${shell.rootOverflow}, expected auto.`)
+  }
+  if (shell.windowY !== 0) fail(`Studio window.scrollY was ${shell.windowY}, expected 0.`)
+
+  await scrollActiveTo(page, 420)
+  await page.waitForTimeout(120)
+  const healerBefore = await page.evaluate(`(() => {
+    const healer = document.querySelector('.fixed-chrome-heal')
+    return healer instanceof HTMLElement ? getComputedStyle(healer).display : 'missing'
+  })()`)
+  await page.evaluate(`(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 56 })
+    vv.dispatchEvent(new Event('scroll'))
+    vv.dispatchEvent(new Event('resize'))
+  })()`)
+  await page.waitForTimeout(200)
+  const shifted = await measure(page)
+  if (shifted.navBottom == null || Math.abs(shifted.navBottom - shifted.innerHeight) > 2) {
+    fail(
+      `Studio nav bottom ${shifted.navBottom ?? 'missing'}px left the layout viewport after a screenshot-style visualViewport shift.`,
+    )
+  }
+  const healerAfter = await page.evaluate(`(() => {
+    const healer = document.querySelector('.fixed-chrome-heal')
+    return healer instanceof HTMLElement ? getComputedStyle(healer).display : 'missing'
+  })()`)
+  if (healerAfter === 'block') fail('Studio screenshot shift ran the viewport healer.')
+  if (healerBefore === 'block') fail('Studio healer was already active before the screenshot shift.')
+
+  await openRoute(page, '/studio/sets')
+  await scrollActiveTo(page, 480)
+  await page.waitForTimeout(80)
+  await page.locator('.studio-nav-links-mobile a[href="/studio/clients"]').click()
+  await page.waitForURL('**/studio/clients', { timeout: 10_000 })
+  await waitForPaintedPage(page)
+  const tabDeadline = Date.now() + 4_000
+  let afterTab = await readActiveScrollY(page)
+  while (Date.now() < tabDeadline && afterTab > 8) {
+    await page.waitForTimeout(80)
+    afterTab = await readActiveScrollY(page)
+  }
+  if (afterTab > 8) fail(`Studio Clients tab opened at ${afterTab}, expected the top.`)
+
+  await openRoute(page, '/studio/sets')
+  await scrollActiveTo(page, 460)
+  const saved = await readActiveScrollY(page)
+  await page.evaluate(() => {
+    const link = document.querySelector('a[href^="/studio/sets/"]:not([href="/studio/sets/new"])')
+    if (link instanceof HTMLElement) link.click()
+  })
+  await page.waitForURL('**/studio/sets/*', { timeout: 10_000 })
+  await waitForPaintedPage(page)
+  await page.goBack()
+  await waitForPaintedPage(page)
+  const deadline = Date.now() + 8_000
+  let restored = await readActiveScrollY(page)
+  while (Date.now() < deadline && restored < saved - 80) {
+    await page.waitForTimeout(100)
+    restored = await readActiveScrollY(page)
+  }
+  if (saved >= 40 && restored < saved - 80) {
+    fail(`Studio Back restored ${restored}, expected about ${saved}.`)
+  }
+
+  await scrollActiveTo(page, 400)
+  await page.locator('.studio-nav-links-mobile a[href="/studio/sets"]').click()
+  await page.waitForTimeout(500)
+  const tappedTop = await readActiveScrollY(page)
+  if (tappedTop > 8) fail(`Tapping the active Sets tab left scroll at ${tappedTop}.`)
+
+  await openRoute(page, '/studio/appointments')
+  await page.getByRole('button', { name: '+ Add appointment' }).click()
+  const field = page.locator('#plannedStyle')
+  await field.waitFor({ timeout: 8_000 })
+  await field.scrollIntoViewIfNeeded()
+  await field.focus()
+  await page.waitForTimeout(250)
+  const keyboard = await page.evaluate(`(() => {
+    const field = document.querySelector('#plannedStyle')
+    const nav = document.querySelector('.studio-nav')
+    const root = document.querySelector('[data-scroll-root]')
+    const fieldBox = field instanceof HTMLElement ? field.getBoundingClientRect() : null
+    const navBox = nav instanceof HTMLElement ? nav.getBoundingClientRect() : null
+    const rootBox = root instanceof HTMLElement ? root.getBoundingClientRect() : null
+    return {
+      fieldVisible: Boolean(
+        fieldBox &&
+          rootBox &&
+          fieldBox.bottom > rootBox.top + 4 &&
+          fieldBox.top < rootBox.bottom - 4,
+      ),
+      navGap: navBox ? window.innerHeight - navBox.bottom : 999,
+    }
+  })()`) as { fieldVisible: boolean; navGap: number }
+  if (!keyboard.fieldVisible) fail('Appointment planned style field was not visible after focus.')
+  if (Math.abs(keyboard.navGap) > 2) {
+    fail(`Studio nav jumped after focusing the appointment field, gap ${keyboard.navGap.toFixed(1)}px.`)
+  }
+  console.log('studio shell screenshot, restore, tap-to-top, and keyboard checks ok')
+}
+
 async function driveRoute(page: Page, spec: ScrollPinRoute) {
   const label = spec.path === '/' ? 'home' : spec.path
   await openRoute(page, spec.path)
   const baseline = await captureBaseline(page, spec.studio, label)
-  const startY = (await page.evaluate('window.scrollY')) as number
+  const startY = await readActiveScrollY(page)
 
   const touchFlick = flickTouch(page)
   await sampleDuring(page, baseline, `${label} touch momentum`)
@@ -151,10 +292,13 @@ async function driveRoute(page: Page, spec: ScrollPinRoute) {
   await page.waitForTimeout(120)
   await sampleDuring(page, baseline, `${label} after smooth`)
 
-  const endY = (await page.evaluate('window.scrollY')) as number
-  const maxScroll = (await page.evaluate(
-    'Math.max(0, document.documentElement.scrollHeight - window.innerHeight)',
-  )) as number
+  const endY = await readActiveScrollY(page)
+  const maxScroll = (await page.evaluate(`(() => {
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) return Math.max(0, root.scrollHeight - root.clientHeight)
+    return Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  })()`)) as number
   if (maxScroll > 80 && endY <= startY && endY < 40) {
     const shot = await saveFailureShot(page, `${label}-noscroll`)
     fail(`${label} did not scroll during thumb flicks. Screenshot: ${shot}`)
@@ -231,6 +375,7 @@ async function main() {
         fail(`verify:scroll-pin exceeded 120s at ${((Date.now() - started) / 1000).toFixed(1)}s.`)
       }
     }
+    await assertStudioShellGuards(staffPage)
   } catch (error) {
     const page = staffPage.url().includes('/studio') ? staffPage : publicPage
     try {

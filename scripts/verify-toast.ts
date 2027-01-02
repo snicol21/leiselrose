@@ -55,7 +55,14 @@ async function main() {
       const title = page.locator('#title')
       await title.waitFor()
       const original = await title.inputValue()
-      await page.evaluate(() => window.scrollTo(0, 520))
+      await page.evaluate(() => {
+        const root = document.querySelector('[data-scroll-root]')
+        if (document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement) {
+          root.scrollTo(0, 520)
+          return
+        }
+        window.scrollTo(0, 520)
+      })
       await page.locator('.back-to-top.is-visible').waitFor({ timeout: 8_000 })
       await title.fill(`${original}a`)
       await page.getByRole('button', { name: 'Save changes' }).last().click()

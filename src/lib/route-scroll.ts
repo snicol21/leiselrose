@@ -1,3 +1,10 @@
+import {
+  getScrollClientHeight,
+  getScrollHeight,
+  getScrollTop,
+  getStudioScrollRoot,
+  scrollActiveRootTo,
+} from '@/lib/scroll-root'
 import { scheduleScrollTileNudge } from '@/lib/scroll-tile-nudge'
 
 export type RouteScrollIntent = {
@@ -244,6 +251,11 @@ export function navTapToTopBehavior(
 
 export function scrollWindowToTop(behavior: ScrollBehavior = 'auto'): void {
   if (typeof window === 'undefined') return
+  const studioRoot = getStudioScrollRoot()
+  if (studioRoot) {
+    scrollActiveRootTo(0, behavior)
+    return
+  }
   const scrollTo = window.scrollTo.bind(window) as ScrollToFn
   try {
     scrollTo({ top: 0, left: 0, behavior })
@@ -370,15 +382,11 @@ function scrollNodeTo(node: unknown, top: number): void {
 }
 
 function documentScrollHeight(): number {
-  if (typeof document === 'undefined') return 0
-  const doc = document.documentElement
-  const body = document.body
-  return Math.max(doc?.scrollHeight || 0, body?.scrollHeight || 0)
+  return getScrollHeight()
 }
 
 export function getActiveScrollTop(): number {
-  if (typeof window === 'undefined') return 0
-  return window.scrollY || document.documentElement?.scrollTop || 0
+  return getScrollTop()
 }
 
 export function isRouteScrollPending(
@@ -399,6 +407,12 @@ export function isRouteScrollPending(
 function scrollDocumentTo(top: number): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
 
+  const studioRoot = getStudioScrollRoot()
+  if (studioRoot) {
+    scrollNodeTo(studioRoot, top)
+    return
+  }
+
   scrollWithInstantFallback(window.scrollTo.bind(window) as ScrollToFn, top)
   scrollNodeTo(document.documentElement, top)
   scrollNodeTo(document.body, top)
@@ -415,7 +429,7 @@ export function resetScrollToTop(options?: { nudge?: boolean }): void {
 export function restoreRouteScroll(top: number, options?: { nudge?: boolean }): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
 
-  const next = clampScrollTop(top, documentScrollHeight(), window.innerHeight || 0)
+  const next = clampScrollTop(top, documentScrollHeight(), getScrollClientHeight())
   scrollDocumentTo(next)
   if (options?.nudge !== false) scheduleScrollTileNudge()
 }

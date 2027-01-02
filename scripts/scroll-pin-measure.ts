@@ -64,7 +64,12 @@ export const SCROLL_PIN_MEASURE_JS = `(() => {
     visualHeight,
     visualOffsetTop,
     innerHeight: window.innerHeight,
-    scrollY: window.scrollY,
+    scrollY: (() => {
+      const studio = document.documentElement.classList.contains('studio-app-shell')
+      const root = document.querySelector('[data-scroll-root]')
+      if (studio && root instanceof HTMLElement) return root.scrollTop
+      return window.scrollY
+    })(),
     navPresent: nav instanceof HTMLElement && getComputedStyle(nav).display !== 'none',
     navBottom: navBox ? navBox.bottom : null,
     navGap: navBox ? visualHeight - navBox.bottom : null,

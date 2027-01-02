@@ -60,8 +60,21 @@ async function main() {
         fail(`Appointment client history href was "${historyHref || ''}".`)
       }
 
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-      const savedScroll = await page.evaluate(() => window.scrollY)
+      await page.evaluate(() => {
+        const root = document.querySelector('[data-scroll-root]')
+        if (document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement) {
+          root.scrollTo(0, root.scrollHeight)
+          return
+        }
+        window.scrollTo(0, document.documentElement.scrollHeight)
+      })
+      const savedScroll = await page.evaluate(() => {
+        const root = document.querySelector('[data-scroll-root]')
+        if (document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement) {
+          return root.scrollTop
+        }
+        return window.scrollY
+      })
       await historyLink.evaluate((node) => {
         if (node instanceof HTMLElement) node.click()
       })
@@ -70,17 +83,35 @@ async function main() {
       if (!page.url().includes(historyHref)) {
         fail(`Client name did not open ${historyHref}. Landed on ${page.url()}.`)
       }
-      const openedAt = await page.evaluate(() => window.scrollY)
+      const openedAt = await page.evaluate(() => {
+        const root = document.querySelector('[data-scroll-root]')
+        if (document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement) {
+          return root.scrollTop
+        }
+        return window.scrollY
+      })
       if (openedAt > 8) fail(`Client history opened at scrollY ${openedAt}, expected the top.`)
       await page.goBack()
       await page.waitForURL((url) => url.pathname === '/studio/appointments', { timeout: 15_000 })
       await waitForPaintedPage(page)
       if (savedScroll >= 40) {
         const deadline = Date.now() + 8_000
-        let restored = await page.evaluate(() => window.scrollY)
+        let restored = await page.evaluate(() => {
+          const root = document.querySelector('[data-scroll-root]')
+          if (document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement) {
+            return root.scrollTop
+          }
+          return window.scrollY
+        })
         while (Date.now() < deadline && restored < savedScroll - 120) {
           await page.waitForTimeout(100)
-          restored = await page.evaluate(() => window.scrollY)
+          restored = await page.evaluate(() => {
+            const root = document.querySelector('[data-scroll-root]')
+            if (document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement) {
+              return root.scrollTop
+            }
+            return window.scrollY
+          })
         }
         if (restored < savedScroll - 120) {
           fail(`Back from client history restored scroll ${restored}, expected about ${savedScroll}.`)

@@ -18,16 +18,13 @@ import {
   routeScrollKey,
   shouldResetScrollOnRouteChange,
 } from '@/lib/route-scroll'
+import { getScrollClientHeight, getScrollHeight, subscribeActiveScroll } from '@/lib/scroll-root'
 
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
 const RESTORE_HOLD_MS = 1400
 
 function reachableScrollTop(target: number) {
-  const maxTop = Math.max(
-    0,
-    Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) -
-      (window.innerHeight || 0),
-  )
+  const maxTop = Math.max(0, getScrollHeight() - getScrollClientHeight())
   return Math.min(target, maxTop)
 }
 
@@ -57,7 +54,7 @@ export function ScrollToTopOnRouteChange() {
       lastKnownTop.current = top
       rememberRouteScroll(key, top)
       try {
-        sessionStorage.setItem(`lr-entry-height:${key}`, String(document.documentElement.scrollHeight))
+        sessionStorage.setItem(`lr-entry-height:${key}`, String(getScrollHeight()))
       } catch {
       }
     }
@@ -76,7 +73,7 @@ export function ScrollToTopOnRouteChange() {
       delete document.documentElement.dataset.scrollRestore
       document.documentElement.style.minHeight = ''
       try {
-        sessionStorage.setItem(`lr-entry-height:${key}`, String(document.documentElement.scrollHeight))
+        sessionStorage.setItem(`lr-entry-height:${key}`, String(getScrollHeight()))
       } catch {
       }
     }
@@ -105,7 +102,7 @@ export function ScrollToTopOnRouteChange() {
       document.documentElement.dataset.scrollRestore = String(top)
       try {
         const height = Number(sessionStorage.getItem(`lr-entry-height:${key}`) || 0)
-        if (height > window.innerHeight) document.documentElement.style.minHeight = `${height}px`
+        if (height > getScrollClientHeight()) document.documentElement.style.minHeight = `${height}px`
       } catch {
       }
       const restoreWhenReady = () => {
@@ -143,13 +140,13 @@ export function ScrollToTopOnRouteChange() {
       }, 900)
     }
 
-    window.addEventListener('scroll', saveIfIdle, { passive: true })
+    const unsubscribeScroll = subscribeActiveScroll(saveIfIdle)
     window.addEventListener('popstate', onHistoryNav, true)
     document.addEventListener('pointerdown', saveBeforeNavigate, true)
     document.addEventListener('touchstart', saveBeforeNavigate, true)
     document.addEventListener('click', saveBeforeNavigate, true)
     return () => {
-      window.removeEventListener('scroll', saveIfIdle)
+      unsubscribeScroll()
       window.removeEventListener('popstate', onHistoryNav, true)
       document.removeEventListener('pointerdown', saveBeforeNavigate, true)
       document.removeEventListener('touchstart', saveBeforeNavigate, true)

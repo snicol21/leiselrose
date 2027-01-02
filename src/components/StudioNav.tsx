@@ -1,8 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useId, useRef, useState } from 'react'
 import { NavLink } from '@/components/NavLink'
 import { useDialogFocus } from '@/components/useDialogFocus'
 import { usePresence } from '@/components/usePresence'
@@ -21,14 +20,6 @@ import {
 } from '@/lib/studio-nav'
 
 const MOBILE_STUDIO_NAV = '(max-width: 759px)'
-
-function subscribeNoop() {
-  return () => undefined
-}
-
-function useIsClient() {
-  return useSyncExternalStore(subscribeNoop, () => true, () => false)
-}
 
 function StudioNavItem({
   link,
@@ -71,7 +62,6 @@ export function StudioNav() {
     setMoreOpenForPath(syncedMoreOpenForPath)
   }
   const onStudio = isStudioPath(pathname)
-  const isClient = useIsClient()
   const moreOpen = syncedMoreOpenForPath === pathname
   const { mounted: moreMounted, exiting: moreExiting } = usePresence(
     moreOpen,
@@ -146,9 +136,9 @@ export function StudioNav() {
     setMoreOpenForPath(null)
   }
 
-  if (!onStudio || !isClient) return null
+  if (!onStudio) return null
 
-  return createPortal(
+  return (
     <>
       {moreMounted ? (
         <div className={presenceClassName('studio-more', moreOpen, moreExiting)} inert={moreExiting || undefined}>
@@ -248,7 +238,6 @@ export function StudioNav() {
           </button>
         </div>
       </nav>
-    </>,
-    document.body,
+    </>
   )
 }

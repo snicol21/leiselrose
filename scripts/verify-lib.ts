@@ -349,3 +349,33 @@ export async function firstPublishedLookbookSetId(base = VERIFY_BASE_URL): Promi
 export async function firstPublishedLookbookSetPath(base = VERIFY_BASE_URL): Promise<string> {
   return `/lookbook/${await firstPublishedLookbookSetId(base)}`
 }
+
+export async function readActiveScrollY(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) return root.scrollTop
+    return window.scrollY
+  })
+}
+
+export async function scrollActiveTo(page: Page, top: number | 'bottom' | 'middle') {
+  await page.evaluate((value) => {
+    const studio = document.documentElement.classList.contains('studio-app-shell')
+    const root = document.querySelector('[data-scroll-root]')
+    if (studio && root instanceof HTMLElement) {
+      const max = Math.max(0, root.scrollHeight - root.clientHeight)
+      const next = value === 'bottom' ? max : value === 'middle' ? Math.round(max / 2) : value
+      root.scrollTo(0, next)
+      root.dispatchEvent(new Event('scroll'))
+      return
+    }
+    const max = Math.max(
+      0,
+      Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight,
+    )
+    const next = value === 'bottom' ? max : value === 'middle' ? Math.round(max / 2) : value
+    window.scrollTo(0, next)
+    window.dispatchEvent(new Event('scroll'))
+  }, top)
+}
