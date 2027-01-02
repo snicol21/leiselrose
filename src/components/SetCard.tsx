@@ -6,6 +6,7 @@ import { CardPhotoActions } from './CardPhotoActions'
 import { CardTagRow } from './CardTagRow'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
+import { SetMediaTap } from './SetMediaTap'
 import { lookbookSetTagLabels } from '@/lib/card-tags'
 import { nailTechniqueLabel } from '@/lib/constants'
 import type { PublicLookbookSet } from '@/lib/privacy'
@@ -58,24 +59,27 @@ export function SetCard({
       lcpPoster={lcpPoster}
     />
   ) : null
-
   return (
     <article className={size === 'compact' ? 'card card-compact' : 'card'}>
       <div className="card-media">
         {photo ? (
           href ? (
-            <Link className="photo-open" href={href} aria-label={photoLabel}>
-              {photoMedia}
-            </Link>
+            <SetMediaTap setId={set.id} href={href}>
+              <Link className="photo-open" href={href} aria-label={photoLabel}>
+                {photoMedia}
+              </Link>
+            </SetMediaTap>
           ) : (
-            <button
-              className="photo-open"
-              type="button"
-              onClick={() => setActive(0)}
-              aria-label={photosLabel}
-            >
-              {photoMedia}
-            </button>
+            <SetMediaTap setId={set.id} onSingleActivate={() => setActive(0)}>
+              <button
+                className="photo-open"
+                type="button"
+                onClick={() => setActive(0)}
+                aria-label={photosLabel}
+              >
+                {photoMedia}
+              </button>
+            </SetMediaTap>
           )
         ) : (
           <div className="card-photo" />

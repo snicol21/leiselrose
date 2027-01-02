@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { BACK_TO_TOP_THRESHOLD, prefersReducedMotion } from '@/lib/back-to-top'
-import { subscribeScrollThreshold } from '@/lib/scroll-threshold'
 import { scrollActiveRootTo } from '@/lib/scroll-root'
 import { BackToTopRing } from '@/components/BackToTopRing'
 
@@ -15,13 +14,29 @@ function useIsClient() {
   return useSyncExternalStore(subscribeNoop, () => true, () => false)
 }
 
-export function BackToTop() {
-  const [visible, setVisible] = useState(false)
-  const isClient = useIsClient()
+function subscribeFab(onStoreChange: () => void) {
+  const notify = () => onStoreChange()
+  window.addEventListener('scroll', notify, { passive: true })
+  window.addEventListener('resize', notify)
+  window.addEventListener('popstate', notify)
+  const observer = new MutationObserver(notify)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fab-hold'] })
+  return () => {
+    window.removeEventListener('scroll', notify)
+    window.removeEventListener('resize', notify)
+    window.removeEventListener('popstate', notify)
+    observer.disconnect()
+  }
+}
 
-  useEffect(() => {
-    return subscribeScrollThreshold(BACK_TO_TOP_THRESHOLD, setVisible)
-  }, [])
+function fabIsVisible() {
+  if (document.documentElement.dataset.fabHold === '1') return true
+  return window.scrollY > BACK_TO_TOP_THRESHOLD
+}
+
+export function BackToTop() {
+  const isClient = useIsClient()
+  const visible = useSyncExternalStore(subscribeFab, fabIsVisible, () => false)
 
   function scrollToTop() {
     const reduced = prefersReducedMotion(window.matchMedia('(prefers-reduced-motion: reduce)'))
@@ -33,6 +48,7 @@ export function BackToTop() {
   return createPortal(
     <button
       className={`back-to-top${visible ? ' is-visible' : ''}`}
+      style={{ opacity: visible ? 1 : 0 }}
       type="button"
       aria-label="Back to top"
       aria-hidden={!visible}

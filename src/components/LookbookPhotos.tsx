@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react'
 import { PhotoViewer } from './PhotoViewer'
 import { SetMedia } from './SetMedia'
+import { SetMediaTap } from './SetMediaTap'
 import { isVideoMedia, shareImageUrl } from '@/lib/media'
 
 type Photo = {
@@ -26,11 +27,13 @@ export function LookbookPhotos({
   share,
   layout = 'grid',
   actions,
+  coverSetId,
 }: {
   photos: Photo[]
   share?: { title: string; path: string; text?: string; photoUrl?: string | null }
   layout?: 'grid' | 'thumbs' | 'single'
   actions?: ReactNode
+  coverSetId?: string
 }) {
   const [active, setActive] = useState<number | null>(null)
 
@@ -47,18 +50,8 @@ export function LookbookPhotos({
               : 'card-grid lookbook-photos'
         }
       >
-        {photos.map((photo, index) => (
-          <button
-            key={`${photo.url}-${index}`}
-            className={layout === 'thumbs' ? 'photo-open history-thumb-open' : 'photo-open'}
-            type="button"
-            onClick={() => setActive(index)}
-            aria-label={
-              layout !== 'thumbs' && isVideoMedia(photo)
-                ? `View photo ${index + 1}, Video`
-                : `View photo ${index + 1}`
-            }
-          >
+        {photos.map((photo, index) => {
+          const media = (
             <SetMedia
               media={photo}
               className={
@@ -70,9 +63,31 @@ export function LookbookPhotos({
               playback="auto"
               loading={index < 4 ? 'eager' : 'lazy'}
               fetchPriority={index < 4 ? 'high' : 'auto'}
+              lcpPoster={index === 0}
             />
-          </button>
-        ))}
+          )
+          const button = (
+            <button
+              key={`${photo.url}-${index}`}
+              className={layout === 'thumbs' ? 'photo-open history-thumb-open' : 'photo-open'}
+              type="button"
+              onClick={() => setActive(index)}
+              aria-label={
+                layout !== 'thumbs' && isVideoMedia(photo)
+                  ? `View photo ${index + 1}, Video`
+                  : `View photo ${index + 1}`
+              }
+            >
+              {media}
+            </button>
+          )
+          if (!coverSetId) return button
+          return (
+            <SetMediaTap key={`${photo.url}-${index}`} setId={coverSetId} onSingleActivate={() => setActive(index)}>
+              {button}
+            </SetMediaTap>
+          )
+        })}
         {actions}
       </div>
       {active != null ? (
