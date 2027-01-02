@@ -1,6 +1,7 @@
 import type { StudioAnalytics, StudioEarningsMonth } from '@/lib/analytics'
 import { studioMonthKey } from '@/lib/studio-time'
 import { previousStudioMonthKey, studioMonthName } from '@/lib/earnings-motion'
+import { highestMonthKey } from '@/lib/rose-draw'
 import type { StudioEarningsMonthPage } from '@/lib/studio-earnings-query'
 import { canUseTestHelpers } from '@/lib/test-mode'
 
@@ -69,6 +70,7 @@ export function studioEarningsBarsPreview(now: Date = new Date()): {
       nextOffset: months.length,
       hasMore: false,
       currentMonthKey,
+      bestMonthKey: highestMonthKey(months),
     },
   }
 }

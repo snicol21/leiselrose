@@ -10,7 +10,6 @@ import {
   formatStudioVisitDay,
   type StudioEarningsMonth,
 } from '@/lib/analytics'
-import { highestMonthKey } from '@/lib/rose-draw'
 import styles from './StudioEarnings.module.css'
 
 function moneyLabel(cents: number): string {
@@ -31,11 +30,13 @@ export function StudioEarningsBoard({
   currentMonthKey,
   initialNextOffset,
   initialHasMore,
+  bestMonthKey,
 }: {
   initialMonths: StudioEarningsMonth[]
   currentMonthKey: string
   initialNextOffset: number
   initialHasMore: boolean
+  bestMonthKey: string | null
 }) {
   const [months, setMonths] = useState(initialMonths)
   const [nextOffset, setNextOffset] = useState(initialNextOffset)
@@ -77,13 +78,18 @@ export function StudioEarningsBoard({
   return (
     <>
       <StudioEarningsChart months={months} />
-    <div className={styles.months}>
+    <div className={styles.months} data-best-month-key={bestMonthKey || undefined}>
       {months.map((month) => {
         const open = openKeys.has(month.key)
         const panelId = `earnings-month-${month.key}`
-        const topMonth = highestMonthKey(months) === month.key
+        const topMonth = bestMonthKey === month.key
         return (
-          <section key={month.key} className={`panel ${styles.month}${open ? ` ${styles.monthOpen}` : ''}`}>
+          <section
+            key={month.key}
+            className={`panel ${styles.month}${open ? ` ${styles.monthOpen}` : ''}`}
+            data-earnings-month={month.key}
+            data-best-month={topMonth ? 'true' : undefined}
+          >
             <button
               type="button"
               className={styles.summary}
@@ -93,8 +99,13 @@ export function StudioEarningsBoard({
             >
               <div className={styles.monthCopy}>
                 <h2 className={styles.monthLabel}>
-                  {month.label}
-                  {topMonth ? <TinyRoseMark /> : null}
+                  <span className={styles.monthName}>{month.label}</span>
+                  {topMonth ? (
+                    <span className={styles.bestMonth} aria-label="Best month">
+                      <TinyRoseMark />
+                      <span className={styles.bestMonthLabel}>Best month</span>
+                    </span>
+                  ) : null}
                 </h2>
                 <p className={styles.monthCount}>
                   {month.setCount} {month.setCount === 1 ? 'set' : 'sets'}

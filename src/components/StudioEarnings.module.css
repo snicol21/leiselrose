@@ -198,12 +198,46 @@
 }
 
 .monthLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 560;
   letter-spacing: -0.03em;
   line-height: 1.1;
   font-size: 1.35rem;
+  white-space: nowrap;
+}
+
+.monthName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bestMonth {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.bestMonth :global(.tiny-rose-mark) {
+  margin-left: 0;
+}
+
+.bestMonthLabel {
+  color: #f4b2a1;
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .monthCount {

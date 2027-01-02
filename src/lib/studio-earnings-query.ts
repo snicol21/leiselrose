@@ -4,6 +4,7 @@ import {
   groupStudioEarningsByMonth,
   pageStudioEarningsMonthKeys,
   studioEarningsMonthKeys,
+  studioEarningsMonthTotals,
   studioMonthKey,
   studioMonthRange,
   STUDIO_EARNINGS_MONTH_PAGE_SIZE,
@@ -12,6 +13,7 @@ import {
 } from '@/lib/analytics'
 import { getFirstName } from '@/lib/names'
 import { getPayloadClient } from '@/lib/payload'
+import { highestMonthKey } from '@/lib/rose-draw'
 import type { NailSet, User } from '@/payload-types'
 
 const EARNINGS_FETCH_LIMIT = 200
@@ -21,6 +23,7 @@ export type StudioEarningsMonthPage = {
   nextOffset: number
   hasMore: boolean
   currentMonthKey: string
+  bestMonthKey: string | null
 }
 
 function clientFirstNameOf(set: NailSet): string {
@@ -100,15 +103,16 @@ export async function getStudioEarningsMonthPage({
   const monthKeys = studioEarningsMonthKeys(monthSource)
   const page = pageStudioEarningsMonthKeys(monthKeys, offset, limit)
   const currentMonthKey = studioMonthKey(now) || ''
+  const bestMonthKey = highestMonthKey(studioEarningsMonthTotals(monthSource))
 
   if (!page.keys.length) {
-    return { months: [], nextOffset: page.nextOffset, hasMore: false, currentMonthKey }
+    return { months: [], nextOffset: page.nextOffset, hasMore: false, currentMonthKey, bestMonthKey }
   }
 
   const newestRange = studioMonthRange(page.keys[0] || '')
   const oldestRange = studioMonthRange(page.keys[page.keys.length - 1] || '')
   if (!newestRange || !oldestRange) {
-    return { months: [], nextOffset: page.nextOffset, hasMore: page.hasMore, currentMonthKey }
+    return { months: [], nextOffset: page.nextOffset, hasMore: page.hasMore, currentMonthKey, bestMonthKey }
   }
 
   const sets = await findAllNailSets(payload, 1, {
@@ -135,5 +139,6 @@ export async function getStudioEarningsMonthPage({
     nextOffset: page.nextOffset,
     hasMore: page.hasMore,
     currentMonthKey: grouped.currentMonthKey,
+    bestMonthKey,
   }
 }

@@ -79,6 +79,7 @@ export default async function StudioEarningsPage({
           currentMonthKey={earnings.currentMonthKey}
           initialNextOffset={earnings.nextOffset}
           initialHasMore={earnings.hasMore}
+          bestMonthKey={earnings.bestMonthKey}
         />
       ) : (
         <EmptyState

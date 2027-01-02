@@ -18,7 +18,9 @@ function EarningsMonthSkeleton({ open = false }: { open?: boolean }) {
     <section className={`panel ${earningsStyles.month}`} aria-hidden="true">
       <div className={earningsStyles.summary}>
         <div className={earningsStyles.monthCopy}>
-          <h2 className={`${earningsStyles.monthLabel} skeleton-copy`}>December 2026</h2>
+          <h2 className={`${earningsStyles.monthLabel} skeleton-copy`}>
+            <span className={earningsStyles.monthName}>December 2026</span>
+          </h2>
           <p className={`${earningsStyles.monthCount} skeleton-copy`}>0 sets</p>
         </div>
         <div className={earningsStyles.money}>

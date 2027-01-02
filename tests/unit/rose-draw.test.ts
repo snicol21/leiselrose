@@ -83,6 +83,13 @@ describe('rose draw helpers', () => {
     expect(highestMonthKey([{ key: '2026-11', receivedCents: 100 }, { key: '2026-12', receivedCents: 240 }])).toBe(
       '2026-12',
     )
+    expect(
+      highestMonthKey([
+        { key: '2026-12', receivedCents: 240 },
+        { key: '2026-10', receivedCents: 240 },
+        { key: '2026-11', receivedCents: 100 },
+      ]),
+    ).toBe('2026-10')
     expect(uploadProgressRatio(1, 2, 0.5)).toBe(0.75)
     expect(isSameLocalDay(new Date())).toBe(true)
   })

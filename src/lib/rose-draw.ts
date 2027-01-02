@@ -103,7 +103,11 @@ export function isSameLocalDay(value: string | Date, now = new Date()): boolean 
 
 export function highestMonthKey(months: Array<{ key: string; receivedCents: number }>): string | null {
   if (!months.length) return null
-  return months.reduce((best, month) => (month.receivedCents > best.receivedCents ? month : best)).key
+  return months.reduce((best, month) => {
+    if (month.receivedCents > best.receivedCents) return month
+    if (month.receivedCents === best.receivedCents && month.key < best.key) return month
+    return best
+  }).key
 }
 
 export function uploadProgressRatio(completed: number, total: number, fileRatio = 0): number {
