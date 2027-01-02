@@ -132,6 +132,7 @@ describe('studio SMS type filter chips', () => {
     expect(toolbar).toContain('FiltersToggle')
     expect(toolbar).toContain('FiltersPanel')
     expect(toolbar).toContain('useState(false)')
+    expect(toolbar).toContain('is-filters-settled')
     expect(toolbar).toContain('sms-filter-panel')
     expect(skeleton).toContain('studio-sms-toolbar')
     expect(skeleton).toContain('lookbook-filters-toggle skeleton-btn-mirror')
