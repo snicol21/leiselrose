@@ -33,6 +33,89 @@
   gap: 16px;
 }
 
+.tileGrid h2 {
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  position: relative;
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+}
+
+.countSizer {
+  visibility: hidden;
+}
+
+.countLive {
+  position: absolute;
+  inset: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 112px;
+  margin-top: 8px;
+}
+
+.chartCol {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+}
+
+.chartTrack {
+  display: flex;
+  align-items: flex-end;
+  min-height: 0;
+}
+
+.chartBar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px 8px 4px 4px;
+  background: rgb(244 178 161 / 0.72);
+  transform: scaleY(var(--bar-scale, 1));
+  transform-origin: bottom center;
+  animation: earnings-bar-grow 600ms ease-out both;
+}
+
+@keyframes earnings-bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(var(--bar-scale, 1));
+  }
+}
+
+.chartLabel {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.total,
+.tips,
+.charge,
+.tip,
+.noTip,
+.day {
+  font-variant-numeric: tabular-nums;
+}
+
 .months {
   display: grid;
   gap: 12px;
@@ -239,7 +322,9 @@
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .panelInner,
-  .glyph :global(.disclosure-chevron) {
-    transition: none;
+  .glyph :global(.disclosure-chevron),
+  .chartBar {
+    animation: none;
+    transform: scaleY(var(--bar-scale, 1));
   }
 }

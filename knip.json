@@ -37,7 +37,7 @@
     "entry": ["tests/**/*.test.ts", "tests/**/*.spec.ts", "tests/setup.ts"]
   },
   "playwright": {
-    "config": ["playwright.config.ts", "playwright.pwa.config.ts", "playwright.integration.config.ts"],
-    "entry": ["tests/e2e/**/*.spec.ts", "tests/pwa/**/*.spec.ts", "tests/integration/**/*.spec.ts"]
+    "config": ["playwright.config.ts", "playwright.pwa.config.ts", "playwright.integration.config.ts", "playwright.studio.config.ts"],
+    "entry": ["tests/e2e/**/*.spec.ts", "tests/pwa/**/*.spec.ts", "tests/integration/**/*.spec.ts", "tests/studio/**/*.spec.ts"]
   }
 }

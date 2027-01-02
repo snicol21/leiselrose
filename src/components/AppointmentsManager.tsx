@@ -1,9 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppointmentSetLinker } from './AppointmentSetLinker'
+import { AppointmentSwipe, type AppointmentSwipeAction } from './AppointmentSwipe'
 import { BottomSheet } from './BottomSheet'
 import { DisclosureChevron } from './DisclosureChevron'
 import { SearchField } from './SearchField'
@@ -39,6 +40,7 @@ import {
   studioSnapshotsAreDirty,
   type StudioAppointmentEditDraft,
 } from '@/lib/studio-edit-dirty'
+import { STUDIO_UNDO_MS } from '@/lib/studio-quick-action'
 import '@/app/(frontend)/studio-track-c.css'
 
 export type ClientOption = { id: number; displayName: string; isAdmin?: boolean | null }
@@ -290,14 +292,15 @@ function AppointmentCard({
   const reminderLine = appointmentReminderStatusLine(appointment)
   const statusLine = appointmentCardStatusLine(appointment, reminderLine)
   const canRemind = showManualReminderButton(appointment)
+  const canComplete = appointment.status === 'scheduled'
   const canLinkSet = historical && !canceled && !appointment.nailSet
   const canEdit = !canceled
   const [editOpen, setEditOpen] = useState(false)
   const [cancelConfirm, setCancelConfirm] = useState(false)
-  const [remindConfirm, setRemindConfirm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [canceling, setCanceling] = useState(false)
   const [sending, setSending] = useState(false)
+  const [pendingKind, setPendingKind] = useState<'remind' | 'complete' | null>(null)
   const [cardMessage, setCardMessage] = useState('')
   const appointmentBaseline = appointmentEditDraftFromRecord(appointment)
   const [draft, setDraft] = useState(appointmentBaseline)
@@ -319,11 +322,74 @@ function AppointmentCard({
   }
 
   function openEdit() {
-    setRemindConfirm(false)
     setCancelConfirm(false)
     setDraft(appointmentEditDraftFromRecord(appointment))
     setEditOpen(true)
   }
+
+  function undoPending() {
+    setPendingKind(null)
+    setSending(false)
+  }
+
+  function queueQuickAction(kind: 'remind' | 'complete') {
+    setPendingKind(kind)
+    setEditOpen(false)
+    const message = kind === 'remind' ? 'Reminder will send.' : 'Appointment will be marked done.'
+    showToast(message, {
+      action: { label: 'Undo', onClick: undoPending },
+      durationMs: STUDIO_UNDO_MS,
+    })
+  }
+
+  useEffect(() => {
+    if (!pendingKind) return
+    const kind = pendingKind
+    const handle = window.setTimeout(() => {
+      setPendingKind(null)
+      void (async () => {
+        if (kind === 'remind') {
+          setSending(true)
+          onError('')
+          const response = await fetch(`/api/studio/appointments/${appointment.id}/remind`, {
+            method: 'POST',
+            credentials: 'include',
+          })
+          const data = await response.json().catch(() => ({}))
+          setSending(false)
+          if (!response.ok) {
+            onError(data.error || 'Could not send reminder.')
+            onMessage('')
+            return
+          }
+          const result = data.message || reminderResultMessage(data.status, appointment.clientName, data.error)
+          onMessage(result)
+          setCardMessage(result)
+          showToast(result)
+          router.refresh()
+          return
+        }
+        const response = await fetch(`/api/studio/appointments/${appointment.id}`, {
+          method: 'PATCH',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'completed' }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) {
+          onError(data.error || 'Could not update appointment.')
+          onMessage('')
+          return
+        }
+        onError('')
+        onMessage('Appointment marked done.')
+        setCardMessage('Appointment marked done.')
+        showToast('Appointment marked done.')
+        router.refresh()
+      })()
+    }, STUDIO_UNDO_MS)
+    return () => window.clearTimeout(handle)
+  }, [pendingKind, appointment.id, appointment.clientName, onError, onMessage, router, showToast])
 
   async function patchAppointment(body: Record<string, unknown>, success: string) {
     const response = await fetch(`/api/studio/appointments/${appointment.id}`, {
@@ -346,31 +412,27 @@ function AppointmentCard({
     return true
   }
 
-  async function remind() {
-    if (sending) return
-    setSending(true)
-    onError('')
-    const response = await fetch(`/api/studio/appointments/${appointment.id}/remind`, {
-      method: 'POST',
-      credentials: 'include',
+  const swipeActions: AppointmentSwipeAction[] = []
+  if (!pendingKind && canRemind) {
+    swipeActions.push({
+      key: 'remind',
+      label: 'Send reminder',
+      tone: 'primary',
+      onSelect: () => queueQuickAction('remind'),
     })
-    const data = await response.json().catch(() => ({}))
-    setSending(false)
-    setRemindConfirm(false)
-    if (!response.ok) {
-      onError(data.error || 'Could not send reminder.')
-      onMessage('')
-      return
-    }
-    const result = data.message || reminderResultMessage(data.status, appointment.clientName, data.error)
-    onMessage(result)
-    setCardMessage(result)
-    showToast(result)
-    router.refresh()
+  }
+  if (!pendingKind && canComplete) {
+    swipeActions.push({
+      key: 'complete',
+      label: 'Mark done',
+      tone: 'done',
+      onSelect: () => queueQuickAction('complete'),
+    })
   }
 
   return (
-    <article className="panel stack appointment-card">
+    <AppointmentSwipe actions={swipeActions}>
+    <article className="panel stack appointment-card" data-appointment-id={appointment.id}>
       <h3 className="appointment-when today-circle-wrap">
         {relativeDay ? <span className="appointment-relative">{relativeDay}</span> : null}
         <span>{headline}</span>
@@ -409,20 +471,8 @@ function AppointmentCard({
           {cardMessage}
         </p>
       ) : null}
-      {remindConfirm && canRemind ? (
-        <div className="inline-confirm">
-          <p>
-            Send a reminder text to {appointment.clientName} for {formatDateTime(appointment.scheduledFor)}?
-          </p>
-          <div className="chip-row">
-            <button className="btn btn-primary" type="button" disabled={sending} onClick={() => void remind()}>
-              {sending ? 'Sending...' : 'Send reminder'}
-            </button>
-            <button className="btn btn-ghost" type="button" disabled={sending} onClick={() => setRemindConfirm(false)}>
-              Not now
-            </button>
-          </div>
-        </div>
+      {pendingKind ? (
+        <p className="meta">{pendingKind === 'remind' ? 'Reminder waiting to send.' : 'Marking this appointment done.'}</p>
       ) : canRemind || canLinkSet || canEdit ? (
         <div className="appointment-card-actions">
           {canRemind ? (
@@ -430,10 +480,7 @@ function AppointmentCard({
               className="btn btn-primary"
               type="button"
               disabled={sending}
-              onClick={() => {
-                setEditOpen(false)
-                setRemindConfirm(true)
-              }}
+              onClick={() => queueQuickAction('remind')}
             >
               {sending ? 'Sending...' : 'Send reminder'}
             </button>
@@ -540,6 +587,19 @@ function AppointmentCard({
             sets={sets}
             surface="sheet"
           />
+          {canComplete ? (
+            <button
+              className="btn btn-ghost"
+              type="button"
+              disabled={saving || canceling || Boolean(pendingKind)}
+              onClick={() => {
+                closeEdit()
+                queueQuickAction('complete')
+              }}
+            >
+              Mark done
+            </button>
+          ) : null}
           <div className="appointment-edit-danger">
             {cancelConfirm ? (
               <div className="inline-confirm">
@@ -579,6 +639,7 @@ function AppointmentCard({
         </BottomSheet>
       ) : null}
     </article>
+    </AppointmentSwipe>
   )
 }
 

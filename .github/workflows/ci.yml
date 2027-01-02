@@ -183,6 +183,13 @@ jobs:
           INTEGRATION_TEST_MODE: "true"
           PLAYWRIGHT_BASE_URL: http://localhost:3000
       - timeout-minutes: 4
+        run: pnpm verify:studio-motion
+        env:
+          TEST_LOGIN: "true"
+          INTEGRATION_TEST_MODE: "true"
+          SMS_DRY_RUN: "true"
+          PLAYWRIGHT_BASE_URL: http://localhost:3000
+      - timeout-minutes: 4
         run: pnpm verify:client-card-history
         env:
           TEST_LOGIN: "true"

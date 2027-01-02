@@ -15,16 +15,28 @@ import { SavedCheckSprout } from '@/components/SavedCheckSprout'
 import { formatDateTime } from '@/lib/analytics'
 import { isSuccessToastMessage } from '@/lib/rose-draw'
 
+type ToastAction = {
+  label: string
+  onClick: () => void
+}
+
+type ToastOptions = {
+  action?: ToastAction
+  durationMs?: number
+}
+
 type ToastItem = {
   id: number
   message: string
   at: string
   leaving?: boolean
   success?: boolean
+  action?: ToastAction
+  durationMs?: number
 }
 
 type ToastContextValue = {
-  showToast: (message: string) => void
+  showToast: (message: string, options?: ToastOptions) => void
 }
 
 const ToastContext = createContext<ToastContextValue>({
@@ -47,7 +59,8 @@ export function useToast() {
   return useContext(ToastContext)
 }
 
-function toastDurationMs(message: string) {
+function toastDurationMs(message: string, durationMs?: number) {
+  if (typeof durationMs === 'number' && durationMs > 0) return durationMs
   return isSuccessToastMessage(message) ? TOAST_MS : TOAST_ERROR_MS
 }
 
@@ -86,6 +99,50 @@ function ToastCard({
 }) {
   const start = useRef<{ x: number; y: number } | null>(null)
 
+  const body = (
+    <>
+      {toast.success ? <SavedCheckSprout /> : null}
+      <span>
+        <p>{toast.message}</p>
+        <p className="meta">{formatDateTime(toast.at)}</p>
+      </span>
+    </>
+  )
+
+  if (toast.action) {
+    return (
+      <div
+        className={`toast toast-with-action${toast.leaving ? ' is-leaving' : ''}`}
+        onPointerDown={(event) => {
+          start.current = { x: event.clientX, y: event.clientY }
+        }}
+        onPointerUp={(event) => {
+          const origin = start.current
+          start.current = null
+          if (!origin) return
+          const dx = event.clientX - origin.x
+          const dy = event.clientY - origin.y
+          if (dy <= -SWIPE_UP_PX || Math.abs(dx) >= SWIPE_SIDE_PX) onDismiss(toast.id)
+        }}
+      >
+        <button className="toast-body" type="button" onClick={() => onDismiss(toast.id)}>
+          {body}
+        </button>
+        <button
+          className="btn btn-ghost toast-action"
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            toast.action?.onClick()
+            onDismiss(toast.id)
+          }}
+        >
+          {toast.action.label}
+        </button>
+      </div>
+    )
+  }
+
   return (
     <button
       className={`toast${toast.leaving ? ' is-leaving' : ''}`}
@@ -103,11 +160,7 @@ function ToastCard({
         if (dy <= -SWIPE_UP_PX || Math.abs(dx) >= SWIPE_SIDE_PX) onDismiss(toast.id)
       }}
     >
-      {toast.success ? <SavedCheckSprout /> : null}
-      <span>
-        <p>{toast.message}</p>
-        <p className="meta">{formatDateTime(toast.at)}</p>
-      </span>
+      {body}
     </button>
   )
 }
@@ -135,16 +188,23 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     }, TOAST_EXIT_MS)
   }, [clearTimer])
 
-  const scheduleDismiss = useCallback((id: number, message: string) => {
+  const scheduleDismiss = useCallback((id: number, message: string, durationMs?: number) => {
     clearTimer(id)
-    const handle = window.setTimeout(() => dismissToast(id), toastDurationMs(message))
+    const handle = window.setTimeout(() => dismissToast(id), toastDurationMs(message, durationMs))
     timers.current.set(id, handle)
   }, [clearTimer, dismissToast])
 
-  const showToast = useCallback((message: string) => {
-    const item = { id: Date.now() + Math.random(), message, at: new Date().toISOString(), success: isSuccessToastMessage(message) }
+  const showToast = useCallback((message: string, options?: ToastOptions) => {
+    const item = {
+      id: Date.now() + Math.random(),
+      message,
+      at: new Date().toISOString(),
+      success: isSuccessToastMessage(message),
+      action: options?.action,
+      durationMs: options?.durationMs,
+    }
     setToasts((current) => [...current.slice(-2), item])
-    scheduleDismiss(item.id, message)
+    scheduleDismiss(item.id, message, options?.durationMs)
   }, [scheduleDismiss])
 
   useEffect(() => {
