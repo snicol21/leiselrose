@@ -84,12 +84,49 @@ async function measurePin(page: import('@playwright/test').Page): Promise<PinRep
   })
 }
 
+async function assertFixedChromeAncestors(
+  page: import('@playwright/test').Page,
+  label: string,
+) {
+  const report = await page.evaluate(() => {
+    const selectors = ['.studio-nav', '.floating-back', '.back-to-top']
+    const problems: string[] = []
+    for (const selector of selectors) {
+      const node = document.querySelector(selector)
+      if (!(node instanceof HTMLElement)) continue
+      if (node.parentElement !== document.body) {
+        problems.push(`${selector} parent is ${node.parentElement?.tagName || 'none'}, expected BODY`)
+      }
+      let current: HTMLElement | null = node.parentElement
+      while (current) {
+        const style = getComputedStyle(current)
+        const bad =
+          (style.transform && style.transform !== 'none') ||
+          (style.filter && style.filter !== 'none') ||
+          (style.perspective && style.perspective !== 'none') ||
+          (style.willChange && style.willChange !== 'auto') ||
+          (style.contain && style.contain !== 'none')
+        if (bad) {
+          problems.push(
+            `${selector} ancestor ${current.tagName.toLowerCase()}${current.className ? `.${String(current.className).trim().replace(/\s+/g, '.')}` : ''} has transform=${style.transform} filter=${style.filter} perspective=${style.perspective} will-change=${style.willChange} contain=${style.contain}`,
+          )
+          break
+        }
+        current = current.parentElement
+      }
+    }
+    return problems
+  })
+  if (report.length) fail(`${label} fixed chrome is pinned under a containing ancestor: ${report[0]}`)
+}
+
 async function assertPinned(
   page: import('@playwright/test').Page,
   label: string,
   opts: { studio?: boolean } = {},
 ) {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await assertFixedChromeAncestors(page, label)
   await page.locator('.back-to-top.is-visible').waitFor({ timeout: 10_000 })
   await page.waitForFunction(() => {
     const btn = document.querySelector('.back-to-top')
@@ -403,6 +440,10 @@ async function main() {
   try {
     await openRoute(publicPage, '/')
     await openRoute(publicPage, '/lookbook')
+    await assertFixedChromeAncestors(publicPage, 'public lookbook top')
+    await publicPage.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)))
+    await publicPage.waitForTimeout(150)
+    await assertFixedChromeAncestors(publicPage, 'public lookbook mid')
     await assertFloatingBackVisible(publicPage, 'public lookbook')
     await assertStandaloneMediaPath(publicPage, 'public lookbook')
     await openRoute(publicPage, '/lookbook')
@@ -425,6 +466,7 @@ async function main() {
     await assertSetChromePinned(publicPage, 'public lookbook set bottom')
     await publicPage.evaluate('window.scrollTo(0, Math.max(420, Math.round(document.documentElement.scrollHeight * 0.45)))')
     await publicPage.waitForTimeout(200)
+    await assertFixedChromeAncestors(publicPage, 'public lookbook set mid')
     await assertSetChromePinned(publicPage, 'public lookbook set mid scroll')
     await publicPage.evaluate(`(async () => {
       const vv = window.visualViewport
@@ -465,6 +507,14 @@ async function main() {
   })
   const staffPage = await staffContext.newPage()
   try {
+    for (const route of ['/studio/earnings', '/studio/appointments', '/studio', '/studio/sets'] as const) {
+      await openRoute(staffPage, route)
+      await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
+      await assertFixedChromeAncestors(staffPage, `${route} top`)
+      await staffPage.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)))
+      await staffPage.waitForTimeout(150)
+      await assertFixedChromeAncestors(staffPage, `${route} mid`)
+    }
     await openRoute(staffPage, '/studio/sets')
     await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
     await assertFloatingBackVisible(staffPage, 'studio sets')
@@ -474,6 +524,10 @@ async function main() {
     await staffPage.waitForURL('**/studio/sets/*')
     await waitForPaintedPage(staffPage)
     await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })
+    await assertFixedChromeAncestors(staffPage, 'studio set top')
+    await staffPage.evaluate(() => window.scrollTo(0, Math.round(document.documentElement.scrollHeight / 2)))
+    await staffPage.waitForTimeout(150)
+    await assertFixedChromeAncestors(staffPage, 'studio set mid')
     await assertFloatingBackVisible(staffPage, 'studio set')
     await openRoute(staffPage, '/studio')
     await staffPage.locator('.studio-nav').waitFor({ timeout: 10_000 })

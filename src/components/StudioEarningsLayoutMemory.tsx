@@ -19,7 +19,6 @@ export function readEarningsLayoutMemory(): EarningsLayoutMemory | null {
   try {
     const parsed = JSON.parse(raw) as Partial<EarningsLayoutMemory>
     if (
-      parsed.layout === 'chip' ||
       parsed.layout === 'bars' ||
       parsed.layout === 'plain' ||
       parsed.layout === 'empty'

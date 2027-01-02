@@ -9,7 +9,7 @@ function prefersReducedMotion() {
 }
 
 export function StudioEarningsCount({ cents }: { cents: number }) {
-  const finalLabel = earningsMoneyLabel(cents)
+  const finalLabel = earningsMoneyLabel(cents, false)
   const [label, setLabel] = useState(finalLabel)
 
   useEffect(() => {

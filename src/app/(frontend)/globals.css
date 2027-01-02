@@ -2838,6 +2838,7 @@ body.has-studio-nav .floating-back,
   .site-main { order: 2; }
   .studio-nav { order: 3; }
   .site-footer { order: 4; }
+  body.has-studio-nav .sticky-save,
   body.has-studio-nav .site-shell > .sticky-save,
   .site-shell:has(.studio-nav) > .sticky-save {
     bottom: var(--studio-tabbar-height);
@@ -3018,6 +3019,7 @@ html[data-pwa-standalone="true"] .site-shell {
 .home-screen-tip-got-it {
   justify-self: start;
 }
+body.has-studio-nav .home-screen-tip,
 .site-shell:has(.studio-nav) .home-screen-tip {
   bottom: calc(var(--studio-tabbar-height) + 12px);
 }

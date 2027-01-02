@@ -27,7 +27,7 @@ async function captureSkeleton(
   page: import('@playwright/test').Page,
   base: string,
   href: string,
-  expected: 'chip' | 'bars',
+  expected: 'plain' | 'bars',
 ) {
   await page.goto(`${base}/studio`, { waitUntil: 'domcontentloaded' })
   await waitForPaintedPage(page)
@@ -51,12 +51,12 @@ async function captureSkeleton(
   if (skeletonLayout !== expected) {
     fail(`Earnings skeleton showed ${skeletonLayout || 'none'}, expected ${expected}.`)
   }
-  if (expected === 'chip') {
-    if ((await page.locator('.route-pending-skeleton [data-earnings-chip]').count()) === 0) {
-      fail('Chip skeleton was missing the comparison chip.')
-    }
+  if ((await page.locator('.route-pending-skeleton [data-earnings-chip]').count()) !== 0) {
+    fail('Earnings skeleton still showed the comparison chip.')
+  }
+  if (expected === 'plain') {
     if ((await page.locator('.route-pending-skeleton [data-earnings-chart]').count()) !== 0) {
-      fail('Chip skeleton still showed the month chart.')
+      fail('Plain skeleton still showed the month chart.')
     }
   } else {
     if ((await page.locator('.route-pending-skeleton [data-earnings-chart="bars"]').count()) === 0) {
@@ -95,15 +95,11 @@ async function main() {
       await page.goto(`${base}/studio/earnings`, { waitUntil: 'domcontentloaded' })
       await waitForEarnings(page)
       const layout = await page.locator('[data-earnings-layout]').getAttribute('data-earnings-layout')
-      if (layout !== 'chip') {
-        fail(`Seeded earnings layout was ${layout || 'none'}, expected the chip state.`)
+      if (layout !== 'bars' && layout !== 'plain') {
+        fail(`Seeded earnings layout was ${layout || 'none'}, expected bars or plain.`)
       }
-      if ((await page.locator('[data-earnings-chart]').count()) !== 0) {
-        fail('Chip state still rendered the month chart.')
-      }
-      const chip = ((await page.locator('[data-earnings-chip]').innerText()) || '').trim()
-      if (!/^(Up|Down) \$[\d,.]+ from [A-Z][a-z]+$/.test(chip) && !/^Same as [A-Z][a-z]+$/.test(chip)) {
-        fail(`Comparison chip copy was "${chip}".`)
+      if ((await page.locator('[data-earnings-chip]').count()) !== 0) {
+        fail('Earnings page still showed the comparison chip.')
       }
       const values = page.locator('[data-earnings-value]')
       if ((await values.count()) !== 4) fail('Earnings count-up nodes were missing.')
@@ -117,8 +113,37 @@ async function main() {
       for (const label of labels) {
         if (label.live !== label.final) fail(`Count-up ended on ${label.live}, expected ${label.final}.`)
       }
-      await screenshotPage(page, path.join(artifacts, 'earnings-chip-390.png'))
-      await captureSkeleton(page, base, '/studio/earnings', 'chip')
+      const statBoxes = await page.locator('[data-earnings-layout] .panel.stat').evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect()
+          return { height: box.height, width: box.width }
+        }),
+      )
+      if (statBoxes.length !== 4) fail(`Earnings showed ${statBoxes.length} stat cards, expected 4.`)
+      const firstHeight = statBoxes[0]?.height || 0
+      if (statBoxes.some((box) => Math.abs(box.height - firstHeight) > 2)) {
+        fail('Earnings stat cards were not evenly sized.')
+      }
+      await screenshotPage(page, path.join(artifacts, 'earnings-stats-390.png'))
+      if (layout === 'bars') {
+        const chartLabels = await page.locator('[data-earnings-chart] [class*="chartLabel"]').allInnerTexts()
+        const chartAmounts = await page.locator('[data-earnings-chart] [class*="chartAmount"]').allInnerTexts()
+        if (chartLabels.join(',') !== 'Jul,Aug,Sep,Oct,Nov,Dec,Jan') {
+          fail(`Chart labels were ${chartLabels.join(', ')}, expected Jul through Jan.`)
+        }
+        if (chartAmounts.some((amount) => !amount.trim() || amount.trim() === '$0')) {
+          fail(`Chart amounts were ${chartAmounts.join(', ')}.`)
+        }
+        const barHeights = await page.locator('[data-earnings-bar]').evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().height),
+        )
+        if (barHeights.some((height) => height < 4)) {
+          fail(`Chart bars were too short: ${barHeights.join(', ')}.`)
+        }
+        await page.locator('[data-earnings-chart]').scrollIntoViewIfNeeded()
+        await screenshotPage(page, path.join(artifacts, 'earnings-chart-390.png'))
+      }
+      await captureSkeleton(page, base, '/studio/earnings', layout === 'bars' ? 'bars' : 'plain')
 
       await page.goto(`${base}/studio/earnings?preview=bars`, { waitUntil: 'domcontentloaded' })
       await waitForEarnings(page)
@@ -150,9 +175,10 @@ async function main() {
       await waitForEarnings(page)
       const reduced = await page.locator('[data-earnings-bar]').first().evaluate((node) => {
         const style = getComputedStyle(node)
-        return { animation: style.animationName, transform: style.transform }
+        return { animation: style.animationName, height: node.getBoundingClientRect().height }
       })
       if (reduced.animation !== 'none') fail(`Reduced motion still animated bars with ${reduced.animation}.`)
+      if (reduced.height < 8) fail(`Reduced motion bar height was ${reduced.height}px.`)
     } finally {
       await context.close()
       await browser.close()

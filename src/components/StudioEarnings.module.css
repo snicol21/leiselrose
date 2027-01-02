@@ -117,11 +117,9 @@
 .chartBar {
   display: block;
   width: 24px;
-  height: 100%;
+  height: 0;
   border-radius: 12px 12px 4px 4px;
   background: linear-gradient(180deg, #f4b2a1 0%, #c98474 100%);
-  transform: scaleY(0);
-  transform-origin: bottom center;
 }
 
 .chartReady .chartBar {
@@ -130,10 +128,10 @@
 
 @keyframes earnings-bar-grow {
   from {
-    transform: scaleY(0);
+    height: 0;
   }
   to {
-    transform: scaleY(var(--bar-scale, 1));
+    height: calc(var(--bar-scale, 1) * 100%);
   }
 }
 
@@ -402,6 +400,6 @@
   .chartBar,
   .chartReady .chartBar {
     animation: none;
-    transform: scaleY(var(--bar-scale, 1));
+    height: calc(var(--bar-scale, 1) * 100%);
   }
 }

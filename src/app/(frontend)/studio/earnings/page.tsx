@@ -4,11 +4,7 @@ import { StudioEarningsBoard } from '@/components/StudioEarningsBoard'
 import { StudioEarningsCount } from '@/components/StudioEarningsCount'
 import { StudioEarningsLayoutMemory } from '@/components/StudioEarningsLayoutMemory'
 import styles from '@/components/StudioEarnings.module.css'
-import {
-  earningsChartLayout,
-  earningsChartMonths,
-  earningsReceivedChipLabel,
-} from '@/lib/earnings-motion'
+import { earningsChartLayout, earningsChartMonths } from '@/lib/earnings-motion'
 import { getStudioEarningsPageData } from '@/lib/studio-earnings-query'
 import { studioEarningsBarsPreview, wantsEarningsBarsPreview } from '@/lib/studio-earnings-preview'
 
@@ -20,13 +16,7 @@ export default async function StudioEarningsPage({
   const params = await searchParams
   const preview = wantsEarningsBarsPreview(params.preview)
   const { analytics, earnings } = preview ? studioEarningsBarsPreview() : await getStudioEarningsPageData()
-  const chipLabel = earningsReceivedChipLabel({
-    monthCount: earnings.months.length,
-    currentMonthKey: earnings.currentMonthKey,
-    thisMonthReceivedCents: analytics.revenueThisMonthCents,
-    months: earnings.months,
-  })
-  const layout = earningsChartLayout(earnings.months.length, chipLabel)
+  const layout = earningsChartLayout(earnings.months.length)
   const barCount = earningsChartMonths(earnings.months).length
 
   return (
@@ -50,11 +40,6 @@ export default async function StudioEarningsPage({
               <StudioEarningsCount cents={analytics.revenueThisMonthCents} />
             </h2>
           </div>
-          {chipLabel ? (
-            <p className={styles.monthChip} data-earnings-chip={chipLabel}>
-              {chipLabel}
-            </p>
-          ) : null}
         </div>
         <div className={styles.statCell}>
           <div className="panel stat">

@@ -9,8 +9,7 @@ import {
   applyVerifyEnv,
   ensureDir,
   fail,
-  launchWebkit,
-  readTestLoginToken,
+  openStaffPhoneSession,
   resolveVerifyBase,
   screenshotPage,
   stopProcess,
@@ -114,18 +113,7 @@ async function main() {
   )
   const artifacts = ensureDir(ARTIFACT_DIR)
   try {
-    const token = await readTestLoginToken(base, 'staff')
-    const browser = await launchWebkit()
-    const context = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-      colorScheme: 'dark',
-      serviceWorkers: 'block',
-    })
-    await context.addCookies([{ name: 'payload-token', value: token, url: base }])
-    const page = await context.newPage()
+    const { browser, context, page } = await openStaffPhoneSession(base)
     try {
       await page.goto(`${base}/studio/earnings`, { waitUntil: 'domcontentloaded' })
       await waitForEarnings(page)

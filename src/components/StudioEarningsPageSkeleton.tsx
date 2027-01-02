@@ -63,7 +63,11 @@ function EarningsBarsSkeleton({ barCount }: { barCount: number }) {
           <div className={earningsStyles.chartTrack}>
             <span
               className={earningsStyles.chartBar}
-              style={{ ['--bar-scale' as string]: String(0.45 + (index % 3) * 0.2), animation: 'none' }}
+              style={{
+                ['--bar-scale' as string]: String(0.45 + (index % 3) * 0.2),
+                animation: 'none',
+                height: `calc(${0.45 + (index % 3) * 0.2} * 100%)`,
+              }}
             />
           </div>
           <span className={`${earningsStyles.chartLabel} skeleton-copy`}>{label}</span>
@@ -75,7 +79,7 @@ function EarningsBarsSkeleton({ barCount }: { barCount: number }) {
 
 export function StudioEarningsPageSkeleton() {
   const stored = readEarningsLayoutMemory()
-  const layout = stored?.layout || 'chip'
+  const layout = stored?.layout || 'plain'
   const barCount = stored?.barCount || 4
 
   return (
@@ -95,11 +99,6 @@ export function StudioEarningsPageSkeleton() {
                   </span>
                 </h2>
               </div>
-              {label === 'This month received' && layout === 'chip' ? (
-                <span className={`${earningsStyles.monthChip} skeleton-copy`} data-earnings-chip="skeleton">
-                  Up $000 from December
-                </span>
-              ) : null}
             </div>
           ))}
         </div>
