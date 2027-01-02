@@ -197,6 +197,54 @@
   font-weight: 650;
   letter-spacing: 0.04em;
 }
+.appointment-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius);
+  touch-action: pan-y;
+}
+.appointment-swipe-actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  width: max-content;
+  visibility: hidden;
+}
+.appointment-swipe.is-open .appointment-swipe-actions {
+  visibility: visible;
+}
+.appointment-swipe-action {
+  width: 92px;
+  min-height: 100%;
+  border-radius: 0;
+  padding: 8px;
+  white-space: normal;
+}
+.appointment-swipe-action-primary {
+  background: var(--peach);
+  color: #1a1210;
+}
+.appointment-swipe-action-done {
+  background: rgb(155 231 196 / 0.88);
+  color: #102018;
+}
+.appointment-swipe-front {
+  position: relative;
+  z-index: 1;
+  transform: translateX(0);
+  transition: transform 180ms var(--ease);
+  touch-action: pan-y;
+}
+.appointment-swipe.is-dragging .appointment-swipe-front {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .appointment-swipe-front {
+    transition: none;
+  }
+}
 .appointment-card {
   gap: 8px;
 }

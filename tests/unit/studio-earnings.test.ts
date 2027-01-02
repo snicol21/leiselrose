@@ -50,6 +50,10 @@ describe('studio earnings', () => {
 
   it('loads older months on demand and keeps all-time tiles independent', () => {
     expect(BOARD).toContain('Show older months')
+    expect(BOARD).toContain('data-earnings-bar')
+    expect(BOARD).toContain('Received by month')
+    expect(CSS).toContain('tabular-nums')
+    expect(CSS).toContain('scaleY')
     expect(BOARD).toContain('/api/studio/earnings?offset=')
     expect(QUERY).toContain('getStudioEarningsPageData')
     expect(QUERY).toContain('STUDIO_EARNINGS_MONTH_PAGE_SIZE')

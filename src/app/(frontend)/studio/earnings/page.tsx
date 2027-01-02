@@ -1,8 +1,8 @@
 import Link from 'next/link'
 import { EmptyState } from '@/components/EmptyState'
 import { StudioEarningsBoard } from '@/components/StudioEarningsBoard'
+import { StudioEarningsCount } from '@/components/StudioEarningsCount'
 import styles from '@/components/StudioEarnings.module.css'
-import { formatDisplayMoney } from '@/lib/analytics'
 import { getStudioEarningsPageData } from '@/lib/studio-earnings-query'
 
 export default async function StudioEarningsPage() {
@@ -15,19 +15,27 @@ export default async function StudioEarningsPage() {
       <div className={`${styles.tileGrid} section`}>
         <div className="panel stat">
           <p className="meta">All-time received</p>
-          <h2>{formatDisplayMoney(analytics.revenueAllTimeCents) || 'None'}</h2>
+          <h2>
+            <StudioEarningsCount cents={analytics.revenueAllTimeCents} />
+          </h2>
         </div>
         <div className="panel stat">
           <p className="meta">This month received</p>
-          <h2>{formatDisplayMoney(analytics.revenueThisMonthCents) || 'None'}</h2>
+          <h2>
+            <StudioEarningsCount cents={analytics.revenueThisMonthCents} />
+          </h2>
         </div>
         <div className="panel stat">
           <p className="meta">All-time charged</p>
-          <h2>{formatDisplayMoney(analytics.chargedAllTimeCents) || 'None'}</h2>
+          <h2>
+            <StudioEarningsCount cents={analytics.chargedAllTimeCents} />
+          </h2>
         </div>
         <div className="panel stat">
           <p className="meta">All-time tips</p>
-          <h2>{formatDisplayMoney(analytics.tipsAllTimeCents) || 'None'}</h2>
+          <h2>
+            <StudioEarningsCount cents={analytics.tipsAllTimeCents} />
+          </h2>
         </div>
       </div>
       {earnings.months.length ? (

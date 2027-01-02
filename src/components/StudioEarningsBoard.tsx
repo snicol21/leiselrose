@@ -10,6 +10,7 @@ import {
   formatStudioVisitDay,
   type StudioEarningsMonth,
 } from '@/lib/analytics'
+import { earningsBarScale } from '@/lib/earnings-motion'
 import styles from './StudioEarnings.module.css'
 
 function moneyLabel(cents: number): string {
@@ -41,6 +42,8 @@ export function StudioEarningsBoard({
   const [hasMore, setHasMore] = useState(initialHasMore)
   const [loadingMore, setLoadingMore] = useState(false)
   const [openKeys, setOpenKeys] = useState(() => new Set([currentMonthKey]))
+  const chartMonths = months.slice(0, 6).slice().reverse()
+  const chartMax = Math.max(0, ...chartMonths.map((month) => month.receivedCents))
 
   function toggleMonth(key: string) {
     setOpenKeys((current) => {
@@ -75,6 +78,26 @@ export function StudioEarningsBoard({
   }
 
   return (
+    <>
+      {chartMonths.length ? (
+        <div className={styles.chart} role="img" aria-label="Received by month">
+          {chartMonths.map((month) => {
+            const scale = earningsBarScale(month.receivedCents, chartMax)
+            return (
+              <div className={styles.chartCol} key={month.key}>
+                <div className={styles.chartTrack}>
+                  <span
+                    className={styles.chartBar}
+                    data-earnings-bar={month.key}
+                    style={{ ['--bar-scale' as string]: String(scale) }}
+                  />
+                </div>
+                <span className={styles.chartLabel}>{month.label.split(' ')[0]}</span>
+              </div>
+            )
+          })}
+        </div>
+      ) : null}
     <div className={styles.months}>
       {months.map((month) => {
         const open = openKeys.has(month.key)
@@ -155,5 +178,6 @@ export function StudioEarningsBoard({
         </button>
       ) : null}
     </div>
+    </>
   )
 }

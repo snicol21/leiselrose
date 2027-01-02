@@ -2481,6 +2481,31 @@ th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--li
   animation: toast-exit 200ms var(--ease) both;
 }
 .toast p { margin: 0; }
+.toast-with-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+}
+.toast-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.toast-action {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 12px;
+}
 
 .studio-activity { margin: 8px 0 24px; overflow: visible; }
 .studio-activity-page { overflow: visible; }

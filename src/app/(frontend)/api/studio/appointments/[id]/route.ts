@@ -29,11 +29,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     scheduledFor?: string
     plannedStyle?: string
     notes?: string
-    status?: 'scheduled' | 'canceled'
+    status?: 'scheduled' | 'canceled' | 'completed'
   } = {}
 
   if (body.status !== undefined) {
-    if (body.status !== 'canceled' && body.status !== 'scheduled') {
+    if (body.status !== 'canceled' && body.status !== 'scheduled' && body.status !== 'completed') {
       return jsonError('Choose a valid appointment status.')
     }
     data.status = body.status
@@ -52,6 +52,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   if (appointment.status === 'canceled' && data.status !== 'scheduled') {
     return jsonError('Canceled appointments cannot be updated.')
+  }
+
+  if (appointment.status === 'completed' && data.status === 'canceled') {
+    return jsonError('Completed appointments cannot be canceled.')
   }
 
   await payload.update({

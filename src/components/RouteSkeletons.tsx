@@ -671,7 +671,25 @@ export function StudioEarningsPageSkeleton() {
         {EARNINGS_STAT_LABELS.map((label) => (
           <div className="panel stat" key={label} aria-hidden="true">
             <p className="meta skeleton-copy">{label}</p>
-            <h2 className="skeleton-copy">$000</h2>
+            <h2 className="skeleton-copy">
+              <span className={earningsStyles.count}>
+                <span className={earningsStyles.countSizer}>$000</span>
+                <span className={earningsStyles.countLive}>$000</span>
+              </span>
+            </h2>
+          </div>
+        ))}
+      </div>
+      <div className={earningsStyles.chart} aria-hidden="true">
+        {['July', 'August', 'September', 'October', 'November', 'December'].map((label) => (
+          <div className={earningsStyles.chartCol} key={label}>
+            <div className={earningsStyles.chartTrack}>
+              <span
+                className={earningsStyles.chartBar}
+                style={{ ['--bar-scale' as string]: '1', animation: 'none' }}
+              />
+            </div>
+            <span className={`${earningsStyles.chartLabel} skeleton-copy`}>{label}</span>
           </div>
         ))}
       </div>
