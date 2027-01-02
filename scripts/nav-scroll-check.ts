@@ -267,6 +267,7 @@ async function restoreBack(page: Page, auth: AuthState, listPath: string, linkSe
 
 async function runRole(browser: Browser, auth: AuthState, routes: string[]): Promise<RoleResult> {
   const started = Date.now()
+  console.log(`nav-scroll ${auth} start`)
   const storageState =
     auth === 'staff' ? staffStoragePath() : auth === 'client' ? clientStoragePath() : undefined
   const context = await newPhoneContext(browser, { standalone: true, storageState })
@@ -315,7 +316,9 @@ async function runRole(browser: Browser, auth: AuthState, routes: string[]): Pro
         }
       }
     }
-    return { auth, routes: visibleRoutes.length, links: nav.length, drilldowns, ms: Date.now() - started }
+    const ms = Date.now() - started
+    console.log(`nav-scroll ${auth} done in ${ms}ms`)
+    return { auth, routes: visibleRoutes.length, links: nav.length, drilldowns, ms }
   } finally {
     await context.close()
   }
