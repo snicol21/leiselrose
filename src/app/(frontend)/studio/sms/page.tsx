@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { EmptyState } from '@/components/EmptyState'
 import { StudioSmsFilters } from '@/components/StudioSmsFilters'
 import { StudioSmsPager } from '@/components/StudioSmsPager'
-import { StudioSmsSearch } from '@/components/StudioSmsSearch'
+import { StudioSmsToolbar } from '@/components/StudioSmsToolbar'
 import { formatStudioDateTime } from '@/lib/analytics'
 import { getFullName } from '@/lib/names'
 import { smsKindLabel, smsStatusLabel } from '@/lib/sms-labels'
@@ -57,10 +57,9 @@ export default async function StudioSmsPage({
           Send me a test text
         </Link>
       </p>
-      <div className="studio-list-toolbar">
-        <StudioSmsSearch query={feed.query} />
-      </div>
-      <StudioSmsFilters query={feed.query} />
+      <StudioSmsToolbar query={feed.query}>
+        <StudioSmsFilters query={feed.query} />
+      </StudioSmsToolbar>
       {messages.length ? (
         <>
           <div className="sms-cards">

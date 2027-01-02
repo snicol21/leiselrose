@@ -238,6 +238,12 @@ export function studioSmsHasActiveFilters(
   return Boolean(query.kind || query.status || query.q || query.id)
 }
 
+export function studioSmsPanelFilterCount(
+  query: Pick<StudioSmsLogQuery, 'kind' | 'status'>,
+): number {
+  return Number(Boolean(query.kind)) + Number(Boolean(query.status))
+}
+
 export function needsCanonicalStudioSmsPage(rawPage: unknown, resolvedPage: number): boolean {
   if (rawPage == null || rawPage === '') return resolvedPage !== 1
   if (Array.isArray(rawPage)) return true

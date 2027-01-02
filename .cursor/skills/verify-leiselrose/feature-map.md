@@ -855,7 +855,7 @@ Read-only outbound SMS log.
 
 - `sms-log`: cards and table of messages
 - `sms-search`: `#sms-search` keeps keystrokes, then writes `?q=` after debounce
-- `sms-filter`: kind chips on the page. `status` and `q` work as query params.
+- `sms-filter`: `Filters` expander on the search row opens kind chips. `status` and `q` work as query params.
 - `sms-page`: invalid `?page=` redirects to a canonical URL
 - `sms-empty`: `No matching texts` when filters match nothing
 
@@ -867,8 +867,9 @@ Read-only outbound SMS log.
 
 Preconditions: staff session.
 
-- Open `/studio/sms`. Pass: `SMS activity log` and `#sms-search`. Fail: missing page.
+- Open `/studio/sms`. Pass: `SMS activity log`, `#sms-search`, and a `Filters` button on the same row. Kind chips stay collapsed until `Filters` is tapped. Fail: missing page, missing search, or chips sitting open under search.
 - Type a query. Pass: the field keeps every character, then the URL gains `?q=` after debounce. Fail: search drops letters while typing.
+- Tap `Filters`, then `Reminders`. Pass: the panel opens, the URL gains `?kind=reminder`, and the list updates. Fail: toggle does nothing or chips cannot filter.
 - Open `?page=0` or an out-of-range page. Pass: redirect to a canonical `/studio/sms` URL. Fail: crash or blank pager.
 - Filter to zero matches. Pass: `No matching texts` and a link back to `/studio/sms`. Fail: empty unexplained list.
 - Non-staff `GET /api/studio/sms`. Pass: 401. Fail: 200.

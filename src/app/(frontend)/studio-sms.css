@@ -1,3 +1,35 @@
+.studio-sms-browser {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+.studio-sms-browser > * + * {
+  margin-top: 8px;
+}
+.studio-sms-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.studio-sms-browser > .lookbook-filter-panel:not(.is-open) {
+  margin-top: 0;
+}
+.studio-sms-browser.is-filters-settled .lookbook-filter-panel.is-open,
+.studio-sms-browser.is-filters-settled .lookbook-filter-panel.is-open .lookbook-filter-panel-inner {
+  overflow: visible;
+}
+.studio-sms-browser .lookbook-filter-panel-body {
+  gap: 8px;
+}
+.studio-sms-browser .lookbook-filter-actions {
+  justify-content: flex-end;
+}
+.studio-sms-browser .activity-filters {
+  margin: 0;
+  padding: 0;
+}
 .sms-log-count {
   margin: 16px 0 0;
 }
