@@ -73,6 +73,8 @@ export function ScrollToTopOnRouteChange() {
       lastKnownTop.current = top
       rememberRouteScroll(key, top)
       navigatingRef.current = true
+      delete document.documentElement.dataset.scrollRestore
+      document.documentElement.style.minHeight = ''
       try {
         sessionStorage.setItem(`lr-entry-height:${key}`, String(document.documentElement.scrollHeight))
       } catch {
@@ -158,12 +160,16 @@ export function ScrollToTopOnRouteChange() {
   useLayoutEffect(() => {
     const previous = previousPathname.current
     previousPathname.current = pathname
-    const historyTraversal = consumeHistoryTraversal() || Boolean(document.documentElement.dataset.scrollRestore)
+    const historyTraversal = consumeHistoryTraversal()
     const destinationKey = currentScrollEntryKey()
     committedKey.current = destinationKey
     const navDestinationKey = routeScrollKey(window.location.pathname, window.location.search)
     const forceNavTop = !historyTraversal && (consumeNavScrollToTop(navDestinationKey) || previous != null)
     if (forceNavTop && destinationKey) rememberRouteScroll(destinationKey, 0)
+    if (!historyTraversal) {
+      delete document.documentElement.dataset.scrollRestore
+      document.documentElement.style.minHeight = ''
+    }
     if (
       !historyTraversal &&
       !shouldResetScrollOnRouteChange({
