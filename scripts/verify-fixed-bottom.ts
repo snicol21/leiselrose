@@ -81,8 +81,8 @@ async function main() {
     await page.locator('.back-to-top').waitFor({ timeout: 10_000 })
 
     const baseline = await measurePin(page)
-    if (baseline.navParent !== 'div.site-shell') {
-      fail(`Studio nav parent was ${baseline.navParent}, expected div.site-shell.`)
+    if (baseline.navParent !== 'body.has-studio-nav' && baseline.navParent !== 'body') {
+      fail(`Studio nav parent was ${baseline.navParent}, expected body.`)
     }
     if (baseline.backParent !== 'body.has-studio-nav' && baseline.backParent !== 'body') {
       fail(`Floating back parent was ${baseline.backParent}, expected body.`)
