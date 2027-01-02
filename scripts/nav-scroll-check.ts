@@ -79,6 +79,7 @@ async function ready(page: Page) {
 async function scrollY(page: Page) {
   await page.evaluate(() => new Promise<void>((resolve) => {
     requestAnimationFrame(() => resolve())
+    window.setTimeout(() => resolve(), 120)
   }))
   return readActiveScrollY(page)
 }
