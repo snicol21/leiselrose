@@ -3754,12 +3754,13 @@ html.studio-app-shell .studio-shell {
   padding-bottom: 24px;
 }
 html.studio-app-shell .site-scroll {
-  scroll-padding-bottom: 72px;
+  padding-bottom: calc(var(--studio-tabbar-height) + var(--tap) + var(--safe-area-bottom));
+  scroll-padding-bottom: calc(var(--studio-tabbar-height) + var(--tap) + var(--safe-area-bottom));
 }
 html.studio-app-shell .site-footer,
 html.studio-app-shell body.has-studio-nav .site-footer,
 html.studio-app-shell .site-shell:has(.studio-nav) .site-footer {
-  padding-bottom: 72px;
+  padding-bottom: calc(var(--tap) + 16px);
 }
 html.studio-app-shell .site-main,
 html.studio-app-shell body.has-studio-nav .site-main,

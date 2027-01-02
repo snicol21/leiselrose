@@ -170,6 +170,7 @@ async function assertStudioShellGuards(page: Page) {
     fail(`Studio scroll root overflow-y was ${shell.rootOverflow}, expected auto.`)
   }
   if (shell.windowY !== 0) fail(`Studio window.scrollY was ${shell.windowY}, expected 0.`)
+  await assertStudioDocumentDoesNotScroll(page, '/studio/earnings')
 
   await scrollActiveTo(page, 420)
   await page.waitForTimeout(120)
@@ -267,12 +268,91 @@ async function assertStudioShellGuards(page: Page) {
   if (Math.abs(keyboard.navGap) > 2) {
     fail(`Studio nav jumped after focusing the appointment field, gap ${keyboard.navGap.toFixed(1)}px.`)
   }
-  console.log('studio shell screenshot, restore, tap-to-top, and keyboard checks ok')
+
+  await assertLastControlClearsFloatingButtons(page, '/studio/appointments', async () => {
+    await page.getByRole('button', { name: '+ Add appointment' }).click()
+    await page.getByRole('button', { name: 'Save appointment' }).waitFor({ timeout: 8_000 })
+  }, 'Save appointment')
+  await assertLastControlClearsFloatingButtons(page, '/studio/sets', async () => undefined, null)
+  console.log('studio shell screenshot, restore, tap-to-top, keyboard, and clearance checks ok')
+}
+
+async function assertStudioDocumentDoesNotScroll(page: Page, route: string) {
+  const report = (await page.evaluate(`(() => {
+    const scrolling = document.scrollingElement || document.documentElement
+    return {
+      scrollHeight: scrolling.scrollHeight,
+      innerHeight: window.innerHeight,
+      windowY: window.scrollY,
+    }
+  })()`)) as { scrollHeight: number; innerHeight: number; windowY: number }
+  if (report.scrollHeight > report.innerHeight) {
+    fail(
+      `${route} document.scrollingElement.scrollHeight ${report.scrollHeight} exceeded window.innerHeight ${report.innerHeight}.`,
+    )
+  }
+  if (report.windowY !== 0) fail(`${route} window.scrollY was ${report.windowY}, expected 0.`)
+}
+
+async function assertLastControlClearsFloatingButtons(
+  page: Page,
+  route: string,
+  prepare: () => Promise<void>,
+  namedControl: string | null,
+) {
+  await openRoute(page, route)
+  await page.locator('.studio-nav').waitFor({ timeout: 10_000 })
+  await prepare()
+  await scrollActiveTo(page, 'bottom')
+  await page.waitForTimeout(200)
+  await assertStudioDocumentDoesNotScroll(page, route)
+  const report = (await page.evaluate(`(() => {
+    const root = document.querySelector('[data-scroll-root]')
+    const named = ${JSON.stringify(namedControl)}
+    const controls = Array.from((root || document).querySelectorAll('a, button, input, select, textarea'))
+      .filter((node) => node instanceof HTMLElement)
+      .filter((node) => {
+        const style = getComputedStyle(node)
+        if (style.display === 'none' || style.visibility === 'hidden') return false
+        const box = node.getBoundingClientRect()
+        return box.width > 0 && box.height > 0
+      })
+    const last = named
+      ? controls.find((node) => (node.textContent || '').replace(/\\s+/g, ' ').trim() === named) || controls[controls.length - 1]
+      : controls[controls.length - 1]
+    const fabs = ['.floating-back', '.back-to-top']
+      .map((selector) => document.querySelector(selector))
+      .filter((node) => node instanceof HTMLElement)
+      .filter((node) => {
+        const style = getComputedStyle(node)
+        return style.display !== 'none' && style.visibility !== 'hidden' && Number.parseFloat(style.opacity) > 0.05
+      })
+    const boxOf = (node) => {
+      const box = node.getBoundingClientRect()
+      return { top: box.top, right: box.right, bottom: box.bottom, left: box.left }
+    }
+    const hits = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom)
+    const lastBox = last instanceof HTMLElement ? boxOf(last) : null
+    const overlaps = lastBox
+      ? fabs.filter((fab) => hits(lastBox, boxOf(fab))).map((fab) => fab.className)
+      : ['missing-control']
+    return {
+      lastLabel: last instanceof HTMLElement ? (last.textContent || last.getAttribute('aria-label') || last.tagName).replace(/\\s+/g, ' ').trim() : '',
+      overlaps,
+    }
+  })()`)) as { lastLabel: string; overlaps: string[] }
+  if (report.overlaps.length) {
+    const shot = await saveFailureShot(page, `${route}-fab-overlap`)
+    fail(
+      `${route} last control "${report.lastLabel}" intersected ${report.overlaps.join(', ')} after scrolling to the bottom. Screenshot: ${shot}`,
+    )
+  }
 }
 
 async function driveRoute(page: Page, spec: ScrollPinRoute) {
   const label = spec.path === '/' ? 'home' : spec.path
   await openRoute(page, spec.path)
+  if (spec.studio) await assertStudioDocumentDoesNotScroll(page, spec.path)
   const baseline = await captureBaseline(page, spec.studio, label)
   const startY = await readActiveScrollY(page)
 

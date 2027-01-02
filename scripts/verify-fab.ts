@@ -154,8 +154,8 @@ async function assertPinned(
       const node = document.querySelector('.site-footer')
       return node instanceof HTMLElement ? node.getBoundingClientRect().bottom : 0
     })
-    if (Math.abs(footer - (atBottom.navTop ?? 0)) > 8) {
-      fail(`${label} studio footer bottom ${footer.toFixed(1)}px left the tab bar top ${(atBottom.navTop ?? 0).toFixed(1)}px.`)
+    if (footer > (atBottom.navTop ?? 0) + 1) {
+      fail(`${label} studio footer bottom ${footer.toFixed(1)}px overlapped the tab bar top ${(atBottom.navTop ?? 0).toFixed(1)}px.`)
     }
     if (atBottom.btnBottom > (atBottom.navTop ?? 0) + 0.5) {
       fail(`${label} back-to-top overlapped the studio tabs.`)

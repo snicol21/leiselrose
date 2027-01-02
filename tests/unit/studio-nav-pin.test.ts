@@ -45,6 +45,9 @@ describe('studio nav pin CSS', () => {
     expect(phone).not.toContain('body {\n    overflow-x: clip;')
     expect(GLOBALS).toContain('html.studio-app-shell,\nhtml.studio-app-shell body {\n  height: 100dvh;')
     expect(GLOBALS).toContain('overflow-y: auto;\n  -webkit-overflow-scrolling: touch;')
+    expect(GLOBALS).toContain(
+      'padding-bottom: calc(var(--studio-tabbar-height) + var(--tap) + var(--safe-area-bottom));',
+    )
   })
 
   it('keeps the studio tab bar and save bar padding variables', () => {
