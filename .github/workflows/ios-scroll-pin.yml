@@ -1,0 +1,169 @@
+name: iOS Simulator scroll pin
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  paths:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
+        run: |
+          node scripts/ios-scroll-pin-paths.mjs | tee /tmp/ios-scroll-pin-paths.txt
+          grep '^run=' /tmp/ios-scroll-pin-paths.txt >> "$GITHUB_OUTPUT"
+
+  simulator:
+    needs: paths
+    if: needs.paths.outputs.run == 'true'
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://leiselrose:leiselrose_ci@127.0.0.1:5432/leiselrose
+      PAYLOAD_SECRET: ci-payload-secret-not-for-production-use
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+      SEED_DEMO: "true"
+      SEED_ADMIN_EMAIL: leisel@example.com
+      SEED_ADMIN_PASSWORD: ci-admin-password-not-for-production
+      SEED_ADMIN_NAME: Leisel
+      SEED_ADMIN_PHONE: "+15555550100"
+      SEED_COADMIN_EMAIL: spencer@example.com
+      SEED_COADMIN_PASSWORD: ci-coadmin-password-not-for-production
+      SEED_COADMIN_NAME: Spencer
+      SEED_COADMIN_PHONE: "+15555550199"
+      ALLOW_TEST_SEED: "true"
+      INTEGRATION_TEST_MODE: "true"
+      SMS_DRY_RUN: "true"
+      EMAIL_DRY_RUN: "true"
+      TEST_LOGIN: "true"
+      IOS_SCROLL_PIN_ARTIFACT_DIR: test-results/ios-scroll-pin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-ios-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('src/**/*.ts', 'src/**/*.tsx', 'src/**/*.css') }}
+          restore-keys: |
+            nextjs-ios-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            nextjs-ios-${{ runner.os }}-
+      - name: Cache preinstalled WebDriverAgent
+        uses: actions/cache@v4
+        with:
+          path: /tmp/wda
+          key: wda-sim-${{ runner.os }}-xcuitest
+      - run: pnpm install --frozen-lockfile
+      - name: Install Appium XCUITest and WebdriverIO
+        run: |
+          mkdir -p /tmp/ios-tools
+          cd /tmp/ios-tools
+          npm init -y
+          npm install webdriverio appium
+          npx appium driver install xcuitest
+          echo "WDIO_MODULE=/tmp/ios-tools/node_modules/webdriverio/build/index.js" >> "$GITHUB_ENV"
+          echo "APPIUM_HOME=/tmp/ios-tools" >> "$GITHUB_ENV"
+      - name: Download preinstalled simulator WebDriverAgent
+        run: |
+          cd /tmp/ios-tools
+          APP=$(find /tmp/wda -name 'WebDriverAgentRunner-Runner.app' -print -quit 2>/dev/null || true)
+          if [ -z "$APP" ]; then
+            rm -rf /tmp/wda
+            npx appium driver run xcuitest download-wda -- --outdir=/tmp/wda --kind=sim --platform=ios
+            APP=$(find /tmp/wda -name 'WebDriverAgentRunner-Runner.app' -print -quit)
+          fi
+          test -n "$APP"
+          echo "PREBUILT_WDA_PATH=$APP" >> "$GITHUB_ENV"
+      - name: Boot iPhone simulator
+        run: |
+          DEVICE_LINE=$(xcrun simctl list devices available | grep -E 'iPhone 1[4-9]|iPhone 16|iPhone 17' | grep -v unavailable | head -n 1)
+          if [ -z "$DEVICE_LINE" ]; then
+            DEVICE_LINE=$(xcrun simctl list devices available | grep 'iPhone' | grep -v unavailable | head -n 1)
+          fi
+          echo "$DEVICE_LINE"
+          UDID=$(echo "$DEVICE_LINE" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          NAME=$(echo "$DEVICE_LINE" | sed -E 's/^[[:space:]]*(.*) \([A-F0-9-]+\).*/\1/')
+          RUNTIME=$(xcrun simctl list devices available | awk -v udid="$UDID" 'BEGIN{runtime=""} /^-- /{runtime=$0} $0 ~ udid {print runtime; exit}')
+          VERSION=$(echo "$RUNTIME" | sed -E 's/.*iOS ([0-9.]+).*/\1/')
+          xcrun simctl boot "$UDID" || true
+          echo "IOS_SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+          echo "IOS_DEVICE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "IOS_PLATFORM_VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Start Postgres
+        run: |
+          brew list postgresql@16 >/dev/null 2>&1 || brew install postgresql@16
+          brew services start postgresql@16
+          for i in $(seq 1 30); do
+            if pg_isready -h 127.0.0.1 -p 5432 >/dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          psql -h 127.0.0.1 -d postgres -c "CREATE USER leiselrose WITH PASSWORD 'leiselrose_ci' SUPERUSER;" || true
+          psql -h 127.0.0.1 -d postgres -c "CREATE DATABASE leiselrose OWNER leiselrose;" || true
+      - run: pnpm seed:admins
+      - run: pnpm seed:demo
+      - run: pnpm seed:integration
+      - run: pnpm build
+      - name: Wait for simulator boot
+        run: xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
+      - name: Start production server
+        run: pnpm start &
+      - name: Wait for production server
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Server did not start"
+          exit 1
+      - name: Start Appium
+        run: |
+          cd /tmp/ios-tools
+          npx appium --port 4723 --log-level warn > /tmp/appium.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:4723/status >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Appium did not start"
+          cat /tmp/appium.log
+          exit 1
+      - name: Drive Mobile Safari scroll pin
+        run: pnpm verify:ios-scroll-pin
+      - name: Capture fallback simulator screenshot
+        if: always()
+        run: |
+          mkdir -p test-results/ios-scroll-pin
+          xcrun simctl io booted screenshot test-results/ios-scroll-pin/ios-fallback.png || true
+      - name: Upload simulator screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-scroll-pin-screenshots
+          path: test-results/ios-scroll-pin
+          if-no-files-found: warn
+      - name: Upload Appium log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-scroll-pin-appium-log
+          path: /tmp/appium.log
+          if-no-files-found: warn

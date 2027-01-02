@@ -78,6 +78,8 @@ See `.env.example`.
 - `pnpm test`
 - `pnpm test:e2e`
 - `pnpm verify:pwa` (on-demand desktop Chromium 1440x900, mobile WebKit 390x844, and standalone PWA; not part of CI)
+- `pnpm verify:scroll-pin` (iPhone 14 WebKit thumb-scroll pin check against a production build)
+- `pnpm verify:ios-scroll-pin` (iOS Simulator Mobile Safari pin check; used by the macOS workflow)
 - `pnpm verify:setup` seeds local Postgres or a Neon test branch, writes fixture storage, and installs Playwright browsers
 - `pnpm verify` runs setup, test login, hygiene, lint, typecheck, unit tests, 390/1280 screenshots, launch frames, CLS, dividers, and standalone chrome
 - `pnpm seed:integration`
@@ -104,6 +106,22 @@ TEST_DATABASE=true ALLOW_TEST_SEED=true INTEGRATION_TEST_MODE=true SMS_DRY_RUN=t
 ```
 
 After `pnpm seed:integration`, `pnpm verify:pwa` picks up `.integration-test/staff-storage.json` on localhost and runs all 14 checks, including the 4 Studio tests.
+
+## iOS Simulator scroll pin check
+
+Linux Playwright WebKit can miss iPhone-only Studio nav and floating-button unpinning. The `iOS Simulator scroll pin` workflow boots an iPhone simulator on `macos-latest`, drives Mobile Safari, and asserts the Studio tab bar stays within 2px of `visualViewport.height` while the page is flicked.
+
+The workflow runs on pull requests whose diff touches `src/**/*.css`, layout or template files, components with Nav, Fab, Shell, or Layout in the name, motion or animation code, or `package.json`. It can also be started with `workflow_dispatch`. macOS minutes cost more, so unrelated PRs skip the simulator job. The simulator job currently uses `continue-on-error: true`, so a failure does not block merge. Keep `pnpm verify:scroll-pin` in the normal Linux CI build.
+
+To mark it required before merge, after the Safari session is reliable:
+
+1. Open the repository on GitHub, then Settings, then Branches (or Rulesets).
+2. Edit the protection rule for `main`.
+3. Enable Require status checks to pass before merging.
+4. Search for `iOS Simulator scroll pin / simulator` and add that check. Also keep `CI / build` required.
+5. Save the rule. After the first matching PR run, the check name appears in the search list.
+
+Until that check is required, treat a simulator failure as a signal to inspect the uploaded screenshots and Appium log.
 
 ## Privacy & safety
 
