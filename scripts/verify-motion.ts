@@ -43,7 +43,7 @@ async function heartBandShot(
   return { clip, raw: await regionRaw(shot, clip) }
 }
 
-async function assertHeartPillClearAbove(page: import('@playwright/test').Page, index: number) {
+async function assertFavoriteRoseBloom(page: import('@playwright/test').Page, index: number) {
   const heart = page.locator('.lookbook-grid .heart-toggle').nth(index)
   const box = await heart.boundingBox()
   if (!box) fail('Heart pill bounding box missing.')
@@ -51,13 +51,24 @@ async function assertHeartPillClearAbove(page: import('@playwright/test').Page, 
   await tapPhoto(page, index)
   await page.waitForTimeout(40)
   await tapPhoto(page, index)
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(280)
   if ((await heart.getAttribute('aria-pressed')) !== 'true') fail('Double tap did not favorite the set.')
-  if (await page.locator('.favorite-rose-bloom').count()) fail('Favorite rose stem stayed above the heart pill.')
+  if (!(await page.locator('.favorite-rose-bloom').count())) {
+    fail('Favorite rose bloom did not appear above the heart pill.')
+  }
+  const during = await heartBandShot(page, box)
+  const duringMatch = regionMatch(before.raw, during.raw)
+  if (duringMatch >= 0.98) {
+    fail(`Favorite rose bloom was not visible in the 20px band above the heart pill, match ${duringMatch.toFixed(3)}.`)
+  }
+  await page.waitForTimeout(1500)
+  if (await page.locator('.favorite-rose-bloom').count()) {
+    fail('Favorite rose bloom stayed above the heart pill after the animation.')
+  }
   const after = await heartBandShot(page, box)
-  const match = regionMatch(before.raw, after.raw)
-  if (match < 0.98) {
-    fail(`Pixels within 20px above the heart pill changed after favorite, match ${match.toFixed(3)}.`)
+  const afterMatch = regionMatch(before.raw, after.raw)
+  if (afterMatch < 0.98) {
+    fail(`Pixels within 20px above the heart pill did not return to baseline after the bloom, match ${afterMatch.toFixed(3)}.`)
   }
 }
 
@@ -746,7 +757,7 @@ async function main() {
       await heart.click()
       await page.waitForTimeout(300)
     }
-    await assertHeartPillClearAbove(page, favoriteIndex)
+    await assertFavoriteRoseBloom(page, favoriteIndex)
     if (!page.url().includes('/lookbook') || /\/lookbook\/[^/?#]+/.test(new URL(page.url()).pathname)) {
       fail(`Double tap navigated to ${page.url()}`)
     }
