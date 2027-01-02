@@ -97,9 +97,11 @@
   padding: 0;
   box-sizing: border-box;
   background: #0b0a0c;
+  background-color: #0b0a0c;
+  background-image: none;
   pointer-events: none;
   opacity: 1;
-  transition: opacity 300ms ease;
+  transition: none;
 }
 
 .app-launch-loader-boot {
@@ -123,8 +125,15 @@ html[data-app-launch='done'] .app-launch-loader-boot {
   display: none !important;
 }
 
+html[data-app-launch='1'] .app-launch-loader-boot,
+html[data-pwa-standalone='true']:not([data-app-launch-skip]):not([data-app-launch='fade']):not([data-app-launch='done']) .app-launch-loader-boot {
+  opacity: 1;
+  transition: none;
+}
+
 html[data-app-launch='fade'] .app-launch-loader-boot {
   opacity: 0;
+  transition: opacity 300ms ease;
 }
 
 html[data-app-launch='1'] .site-shell,
@@ -325,7 +334,8 @@ html[data-app-launch-skip] .site-shell {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-launch-loader {
+  .app-launch-loader,
+  html[data-app-launch='fade'] .app-launch-loader-boot {
     transition: opacity 300ms ease;
   }
 }

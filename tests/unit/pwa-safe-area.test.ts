@@ -31,6 +31,7 @@ describe('PWA first paint chrome', () => {
     expect(layout).toContain('<CriticalLaunchHead />')
     const critical = readFileSync(path.join(ROOT, 'src/components/CriticalLaunchHead.tsx'), 'utf8')
     expect(critical).toContain('html,body{background:#0B0A0C')
+    expect(critical).toContain('.site-shell,.site-scroll,.site-header,.site-main,.page-enter{background:#0B0A0C')
     expect(critical).toContain('color-scheme')
     expect(critical).toContain('#0B0A0C')
     expect(critical).not.toContain('apple-mobile-web-app-status-bar-style')
