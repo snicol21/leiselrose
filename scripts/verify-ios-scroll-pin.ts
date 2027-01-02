@@ -225,7 +225,7 @@ async function main() {
     path: '/',
     logLevel: 'error',
     connectionRetryCount: 0,
-    connectionRetryTimeout: 180000,
+    connectionRetryTimeout: 240000,
     capabilities: {
       platformName: 'iOS',
       browserName: 'Safari',
@@ -239,6 +239,8 @@ async function main() {
       'appium:newCommandTimeout': 240,
       'appium:wdaLaunchTimeout': 180000,
       'appium:wdaConnectionTimeout': 180000,
+      'appium:usePreinstalledWDA': Boolean(process.env.PREBUILT_WDA_PATH),
+      'appium:prebuiltWDAPath': process.env.PREBUILT_WDA_PATH || undefined,
       'appium:usePrebuiltWDA': process.env.WDA_PREBUILT === 'true',
       'appium:derivedDataPath': process.env.WDA_DERIVED_DATA || undefined,
       'appium:noReset': true,
