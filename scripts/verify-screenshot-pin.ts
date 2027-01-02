@@ -14,6 +14,8 @@ type PinSnap = {
   innerHeight: number
   navGap: number
   scrollY: number
+  scrollTop: number
+  studioShell: boolean
   healerShown: number
   restoreScrolls: number
   layoutReads: number
@@ -71,6 +73,13 @@ async function measurePin(page: import('@playwright/test').Page): Promise<PinSna
       innerHeight: window.innerHeight,
       navGap: nav instanceof HTMLElement ? window.innerHeight - nav.getBoundingClientRect().bottom : 999,
       scrollY: window.scrollY,
+      scrollTop: (() => {
+        const root = document.querySelector('[data-scroll-root]')
+        return document.documentElement.classList.contains('studio-app-shell') && root instanceof HTMLElement
+          ? root.scrollTop
+          : window.scrollY
+      })(),
+      studioShell: document.documentElement.classList.contains('studio-app-shell'),
       healerShown: probe.healerShown,
       restoreScrolls: probe.restoreScrolls,
       layoutReads: probe.layoutReads,
@@ -106,10 +115,23 @@ async function assertScrollEndsKeepScrollY(
   await page.goto(`${VERIFY_BASE_URL}${route}`, { waitUntil: 'load' })
   await waitForPaintedPage(page)
   await installProbe(page)
+  const studio = route.startsWith('/studio')
   for (let step = 1; step <= 20; step += 1) {
-    await page.evaluate(`window.scrollTo(0, ${step * 36})`)
+    if (studio) {
+      await page.evaluate(`(() => {
+        const root = document.querySelector('[data-scroll-root]')
+        if (root instanceof HTMLElement) root.scrollTo(0, ${step * 36})
+      })()`)
+    } else {
+      await page.evaluate(`window.scrollTo(0, ${step * 36})`)
+    }
     await page.waitForTimeout(160)
-    const before = await page.evaluate('window.scrollY')
+    const before = studio
+      ? await page.evaluate(`(() => {
+          const root = document.querySelector('[data-scroll-root]')
+          return root instanceof HTMLElement ? root.scrollTop : 0
+        })()`)
+      : await page.evaluate('window.scrollY')
     const readsBeforeScroll = await page.evaluate(
       '(window.__lrScreenshotPin && window.__lrScreenshotPin.layoutReads) || 0',
     )
@@ -126,9 +148,14 @@ async function assertScrollEndsKeepScrollY(
       window.visualViewport?.dispatchEvent(new Event('resize'))
     })()`)
     await page.waitForTimeout(160)
-    const after = await page.evaluate('window.scrollY')
+    const after = studio
+      ? await page.evaluate(`(() => {
+          const root = document.querySelector('[data-scroll-root]')
+          return root instanceof HTMLElement ? root.scrollTop : 0
+        })()`)
+      : await page.evaluate('window.scrollY')
     if (after !== before) {
-      fail(`${route} scrollY changed from ${before} to ${after} after idle scroll-end ${step}.`)
+      fail(`${route} scroll position changed from ${before} to ${after} after idle scroll-end ${step}.`)
     }
   }
   const probe = (await page.evaluate('window.__lrScreenshotPin')) as {
@@ -141,41 +168,6 @@ async function assertScrollEndsKeepScrollY(
   if ((probe.restoreScrolls ?? 0) > 0) {
     fail(`${route} idle heal restored window scroll ${probe.restoreScrolls} times while chrome stayed pinned.`)
   }
-}
-
-async function simulateShiftedViewport(page: import('@playwright/test').Page) {
-  await page.evaluate(`(() => {
-    const nav = document.querySelector('.studio-nav')
-    const back = document.querySelector('.floating-back')
-    const top = document.querySelector('.back-to-top')
-    const vv = window.visualViewport
-    const shift = 96
-    window.__lrShift = { offsetTop: shift }
-    if (vv) {
-      Object.defineProperty(vv, 'offsetTop', {
-        configurable: true,
-        get: () => window.__lrShift.offsetTop,
-      })
-    }
-    const original = window.scrollTo.bind(window)
-    window.scrollTo = (...args) => {
-      const first = args[0]
-      if (first && typeof first === 'object' && first.behavior === 'instant') {
-        window.__lrShift.offsetTop = 0
-        if (nav instanceof HTMLElement) nav.style.bottom = ''
-        if (back instanceof HTMLElement) back.style.bottom = ''
-        if (top instanceof HTMLElement) top.style.bottom = ''
-      }
-      return original(...args)
-    }
-    if (nav instanceof HTMLElement) nav.style.bottom = shift + 'px'
-    if (back instanceof HTMLElement) back.style.bottom = 'calc(' + shift + 'px + var(--studio-tabbar-height, 64px))'
-    if (top instanceof HTMLElement) top.style.bottom = 'calc(' + shift + 'px + var(--studio-tabbar-height, 64px))'
-    window.dispatchEvent(new Event('touchend'))
-    vv?.dispatchEvent(new Event('scroll'))
-    vv?.dispatchEvent(new Event('resize'))
-    window.dispatchEvent(new Event('scrollend'))
-  })()`)
 }
 
 async function keyboardFlow(
@@ -252,12 +244,20 @@ async function main() {
       if (nav instanceof HTMLElement) nav.style.bottom = ''
     })()`)
 
-    await simulateShiftedViewport(page)
+    await page.evaluate(`(() => {
+      const vv = window.visualViewport
+      if (!vv) return
+      Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => 96 })
+      window.visualViewport?.dispatchEvent(new Event('scroll'))
+      window.visualViewport?.dispatchEvent(new Event('resize'))
+      window.dispatchEvent(new Event('scrollend'))
+    })()`)
     await page.waitForTimeout(900)
-    const healed = await measurePin(page)
-    assertPinned(healed, 'after shifted visual viewport heal')
-    if (healed.restoreScrolls < 1 && healed.healerShown < 1) {
-      fail('Shifted visual viewport did not restore scroll or show the viewport healer.')
+    const shifted = await measurePin(page)
+    assertPinned(shifted, 'after screenshot-style visual viewport shift')
+    if (!shifted.studioShell) fail('Studio home missed the app shell class.')
+    if (shifted.healerShown > 0 || shifted.restoreScrolls > 0) {
+      fail('Studio shell ran the public viewport healer after a visualViewport shift.')
     }
 
     await page.goto(`${VERIFY_BASE_URL}/studio/appointments`, { waitUntil: 'load' })
