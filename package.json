@@ -32,6 +32,8 @@
     "verify:fab": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-fab.ts",
     "verify:fixed-bottom": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-fixed-bottom.ts",
     "verify:overscroll": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-overscroll.ts",
+    "verify:scroll-pin": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-scroll-pin.ts",
+    "verify:ios-scroll-pin": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-ios-scroll-pin.ts",
     "verify:nav-scroll": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-nav-scroll.ts",
     "verify:skeletons": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-skeletons.ts",
     "verify:legal-routes": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-legal-routes.ts",
