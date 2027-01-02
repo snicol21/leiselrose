@@ -103,7 +103,17 @@ async function main() {
       }
       const values = page.locator('[data-earnings-value]')
       if ((await values.count()) !== 4) fail('Earnings count-up nodes were missing.')
-      await page.waitForTimeout(800)
+      await page.waitForFunction(() => {
+        const nodes = Array.from(document.querySelectorAll('[data-earnings-value]'))
+        return (
+          nodes.length === 4 &&
+          nodes.every((node) => {
+            const final = node.getAttribute('data-earnings-value') || ''
+            const live = node.querySelector('span:last-child')?.textContent || ''
+            return Boolean(final) && live === final
+          })
+        )
+      }, undefined, { timeout: 5_000 })
       const labels = await values.evaluateAll((nodes) =>
         nodes.map((node) => ({
           final: node.getAttribute('data-earnings-value') || '',

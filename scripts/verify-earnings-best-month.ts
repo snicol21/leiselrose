@@ -21,7 +21,7 @@ const ARTIFACT_DIR = process.env.VERIFY_ARTIFACT_DIR
   ? process.env.VERIFY_ARTIFACT_DIR
   : '/opt/cursor/artifacts'
 const FIXTURE_PREFIX = 'Best month fixture'
-const OLDER_MONTH_CENTS = 9_999_00
+const OLDER_MONTH_CENTS = 80_000
 
 function pad(value: number): string {
   return String(value).padStart(2, '0')
