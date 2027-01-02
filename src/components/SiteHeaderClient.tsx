@@ -75,6 +75,7 @@ export function SiteHeaderClient({ user }: { user: HeaderUser }) {
     <header
       ref={headerRef}
       className={`site-header${scrolled ? ' is-scrolled' : ''}${studioActive ? ' is-studio' : ''}`}
+      style={{ viewTransitionName: 'site-header' }}
     >
       <div className="site-header-inner">
         <NavLink

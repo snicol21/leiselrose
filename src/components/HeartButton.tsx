@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { FavoriteRoseBloom } from './FavoriteRoseBloom'
+import { SET_FAVORITE_EVENT } from '@/lib/motion'
 import { publicHeartCountLabel } from '@/lib/set-reaction-sort'
 
 type HeartButtonProps = {
@@ -37,11 +38,17 @@ export function HeartButton({
   className = '',
   onChange,
 }: HeartButtonProps) {
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const [liked, setLiked] = useState(hearted)
   const [heartCount, setHeartCount] = useState(count)
   const [busy, setBusy] = useState(false)
   const [pop, setPop] = useState(false)
+  const [roll, setRoll] = useState(false)
   const [bloomId, setBloomId] = useState(0)
+  const likedRef = useRef(liked)
+  const countRef = useRef(heartCount)
+  const busyRef = useRef(busy)
+  const saveReactionRef = useRef<(nextLiked: boolean) => Promise<void>>(async () => undefined)
   const countLabel = showZeroCount ? String(heartCount) : publicHeartCountLabel(heartCount)
   const actionLabel = liked ? `Remove heart from ${title}` : `Heart ${title}`
   const accessibleName = countLabel ? `${actionLabel}, ${countLabel}` : actionLabel
@@ -51,16 +58,15 @@ export function HeartButton({
     event.stopPropagation()
   }
 
-  async function toggle(event: MouseEvent<HTMLButtonElement>) {
-    stopCardNavigation(event)
-    if (busy) return
+  async function saveReaction(nextLiked: boolean) {
+    if (busyRef.current) return
 
-    const previous = { hearted: liked, count: heartCount }
-    const nextLiked = !liked
-    const nextCount = Math.max(0, heartCount + (nextLiked ? 1 : -1))
+    const previous = { hearted: likedRef.current, count: countRef.current }
+    const nextCount = Math.max(0, previous.count + (nextLiked === previous.hearted ? 0 : nextLiked ? 1 : -1))
     setLiked(nextLiked)
     setHeartCount(nextCount)
     setPop(true)
+    if (nextCount !== previous.count) setRoll(true)
     if (nextLiked) setBloomId((current) => current + 1)
     setBusy(true)
     onChange?.({ hearted: nextLiked, count: nextCount })
@@ -88,11 +94,43 @@ export function HeartButton({
     } finally {
       setBusy(false)
       window.setTimeout(() => setPop(false), 280)
+      window.setTimeout(() => setRoll(false), 280)
     }
   }
 
+  async function toggle(event: MouseEvent<HTMLButtonElement>) {
+    stopCardNavigation(event)
+    await saveReaction(!likedRef.current)
+  }
+
+  useEffect(() => {
+    likedRef.current = liked
+    countRef.current = heartCount
+    busyRef.current = busy
+    saveReactionRef.current = saveReaction
+  })
+
+  useEffect(() => {
+    const button = buttonRef.current
+    const root = button?.closest('article, .share-set')
+    if (!root) return
+    const onFavorite = (event: Event) => {
+      const detail = (event as CustomEvent<{ setId?: string }>).detail
+      if (String(detail?.setId) !== String(setId)) return
+      if (likedRef.current) {
+        setPop(true)
+        window.setTimeout(() => setPop(false), 280)
+        return
+      }
+      void saveReactionRef.current(true)
+    }
+    root.addEventListener(SET_FAVORITE_EVENT, onFavorite)
+    return () => root.removeEventListener(SET_FAVORITE_EVENT, onFavorite)
+  }, [setId])
+
   return (
     <button
+      ref={buttonRef}
       className={`heart-toggle${liked ? ' is-hearted' : ''}${pop ? ' is-pop' : ''}${countLabel ? ' has-count' : ''}${className ? ` ${className}` : ''}`}
       type="button"
       aria-pressed={liked}
@@ -103,7 +141,7 @@ export function HeartButton({
     >
       <FavoriteRoseBloom playId={bloomId} />
       <HeartIcon filled={liked} />
-      {countLabel ? <span className="heart-count">{countLabel}</span> : null}
+      {countLabel ? <span className={`heart-count${roll ? ' is-roll' : ''}`}>{countLabel}</span> : null}
     </button>
   )
 }

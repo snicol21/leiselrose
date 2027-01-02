@@ -20,6 +20,7 @@ import { RoutePaintRecovery } from '@/components/RoutePaintRecovery'
 import { RouteProgress } from '@/components/RouteProgress'
 import { SafeAreaInsets } from '@/components/SafeAreaInsets'
 import { ScrollToTopOnRouteChange } from '@/components/ScrollToTopOnRouteChange'
+import { SharedCoverHistory } from '@/components/SharedCoverHistory'
 import { ServiceWorkerRegister } from '@/components/ServiceWorkerRegister'
 import { ToastProvider } from '@/components/ToastProvider'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -138,6 +139,7 @@ export default async function FrontendLayout({ children }: { children: React.Rea
           <RouteProgress />
         </Suspense>
         <ScrollToTopOnRouteChange />
+        <SharedCoverHistory />
         <IosResumeRepaint />
         <RoutePaintRecovery />
         <ChunkLoadRecovery />

@@ -972,6 +972,7 @@ a.btn .btn-icon,
   border-radius: var(--radius) var(--radius) 0 0;
 }
 .card .photo-open,
+.card .photo-open .set-cover-frame,
 .card .photo-open .set-media {
   overflow: hidden;
   isolation: isolate;

@@ -217,6 +217,7 @@ export function NavigationSkeleton() {
       if (!(node instanceof Element)) return
       const anchor = node.closest('a')
       if (!anchor) return
+      if (anchor.closest('[data-double-tap-media]') && event.detail !== 0) return
       if (
         !shouldStartRouteProgress({
           href: anchor.getAttribute('href'),

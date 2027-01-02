@@ -241,6 +241,120 @@ details[open] > summary .disclosure-chevron,
   }
 }
 
+.set-media-tap,
+.set-cover-frame {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.lookbook-photos > .set-media-tap,
+.lookbook-photos > .set-media-tap .photo-open {
+  min-width: 0;
+}
+
+.tab-page-shift.is-shifting {
+  animation: tab-page-shift 180ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes tab-page-shift {
+  from {
+    opacity: 0.92;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.favorite-tap-burst {
+  position: fixed;
+  z-index: 80;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, #fad4c8 0 28%, #f4b2a1 42%, transparent 70%);
+  animation: favorite-tap-burst 280ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@keyframes favorite-tap-burst {
+  from {
+    opacity: 0.95;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+.heart-count.is-roll {
+  display: inline-block;
+  animation: heart-count-roll 240ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes heart-count-roll {
+  from {
+    opacity: 0.35;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.set-swipe-hints {
+  pointer-events: none;
+}
+
+.set-swipe-hint {
+  position: fixed;
+  top: 42%;
+  z-index: 4;
+  width: 10px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgb(244 178 161 / 0.22);
+}
+
+.set-swipe-hint.is-prev { left: 6px; }
+.set-swipe-hint.is-next { right: 6px; }
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(set-cover-morph),
+::view-transition-group(.set-cover-morph) {
+  animation-duration: 340ms;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(studio-nav),
+::view-transition-group(floating-back),
+::view-transition-group(scroll-top-fab) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header),
+::view-transition-old(studio-nav),
+::view-transition-old(floating-back),
+::view-transition-old(scroll-top-fab) {
+  display: none;
+}
+
+::view-transition-new(site-header),
+::view-transition-new(studio-nav),
+::view-transition-new(floating-back),
+::view-transition-new(scroll-top-fab) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .disclosure-chevron,
   .lookbook-filters-chevron,
@@ -251,6 +365,19 @@ details[open] > summary .disclosure-chevron,
   .nav-drawer,
   .nav-drawer.is-open {
     transition: none;
+  }
+
+  .tab-page-shift.is-shifting,
+  .favorite-tap-burst,
+  .heart-count.is-roll {
+    animation: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 
   .share-sheet-backdrop,

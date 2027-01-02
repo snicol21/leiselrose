@@ -43,6 +43,7 @@ import {
 } from '@/lib/lookbook-page'
 import { sortMostLoved } from '@/lib/set-reaction-sort'
 import { lookbookFilterPanelState } from '@/lib/surface-transition'
+import { lookbookSetPath } from '@/lib/motion'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
 const FILTER_PANEL_ID = 'lookbook-filter-panel'
@@ -508,7 +509,7 @@ export function LookbookBrowser({
               <SetCard
                 key={set.id}
                 set={set}
-                href={`/lookbook/${set.id}`}
+                href={lookbookSetPath(set.id, lookbookQuery.startsWith('?') ? lookbookQuery.slice(1) : lookbookQuery)}
                 editHref={canEdit ? `/studio/sets/${set.id}` : undefined}
                 sharePath={`/sets/${set.id}`}
                 headingLevel={2}

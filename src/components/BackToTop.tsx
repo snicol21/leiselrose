@@ -33,6 +33,7 @@ export function BackToTop() {
   return createPortal(
     <button
       className={`back-to-top${visible ? ' is-visible' : ''}`}
+      style={{ viewTransitionName: 'scroll-top-fab' }}
       type="button"
       aria-label="Back to top"
       aria-hidden={!visible}
