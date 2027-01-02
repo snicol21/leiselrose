@@ -288,6 +288,12 @@ details[open] > summary .disclosure-chevron,
   }
 }
 
+.heart-count-clip {
+  display: inline-block;
+  overflow: clip;
+  line-height: 1;
+}
+
 .heart-count.is-roll {
   display: inline-block;
   animation: heart-count-roll 240ms var(--ease, cubic-bezier(0.22, 1, 0.36, 1));
@@ -296,11 +302,9 @@ details[open] > summary .disclosure-chevron,
 @keyframes heart-count-roll {
   from {
     opacity: 0.35;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 

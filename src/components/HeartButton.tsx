@@ -141,7 +141,11 @@ export function HeartButton({
     >
       <FavoriteRoseBloom playId={bloomId} />
       <HeartIcon filled={liked} />
-      {countLabel ? <span className={`heart-count${roll ? ' is-roll' : ''}`}>{countLabel}</span> : null}
+      {countLabel ? (
+        <span className="heart-count-clip">
+          <span className={`heart-count${roll ? ' is-roll' : ''}`}>{countLabel}</span>
+        </span>
+      ) : null}
     </button>
   )
 }
