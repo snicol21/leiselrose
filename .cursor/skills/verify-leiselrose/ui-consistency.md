@@ -20,6 +20,7 @@ Read [SKILL.md](./SKILL.md) first. These rules keep Studio and public controls o
 
 - Clients, Sets, Appointments, SMS, and Lookbook use `SearchField`: `--tap` height, left search icon, sentence-case placeholder that starts with `Search`, and a screen-reader label.
 - Keep sort and filter chips as secondary controls under the search and create row.
+- Lookbook and Studio SMS put a `Filters` expander on the search controls. The expander uses the shared toggle, count badge, `aria-expanded`, and collapsible panel. SMS keeps that button on the same row as `#sms-search`.
 
 ## Wording
 

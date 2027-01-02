@@ -27,6 +27,7 @@ import {
   ABOUT_SECTIONS,
 } from '@/lib/about-copy'
 import '@/app/(frontend)/studio-track-c.css'
+import '@/app/(frontend)/studio-sms.css'
 import '@/app/(frontend)/about/about.css'
 import '@/app/(frontend)/legal/legal.css'
 import '@/components/public-ux.css'
@@ -587,16 +588,29 @@ export function StudioSmsPageSkeleton() {
       <p>
         <span className="btn btn-ghost skeleton-btn-mirror">Send me a test text</span>
       </p>
-      <div className="studio-list-toolbar">
-        <Skeleton className="skeleton-input" />
-      </div>
-      <div className="activity-filters">
-        <span className="chip skeleton-btn-mirror">All</span>
-        <span className="chip skeleton-btn-mirror">Invites</span>
-        <span className="chip skeleton-btn-mirror">Login codes</span>
-        <span className="chip skeleton-btn-mirror">Reminders</span>
-        <span className="chip skeleton-btn-mirror">Receipts</span>
-        <span className="chip skeleton-btn-mirror">Referrals</span>
+      <div className="studio-sms-browser">
+        <div className="studio-sms-toolbar">
+          <Skeleton className="skeleton-input" />
+          <span className="lookbook-filters-toggle skeleton-btn-mirror">
+            <svg
+              className="lookbook-filters-icon"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M2 4h12M4 8h8M6 12h4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+            Filters
+          </span>
+        </div>
       </div>
       <div className="sms-cards">
         <article className="sms-card">

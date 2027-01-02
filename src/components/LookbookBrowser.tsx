@@ -9,6 +9,7 @@ import { EmptyState } from './EmptyState'
 import { DelayedLoading } from './DelayedLoading'
 import { LookbookBrowserSkeleton } from './RouteSkeletons'
 import { FetchErrorState } from './Skeleton'
+import { FiltersPanel, FiltersToggle } from './FiltersExpander'
 import { SearchField } from './SearchField'
 import { SetCard } from './SetCard'
 import { usePersistedListVisibleCount } from './usePersistedListVisibleCount'
@@ -43,7 +44,6 @@ import {
   nextLookbookVisibleCount,
 } from '@/lib/lookbook-page'
 import { sortMostLoved } from '@/lib/set-reaction-sort'
-import { lookbookFilterPanelState } from '@/lib/surface-transition'
 import { lookbookSetPath } from '@/lib/motion'
 import type { PublicLookbookSet } from '@/lib/privacy'
 
@@ -113,7 +113,6 @@ export function LookbookBrowser({
     ? options.vibeTags.find((tag) => tag.toLowerCase() === selectedTag)
     : undefined
   const searchValue = search.value
-  const panelState = lookbookFilterPanelState(filtersOpen)
 
   const lookbookQuery = lookbookSearchParams(urlFilters)
   const storageKey = listVisibleCountStorageKey(pathname, lookbookQuery)
@@ -232,38 +231,13 @@ export function LookbookBrowser({
           }
         />
         <div className="lookbook-controls">
-          <button
-            ref={filterToggleRef}
-            className={`lookbook-filters-toggle${filtersOpen ? ' is-open' : ''}${panelCount ? ' is-active' : ''}`}
-            type="button"
-            aria-expanded={panelState.expanded}
-            aria-controls={FILTER_PANEL_ID}
-            aria-label={panelCount ? `Filters, ${panelCount} active` : 'Filters'}
-            onClick={() => setFiltersOpen((open) => !open)}
-          >
-            <svg
-              className="lookbook-filters-icon"
-              viewBox="0 0 16 16"
-              width="16"
-              height="16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M2 4h12M4 8h8M6 12h4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-            Filters
-            {panelCount ? (
-              <span className="lookbook-filters-badge" aria-hidden="true">
-                {panelCount}
-              </span>
-            ) : null}
-          </button>
+          <FiltersToggle
+            buttonRef={filterToggleRef}
+            open={filtersOpen}
+            count={panelCount}
+            panelId={FILTER_PANEL_ID}
+            onToggle={() => setFiltersOpen((open) => !open)}
+          />
           {sets.length ? (
             <div
               className="lookbook-sort"
@@ -352,15 +326,7 @@ export function LookbookBrowser({
         </div>
       ) : null}
 
-      <div
-        ref={filterPanelRef}
-        id={FILTER_PANEL_ID}
-        className={`lookbook-filter-panel${filtersOpen ? ' is-open' : ''}`}
-        aria-hidden={panelState.hidden}
-        inert={panelState.inert}
-      >
-        <div className="surface-expand-inner lookbook-filter-panel-inner">
-        <div className="lookbook-filter-panel-body">
+      <FiltersPanel panelRef={filterPanelRef} panelId={FILTER_PANEL_ID} open={filtersOpen}>
         {options.colorTags.length || selectedColors.length ? (
           <section className="lookbook-filter-colors" aria-label="Colors">
             <p className="lookbook-filter-section-label">Colors</p>
@@ -513,9 +479,7 @@ export function LookbookBrowser({
             Done
           </button>
         </div>
-        </div>
-        </div>
-      </div>
+      </FiltersPanel>
 
       {view === 'ready' ? (
         <>

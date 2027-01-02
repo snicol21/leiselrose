@@ -12,6 +12,7 @@ import {
 
 const ROOT = path.resolve(__dirname, '../..')
 const LOOKBOOK = readFileSync(path.join(ROOT, 'src/components/LookbookBrowser.tsx'), 'utf8')
+const FILTERS_EXPANDER = readFileSync(path.join(ROOT, 'src/components/FiltersExpander.tsx'), 'utf8')
 const PUBLIC_UX = readFileSync(path.join(ROOT, 'src/components/public-ux.css'), 'utf8')
 const TRANSITIONS = readFileSync(path.join(ROOT, 'src/components/transitions.css'), 'utf8')
 const LAYOUT = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
@@ -129,16 +130,20 @@ describe('surface transition helpers', () => {
 
 describe('surface transition wiring', () => {
   it('keeps the lookbook filter panel mounted with matching aria and inert state', () => {
-    expect(LOOKBOOK).toContain('aria-expanded={panelState.expanded}')
-    expect(LOOKBOOK).toContain('aria-controls={FILTER_PANEL_ID}')
-    expect(LOOKBOOK).toContain('aria-hidden={panelState.hidden}')
-    expect(LOOKBOOK).toContain('inert={panelState.inert}')
-    expect(LOOKBOOK).toContain('lookbook-filter-panel-inner')
-    expect(LOOKBOOK).toContain('lookbook-filter-panel-body')
-    expect(LOOKBOOK).toContain('lookbook-filters-icon')
-    expect(LOOKBOOK).toContain('lookbook-filters-badge')
+    expect(LOOKBOOK).toContain('FiltersToggle')
+    expect(LOOKBOOK).toContain('FiltersPanel')
+    expect(LOOKBOOK).toContain('panelId={FILTER_PANEL_ID}')
     expect(LOOKBOOK).toContain('filterToggleRef.current?.focus()')
+    expect(FILTERS_EXPANDER).toContain('aria-expanded={panelState.expanded}')
+    expect(FILTERS_EXPANDER).toContain('aria-controls={panelId}')
+    expect(FILTERS_EXPANDER).toContain('aria-hidden={panelState.hidden}')
+    expect(FILTERS_EXPANDER).toContain('inert={panelState.inert}')
+    expect(FILTERS_EXPANDER).toContain('lookbook-filter-panel-inner')
+    expect(FILTERS_EXPANDER).toContain('lookbook-filter-panel-body')
+    expect(FILTERS_EXPANDER).toContain('lookbook-filters-icon')
+    expect(FILTERS_EXPANDER).toContain('lookbook-filters-badge')
     expect(LOOKBOOK).not.toContain('\u2014')
+    expect(FILTERS_EXPANDER).not.toContain('\u2014')
   })
 
   it('animates lookbook filters with grid rows, opacity, and reduced motion fallbacks', () => {
