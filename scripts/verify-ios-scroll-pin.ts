@@ -62,18 +62,33 @@ async function loadRemote() {
   return loaded.remote
 }
 
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label)), ms)
+      }),
+    ])
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
+}
+
 async function switchToWebview(browser: WdioBrowser) {
   const started = Date.now()
   while (Date.now() - started < 30_000) {
-    const contexts = await browser.getContexts()
+    const contexts = await withTimeout(browser.getContexts(), 8_000, 'Safari getContexts timed out.')
+    console.log(`contexts=${contexts.join(',')}`)
     const webview = contexts.find((name) => name.includes('WEBVIEW'))
     if (webview) {
-      await browser.switchContext(webview)
+      await withTimeout(browser.switchContext(webview), 8_000, 'Safari switchContext timed out.')
       return
     }
     await browser.pause(400)
   }
-  fail(`Safari webview was missing. Contexts: ${(await browser.getContexts()).join(', ')}`)
+  fail('Safari webview was missing.')
 }
 
 async function measure(browser: WdioBrowser): Promise<ScrollPinReport> {
@@ -83,7 +98,8 @@ async function measure(browser: WdioBrowser): Promise<ScrollPinReport> {
 async function waitForPaint(browser: WdioBrowser) {
   const started = Date.now()
   while (Date.now() - started < 25_000) {
-    const ready = (await browser.execute(`
+    const ready = (await withTimeout(
+      browser.execute(`
       const shell = document.querySelector('.site-shell')
       if (!shell) return false
       const sheets = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
@@ -93,7 +109,10 @@ async function waitForPaint(browser: WdioBrowser) {
       if (!skip && launch && launch !== 'done') return false
       if (document.querySelector('.delayed-loading.is-visible, .route-pending-skeleton, .site-main.is-route-pending')) return false
       return true
-    `)) as boolean
+    `),
+      8_000,
+      'Safari paint probe timed out.',
+    )) as boolean
     if (ready) return
     await browser.pause(250)
   }
@@ -209,13 +228,17 @@ async function openAndPin(browser: WdioBrowser, spec: ScrollPinRoute) {
 
 async function main() {
   const started = Date.now()
+  console.log('waiting for app')
   await waitForAppReady()
+  console.log('app ready')
   if (!existsSync('/usr/bin/xcrun') && spawnSync('xcrun', ['simctl', 'help'], { encoding: 'utf8' }).status !== 0) {
     fail('xcrun simctl is required for the iOS Simulator scroll pin check.')
   }
   const routes = scrollPinRoutes(await firstPublishedLookbookSetPath())
+  console.log(`routes=${routes.map((route) => route.path).join(',')}`)
 
   const remote = await loadRemote()
+  console.log('creating safari session')
   const deviceName = process.env.IOS_DEVICE_NAME || 'iPhone 16'
   const platformVersion = process.env.IOS_PLATFORM_VERSION || ''
   const udid = process.env.IOS_SIMULATOR_UDID || ''
@@ -225,7 +248,7 @@ async function main() {
     path: '/',
     logLevel: 'error',
     connectionRetryCount: 0,
-    connectionRetryTimeout: 240000,
+    connectionRetryTimeout: 90000,
     capabilities: {
       platformName: 'iOS',
       browserName: 'Safari',
@@ -248,11 +271,13 @@ async function main() {
   })
 
   try {
-    await browser.url(VERIFY_BASE_URL)
+    console.log('safari session ready')
+    await withTimeout(browser.url(VERIFY_BASE_URL), 20_000, 'Safari navigation timed out.')
     await switchToWebview(browser)
     await waitForPaint(browser)
     await staffLogin(browser)
     for (const route of routes) {
+      console.log(`driving ${route.path}`)
       await openAndPin(browser, route)
     }
     screenshot('ios-scroll-pin-done')

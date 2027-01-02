@@ -25,7 +25,7 @@ jobs:
     needs: paths
     if: needs.paths.outputs.run == 'true'
     runs-on: macos-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     env:
       DATABASE_URL: postgresql://leiselrose:leiselrose_ci@127.0.0.1:5432/leiselrose
       PAYLOAD_SECRET: ci-payload-secret-not-for-production-use
@@ -87,6 +87,21 @@ jobs:
           fi
           test -n "$APP"
           echo "PREBUILT_WDA_PATH=$APP" >> "$GITHUB_ENV"
+      - name: Boot iPhone simulator
+        run: |
+          DEVICE_LINE=$(xcrun simctl list devices available | grep -E 'iPhone 1[4-9]|iPhone 16|iPhone 17' | grep -v unavailable | head -n 1)
+          if [ -z "$DEVICE_LINE" ]; then
+            DEVICE_LINE=$(xcrun simctl list devices available | grep 'iPhone' | grep -v unavailable | head -n 1)
+          fi
+          echo "$DEVICE_LINE"
+          UDID=$(echo "$DEVICE_LINE" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
+          NAME=$(echo "$DEVICE_LINE" | sed -E 's/^[[:space:]]*(.*) \([A-F0-9-]+\).*/\1/')
+          RUNTIME=$(xcrun simctl list devices available | awk -v udid="$UDID" 'BEGIN{runtime=""} /^-- /{runtime=$0} $0 ~ udid {print runtime; exit}')
+          VERSION=$(echo "$RUNTIME" | sed -E 's/.*iOS ([0-9.]+).*/\1/')
+          xcrun simctl boot "$UDID" || true
+          echo "IOS_SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
+          echo "IOS_DEVICE_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "IOS_PLATFORM_VERSION=$VERSION" >> "$GITHUB_ENV"
       - name: Start Postgres
         run: |
           brew list postgresql@16 >/dev/null 2>&1 || brew install postgresql@16
@@ -102,23 +117,9 @@ jobs:
       - run: pnpm seed:admins
       - run: pnpm seed:demo
       - run: pnpm seed:integration
-      - name: Boot iPhone simulator
-        run: |
-          DEVICE_LINE=$(xcrun simctl list devices available | grep -E 'iPhone 1[4-9]|iPhone 16|iPhone 17' | grep -v unavailable | head -n 1)
-          if [ -z "$DEVICE_LINE" ]; then
-            DEVICE_LINE=$(xcrun simctl list devices available | grep 'iPhone' | grep -v unavailable | head -n 1)
-          fi
-          echo "$DEVICE_LINE"
-          UDID=$(echo "$DEVICE_LINE" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
-          NAME=$(echo "$DEVICE_LINE" | sed -E 's/^[[:space:]]*(.*) \([A-F0-9-]+\).*/\1/')
-          RUNTIME=$(xcrun simctl list devices available | awk -v udid="$UDID" 'BEGIN{runtime=""} /^-- /{runtime=$0} $0 ~ udid {print runtime; exit}')
-          VERSION=$(echo "$RUNTIME" | sed -E 's/.*iOS ([0-9.]+).*/\1/')
-          xcrun simctl boot "$UDID" || true
-          xcrun simctl bootstatus "$UDID" -b
-          echo "IOS_SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
-          echo "IOS_DEVICE_NAME=$NAME" >> "$GITHUB_ENV"
-          echo "IOS_PLATFORM_VERSION=$VERSION" >> "$GITHUB_ENV"
       - run: pnpm build
+      - name: Wait for simulator boot
+        run: xcrun simctl bootstatus "$IOS_SIMULATOR_UDID" -b
       - name: Start production server
         run: pnpm start &
       - name: Wait for production server
