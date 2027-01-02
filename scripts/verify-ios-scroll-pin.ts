@@ -224,6 +224,8 @@ async function main() {
     port: Number(process.env.APPIUM_PORT || 4723),
     path: '/',
     logLevel: 'error',
+    connectionRetryCount: 0,
+    connectionRetryTimeout: 180000,
     capabilities: {
       platformName: 'iOS',
       browserName: 'Safari',

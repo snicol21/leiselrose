@@ -118,7 +118,10 @@ jobs:
           RUNTIME=$(xcrun simctl list devices available | awk -v udid="$UDID" 'BEGIN{runtime=""} /^-- /{runtime=$0} $0 ~ udid {print runtime; exit}')
           VERSION=$(echo "$RUNTIME" | sed -E 's/.*iOS ([0-9.]+).*/\1/')
           xcrun simctl boot "$UDID" || true
+          open -a Simulator --args -CurrentDeviceUDID "$UDID" || true
           xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl launch "$UDID" com.apple.mobilesafari || true
+          sleep 8
           echo "IOS_SIMULATOR_UDID=$UDID" >> "$GITHUB_ENV"
           echo "IOS_DEVICE_NAME=$NAME" >> "$GITHUB_ENV"
           echo "IOS_PLATFORM_VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -126,7 +129,7 @@ jobs:
       - name: Start Appium
         run: |
           cd /tmp/ios-tools
-          npx appium --port 4723 --log-level error > /tmp/appium.log 2>&1 &
+          npx appium --port 4723 --log-level warn > /tmp/appium.log 2>&1 &
           for i in $(seq 1 40); do
             if curl -sf http://127.0.0.1:4723/status >/dev/null; then
               exit 0
@@ -138,6 +141,11 @@ jobs:
           exit 1
       - name: Drive Mobile Safari scroll pin
         run: pnpm verify:ios-scroll-pin
+      - name: Capture fallback simulator screenshot
+        if: always()
+        run: |
+          mkdir -p test-results/ios-scroll-pin
+          xcrun simctl io booted screenshot test-results/ios-scroll-pin/ios-fallback.png || true
       - name: Upload simulator screenshots
         if: always()
         uses: actions/upload-artifact@v4
