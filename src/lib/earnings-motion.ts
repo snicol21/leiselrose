@@ -72,12 +72,12 @@ function studioMonthIndex(monthKey: string): number | null {
 
 export function studioMonthShortLabel(monthKey: string): string {
   const index = studioMonthIndex(monthKey)
-  return index == null ? monthKey : STUDIO_MONTH_SHORT[index]
+  return index == null ? monthKey : STUDIO_MONTH_SHORT[index] || monthKey
 }
 
 export function studioMonthName(monthKey: string): string {
   const index = studioMonthIndex(monthKey)
-  return index == null ? monthKey : STUDIO_MONTH_LONG[index]
+  return index == null ? monthKey : STUDIO_MONTH_LONG[index] || monthKey
 }
 
 export function earningsMonthReceivedCents(

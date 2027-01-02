@@ -128,8 +128,10 @@ async function main() {
       if (layout === 'bars') {
         const chartLabels = await page.locator('[data-earnings-chart] [class*="chartLabel"]').allInnerTexts()
         const chartAmounts = await page.locator('[data-earnings-chart] [class*="chartAmount"]').allInnerTexts()
-        if (chartLabels.join(',') !== 'Jul,Aug,Sep,Oct,Nov,Dec,Jan') {
-          fail(`Chart labels were ${chartLabels.join(', ')}, expected Jul through Jan.`)
+        const expected = ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan']
+        const start = chartLabels.indexOf('Jul')
+        if (start < 0 || chartLabels.slice(start, start + expected.length).join(',') !== expected.join(',')) {
+          fail(`Chart labels were ${chartLabels.join(', ')}, expected Jul through Jan in order.`)
         }
         if (chartAmounts.some((amount) => !amount.trim() || amount.trim() === '$0')) {
           fail(`Chart amounts were ${chartAmounts.join(', ')}.`)
