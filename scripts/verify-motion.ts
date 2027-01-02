@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+import sharp from 'sharp'
 import {
   VERIFY_BASE_URL,
   fail,
@@ -24,6 +25,130 @@ async function tapPhoto(page: import('@playwright/test').Page, index = 0) {
       }),
     )
   })
+}
+
+type ChromeSample = {
+  headerTop: number
+  headerLeft: number
+  headerOpacity: number
+  fabTop: number | null
+  fabLeft: number | null
+  fabOpacity: number | null
+  transitioning: boolean
+}
+
+async function readChrome(page: import('@playwright/test').Page): Promise<ChromeSample> {
+  return page.evaluate(() => {
+    const header = document.querySelector('.site-header')
+    const fab = document.querySelector('.back-to-top')
+    if (!(header instanceof HTMLElement)) {
+      throw new Error('Header missing')
+    }
+    const headerBox = header.getBoundingClientRect()
+    const fabVisible = fab instanceof HTMLElement && fab.classList.contains('is-visible')
+    const fabBox = fabVisible && fab instanceof HTMLElement ? fab.getBoundingClientRect() : null
+    return {
+      headerTop: headerBox.top,
+      headerLeft: headerBox.left,
+      headerOpacity: Number(getComputedStyle(header).opacity),
+      fabTop: fabBox ? fabBox.top : null,
+      fabLeft: fabBox ? fabBox.left : null,
+      fabOpacity: fabVisible && fab instanceof HTMLElement ? Number(getComputedStyle(fab).opacity) : null,
+      transitioning:
+        (document.documentElement.dataset.coverTransition === 'running' ||
+          Boolean(document.documentElement.dataset.setSwipe) ||
+          document.documentElement.dataset.tabShift === '1') &&
+        window.scrollY > 400,
+    }
+  })
+}
+
+async function clipMean(
+  page: import('@playwright/test').Page,
+  clip: { x: number; y: number; width: number; height: number },
+) {
+  if (page.isClosed()) return 0
+  const buf = await page.screenshot({ clip, animations: 'allow' })
+  const stats = await sharp(buf).stats()
+  return stats.channels.slice(0, 3).reduce((sum, channel) => sum + channel.mean, 0) / 3
+}
+
+async function headerClipStats(page: import('@playwright/test').Page) {
+  return clipMean(page, { x: 0, y: 0, width: 390, height: 72 })
+}
+
+async function fabClipStats(page: import('@playwright/test').Page, sample: ChromeSample) {
+  if (sample.fabTop == null || sample.fabLeft == null) return null
+  return clipMean(page, {
+    x: Math.max(0, Math.round(sample.fabLeft)),
+    y: Math.max(0, Math.round(sample.fabTop)),
+    width: 44,
+    height: 44,
+  })
+}
+
+async function assertChromePinned(
+  page: import('@playwright/test').Page,
+  label: string,
+  action: () => Promise<void>,
+) {
+  const baseline = await readChrome(page)
+  const baselineMean = await headerClipStats(page)
+  const baselineFabMean = await fabClipStats(page, baseline)
+  const samples: ChromeSample[] = [baseline]
+  const means: number[] = [baselineMean]
+  const fabMeans: Array<number | null> = [baselineFabMean]
+  let sampling = true
+  const sampler = (async () => {
+    while (sampling && !page.isClosed()) {
+      try {
+        const sample = await readChrome(page)
+        samples.push(sample)
+        means.push(await headerClipStats(page))
+        fabMeans.push(await fabClipStats(page, sample.fabTop == null ? baseline : sample))
+      } catch {
+        break
+      }
+      await page.waitForTimeout(32)
+    }
+  })()
+  try {
+    await action()
+    await page.waitForTimeout(420)
+  } finally {
+    sampling = false
+    await sampler
+  }
+  for (const sample of samples) {
+    if (Math.abs(sample.headerTop - baseline.headerTop) > 1 || Math.abs(sample.headerLeft - baseline.headerLeft) > 1) {
+      fail(`${label} moved the header from ${baseline.headerTop},${baseline.headerLeft} to ${sample.headerTop},${sample.headerLeft}`)
+    }
+    if (sample.headerOpacity < 1) {
+      fail(`${label} dropped header opacity to ${sample.headerOpacity}`)
+    }
+    if (baseline.fabTop != null && sample.transitioning) {
+      if (sample.fabTop == null) {
+        fail(`${label} hid the scroll-to-top button during the transition`)
+      }
+      if (Math.abs(sample.fabTop - baseline.fabTop) > 1 || Math.abs((sample.fabLeft ?? 0) - (baseline.fabLeft ?? 0)) > 1) {
+        fail(`${label} moved the scroll-to-top button`)
+      }
+      if ((sample.fabOpacity ?? 0) < 1) {
+        fail(`${label} dropped scroll-to-top opacity to ${sample.fabOpacity}`)
+      }
+    }
+  }
+  const transitionMeans = means.filter((_, index) => samples[index]?.transitioning)
+  const minMean = Math.min(...(transitionMeans.length ? transitionMeans : means))
+  if (minMean < baselineMean * 0.82) {
+    fail(`${label} faded or hid the header snapshot, brightness ${minMean} vs ${baselineMean}`)
+  }
+  if (baselineFabMean != null) {
+    const transitionFab = fabMeans.filter((value, index) => samples[index]?.transitioning && value != null) as number[]
+    if (transitionFab.length && Math.min(...transitionFab) < baselineFabMean * 0.82) {
+      fail(`${label} faded or hid the scroll-to-top snapshot`)
+    }
+  }
 }
 
 async function waitForLookbook(page: import('@playwright/test').Page) {
@@ -94,20 +219,26 @@ async function main() {
     await page.evaluate(() => {
       document.documentElement.dataset.coverTransition = ''
     })
-    await tapPhoto(page)
-    const ran = await page
-      .waitForFunction(() => document.documentElement.dataset.coverTransition === 'running', null, {
-        timeout: 1200,
-      })
-      .then(() => 'running')
-      .catch(() => '')
+    let ran = ''
+    await assertChromePinned(page, 'Shared cover forward', async () => {
+      await tapPhoto(page)
+      ran = await page
+        .waitForFunction(() => document.documentElement.dataset.coverTransition === 'running', null, {
+          timeout: 1200,
+        })
+        .then(() => 'running')
+        .catch(() => '')
+      await page.waitForURL(/\/lookbook\/[^/?#]+/)
+    })
     const canTransition = await page.evaluate(() => typeof document.startViewTransition === 'function')
     if (canTransition && ran !== 'running') {
       fail('Shared cover transition did not run.')
     }
-    await page.waitForURL(/\/lookbook\/[^/?#]+/)
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'feature-1-set-page-390.png') })
-    await page.goBack()
+    await assertChromePinned(page, 'Shared cover back', async () => {
+      await page.goBack()
+      await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
+    })
     await page.getByRole('heading', { name: 'Finished sets' }).waitFor()
     await page.waitForTimeout(200)
     const restored = await page.evaluate(() => window.scrollY)
@@ -131,8 +262,10 @@ async function main() {
     await page.waitForTimeout(360)
     await page.waitForURL(new RegExp(first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
     await page.waitForFunction(() => document.documentElement.dataset.coverTransition !== 'running')
-    await swipe(page, 300, 80, 420)
-    await page.waitForURL(new RegExp(second.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    await assertChromePinned(page, 'Set swipe', async () => {
+      await swipe(page, 300, 80, 420)
+      await page.waitForURL(new RegExp(second.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    })
     await page.screenshot({ path: path.join(ARTIFACT_DIR, 'feature-2-swipe-neighbor-390.png') })
 
     await waitForLookbook(page)
@@ -174,6 +307,12 @@ async function main() {
       return window.matchMedia('(prefers-reduced-motion: reduce)').matches && !running
     })
     if (!reduced) fail('Reduced motion did not disable the shared cover animation.')
+
+    await waitForLookbook(page)
+    await assertChromePinned(page, 'Tab shift', async () => {
+      await page.getByRole('banner').getByRole('link', { name: 'Leisel Rose home' }).click()
+      await page.waitForURL((url) => url.pathname === '/')
+    })
 
     if (Date.now() - started > 110_000) fail('Motion verify exceeded the two minute budget.')
     console.log('verify:motion passed')

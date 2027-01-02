@@ -18,14 +18,17 @@ export function TabPageTransition({ children }: { children: ReactNode }) {
     if (motionPrefersReduced()) return
     node.classList.add('is-shifting')
     node.dataset.tabShift = '1'
+    document.documentElement.dataset.tabShift = '1'
     const timer = window.setTimeout(() => {
       node.classList.remove('is-shifting')
       node.dataset.tabShift = '0'
+      delete document.documentElement.dataset.tabShift
     }, TAB_SHIFT_MS)
     return () => {
       window.clearTimeout(timer)
       node.classList.remove('is-shifting')
       node.dataset.tabShift = '0'
+      delete document.documentElement.dataset.tabShift
     }
   }, [pathname])
 
