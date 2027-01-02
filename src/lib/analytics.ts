@@ -213,6 +213,18 @@ function tipCentsOf(tipCents?: number | null): number {
 
 export const STUDIO_EARNINGS_MONTH_PAGE_SIZE = 12
 
+export function studioEarningsMonthTotals(
+  sets: Array<{ completedAt: string; priceCents?: number | null; tipCents?: number | null }>,
+): Array<{ key: string; receivedCents: number }> {
+  const totals = new Map<string, number>()
+  for (const set of sets) {
+    const key = studioMonthKey(set.completedAt)
+    if (!key) continue
+    totals.set(key, (totals.get(key) || 0) + totalReceivedCents(set.priceCents, set.tipCents))
+  }
+  return [...totals.entries()].map(([key, receivedCents]) => ({ key, receivedCents }))
+}
+
 export function studioEarningsMonthKeys(sets: Array<{ completedAt: string }>): string[] {
   const keys = new Set<string>()
   for (const set of sets) {

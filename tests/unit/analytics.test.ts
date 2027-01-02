@@ -11,6 +11,7 @@ import {
   groupStudioEarningsByMonth,
   pageStudioEarningsMonthKeys,
   studioEarningsMonthKeys,
+  studioEarningsMonthTotals,
   studioMonthKey,
   studioMonthRange,
   totalReceivedCents,
@@ -176,5 +177,15 @@ describe('studio analytics', () => {
       start: '2026-12-01T07:00:00.000Z',
       end: '2027-01-01T07:00:00.000Z',
     })
+    expect(
+      studioEarningsMonthTotals([
+        { completedAt: '2026-12-02T12:00:00.000Z', priceCents: 5000, tipCents: 1000 },
+        { completedAt: '2026-12-20T12:00:00.000Z', priceCents: 8000, tipCents: 1500 },
+        { completedAt: '2025-01-04T12:00:00.000Z', priceCents: 20000, tipCents: 0 },
+      ]),
+    ).toEqual([
+      { key: '2026-12', receivedCents: 15500 },
+      { key: '2025-01', receivedCents: 20000 },
+    ])
   })
 })

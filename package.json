@@ -46,6 +46,7 @@
     "verify:appointments": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-appointments.ts",
     "verify:studio-motion": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.studio.config.ts",
     "verify:earnings-chart": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-earnings-chart.ts",
+    "verify:earnings-best-month": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-earnings-best-month.ts",
     "verify:client-card-history": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-client-card-history.ts",
     "verify:auto-reminders": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts tests/unit/appointment-reminders.test.ts tests/unit/cron-appointment-reminders-route.test.ts tests/unit/appointment-reminder-ui.test.ts",
     "verify": "node scripts/verify-boot.mjs scripts/verify.ts",

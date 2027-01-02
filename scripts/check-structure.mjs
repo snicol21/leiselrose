@@ -266,6 +266,23 @@ if (!login.includes('sign-in code')) {
 
 const layout = readFileSync(path.join(ROOT, 'src/app/(frontend)/layout.tsx'), 'utf8')
 const css = readFileSync(path.join(ROOT, 'src/app/(frontend)/globals.css'), 'utf8')
+const PAGE_WRAPPER_SELECTOR =
+  /(^|,\s*)(html|body|main|\.site-shell|\.site-scroll|\.site-main|\.page-enter|\.studio-shell)(?=[\s,{:]|$)/
+for (const file of repoFiles()) {
+  if (path.extname(file) !== '.css') continue
+  const text = readFileSync(file, 'utf8')
+  const blocks = text.split('}')
+  for (const block of blocks) {
+    const [selector, body] = block.split('{')
+    if (!selector || !body) continue
+    if (!PAGE_WRAPPER_SELECTOR.test(selector)) continue
+    if (/(?:^|[^-])transform\s*:\s*(?!none\b)/.test(body) || /will-change\s*:\s*(?!auto\b)/.test(body)) {
+      fail(
+        `${rel(file)}: page-level wrapper "${selector.trim()}" must not set transform or will-change. Those properties unpin position:fixed chrome on iOS.`,
+      )
+    }
+  }
+}
 const legalCss = readFileSync(path.join(ROOT, 'src/app/(frontend)/legal/legal.css'), 'utf8')
 const privacyPage = readFileSync(path.join(ROOT, 'src/app/(frontend)/privacy/page.tsx'), 'utf8')
 const termsPage = readFileSync(path.join(ROOT, 'src/app/(frontend)/terms/page.tsx'), 'utf8')

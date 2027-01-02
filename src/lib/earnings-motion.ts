@@ -5,7 +5,7 @@ const EARNINGS_CHART_MIN_MONTHS = 3
 const EARNINGS_CHART_MAX_MONTHS = 12
 export const EARNINGS_LAYOUT_STORAGE_KEY = 'lr-earnings-layout'
 
-export type EarningsChartLayout = 'chip' | 'bars' | 'plain' | 'empty'
+export type EarningsChartLayout = 'bars' | 'plain' | 'empty'
 
 export type EarningsLayoutMemory = {
   layout: EarningsChartLayout
@@ -46,18 +46,38 @@ export function previousStudioMonthKey(monthKey: string): string | null {
   return `${year}-${String(month - 1).padStart(2, '0')}`
 }
 
-export function studioMonthShortLabel(monthKey: string): string {
+const STUDIO_MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const
+const STUDIO_MONTH_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const
+
+function studioMonthIndex(monthKey: string): number | null {
   const match = /^(\d{4})-(\d{2})$/.exec(monthKey)
-  if (!match) return monthKey
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
-  return new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(date)
+  if (!match) return null
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return null
+  return month - 1
+}
+
+export function studioMonthShortLabel(monthKey: string): string {
+  const index = studioMonthIndex(monthKey)
+  return index == null ? monthKey : STUDIO_MONTH_SHORT[index] || monthKey
 }
 
 export function studioMonthName(monthKey: string): string {
-  const match = /^(\d{4})-(\d{2})$/.exec(monthKey)
-  if (!match) return monthKey
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
-  return new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(date)
+  const index = studioMonthIndex(monthKey)
+  return index == null ? monthKey : STUDIO_MONTH_LONG[index] || monthKey
 }
 
 export function earningsChartMonths(months: StudioEarningsMonth[]): StudioEarningsMonth[] {
@@ -65,34 +85,10 @@ export function earningsChartMonths(months: StudioEarningsMonth[]): StudioEarnin
   return months.slice(0, EARNINGS_CHART_MAX_MONTHS).slice().reverse()
 }
 
-export function earningsReceivedChipLabel({
-  monthCount,
-  currentMonthKey,
-  thisMonthReceivedCents,
-  months,
-}: {
-  monthCount: number
-  currentMonthKey: string
-  thisMonthReceivedCents: number
-  months: Array<Pick<StudioEarningsMonth, 'key' | 'receivedCents'>>
-}): string | null {
-  if (monthCount <= 0 || monthCount >= EARNINGS_CHART_MIN_MONTHS) return null
-  const previousKey = previousStudioMonthKey(currentMonthKey)
-  if (!previousKey) return null
-  const previous = months.find((month) => month.key === previousKey)
-  if (!previous) return null
-  const delta = Math.round(thisMonthReceivedCents) - Math.round(previous.receivedCents)
-  const amount = formatDisplayMoney(Math.abs(delta)) || '$0'
-  const monthName = studioMonthName(previousKey)
-  if (delta > 0) return `Up ${amount} from ${monthName}`
-  if (delta < 0) return `Down ${amount} from ${monthName}`
-  return `Same as ${monthName}`
-}
-
-export function earningsChartLayout(monthCount: number, chipLabel: string | null): EarningsChartLayout {
+export function earningsChartLayout(monthCount: number): EarningsChartLayout {
   if (monthCount <= 0) return 'empty'
   if (monthCount >= EARNINGS_CHART_MIN_MONTHS) return 'bars'
-  return chipLabel ? 'chip' : 'plain'
+  return 'plain'
 }
 
 export function earningsBarAmountLabel(cents: number): string {

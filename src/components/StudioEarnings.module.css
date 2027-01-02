@@ -40,8 +40,11 @@
   min-width: 0;
 }
 
-.statCell .panel {
+.statCell :global(.panel) {
   flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 10.5rem;
 }
 
 .monthChip {
@@ -81,7 +84,7 @@
 .chart {
   display: flex;
   align-items: flex-end;
-  gap: 16px;
+  gap: 8px;
   margin-top: 8px;
   padding: 4px 2px 0;
   overflow-x: auto;
@@ -117,11 +120,9 @@
 .chartBar {
   display: block;
   width: 24px;
-  height: 100%;
+  height: 0;
   border-radius: 12px 12px 4px 4px;
   background: linear-gradient(180deg, #f4b2a1 0%, #c98474 100%);
-  transform: scaleY(0);
-  transform-origin: bottom center;
 }
 
 .chartReady .chartBar {
@@ -130,10 +131,10 @@
 
 @keyframes earnings-bar-grow {
   from {
-    transform: scaleY(0);
+    height: 0;
   }
   to {
-    transform: scaleY(var(--bar-scale, 1));
+    height: calc(var(--bar-scale, 1) * 100%);
   }
 }
 
@@ -198,18 +199,54 @@
 }
 
 .monthLabel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display), Georgia, serif;
   font-weight: 560;
   letter-spacing: -0.03em;
   line-height: 1.1;
   font-size: 1.35rem;
+  white-space: nowrap;
+}
+
+.monthName {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.bestMonth {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.bestMonth :global(.tiny-rose-mark) {
+  margin-left: 0;
+}
+
+.bestMonthLabel {
+  color: #f4b2a1;
+  font-family: var(--font-sans), "Avenir Next", sans-serif;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .monthCount {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 4px 0 0;
   color: var(--muted);
   font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .money {
@@ -368,6 +405,6 @@
   .chartBar,
   .chartReady .chartBar {
     animation: none;
-    transform: scaleY(var(--bar-scale, 1));
+    height: calc(var(--bar-scale, 1) * 100%);
   }
 }
