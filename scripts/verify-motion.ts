@@ -1,7 +1,8 @@
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import sharp from 'sharp'
+import { resolveFfmpegBinary, runFfmpeg } from '../src/lib/ffmpeg-binary'
 import {
   VERIFY_BASE_URL,
   fail,
@@ -454,17 +455,24 @@ function fabCornerClip() {
 }
 
 async function extractVideoFrames(videoPath: string, frameDir: string) {
+  const workDir = path.join(tmpdir(), 'leiselrose-motion-frames')
+  mkdirSync(workDir, { recursive: true })
   mkdirSync(frameDir, { recursive: true })
-  const result = spawnSync(
-    'ffmpeg',
-    ['-y', '-i', videoPath, '-vf', 'fps=20', path.join(frameDir, 'f-%03d.png')],
-    { encoding: 'utf8' },
-  )
-  if (result.status !== 0) fail(`ffmpeg could not extract motion frames: ${result.stderr || result.stdout}`)
-  return readdirSync(frameDir)
+  const binary = await resolveFfmpegBinary()
+  if (!binary) fail('ffmpeg could not extract motion frames: no ffmpeg binary')
+  try {
+    await runFfmpeg(
+      binary,
+      ['-y', '-i', videoPath, '-vf', 'fps=20', path.join(workDir, 'f-%03d.png')],
+      { timeoutMs: 30000, timeoutMessage: 'ffmpeg motion frame extract timed out' },
+    )
+  } catch (error) {
+    fail(`ffmpeg could not extract motion frames: ${error instanceof Error ? error.message : 'unknown error'}`)
+  }
+  return readdirSync(workDir)
     .filter((name) => name.endsWith('.png'))
     .sort()
-    .map((name) => path.join(frameDir, name))
+    .map((name) => path.join(workDir, name))
 }
 
 async function assertPaintedFeature1Frames(
